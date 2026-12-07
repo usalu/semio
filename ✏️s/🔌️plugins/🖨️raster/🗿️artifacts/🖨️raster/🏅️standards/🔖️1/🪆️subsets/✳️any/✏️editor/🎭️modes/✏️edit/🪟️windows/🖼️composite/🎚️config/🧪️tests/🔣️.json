@@ -1,0 +1,31 @@
+{
+  "updates": [
+    {
+      "selectionMerge": "add"
+    },
+    {
+      "x": 13.25,
+      "y": 27.5,
+      "cameraInitialized": true
+    },
+    {
+      "zoom": 0.5,
+      "cameraInitialized": true
+    },
+    {
+      "viewportWidth": 640.25,
+      "viewportHeight": 480.5
+    }
+  ],
+  "result": {
+    "viewport": {
+      "x": 13.25,
+      "y": 27.5,
+      "zoom": 0.5
+    },
+    "selectionMerge": "add",
+    "viewportWidth": 640.25,
+    "viewportHeight": 480.5,
+    "cameraInitialized": true
+  }
+}

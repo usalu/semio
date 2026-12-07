@@ -31,7 +31,7 @@ impl<T:std::task::Wake+RetireOwned+Sync> RetainedWorkerWake for OriginalWorkerWa
  fn terminal_is_empty(&self)->bool{self.waker.is_none()&&self.source.is_none()&&self.payload.is_none()}
  fn frame_release_bytes(&self)->usize{size_of::<Self>()}
 }
-impl<T:std::task::Wake+RetireOwned+Sync> Drop for OriginalWorkerWake<T>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original worker wake abandoned typed custody");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.waker);ManuallyDrop::drop(&mut self.source);ManuallyDrop::drop(&mut self.payload);}}}}
+impl<T:std::task::Wake+RetireOwned+Sync> Drop for OriginalWorkerWake<T>{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"original worker wake abandoned typed custody");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.waker);ManuallyDrop::drop(&mut self.source);ManuallyDrop::drop(&mut self.payload);}}}}
 
 /// 📏️ Borrows the original typed frame admission before obtaining any shared lease.
 pub fn original_worker_wake_admission_demands<T:std::task::Wake+RetireOwned+Sync>()->Result<RetirementDemand,ValueError>{

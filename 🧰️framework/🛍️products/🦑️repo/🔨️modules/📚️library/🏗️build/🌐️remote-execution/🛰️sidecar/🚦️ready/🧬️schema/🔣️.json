@@ -25,6 +25,7 @@
         "statusIntervalMilliseconds": 5000,
         "statusHeartbeatMilliseconds": 30000,
         "storeWriteDeadlineMilliseconds": 20000,
+        "storeWriteConcurrencyPerFile": 2,
         "silentBeatsMaximum": 3,
         "silenceRestartCooldownMilliseconds": 300000,
         "silenceChildGraceMilliseconds": 180000,

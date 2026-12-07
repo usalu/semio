@@ -56,7 +56,6 @@ async fn every_printed_op_line_starts_with_the_rows_wire_keyword() {
             "setActivePage" => "active-page",
             "setCamera" => "camera",
             "focusPreflightIssue" => "focus-preflight-issue",
-            "engagementInput" => "engagement-input",
             "canvasPointerDown" => "canvas-pointer-down",
             "canvasPointerMove" => "canvas-pointer-move",
             "canvasPointerUp" => "canvas-pointer-up",
@@ -73,7 +72,6 @@ async fn every_printed_op_line_starts_with_the_rows_wire_keyword() {
             "exportStep" => "export-step",
             "exportIdml" => "export-idml",
             "exportPackage" => "export-package",
-            "engagementSubmit" => "engagement-submit",
             "deleteSelection" => "delete-selection",
             "translateSelection" => "translate-selection",
             "rotateSelection" => "rotate-selection",
@@ -114,7 +112,6 @@ pub fn every_command() -> Vec<LayoutCommand> {
     vec![
         LayoutCommand::SetActivePage(semio_s_artifact_layout_layout_editor_commands::set_active_page::SetActivePage { page_id: "page-2".into() }),
         LayoutCommand::FocusPreflightIssue(semio_s_artifact_layout_layout_editor_panels::focus_preflight_issue::FocusPreflightIssue { object_id: Some("frame-1".into()), page_id: Some("page-1".into()) }),
-        LayoutCommand::EngagementInput(semio_s_artifact_layout_layout_editor_commands::engagement_input::EngagementInput { value: "export png".into() }),
         LayoutCommand::CanvasPointerDown(semio_s_artifact_layout_layout_editor_commands::canvas_pointer_down::CanvasPointerDown { surface_id: Some("layout.play.blueprint".into()), button: 0, extend: false, x: 1.0, y: 2.0, width: 800.0, height: 600.0 }),
         LayoutCommand::CanvasPointerMove(semio_s_artifact_layout_layout_editor_commands::canvas_pointer_move::CanvasPointerMove { surface_id: None, x: 1.0, y: 2.0, width: 800.0, height: 600.0, samples: vec![[0.5, 1.5], [1.0, 2.0]] }),
         LayoutCommand::CanvasPointerUp(semio_s_artifact_layout_layout_editor_commands::canvas_pointer_up::CanvasPointerUp { cancelled: false }),
@@ -132,7 +129,6 @@ pub fn every_command() -> Vec<LayoutCommand> {
         LayoutCommand::ExportStep(semio_s_artifact_layout_layout_editor_commands::export_step::ExportStep { page_id: None }),
         LayoutCommand::ExportIdml(semio_s_artifact_layout_layout_editor_commands::export_idml::ExportIdml {}),
         LayoutCommand::ExportPackage(semio_s_artifact_layout_layout_editor_commands::export_package::ExportPackage {}),
-        LayoutCommand::EngagementSubmit(semio_s_artifact_layout_layout_editor_commands::engagement_submit::EngagementSubmit { value: "export png".into() }),
         LayoutCommand::DeleteSelection(semio_s_artifact_layout_layout_editor_commands::delete_selection::DeleteSelection {}),
         LayoutCommand::TranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx: 3.0, dy: 4.0, phase: Some("stream".into()), reason: None }),
         LayoutCommand::RotateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::RotateSelection { ids: vec!["frame-1".into()], angle: 0.25, phase: None, reason: None }),
@@ -195,45 +191,85 @@ async fn context_menu_on_frame_selection_offers_delete_last() {
     app.close_fixture();
 }
 
-/// ⚖️ LAW: a page-tree row hit offers setActivePage, not canvas delete verbs.
+/// ⚖️️ Page row actions address exactly one live canvas window.
 #[semio_framework_async_macros::async_test]
-async fn context_menu_on_page_row_offers_set_active_page() {
+async fn context_menu_on_page_row_routes_to_an_existing_canvas() {
+    use semio_plugin::{ContextMenuRequest, PluginApp, UiMenuRef, ViewModel, ViewWindowInstance};
+    use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::{blueprint::LAYOUT_PLAY_WINDOW_BLUEPRINT, preview::LAYOUT_PLAY_WINDOW_PREVIEW};
+
     let mut app = layout_app_with_registry().await;
-    let page_id = app.snapshot().expect("projection").pages.first().map(|page| page.id.clone()).unwrap_or_else(|| "page-1".into());
-    let menu = context_menu_json(
-        &mut app,
-        Some(semio_plugin::ContextMenuSurfaceTarget {
+    let page_id = app.snapshot().expect("projection").pages.first().expect("page").id.clone();
+    let law: serde_json::Value = serde_json::from_str(include_str!("layout-menu-window.json")).unwrap();
+    let request = ContextMenuRequest {
+        menu: UiMenuRef { id: "layout".into(), args: None },
+        surface: Some(semio_plugin::ContextMenuSurfaceTarget {
             surface_id: semio_s_artifact_layout_layout_editor_panels::document::LAYOUT_PLAY_BODY_ARTIFACT.into(),
             kind: "tree".into(),
             hits: vec![semio_plugin::ContextMenuHit { domain: "row".into(), id: format!("layout-document.page.{page_id}"), label: None }],
             selection: vec![],
             text: None,
         }),
-    )
-    .await;
-    assert!(menu.contains(r#""action":"setActivePage""#), "page row menu must set active page: {menu}");
-    assert!(!menu.contains(r#""action":"deleteSelection""#), "page row menu must not delete frames: {menu}");
+        window_instance_id: None,
+        point: None,
+    };
+    for row in law["pageRoutes"].as_array().unwrap() {
+        let mut view = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+        view.focused_window_id = row["focused"].as_str().map(String::from);
+        view.window_id = row["addressed"].as_str().map(String::from);
+        for (omission, id, kind) in [("omitPreview", "preview-second", LAYOUT_PLAY_WINDOW_PREVIEW), ("omitBlueprint", "blueprint-first", LAYOUT_PLAY_WINDOW_BLUEPRINT)] {
+            if row[omission] != true {
+                view.window_instances.push(ViewWindowInstance { id: id.into(), window_kind_id: kind.into() });
+            }
+        }
+        if let Some(window) = view.window_id.clone() {
+            view = view.for_window_instance(&window).expect("fixture canvas instance");
+        }
+        let menu = serde_json::to_string(&app.context_menu(&request, &view).await).unwrap();
+        if let Some(window) = row["expected"].as_str() {
+            assert!(menu.contains(r#""action":"setActivePage""#), "{menu}");
+            assert!(menu.contains(&format!(r#""windowId":"{window}""#)), "{menu}");
+            assert!(menu.contains(&format!(r#""pageId":"{page_id}""#)), "{menu}");
+        } else {
+            assert!(!menu.contains(r#""action":"setActivePage""#), "{menu}");
+        }
+        assert!(!menu.contains(r#""action":"deleteSelection""#), "{menu}");
+    }
     app.close_fixture();
 }
 
-/// ⚖️ LAW: preview is read-only — selectAll only, no authoring delete/create.
+/// ⚖️️ Preview canvas menus cannot advertise Blueprint selection or editing commands.
 #[semio_framework_async_macros::async_test]
-async fn context_menu_on_preview_surface_is_read_only() {
+async fn context_menu_on_preview_surface_has_no_editor_entries() {
+    use semio_plugin::{ContextMenuRequest, PluginApp, UiMenuRef, ViewModel};
+    use semio_s_artifact_layout_layout_editor_commands::{LAYOUT_GRANULARITY_ELEMENT, modes::edit::windows::preview::{LAYOUT_PLAY_SURFACE_PREVIEW, LAYOUT_PLAY_WINDOW_PREVIEW}};
+
     let mut app = layout_app_with_registry().await;
-    let menu = context_menu_json(
-        &mut app,
-        Some(semio_plugin::ContextMenuSurfaceTarget {
-            surface_id: semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::preview::LAYOUT_PLAY_SURFACE_PREVIEW.into(),
-            kind: "canvas2d".into(),
-            hits: vec![],
-            selection: vec![],
-            text: None,
-        }),
-    )
-    .await;
-    assert!(menu.contains(r#""action":"selectAll""#), "preview should offer selectAll: {menu}");
-    assert!(!menu.contains(r#""action":"addFrame""#), "preview must not offer addFrame: {menu}");
-    assert!(!menu.contains(r#""action":"deleteSelection""#), "preview must not offer deleteSelection: {menu}");
+    let law: serde_json::Value = serde_json::from_str(include_str!("layout-menu-window.json")).unwrap();
+    for row in law["previewMenu"].as_array().unwrap() {
+        let mut view = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+        if row["activePreview"] == true {
+            view.active_window_kind_id = Some(LAYOUT_PLAY_WINDOW_PREVIEW.into());
+        }
+        let surface_id = if row["surface"] == "semantic-preview" { LAYOUT_PLAY_SURFACE_PREVIEW } else { "window:preview-second" };
+        let ids = row["selection"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().into()).collect::<Vec<_>>();
+        let selection = if ids.is_empty() { vec![] } else { vec![semio_plugin::ContextMenuSelectionGroup { domain: LAYOUT_GRANULARITY_ELEMENT.into(), ids }] };
+        let request = ContextMenuRequest {
+            menu: UiMenuRef { id: "layout".into(), args: None },
+            surface: Some(semio_plugin::ContextMenuSurfaceTarget {
+                surface_id: surface_id.into(),
+                kind: "canvas2d".into(),
+                hits: vec![],
+                selection,
+                text: None,
+            }),
+            window_instance_id: None,
+            point: None,
+        };
+        let menu = serde_json::to_string(&app.context_menu(&request, &view).await).unwrap();
+        for action in ["selectAll", "clearSelection", "addFrame", "deleteSelection", "copy", "cut", "paste"] {
+            assert!(!menu.contains(&format!(r#""action":"{action}""#)), "{menu}");
+        }
+    }
     app.close_fixture();
 }
 
@@ -282,25 +318,41 @@ async fn context_menu_on_link_row_offers_select_linked_frames() {
 
 /// ⚖️ LAW: a preflight issue row hit offers focusPreflightIssue with the issue payload.
 #[semio_framework_async_macros::async_test]
-async fn context_menu_on_preflight_row_offers_focus_issue() {
+async fn context_menu_on_preflight_row_addresses_one_available_layout_window() {
     let mut app = layout_app_with_registry().await;
     let snapshot = app.snapshot().expect("projection");
-    let labels = layout_labels(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
-    let issue = run_layout_preflight(&snapshot, &labels).into_iter().next().expect("demo document must surface at least one preflight issue");
+    let labels = layout_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
+    let issue = run_layout_preflight(&snapshot, &labels).into_iter().next().expect("demo preflight issue");
     let row_id = format!("layout-preflight.{}.{}", issue.code, issue.object_id.clone().unwrap_or_else(|| issue.message.clone()));
-    let menu = context_menu_json(
-        &mut app,
-        Some(semio_plugin::ContextMenuSurfaceTarget {
-            surface_id: semio_s_artifact_layout_layout_editor_panels::preflight::LAYOUT_PLAY_BODY_PREFLIGHT.into(),
+    let request = semio_plugin::ContextMenuRequest {
+        menu: semio_plugin::UiMenuRef { id: "layout".into(), args: None },
+        surface: Some(semio_plugin::ContextMenuSurfaceTarget {
+            surface_id: LAYOUT_PLAY_BODY_PREFLIGHT.into(),
             kind: "tree".into(),
             hits: vec![semio_plugin::ContextMenuHit { domain: "row".into(), id: row_id, label: None }],
-            selection: vec![],
+            selection: Vec::new(),
             text: None,
         }),
-    )
-    .await;
-    assert!(menu.contains(r#""action":"focusPreflightIssue""#), "preflight row must focus the issue: {menu}");
-    assert!(menu.contains(&issue.code), "preflight menu must carry the issue code: {menu}");
+        window_instance_id: None,
+        point: None,
+    };
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧱️create-layout-app/🧪️tests/🔣️.json")).expect("ownership fixture");
+    for row in fixture["preflightTargets"].as_array().unwrap() {
+        let view = ViewModel {
+            focused_window_id: row["focused"].as_str().map(str::to_owned),
+            window_instances: row["windows"].as_array().unwrap().iter().map(|window| ViewWindowInstance {
+                id: window[0].as_str().unwrap().to_owned(),
+                window_kind_id: window[1].as_str().unwrap().to_owned(),
+            }).collect(),
+            ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
+        };
+        let menu = serde_json::to_string(&app.context_menu(&request, &view).await).expect("preflight menu");
+        assert_eq!(menu.contains(r#""action":"focusPreflightIssue""#), row["target"].is_string(), "{menu}");
+        if let Some(window) = row["target"].as_str() {
+            assert!(menu.contains(&format!(r#""windowId":"{window}""#)), "{menu}");
+            assert!(menu.contains(&issue.code), "{menu}");
+        }
+    }
     app.close_fixture();
 }
 
@@ -458,10 +510,6 @@ fn command_from_action_bridges_host_control_contracts() {
         LayoutPlayApp::command_from_action("canvasPointerDown", &mut Some((args(serde_json::json!({ "surfaceId": "layout.play.blueprint", "button": 0, "shiftKey": true, "x": 10, "y": 20, "width": 800, "height": 600 }))).clone()), &mut None).expect("pointer down bridge"),
         LayoutCommand::CanvasPointerDown(semio_s_artifact_layout_layout_editor_commands::canvas_pointer_down::CanvasPointerDown { surface_id: Some("layout.play.blueprint".into()), button: 0, extend: true, x: 10.0, y: 20.0, width: 800.0, height: 600.0 })
     );
-    assert_eq!(
-        LayoutPlayApp::command_from_action("engagementSubmit", &mut Some((args(serde_json::json!({ "value": "export png" }))).clone()), &mut None).expect("engagement bridge"),
-        LayoutCommand::EngagementSubmit(semio_s_artifact_layout_layout_editor_commands::engagement_submit::EngagementSubmit { value: "export png".into() })
-    );
     assert!(LayoutPlayApp::command_from_action("patchFrame", &mut Some((args(serde_json::json!({ "field": "fill" }))).clone()), &mut None).is_err(), "a required field must not be defaulted silently");
 }
 //#endregion 🔖️ActionBridge
@@ -481,26 +529,27 @@ async fn the_manifest_stitches_every_taxonomy_node() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn window_kind_actions_scope_authoring_to_blueprint_only() {
+async fn shared_authoring_uses_app_commands_and_gestures_use_blueprint_actions() {
     let definition = create_layout_app();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧱️create-layout-app/🧪️tests/🔣️.json")).expect("ownership fixture");
     let resolve = |window_id: &str| -> Vec<String> {
         let window = definition.window_kinds.iter().find(|window| window.id == window_id).unwrap();
         semio_plugin::resolve_window_actions(&definition, window).into_iter().map(|action| action.id.clone()).collect()
     };
-    let blueprint_actions = resolve(LAYOUT_PLAY_WINDOW_BLUEPRINT);
+    let blueprint_actions = resolve(fixture["window"].as_str().unwrap());
     let preview_actions = resolve(LAYOUT_PLAY_WINDOW_PREVIEW);
-    for authoring in ["addPage", "patchPage", "patchFrame", "translateSelection", "rotateSelection", "scaleSelection"] {
-        assert!(blueprint_actions.contains(&authoring.to_string()), "Blueprint must expose {authoring}");
-        assert!(!preview_actions.contains(&authoring.to_string()), "Preview must NOT expose {authoring}");
+    for action in fixture["actions"].as_array().unwrap().iter().map(|id| id.as_str().unwrap()) {
+        assert!(blueprint_actions.iter().any(|id| id == action), "Blueprint must expose {action}");
+        assert!(!preview_actions.iter().any(|id| id == action), "Preview excludes Blueprint gesture {action}");
     }
-    for command in ["addFrame", "patchDocument", "exportPng", "exportPdf"] {
+    let commands = fixture["commands"].as_array().unwrap().iter().map(|id| id.as_str().unwrap());
+    for command in commands.chain(["exportPng", "exportPdf"]) {
         assert!(definition.commands.iter().any(|row| row.id == command), "App must declare {command} as a command");
-        assert!(!blueprint_actions.iter().any(|id| id == command), "Command {command} must not be a window action");
+        assert!(!blueprint_actions.iter().chain(&preview_actions).any(|id| id == command), "Command {command} must be app-scoped");
     }
-    for shared in ["setCamera"] {
-        assert!(blueprint_actions.contains(&shared.to_string()) && preview_actions.contains(&shared.to_string()), "{shared} stays on both windows");
-    }
+    assert!(blueprint_actions.iter().any(|id| id == "setCamera") && preview_actions.iter().any(|id| id == "setCamera"));
 }
+
 //#endregion 🔖️ManifestSanity
 
 //#region 🔖️CrossCutting
@@ -530,8 +579,8 @@ async fn window_engagements_cover_both_windows() {
         let engagement = engagements.get(window_id).unwrap_or_else(|| panic!("{window_id} engagement"));
         let status = engagement.status.as_ref().and_then(|rows| rows.first()).unwrap_or_else(|| panic!("{window_id} status"));
         assert!(status.text.contains("Page"), "{window_id} status must name the active page: {}", status.text);
-        let input = engagement.input.as_ref().unwrap_or_else(|| panic!("{window_id} input"));
-        assert_eq!(input.placeholder.as_deref(), Some("undo, redo, export png"));
+        assert!(engagement.input.is_none());
+        assert!(engagement.possible_engagements.is_none());
     }
 }
 
@@ -864,5 +913,31 @@ async fn original_media_projection_reads_the_genuinely_registered_drawing_child(
     for _ in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns(){match poll_fixture_media_export(&mut app,&handle,caller.cx()).await.unwrap(){semio_plugin::ArtifactMediaExportPoll::Running{..}=>{if cancel_after_output&&cancellation_bytes.is_none(){let bytes=app.media.media_exports.get(handle.operation_id.0).map_or(0,|active|active.output_credit.bytes());if bytes>=child_law["cancelAfterOutputBytes"].as_u64().unwrap()as usize{cancellation_bytes=Some(bytes);app.cancel_media_export(&handle).await.unwrap()}}},semio_plugin::ArtifactMediaExportPoll::Cancelled=>{assert!(cancel_after_output);let bytes=cancellation_bytes.expect("cancel only after actual child export output was credited");println!("[media-child-cancel] {}",serde_json::json!({"childId":child_id,"creditedBytes":bytes,"cancelled":true,"unchanged":app.snapshot().unwrap()==before}));complete=true;break},semio_plugin::ArtifactMediaExportPoll::Complete(result)=>{assert!(!cancel_after_output,"cancellation cut must occur after actual child source use and before completion");let media=result.into_batch_media().unwrap();let MediaPayload::Structured{json,..}=media.payload else{panic!("actual projection JSON")};let value:serde_json::Value=serde_json::from_str(&json).unwrap();assert_eq!(value["source"]["documentId"],handle.parent_document_id);assert!(value["svg"].as_str().unwrap().contains(child_law["expectedSvgCommand"].as_str().unwrap()),"genuine child quadratic marker must survive composition");println!("[media-child] {}",serde_json::json!({"childId":child_id,"documentId":handle.parent_document_id,"projection":value,"unchanged":app.snapshot().unwrap()==before}));complete=true;break},other=>panic!("actual Drawing media unexpectedly terminated: {other:?}")}}
     assert!(complete);assert_eq!(app.snapshot().unwrap(),before);
     close_registered_fixture_app(&mut app,policy,caller.cx()).unwrap();caller.retire();
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn page_measure_is_scoped_to_the_addressed_canvas_window() {
+    let law:serde_json::Value=serde_json::from_str(include_str!("page-measure.json")).unwrap();
+    let mut app=layout_app().await;
+    for (window_id,kind) in [("test-blueprint",LAYOUT_PLAY_WINDOW_BLUEPRINT),("test-preview",LAYOUT_PLAY_WINDOW_PREVIEW),("test-other","other")] {
+        let view=semio_plugin::ViewModel {
+            window_id:Some(window_id.into()),
+            window_instances:vec![semio_plugin::ViewWindowInstance{id:window_id.into(),window_kind_id:kind.into()}],
+            ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En,semio_ui_locale::Terminology::Native)
+        };
+        let rows=app.window_measures(&view).await;
+        if kind=="other" {assert!(rows.is_empty());continue;}
+        let measures=rows.get(window_id).expect("addressed window measures");
+        assert_eq!(measures.len(),1);
+        match &measures[0] {
+            semio_plugin::WindowMeasure::Select{label,value,items,on_change,..}=>{
+                assert_eq!(label.as_deref(),law["labels"]["en"].as_str());
+                assert_eq!(on_change.action,law["action"].as_str().unwrap());
+                assert_eq!(value, &app.snapshot().unwrap().pages[0].id);
+                assert_eq!(items.len(),app.snapshot().unwrap().pages.len());
+            },
+            _=>panic!("expected a page select"),
+        }
     }
 }

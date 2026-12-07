@@ -407,9 +407,10 @@ async function admitBuildCapacityV1<T>(args:readonly string[],environment:NodeJS
  const {inspection,reference:observed,inherited:inheritedInspection,label:inspectionLabel}=cargoInspection??{};
  if(observed)ask={operation:inspection!.cargoInspectionCapacityV1.operation,preferredJobs:inspection!.cargoInspectionCapacityV1.jobs,kinds:[],targets:[],lineage:hostEstimateLineageV1("tool-query","cargo-metadata")};
  const sized=sizeHostRequestV1(policy,{id:newHostCapacityIdV1(),operation:ask.operation,preferredJobs:ask.preferredJobs,kinds:ask.kinds,targets:ask.targets,host:hostProfileV1(environment),environment});
- const script=policy.kinds.script,fixed=terminalHook||observed!==undefined,scopeCapacity=fixed?{fixedMegabytes:script.megabytes,minimumMegabytes:script.megabytes,cpuPerJob:script.cpu}:{};
+ const light=ask.operation==="cargo"&&(await import("../🧭️invocation/🗓️schedule/🏷️work-class/🟦️.ts")).cargoCommandIsLightV1(stripped);
+ const script=policy.kinds.script,fixed=terminalHook||observed!==undefined||light,scopeCapacity=fixed?{fixedMegabytes:script.megabytes,minimumMegabytes:script.megabytes,cpuPerJob:script.cpu,...light?{perJobMegabytes:0,minimumJobs:1,preferredJobs:1}:{}}:{};
  const standardLabel=(ask.lineage.length<2?"":ask.lineage[ask.lineage.length-1]!.slice(ask.lineage[ask.lineage.length-2]!.length+1)).replace(/\p{Cc}/gu,"").slice(0,120)||ask.operation;
- const base:HostRequestV1|undefined=sized&&Object.freeze({...sized,...scopeCapacity,label:inspectionLabel??standardLabel});
+ const base:HostRequestV1|undefined=sized&&Object.freeze({...sized,...scopeCapacity,...light?{light:true}:{},label:inspectionLabel??standardLabel});
  if(!base)return body({args,handle:undefined,limit:undefined,report:()=>undefined});
  let relief:(()=>Promise<void>)|undefined,bodyStarted=false,readSettled=false;
  if((buildCommandAdmissionV1(stripped)?.disk??true)&&!nativeImageRecovery){
@@ -549,7 +550,7 @@ export async function withBuildCapacityV1<T>(...[args,environment,body,ports]:Pa
  if(!args.includes("cargo")||ports?.directory!==undefined&&ports.store===undefined)return run();
  const cargoArgs=(await import("../🧭️invocation/🟦️.ts")).parseBuildInvocationV1(args,environment).args;
  if(cargoArgs[0]!=="cargo"||lightCargoResolutionV1(cargoArgs))return run();
- const{runScheduledInvocationV1,cargoFingerprintV1,scheduledCargoEstimateV1}=await import("../🧭️invocation/🗓️schedule/🟦️.ts"),{findWorkspaceRoot}=await import("../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),directory=ports?.cwd??process.cwd();
+ const{runScheduledInvocationV1,cargoFingerprintV1,scheduledCargoWorkV1}=await import("../🧭️invocation/🗓️schedule/🟦️.ts"),{findWorkspaceRoot}=await import("../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),directory=ports?.cwd??process.cwd();
  const policy=ports?.policy??BUILD_HOST_CAPACITY_POLICY_V1,signal=ports?.control?.signal;
  const proposed=await observeBuildCargoInspectionV1(cargoArgs,environment,policy,ports??{});
  const schedule=async(inspection?:NonNullable<typeof proposed>):Promise<T|BuildCapacityJoinedV1>=>{
@@ -559,11 +560,11 @@ export async function withBuildCapacityV1<T>(...[args,environment,body,ports]:Pa
    inspection.label.slice(inspection.inspection.cargoInspectionCapacityV1.prefix.length);
   const megabytes=policy.kinds.script.megabytes;
   const estimate=inspectionPolicy===undefined?undefined:{class:inspectionPolicy.schedulerClass,floorMegabytes:megabytes,limitMegabytes:megabytes};
-  const scaled=estimate===undefined?await scheduledCargoEstimateV1(ports?.repositoryRoot??findWorkspaceRoot(directory),directory,args,environment,ports?.cargoGraph===undefined?{}:{graph:ports.cargoGraph}):undefined;
+  const scaled=estimate===undefined?await scheduledCargoWorkV1(ports?.repositoryRoot??findWorkspaceRoot(directory),directory,args,environment,ports?.cargoGraph===undefined?{}:{graph:ports.cargoGraph}):undefined;
   let result:T|undefined,ran=false as boolean,joined!:BuildCapacityJoinedV1;
   const outcome=await runScheduledInvocationV1({args,fingerprint,workspace:directory,environment,write:ports?.write??(line=>process.stderr.write(line+"\n")),
    work:async context=>{ran=true;result=await run(context.signal,inspection?.label);const code=Number((ports?.exitCode??(()=>process.exitCode))()??0),output=environment.SEMIO_TEST_ARTIFACT_DIR;return{...Number.isInteger(code)&&code>=0&&code<=255?{code}:{},...output?{output}:{}};},...signal===undefined?{}:{signal},
-   ...estimate===undefined?scaled===undefined?{}:{estimate:scaled}:{estimate,privateOutput:true as const},...ports?.store===undefined?{}:{store:ports.store}});
+   ...estimate===undefined?scaled===undefined?{}:{...scaled.class?{class:scaled.class}:{},estimate:scaled.estimate}:{estimate,privateOutput:true as const},...ports?.store===undefined?{}:{store:ports.store}});
   signal?.throwIfAborted();
   if(!ran){joined={kind:"joined",exit:outcome.exit,...outcome.code===undefined?{}:{code:outcome.code},...outcome.output===undefined?{}:{output:outcome.output},...outcome.jobId===undefined?{}:{jobId:outcome.jobId},...outcome.ticket===undefined?{}:{ticket:outcome.ticket}};}
   else if(outcome.exit!=="ok")throw Error(schedulerTextV1("en","sharedFailed")+"\n"+schedulerTextV1("de","sharedFailed"));

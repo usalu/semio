@@ -8,7 +8,6 @@ use semio_framework_value_derive::{FromValue, ToValue};
 #[value(rename_all = "camelCase")]
 pub struct LayoutWindowTransient {
     pub drop_preview: LayoutDropPreviewState,
-    pub engagement_input: String,
     /// 🛠️ The Blueprint window's in-flight transform-tool gesture: statechart configuration and open transaction,
     /// persisted between dispatches so one streamed gumball gesture stays ONE transaction; `None` at rest. Boxed: the
     /// window transient publishes through the ephemeral ownership transfer, whose inline bound an inline state exceeds.
@@ -16,7 +15,7 @@ pub struct LayoutWindowTransient {
     pub transform_tool: Option<Box<LayoutTransformToolState>>,
 }
 
-semio_framework_value::artifact_retire_struct!(LayoutWindowTransient { drop_preview, engagement_input, transform_tool });
+semio_framework_value::artifact_retire_struct!(LayoutWindowTransient { drop_preview, transform_tool });
 
 semio_plugin::transient_root! {
     state: LayoutWindowTransient,
@@ -28,7 +27,7 @@ semio_plugin::transient_root! {
     payload_schema: "layout.windowtransient",
     envelope: "s.layout.layout.windowtransient",
     extension: "layoutwindowtransient",
-    fields: { drop_preview: LayoutDropPreviewState, engagement_input: String, transform_tool: Option<Box<LayoutTransformToolState>> },
+    fields: { drop_preview: LayoutDropPreviewState, transform_tool: Option<Box<LayoutTransformToolState>> },
 }
 
 semio_plugin::window_transient_owners! {

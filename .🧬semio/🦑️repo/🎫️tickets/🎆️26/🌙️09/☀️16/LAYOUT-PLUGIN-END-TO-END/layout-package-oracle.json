@@ -1,0 +1,42 @@
+{
+  "schema": "layout.package-manifest/v1",
+  "source": {
+    "member": "assets/c5078c5d5e4edb0569738e4b41bb365af4d1deb1b44760dd2c3d5c995477156f",
+    "hex": "000102fcff",
+    "digest": "sha256:c5078c5d5e4edb0569738e4b41bb365af4d1deb1b44760dd2c3d5c995477156f"
+  },
+  "links": [
+    "tile",
+    "tile-duplicate"
+  ],
+  "cases": [
+    {
+      "id": "shared-source",
+      "want": "ok"
+    },
+    {
+      "id": "metadata-only",
+      "want": "safe asset member"
+    },
+    {
+      "id": "bytes-omitted",
+      "want": "carry bytes"
+    },
+    {
+      "id": "wrong-bytes",
+      "want": "selected source bytes"
+    },
+    {
+      "id": "wrong-manifest-hash",
+      "want": "manifest digest"
+    },
+    {
+      "id": "traversal",
+      "want": "safe asset member"
+    },
+    {
+      "id": "orphan-member",
+      "want": "Expected values to be strictly deep-equal"
+    }
+  ]
+}

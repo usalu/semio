@@ -122,3 +122,12 @@ test("the session share never blocks the head of a session behind its own small 
  expect(rows.find(row=>row.id==="small"),"its own later small request does not overtake it").toMatchObject({verdict:"wait",reason:"queue-order"});
  expect(at([],[big])[0]).toMatchObject({verdict:"admit"});
 });
+
+test("a session-capped head leaves room for the competing session whose turn it is",()=>{
+ const row=fixture.cappedHead;
+ const tuned=readHostCapacityPolicyV1({...base.policy,wait:{...base.policy.wait,headOfLineMilliseconds:row.headAfter},memory:{...base.policy.memory,...fixture.memory}} as never);
+ const host={version:1,atMs:origin,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0};
+ const queue=[{request:request("older",row.request),arrivedAtMs:origin-row.age,pid:1,session:"busy"},{request:request("smaller",row.competitor),arrivedAtMs:origin-1000,pid:2,session:"free"}];
+ const result=evaluateHostCapacityV1(tuned,host as never,[grant("held","busy",row.holding)],queue,origin);
+ expect(result.decisions.find(value=>value.id==="smaller")?.verdict).toBe("admit");
+});

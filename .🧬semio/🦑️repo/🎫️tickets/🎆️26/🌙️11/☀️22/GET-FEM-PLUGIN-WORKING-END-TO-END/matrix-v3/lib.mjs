@@ -386,11 +386,11 @@ export class Ctx {
     if (!(await box.count())) return null;
     const checked = await this.isOn(box);
     const snap = async () => (await this.screenshotBytes(clip)).toString("base64");
-    if (!checked) { const h = await this.hash(clip); await this.tap(box); await this.changed(h, clip, 15000); }
+    if (!checked) { const h = await this.hash(clip); await this.tap(box); await this.changed(h, null, 15000, clip); }
     const hOn = await this.stable(clip); const on = await snap();
-    await this.tap(box); const ms = await this.changed(hOn, clip, 15000); const hOff = await this.stable(clip); const off = await snap();
-    await this.tap(box); await this.changed(hOff, clip, 15000); await this.stable(clip);
-    if (!checked) { const h = await this.hash(clip); await this.tap(box); await this.changed(h, clip, 15000); }
+    await this.tap(box); const ms = await this.changed(hOn, null, 15000, clip); const hOff = await this.stable(clip); const off = await snap();
+    await this.tap(box); await this.changed(hOff, null, 15000, clip); await this.stable(clip);
+    if (!checked) { const h = await this.hash(clip); await this.tap(box); await this.changed(h, null, 15000, clip); }
     const d = ms >= 0 ? await this.diffShots(on, off) : { n: 0 };
     return d.n ? { ...d, clip } : null;
   }
@@ -472,7 +472,7 @@ export class Ctx {
     const before = await this.readField(f);
     const want = await this.setField(f, value);
     const exp = typeof want === "boolean" ? String(want) : String(want);
-    const ms = await this.until(async () => { const g = (await this.field(label, keys)) ?? f; return same(await this.readField(g), exp) || (f.role === "button" && (await this.readField(g)) !== before); }, 40000, 500);
+    const ms = await this.until(async () => { const g = (await this.field(label, keys)) ?? f; return same(await this.readField(g), exp) || (f.role === "button" && (await this.readField(g)) !== before); }, 90000, 500);
     f = (await this.field(label, keys)) ?? f;
     const after = await this.readField(f);
     return { pass: ms >= 0, observed: `"${label}" ${JSON.stringify(before)} -> ${JSON.stringify(after)} (wanted ${JSON.stringify(exp)}) in ${ms} ms` };
@@ -491,21 +491,25 @@ export class Ctx {
     await this.tap(panel.getByRole("button", { name: /^Actions/ }).first(), 8000);
     return (await this.until(has, 4000, 200)) >= 0;
   }
-  async commandRow(label) {
+  async commandRow(label, verb) {
     await this.panel("Command", true);
     const shown = async () => (await this.until(async () => this.page.locator('[id^="command.category."]').first().isVisible().catch(() => false), 2500, 150)) >= 0;
     for (let attempt = 0; attempt < 2 && !(await shown()); attempt++) await this.btn("Command").first().click({ timeout: 4000 }).catch(() => {});
     const rows = () => this.page.locator('[id^="command."][role="treeitem"]').filter({ hasText: label });
+    const formExec = () => this.page.locator(`[id^="command-"][id$=".${verb}-execute"]`);
+    const formRow = async () => verb && (await formExec().count()) ? `command.${(await formExec().first().getAttribute("id")).slice(8, -8)}` : null;
+    const offered = async () => (await rows().count()) > 0 || (await formRow()) !== null;
     const categories = () => this.page.evaluate(() => [...document.querySelectorAll('[id^="command.category."]')].map(e => e.id).filter(i => /^command\.category\.[a-z-]+$/.test(i) && i !== "command.category.list"));
     await this.until(async () => (await categories()).length > 0, 6000, 150);
     for (const c of [this.commandCategory, ...(await categories())].filter(Boolean)) {
-      if (!(await rows().count())) {
+      if (!(await offered())) {
         const tab = this.page.locator(`[id="${c}"]`).first();
         if (!(await tab.count())) continue;
         await tab.click({ timeout: 3000 }).catch(() => {});
-        await this.until(async () => (await rows().count()) > 0, 1500, 150);
+        await this.until(offered, 1500, 150);
       }
       if (await rows().count()) { this.commandCategory = c; await this.revealCommandList(rows().first()); return rows().first().getAttribute("id"); }
+      const form = await formRow(); if (form) { this.commandCategory = c; return form; }
     }
     return null;
   }
@@ -522,8 +526,8 @@ export class Ctx {
     const palette = await viaPalette();
     if (palette) { this.verbKinds.set(id, "palette"); return palette; }
     if (win !== "model") return null;
-    const rowId = known === "history" ? null : await this.commandRow(new RegExp(label.source.replace(/\$$/, "")));
-    if (rowId) { this.verbKinds.set(id, "command"); return { kind: "command", rowId, item: this.page.locator(`[id="${rowId}"]`).first() }; }
+    const rowId = known === "history" ? null : await this.commandRow(new RegExp(label.source.replace(/\$$/, "")), id);
+    if (rowId) { this.verbKinds.set(id, "command"); const row = this.page.locator(`[id="${rowId}"]`).first(); return { kind: "command", rowId, item: (await row.count()) ? row : this.page.locator(`[id="command-${rowId.slice(8)}-execute"]`).first() }; }
     await this.panel("History", true);
     const historyRow = id === "switchAlternative" && args.alternativeId ? `framework.history.alternative.${args.alternativeId}` : `framework.history.${id}`;
     const hist = this.page.locator(`[id="panel:framework.panel.history/${historyRow}"]`).first();

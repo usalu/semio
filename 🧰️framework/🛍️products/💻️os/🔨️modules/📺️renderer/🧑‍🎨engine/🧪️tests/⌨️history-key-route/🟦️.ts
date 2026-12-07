@@ -13,6 +13,8 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
+import type { ShellInputActionV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+import { withDeclaredCommandAddressV1, invokeProgramInputV1 } from "../../🧱️elements/🏛️ShellHost/📨️program-invocation/🟦️.ts";
 import { HISTORY_VERB_CHORDS_V1, effectiveChordsV1, historyVerbForChordV1 } from "../../🧱️elements/🏛️ShellHost/⌨️window-scope/🟦️.ts";
 import { controlOwnsKeyboardEvent, keyboardEventMatchesChord } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
 
@@ -77,6 +79,19 @@ describe("⏪️ history key route", () => {
       expect(oracleVerb(row)).toBe(row.expected);
     });
   }
+
+  it("routes each History panel or keyboard verb through the addressed command port", async () => {
+    const calls: unknown[] = [];
+    const target = { pluginId: "layout", app: { id: "editor", commands: [{ id: "undo" }, { id: "redo" }], modes: [] } } as unknown as Parameters<typeof withDeclaredCommandAddressV1>[1];
+    const plugin = { handleAction: async () => { throw new Error("History must not use a window action"); }, handleCommand: async (...args: unknown[]) => { calls.push(args); return true; } };
+    for (const verb of ["undo", "redo"] as const) {
+      const requested: ShellInputActionV1 = { controllerId: "editor", action: verb };
+      const action = withDeclaredCommandAddressV1(requested, target);
+      expect(action.commandAddress?.commandId).toBe(verb);
+      await invokeProgramInputV1(plugin, 3, action, () => { throw new Error("unexpected action"); }, { locale: "de" }, { sequence: 4 });
+      expect(JSON.parse((calls.at(-1) as unknown[])[1] as string)).toEqual({ address: action.commandAddress, arguments: {} });
+    }
+  });
 
   it("an override replaces the declared chord of its control id and nothing else", () => {
     expect(effectiveChordsV1("mod+z", "undo", {})).toEqual(["mod+z"]);

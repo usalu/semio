@@ -1,0 +1,8 @@
+[
+  {"units": null, "limit": 4, "wire": [0]},
+  {"units": [0], "limit": 0, "wire": [1]},
+  {"units": [65, 233, 55356, 57101, 0, 88], "limit": 7, "wire": [1, 65, 195, 169, 240, 159, 140, 141]},
+  {"units": [65, 233, 55356, 57101, 0], "limit": 6, "wire": null},
+  {"units": [55296, 0], "limit": 8, "wire": null},
+  {"units": [65], "limit": 8, "wire": null}
+]

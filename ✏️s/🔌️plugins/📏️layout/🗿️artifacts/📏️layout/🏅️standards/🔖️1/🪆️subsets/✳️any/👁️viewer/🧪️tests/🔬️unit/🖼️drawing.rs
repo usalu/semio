@@ -1,0 +1,52 @@
+//! 🖼️ Viewer render retains and projects an actual registered Drawing member.
+use super::*;
+use semio_plugin::{App, PluginApp, artifact_app_laws};
+use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
+use semio_s_artifact_draw_drawing_mutations::DrawingMutation;
+use semio_s_artifact_layout_layout_host::LayoutDrawingMembers;
+
+#[semio_framework_async_macros::async_test]
+async fn viewer_renders_the_original_registered_drawing_member() {
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let mut identity = artifact_app_laws::fixture_identity();
+    let mut scope = artifact_app_laws::OriginalFixtureScope::admit();
+    let mut app = Box::new(artifact_app_laws::new_app_with_registry_and_members::<ViewerApp<LayoutViewer>, LayoutDrawingMembers>(
+        || App { definition: create_layout_viewer(), examples: Vec::new() },
+        protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), policy, &mut identity,
+    ).await);
+    app.bind_instance_id(93).await;
+    let transport: serde_json::Value = serde_json::from_str(include_str!("../../../🧬️schema/🧬️mutations/🖊️set-page-background-drawing/🧪️tests/🔣️transport.json")).unwrap();
+    let corpus: serde_json::Value = serde_json::from_str(include_str!("../../../✏️editor/⚙️engine/🎬️scene/🧵️drawing/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let mut document = app.snapshot().unwrap();
+    document.pages[0].frames.clear();
+    for layer in &mut document.pages[0].layers { layer.object_ids.clear(); }
+    document.pages[0].background_drawing = Some(semio_framework_pack_json::from_json_str(&transport["cases"][0]["input"]["SetPageBackgroundDrawing"]["drawing"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+    let member = document.pages[0].background_drawing.as_ref().unwrap();
+    let child_id = member.handle.child_id.clone();
+    let dialect = member.handle.target.dialect.clone();
+    app.stores.store.dispatch(store::os_store::store_schema::ArtifactCommand::Apply {
+        mutations: vec![semio_s_artifact_layout_layout_mutations::LayoutMutation::ReplaceDocument(semio_s_artifact_layout_layout_mutations_content::replace_document::ReplaceDocument { document })], transaction: None,
+    }, &mut identity).await.expect("parent declares its Drawing reference");
+    let drawing: DrawingSnapshot = semio_framework_pack_json::from_json_str(&corpus["cases"][5]["content"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let mut envelope = store::os_store::document_materialize::create_document_envelope::<DrawingSnapshot, DrawingMutation>("drawing.document", &child_id, drawing, None, &store::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
+    envelope.dialect = Some(dialect.clone());
+    envelope.owner = Some(store::OwnerRef { parent: semio_framework_artifact_reference::ArtifactRef { artifact_id: app.stores.store.envelope().id.clone(), dialect: app.stores.store.envelope().dialect.clone().unwrap() }, slot: "pages".into(), child_id: child_id.clone() });
+    let mut child = store::ArtifactStore::new::<store::os_store::ArtifactSnapshotPublication>(envelope, protocol::ActorId(protocol::LOCAL_ACTOR_ID.into())).await.unwrap();
+    store::install_funded_member_store_owners(&mut child, &semio_s_artifact_draw_drawing_editor_store_preparation::DrawingMemberStoreProducer).unwrap();
+    app.register_child("pages", child_id, dialect, LayoutDrawingMembers::Drawing(Box::new(child)), &mut identity).await.unwrap_or_else(|_| panic!("register genuine Drawing child"));
+    let view = semio_plugin::ViewModel { window_id: Some("preview-a".into()), window_instances: vec![semio_plugin::ViewWindowInstance { id: "preview-a".into(), window_kind_id: preview::WINDOW_KIND_ID.into() }], ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+    let before = app.document_pack().await.unwrap();
+    let projection = artifact_app_laws::render_registered_fixture_app(&mut *app, preview::BODY_KEY, &view, scope.cx()).await.expect("retained Viewer render");
+    let scene: semio_plugin::Canvas2dScene = artifact_app_laws::decode_fixture_scene(&projection).expect("Viewer canvas scene");
+    let layers: serde_json::Value = serde_json::from_str(&scene.layers_json).unwrap();
+    let paths = layers.as_array().unwrap().iter().filter(|layer| layer["id"].as_str().is_some_and(|id| id.starts_with("layout.drawing.path."))).collect::<Vec<_>>();
+    assert_eq!(paths.len(), 1, "the real child quadratic produces one path");
+    assert_eq!(paths[0]["segments"][1]["kind"], "quad");
+    assert_eq!(paths[0]["segments"][1]["ctrl"], corpus["cases"][5]["content"]["layers"][0]["children"][0]["segments"][1]["ctrl"]);
+    assert_eq!(paths[0]["fill"]["color"], corpus["cases"][5]["content"]["layers"][0]["children"][0]["attributes"]["fill"]["color"]);
+    let after = app.document_pack().await.unwrap();
+    assert_eq!(before.pack, after.pack);
+    assert_eq!(before.spr, after.spr);
+    artifact_app_laws::close_registered_fixture_app(&mut *app, policy, scope.cx()).expect("paid Viewer and child close");
+    scope.retire();
+}

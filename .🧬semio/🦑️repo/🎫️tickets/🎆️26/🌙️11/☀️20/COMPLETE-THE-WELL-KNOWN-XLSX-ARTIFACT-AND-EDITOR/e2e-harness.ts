@@ -6,7 +6,8 @@ import type {Download, FileChooser, Page} from "playwright";
 export const root = resolve(import.meta.dir, "../../../../../../..");
 const osDev = join(root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev");
 export const matrix = await import(join(osDev, "🧪️tests/🧮️program-matrix/🟦️.ts"));
-process.env.PLAYWRIGHT_BROWSERS_PATH ??= join(root, ".🧬semio/🦑️repo/⚡️cache/tools/ms-playwright");
+const {ensureRepositoryBrowserPathV1} = await import(join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🧰️preparation/🟦️.ts"));
+ensureRepositoryBrowserPathV1(root, process.env);
 const {chromium} = createRequire(join(osDev, "📦️packages/🟦️typescript/package.json"))("playwright") as typeof import("playwright");
 
 export type Verdict = {step: string; status: "pass" | "fail"; detail: string};
@@ -63,22 +64,35 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
     await closeCommandPanel();
     return found;
   };
+  const clickAppCommand = async (id: string, keepOpen = false) => {
+    if (!(await findCommand(id))) return false;
+    await commandRow(id).click({timeout: 8_000}).catch(() => commandRow(id).click({force: true}));
+    await page.waitForTimeout(500);
+    if (!keepOpen) await closeCommandPanel();
+    return true;
+  };
   const clickAction = async (id: string, keepOpen = false) => {
     await unfoldActionsRail(page).catch(() => undefined);
     if ((await readShell(page)).actions.includes(`action.${id}`)) { await clickUncovered(page, `[data-slot="window-action-pane"] [id="action.${id}"]`); return; }
-    if (await findCommand(id)) { await commandRow(id).click({timeout: 8_000}).catch(() => commandRow(id).click({force: true})); await page.waitForTimeout(500); if (!keepOpen) await closeCommandPanel(); }
+    await clickAppCommand(id, keepOpen);
   };
   const clearNotices = () => page.evaluate(() => { for (const el of document.querySelectorAll("[data-semio-transient-notice]")) el.querySelector("button")?.click(); });
-  async function settleOpen(before: string[], seen: number) {
+  async function settleOpen(before: string[], seen: number, minimumWindows: number, primaryApp?: string) {
     const opened = await waitFor(120_000, async () => {
-      const notes = (await notices()).slice(seen), fresh = (await windowIds(page)).filter((id: string) => !before.includes(id));
-      if (fresh.length > 0 && notes.some(n => n.startsWith("shell.documentTransfer.file-opened|"))) return {opened: fresh as string[], notes};
+      const notes = (await notices()).slice(seen);
+      if (notes.some(n => n.startsWith("shell.documentTransfer.file-opened|"))) {
+        const ids = [...new Set(await windowIds(page))];
+        const windows = primaryApp === undefined ? ids.filter(id => !before.includes(id)) : ids;
+        const correctApp = primaryApp === undefined
+          || await page.locator(`[id="playground.navbar.roles.editor"][data-app-id=${JSON.stringify(primaryApp)}]`).isVisible();
+        if (correctApp && windows.length >= minimumWindows) return {opened: windows as string[], notes};
+      }
       if (notes.some(n => n.startsWith("shell.openFile.") || n.startsWith("shell.documentTransfer.file-open-failed|"))) return {opened: [] as string[], notes};
       return null;
     });
     return opened ?? {opened: [] as string[], notes: (await notices()).slice(seen)};
   }
-  async function spawnFromPalette(query: string, itemId: string) {
+  async function spawnFromPalette(query: string, itemId: string, minimumWindows = 1) {
     const before = await windowIds(page);
     await dismissIntroduction(page);
     await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
@@ -90,17 +104,23 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
     await item.waitFor({state: "visible", timeout: 8_000}).catch(() => undefined);
     if ((await item.count()) === 0) { await page.keyboard.press("Escape"); return [] as string[]; }
     await item.click({timeout: 8_000}).catch(() => item.click({force: true}));
-    const fresh = await waitFor(120_000, async () => { const w = (await windowIds(page)).filter((id: string) => !before.includes(id)); return w.length > 0 ? w as string[] : null; });
+    const fresh = await waitFor(120_000, async () => {
+      const windows = [...new Set(await windowIds(page))].filter(id => !before.includes(id));
+      return windows.length >= minimumWindows ? windows : null;
+    });
     await page.waitForTimeout(3_000);
     return fresh ?? [];
   }
-  async function openViaPicker(bytes: Uint8Array, name: string) {
+  async function openViaPicker(bytes: Uint8Array, name: string, minimumWindows = 1, primaryApp?: string) {
     let bootstrap: string[] = [];
-    if (!(await railHas("openArtifactFile"))) bootstrap = await spawnFromPalette("xlsx", "spawn.stdio-office.s.stdio.xlsx@ecma-376/transitional#editor");
+    if (primaryApp === undefined && !(await railHas("openArtifactFile"))) {
+      bootstrap = await spawnFromPalette("xlsx", "spawn.stdio-office.s.stdio.xlsx@ecma-376/transitional#editor");
+    }
     const before = await windowIds(page), seen = (await notices()).length;
     picker.next = bytes; picker.name = name;
-    await clickAction("openArtifactFile");
-    const result = await settleOpen(before, seen);
+    if (primaryApp === undefined) await clickAction("openArtifactFile");
+    else if (!(await clickAppCommand("openArtifactFile"))) throw new Error("Open File is missing from the app command panel.");
+    const result = await settleOpen(before, seen, minimumWindows, primaryApp);
     return {...result, bootstrap};
   }
   async function closeWindows(ids: string[]) {
@@ -138,5 +158,5 @@ export async function session(locale: "en" | "de", serve: string, out: string, l
     const lang = await page.evaluate(() => document.documentElement.lang);
     record("locale", lang.startsWith(locale), `html.lang=${lang}`);
   }
-  return {browser, page, downloads, faults, verdicts, record, notices, shot, waitFor, railHas, clickAction, closeCommandPanel, clearNotices, openViaPicker, closeWindows, download, boot, spawnFromPalette, windowIds: () => windowIds(page) as Promise<string[]>};
+  return {browser, page, downloads, faults, verdicts, record, notices, shot, waitFor, railHas, clickAction, clickAppCommand, closeCommandPanel, clearNotices, openViaPicker, closeWindows, download, boot, spawnFromPalette, windowIds: () => windowIds(page) as Promise<string[]>};
 }

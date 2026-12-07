@@ -43,7 +43,7 @@ test("pressure reclamation keeps sealed, live and pinned generations before exac
    const free=()=>available+row.generations.filter(generation=>!fs.existsSync(entry(generation))).reduce((sum,generation)=>sum+generation.bytes,0);
    const strictFailure=Error("Exact current JavaScript dependency binding required"),cancelled=Error("Cancelled while observing pressure bindings");
    const check=()=>control.signal.throwIfAborted();
-   const ports={join:path.join,relative:path.relative,resolve:path.resolve,dirname:path.dirname,sep:path.sep,process,lstatSync:fs.lstatSync,realpathSync:fs.realpathSync,concurrentStoreIdentityV1:fs.realpathSync,readProducerBindingLinkV1:fs.readlinkSync,readdirSync:fs.readdirSync,renameSync:fs.renameSync,performance,installSchema,concurrentProtocolV1,selectObsoleteJavascriptDependencyGenerationsV1,concurrentAdmissionV1,concurrentCollectionV1,concurrentEventV1,concurrentGenerationReferencedV1,readSingletonManifestV1:fs.readFileSync,
+   const ports={readDependencyConsumerPinsV1:()=>({bound:[],dead:[],consumers:[]}),readDeadDependencyGenerationsV1:()=>[],repointDeadDependencyGenerationsV1:()=>[],join:path.join,relative:path.relative,resolve:path.resolve,dirname:path.dirname,sep:path.sep,process,lstatSync:fs.lstatSync,realpathSync:fs.realpathSync,concurrentStoreIdentityV1:fs.realpathSync,readProducerBindingLinkV1:fs.readlinkSync,readdirSync:fs.readdirSync,renameSync:fs.renameSync,performance,installSchema,concurrentProtocolV1,selectObsoleteJavascriptDependencyGenerationsV1,concurrentAdmissionV1,concurrentCollectionV1,concurrentEventV1,concurrentGenerationReferencedV1,readSingletonManifestV1:fs.readFileSync,
     concurrentUnreadyCapsulePatternV1:/^\.p[a-f0-9]{8}$/u,concurrentUnreadyCapsuleRetirableV1:()=>false,readConcurrentPointersV1:()=>pointers,concurrentFreeBytesV1:async()=>{expect(pins).toBe(0);events.push("measure");return free();},concurrentFreeFractionV1:async()=>0.01,sweepConcurrentTemporariesV1:()=>{events.push("sweep");return 0;},writeOwnedCommandOutputV1:async()=>{},repositoryLeaseDirectoryV1:()=>root,requireRepositoryCacheStoreV1:check,requireRepositoryCacheStoreReadCustodyV1:check,checkResourceLeaseControl:check,requireJavascriptDependencyStoreFrameV1:()=>{check();return frame;},javascriptDependencyConcurrencyReportV1:()=>async(event:{event:string})=>{events.push(event.event);},
     withJavascriptDependencyBindingsGateReleaseV1:async(_frame:unknown,body:()=>Promise<void>)=>{try{await body();}finally{frame.gate=false;}},acquireJavascriptDependencyBindingsGateV1:async()=>{frame.gate=true;available=row.freeAfterGate;events.push("gate");},
     seedBunWorkspaceOwnershipIndexV1:()=>{},withCurrentBunWorkspaceOwnershipV1:async(actual:string,selection:unknown,_progress:unknown,body:(custody:unknown)=>Promise<void>)=>{expect(frame.gate).toBe(true);expect(actual).toBe(workspace);expect(selection).toEqual({kind:"all"});await body({scopes:[{manifest:"package.json",packages:["member"]}],recheck:async()=>{expect(frame.gate).toBe(true);check();events.push("custody");}});},
@@ -89,7 +89,7 @@ test("pressure reclamation keeps sealed, live and pinned generations before exac
 
 
 test("post-publication collection yields a partial tombstone and an owned complete pass resumes it",async()=>{
- const ts=await import("typescript"),fs=await import("node:fs"),path=await import("node:path"),{Database}=await import("bun:sqlite"),{concurrentCollectionV1,concurrentEventV1,concurrentProtocolV1}=await import("../../../🚦️concurrent/🟦️.ts"),{selectObsoleteJavascriptDependencyGenerationsV1}=await import("../../📥️read-context/🟦️.ts"),{javascriptInstallSchemaV1:installSchema}=await import("../../🧱️schemas/🟦️.ts"),{default:cases}=await import("./🧹️.json");
+ const ts=await import("typescript"),fs=await import("node:fs"),path=await import("node:path"),{Database}=await import("bun:sqlite"),{concurrentCollectionV1,concurrentEventV1,concurrentProtocolV1}=await import("../../../🚦️concurrent/🟦️.ts"),{selectObsoleteJavascriptDependencyGenerationsV1}=await import("../../📥️read-context/🟦️.ts"),{javascriptInstallSchemaV1:installSchema}=await import("../../🧱️schemas/🟦️.ts"),{default:cases}=await import("./🧹️.json"),{default:protection}=await import("./consumer-protection.json");
  const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!artifacts)throw Error("Owned cleanup test artifact directory required");
  const tree=ts.createSourceFile("actual-dependencies.ts",source,ts.ScriptTarget.Latest,true);
  const collector=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="collectJavascriptDependencyGenerationsV1");
@@ -99,13 +99,14 @@ test("post-publication collection yields a partial tombstone and an owned comple
   const root=fs.mkdtempSync(path.join(artifacts,"cleanup-")),container=path.join(root,"j"),candidate="a".repeat(20),current="b".repeat(20),linked="c".repeat(20),original=path.join(container,candidate),tombstone=path.join(container,".x"+candidate),pins:string[]=[];
   const cancelled=Error("fixture requested cancellation"),cleanup=Error("fixture cleanup fault"),release=Error("fixture pin release fault");
   let clock=0,attempt=0,active=0,stop=new AbortController(),reports:string[]=[];
+  let registry:(typeof protection)[number]|undefined;
   const check=()=>stop.signal.throwIfAborted();
   try{
    for(const name of [candidate,current,linked])fs.mkdirSync(path.join(container,name),{recursive:true});
    for(let index=0;index<row.files;index++)fs.writeFileSync(path.join(original,String(index)),"owned");
    const old=new Date(Date.now()-604800000);fs.utimesSync(original,old,old);
    const protocol={...concurrentProtocolV1,retention:{...concurrentProtocolV1.retention,postPublicationCleanupEntries:row.maximumEntries,postPublicationCleanupMilliseconds:row.maximumMilliseconds}};
-   const ports={resolve:path.resolve,join:path.join,performance:{now:()=>clock},concurrentStoreIdentityV1:fs.realpathSync,installSchema,concurrentProtocolV1:protocol,process,lstatSync:fs.lstatSync,readdirSync:fs.readdirSync,renameSync:fs.renameSync,requireRepositoryCacheStoreV1:check,requireRepositoryCacheStoreReadCustodyV1:check,checkResourceLeaseControl:check,repositoryLeaseDirectoryV1:()=>root,concurrentCollectionV1,concurrentEventV1,selectObsoleteJavascriptDependencyGenerationsV1,concurrentUnreadyCapsulePatternV1:/^\.p[a-f0-9]{8}$/u,
+   const ports={readDependencyConsumerPinsV1:()=>{const observed=registry===undefined?[]:active?registry.afterPin:registry.initial;return observed===null?undefined:{bound:observed.map(()=>candidate),dead:[],consumers:[]};},readDeadDependencyGenerationsV1:()=>[],repointDeadDependencyGenerationsV1:()=>[],resolve:path.resolve,join:path.join,performance:{now:()=>clock},concurrentStoreIdentityV1:fs.realpathSync,installSchema,concurrentProtocolV1:protocol,process,lstatSync:fs.lstatSync,readdirSync:fs.readdirSync,renameSync:fs.renameSync,requireRepositoryCacheStoreV1:check,requireRepositoryCacheStoreReadCustodyV1:check,checkResourceLeaseControl:check,repositoryLeaseDirectoryV1:()=>root,concurrentCollectionV1,concurrentEventV1,selectObsoleteJavascriptDependencyGenerationsV1,concurrentUnreadyCapsulePatternV1:/^\.p[a-f0-9]{8}$/u,
     javascriptDependencyConcurrencyReportV1:()=>async()=>{},concurrentGenerationReferencedV1:(_container:string,name:string)=>name===linked,readConcurrentPointersV1:()=>[{scope:".",generation:current.padEnd(64,"0"),retired:[]}],sweepConcurrentTemporariesV1:()=>0,concurrentFreeFractionV1:async()=>0.1,concurrentFreeBytesV1:async()=>0,
     writeOwnedCommandOutputV1:async(_stream:unknown,line:string)=>{reports.push(line);},
     tryConcurrentPinExclusiveV1:async(_directory:string,_workspace:string,name:string)=>{
@@ -128,6 +129,17 @@ test("post-publication collection yields a partial tombstone and an owned comple
    };
    const collect=new Function(...Object.keys(ports),code)(...Object.values(ports));
    const run=(options:unknown)=>collect(root,{root},{signal:stop.signal,publish:async()=>{},yieldContinuation:async()=>{}},options).then(()=>null,(error:unknown)=>error);
+   if(row===cases[0])for(const selected of protection){
+    const oracle=db.query("select case when json_extract(?1,'$.initial') is null or json_array_length(?1,'$.initial')>0 then 0 else 1 end pins, case when json_type(?1,'$.afterPin')='array' and json_array_length(?1,'$.afterPin')=0 and json_type(?1,'$.initial')='array' and json_array_length(?1,'$.initial')=0 then 1 else 0 end retire").get(JSON.stringify(selected));
+    expect(oracle,selected.name).toEqual({pins:selected.pins,retire:0});
+    registry=selected;
+    expect(await run({}),selected.name).toBeNull();
+    expect(fs.existsSync(original),selected.name).toBe(true);
+    expect(fs.existsSync(tombstone),selected.name).toBe(false);
+    expect(pins,selected.name).toEqual(selected.pins?[candidate]:[]);
+    expect(active,selected.name).toBe(0);
+    registry=undefined;pins.length=0;reports=[];
+   }
    const result=await run(row.mode==="slice"?{postPublication:true}:row.mode==="pressure"?{neededBytes:100,stopAtNeededBytes:true}:{});
    const remaining=fs.existsSync(tombstone)?fs.readdirSync(tombstone).length:0,removed=row.files-remaining;
    expect(removed,row.id).toBe(row.removed);expect(result,row.id).toBe(row.outcome==="cancel"?cancelled:null);

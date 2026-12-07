@@ -9,9 +9,11 @@ import {OFFLOAD_POLICY_V1} from "../../🚀️offload/📐️policy/🟦️.ts";
 import {placeRemoteExecutionLinkV1,remoteExecutionLinkEscapesV1,selectRemoteExecutionSandboxV1} from "../../🔒️sandbox/🟦️.ts";
 import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
 import {remoteExecutionThreadsOfMetadataV1} from "../../🟦️.ts";
-import {executeRemoteExecutionActionV1,RemoteExecutionBlobCacheV1,REMOTE_EXECUTION_INPUT_ROOT_ENV_V1,remoteExecutionBlobBoundBytesV1,remoteExecutionInputFetchOfV1,remoteExecutionWardenCancelledV1,remoteExecutionWorkNameV1} from "../🟦️.ts";
+import {executeRemoteExecutionActionV1,RemoteExecutionBlobCacheV1,REMOTE_EXECUTION_INPUT_ROOT_ENV_V1,remoteExecutionBlobBoundBytesV1,remoteExecutionInputFetchOfV1,remoteExecutionWardenCancelledV1,remoteExecutionWorkNameV1,runRemoteExecutionWorkerV1} from "../🟦️.ts";
 import {casObjectPathV1} from "../../../🗄️cas/🗃️store/🟦️.ts";
 import bounds from "./📐️blob-bound/🔣️.json";
+import blobTransfer from "./blob-transfer.json";
+import reportShutdown from "./report-shutdown.json";
 
 const sha=(data:Uint8Array)=>createHash("sha256").update(data).digest("hex"),scratch:string[]=[];
 afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
@@ -23,12 +25,86 @@ class Memory implements RemoteExecutionContentV1{
  async has(_:string,hash:string){return this.blobs.has(hash);}
  async missing(_:string,digests:readonly RemoteExecutionDigestV1[]){return digests.filter(digest=>!this.blobs.has(digest.hash));}
  async read(_:string,digest:RemoteExecutionDigestV1){return this.blobs.get(digest.hash);}
- async stream(_:string,digest:RemoteExecutionDigestV1){const bytes=this.blobs.get(digest.hash);return bytes?(async function*(){yield bytes;})():undefined;}
+ async stream(_:string,digest:RemoteExecutionDigestV1,_signal?:AbortSignal){const bytes=this.blobs.get(digest.hash);return bytes?(async function*(){yield bytes;})():undefined;}
  async write(_:string,digest:RemoteExecutionDigestV1,source:Uint8Array|AsyncIterable<Uint8Array>){if(source instanceof Uint8Array)this.blobs.set(digest.hash,source);else{const parts:Uint8Array[]=[];for await(const part of source)parts.push(part);this.blobs.set(digest.hash,Buffer.concat(parts));}}
  async readActionResult(_:string,hash:string){return this.results.get(hash);}
  async writeActionResult(_:string,hash:string,bytes:Uint8Array){this.results.set(hash,bytes);}
 }
 const wire=(digest:RemoteExecutionDigestV1)=>({hash:digest.hash,size_bytes:digest.size});
+
+test("worker shutdown cancels a held result report before deregistering",async()=>{
+ const fixture=reportShutdown,memory=new Memory(),directory=temporary(),owner=new AbortController(),began=Promise.withResolvers<void>(),released=Promise.withResolvers<Response>();
+ const digest=action(memory,{},[process.execPath,"-e",""],{},[]),steps:string[]=[];
+ const transport=Object.assign(async(input:RequestInfo|URL,init?:RequestInit)=>{
+  const path=new URL(String(input)).pathname;
+  if(path==="/v1/workers")return Response.json({version:1,id:"worker",heartbeatSeconds:1,pollSeconds:1,leaseSeconds:6,cache:{url:"http://store.invalid",relative:false},language:"none"});
+  if(path.endsWith("/poll"))return Response.json({version:1,known:true,cancel:[],task:{id:fixture.task,instance:"main",action:digest,timeoutSeconds:10,attempt:1}});
+  if(path.endsWith("/result")){
+   const signal=init?.signal;
+   steps.push("report");
+   began.resolve();
+   return new Promise<Response>((resolve,reject)=>{
+    const abort=()=>{steps.push("cancel");reject(signal?.reason);};
+    signal?.addEventListener("abort",abort,{once:true});
+    void released.promise.then(response=>{signal?.removeEventListener("abort",abort);resolve(response);});
+   });
+  }
+  if(init?.method==="DELETE"){steps.push("leave");return Response.json({ok:true});}
+  return Response.json({version:1,known:true,cancel:[]});
+ },{preconnect:fetch.preconnect});
+ const done=runRemoteExecutionWorkerV1({scheduler:"http://scheduler.invalid",fetch:transport,content:memory,concurrency:1,directory,sandbox:"isolated-root",materialize:"copy",maximumBlobBytes:4096,inlineOutputBytes:4096,actions:"any",unconfinedForTests:true,signal:owner.signal});
+ try{
+  await began.promise;
+  owner.abort(Error("worker stopped"));
+  const stopped=await Promise.race([done.then(()=>true),Bun.sleep(fixture.responseTimeoutMilliseconds).then(()=>false)]);
+  expect(stopped).toBe(true);
+  expect(steps).toEqual(fixture.expected);
+ }finally{owner.abort();released.resolve(Response.json({accepted:true}));await done;}
+});
+
+test("the blob cache releases a failed destination and a retry installs the verified bytes",async()=>{
+ const memory=new Memory(),directory=temporary(),bytes=new Uint8Array(blobTransfer.bytes).fill(blobTransfer.fill);
+ const digest=memory.put(bytes),shard=join(directory,digest.hash.slice(0,2)),cache=new RemoteExecutionBlobCacheV1(directory,memory,blobTransfer.bytes);
+ const read=memory.stream.bind(memory);
+ let calls=0,diskFailure:AbortSignal|undefined,closed=false;
+ memory.stream=async(...args)=>{
+  if(++calls!==1)return read(...args);
+  rmSync(shard,{recursive:true});
+  diskFailure=args[2]!;
+  const transfer=diskFailure;
+  return (async function*(){
+   try{
+    yield bytes;
+    if(!transfer.aborted)await new Promise<void>(resolve=>{transfer.addEventListener("abort",()=>resolve(),{once:true});});
+   }finally{closed=true;}
+  })();
+ };
+ await expect(cache.path("main",digest)).rejects.toMatchObject({code:blobTransfer.directoryError});
+ expect(diskFailure?.aborted).toBe(true);
+ expect(closed).toBe(true);
+ const file=await cache.path("main",digest);
+ expect(new Bun.CryptoHasher("sha256").update(readFileSync(file)).digest("hex")).toBe(digest.hash);
+ expect(readdirSync(shard)).toEqual([digest.hash]);
+ expect(calls).toBe(2);
+});
+
+test("the blob cache closes a source as soon as it exceeds the declared length",async()=>{
+ const memory=new Memory(),directory=temporary(),bytes=new Uint8Array(blobTransfer.bytes).fill(blobTransfer.fill);
+ const digest=memory.put(bytes),cache=new RemoteExecutionBlobCacheV1(directory,memory,blobTransfer.bytes);
+ let closed=false,continued=false;
+ memory.stream=async()=> (async function*(){
+  try{
+   yield bytes;
+   yield new Uint8Array(blobTransfer.excessBytes);
+   continued=true;
+   yield bytes;
+  }finally{closed=true;}
+ })();
+ await expect(cache.path("main",digest)).rejects.toMatchObject({code:15});
+ expect(closed).toBe(true);
+ expect(continued).toBe(false);
+ expect(readdirSync(join(directory,digest.hash.slice(0,2)))).toEqual([]);
+});
 
 function action(memory:Memory,files:Record<string,string>,args:readonly string[],environment:Record<string,string>,outputs:readonly string[],links:Record<string,string>={}):RemoteExecutionDigestV1{
  const tree=(entries:Record<string,string>,top=false):RemoteExecutionDigestV1=>{

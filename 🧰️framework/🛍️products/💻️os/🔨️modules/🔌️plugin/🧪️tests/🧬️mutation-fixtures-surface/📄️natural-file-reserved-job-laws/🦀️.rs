@@ -29,6 +29,7 @@ fn surface_reserved_request(
         snapshot: snapshot.clone(),
         snapshot_read,
         config: std::sync::Arc::new(NoConfig::default()),
+        window_config: None,
         history: history.clone(),
         children: ChildContentView::EMPTY,
         raw_wire: Vec::new(),

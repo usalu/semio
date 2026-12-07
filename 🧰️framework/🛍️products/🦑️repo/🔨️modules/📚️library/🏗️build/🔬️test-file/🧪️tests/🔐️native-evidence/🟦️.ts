@@ -6,6 +6,7 @@ import {requireTestToolV1} from "../../../../../../../../🔨️modules/🏃️p
 import {runTestFileCliV1} from "../../⌨️command/🟦️.ts";
 import {attachProvisionalCargoReceiptsV1} from "../../🧾️provisional/🟦️.ts";
 import {runTestFileRoutesV1,testFileChildEnvironmentV1} from "../../🏃️run/🟦️.ts";
+import {CARGO_PHASE_REQUEST_ENVIRONMENT_V1} from "../../🏃️run/🦀️cargo-phases/native.ts";
 import {validateTestFileDocumentV1} from "../../🟦️.ts";
 import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
@@ -26,7 +27,9 @@ test("native evidence schema matches an independent JSON Schema implementation",
 });
 
 test("provisional receipts refuse remote or substituted Cargo routes and scrub inherited requests",async()=>{
- const request="SEMIO_CARGO_RECEIPT_REQUEST",env=testFileChildEnvironmentV1({[request]:"foreign"});expect(env[request]).toBeUndefined();
+ const request="SEMIO_CARGO_RECEIPT_REQUEST",phase=CARGO_PHASE_REQUEST_ENVIRONMENT_V1;
+ const env=testFileChildEnvironmentV1({[request]:"foreign",[phase]:"foreign"});
+ expect(env[request]).toBeUndefined();expect(env[phase]).toBeUndefined();
  const callback=async()=>{},options={bail:false,json:true,language:"en" as const};
  await expect(runTestFileRoutesV1(".",[],options,{provisionalCargoReceipt:callback,remote:(()=>{}) as never})).rejects.toThrow();
  await expect(runTestFileRoutesV1(".",[],options,{provisionalCargoReceipt:callback,runSelection:(()=>{}) as never})).rejects.toThrow();

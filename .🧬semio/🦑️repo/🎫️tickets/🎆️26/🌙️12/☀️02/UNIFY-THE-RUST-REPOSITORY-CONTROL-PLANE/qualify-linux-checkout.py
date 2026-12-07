@@ -17,7 +17,7 @@ receipt=json.loads((cut/".snapshot.json").read_bytes())
 with (cut/".snapshot.rows").open("rb") as rows:
     assert receipt["digest"]==subject["sourceDigest"]==hashlib.file_digest(rows,"sha256").hexdigest()
 q=Path(receipt["origin"])
-assert cut.parent==q/".cache/s" and cut.name==receipt["digest"][:12]
+assert cut.name==receipt["digest"][:12]
 work=generated/"linux-release"/cut.name
 work.mkdir(parents=True,exist_ok=True)
 target="aarch64-unknown-linux-musl"

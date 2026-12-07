@@ -12,6 +12,11 @@ use semio_framework_pack_json::ArtifactCanonicalJsonTreeWireCursor;
 use semio_plugin_instance_stores::stores_command_routes::AuthoringSeedWork;
 use std::mem::{ManuallyDrop,size_of};
 
+/// 🎯️ The initiating clipboard window only; later focus is never an implicit target.
+pub fn clipboard_window_view<'a>(action: &str, view: Option<&'a semio_framework::ViewModel>) -> Option<&'a semio_framework::ViewModel> {
+    view.filter(|view| matches!(action, "copy" | "cut" | "paste") && view.window_id.is_some())
+}
+
 type ActionWire=ArtifactCanonicalJsonTreeWireCursor<(String,Option<DslValue>)>;
 type CacheRoots<A>=(ArcLease<<A as ArtifactApp>::Snapshot>,ArcLease<<A as ArtifactApp>::Config>,ArcLease<semio_plugin_decl_views::history_view::HistoryView>);
 pub struct ReservedPreparation<A:ArtifactApp>{
@@ -42,6 +47,8 @@ pub struct ReservedPreparation<A:ArtifactApp>{
  pub action_returned:ManuallyDrop<Option<(String,Option<DslValue>)>>,
  pub raw_wire:ManuallyDrop<Option<Vec<u8>>>,
  pub input:ManuallyDrop<Option<ArtifactReservedToolInput>>,
+ pub window_capture:ManuallyDrop<Option<semio_plugin_window_config_original::OriginalWindowConfigCapture>>,
+ pub window_authority:ManuallyDrop<Option<semio_plugin_window_config::WindowConfigAuthority>>,
  pub snapshot_read:ManuallyDrop<Option<store::os_store::snapshot_read::SnapshotRead<A::Snapshot>>>,
  pub interaction_read:ManuallyDrop<Option<store::os_store::snapshot_read::SnapshotRead<store::InteractionState>>>,
  pub request:ManuallyDrop<Option<ArtifactReservedToolJobRequest<A>>>,
@@ -87,7 +94,7 @@ impl<A:ArtifactApp> ReservedPreparation<A>{
   let demand=semio_framework_job::OriginalConstructionDemand{items:1,copy_bytes,capacity_bytes,release_bytes:0,depth:1};
   let settled=semio_framework_job::admit_original_construction_settled(cx,admission,slot,demand,1,|control,_|{
    let result=control.retirement_recipient_identity().ok_or_else(||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"reserved preparation requires its original decoder recipient")).map(|recipient|{
-    let owner=Box::write(Box::new_uninit(),Self{source,decoder:(control.ledger_identity(),recipient),revision,meta:None,admission:ManuallyDrop::new(None),wire_key:ManuallyDrop::new(None),wire_schema:ManuallyDrop::new(None),wire_cursor:ManuallyDrop::new(None),wire_cursor_ready:false,wire_construction:Default::default(),admission_cursor:(0,0),admission_registration:None,admission_decoded:0,cache_roots:ManuallyDrop::new(None),metadata:ManuallyDrop::new(Some(Default::default())),headers:ManuallyDrop::new(Some(Default::default())),metadata_sources:[[(0,0);2];9],metadata_bound:[false;9],metadata_transferred:[false;9],seed:None,seed_output:ManuallyDrop::new(None),completion_birth:Default::default(),completion:ManuallyDrop::new(None),action_wire:ManuallyDrop::new(None),action_returned:ManuallyDrop::new(None),raw_wire:ManuallyDrop::new(None),input:ManuallyDrop::new(None),snapshot_read:ManuallyDrop::new(None),interaction_read:ManuallyDrop::new(None),request:ManuallyDrop::new(None),body:ManuallyDrop::new(None),job:ManuallyDrop::new(None),retirement:Default::default(),closing:false});
+    let owner=Box::write(Box::new_uninit(),Self{source,decoder:(control.ledger_identity(),recipient),revision,meta:None,admission:ManuallyDrop::new(None),wire_key:ManuallyDrop::new(None),wire_schema:ManuallyDrop::new(None),wire_cursor:ManuallyDrop::new(None),wire_cursor_ready:false,wire_construction:Default::default(),admission_cursor:(0,0),admission_registration:None,admission_decoded:0,cache_roots:ManuallyDrop::new(None),metadata:ManuallyDrop::new(Some(Default::default())),headers:ManuallyDrop::new(Some(Default::default())),metadata_sources:[[(0,0);2];9],metadata_bound:[false;9],metadata_transferred:[false;9],seed:None,seed_output:ManuallyDrop::new(None),completion_birth:Default::default(),completion:ManuallyDrop::new(None),action_wire:ManuallyDrop::new(None),action_returned:ManuallyDrop::new(None),raw_wire:ManuallyDrop::new(None),input:ManuallyDrop::new(None),window_capture:ManuallyDrop::new(None),window_authority:ManuallyDrop::new(None),snapshot_read:ManuallyDrop::new(None),interaction_read:ManuallyDrop::new(None),request:ManuallyDrop::new(None),body:ManuallyDrop::new(None),job:ManuallyDrop::new(None),retirement:Default::default(),closing:false});
     (owner,RetainedCloneProgress{copied_items:1,copied_bytes:copy_bytes,retained_capacity_bytes:capacity_bytes,..Default::default()})
    });
    RetainedWorkOutcome{result,work:1}
@@ -166,6 +173,7 @@ impl<A:ArtifactApp> ReservedPreparation<A>{
  }
  pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{
   let header=RetirementDemand{depth:1,..Default::default()};
+  if let Some(capture)=self.window_capture.as_ref(){return if capture.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<semio_plugin_window_config_original::OriginalWindowConfigCapture>>(),..header})}else{capture.close_demands()}}
   if let Some(cursor)=self.wire_cursor.as_ref(){return if cursor.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<semio_framework::action_bus::OriginalWireAdmission>>(),..header})}else{cursor.close_demands(body)}}
   if !self.wire_construction.terminal_is_empty(){return Ok(RetirementDemand{copy_bytes:size_of::<semio_framework_job::OriginalConstructionAdmission>(),..header})}
   if let Some(job)=self.job.as_ref(){return if job.terminal_is_empty(){Ok(header)}else{Ok(RetirementDemand{copy_bytes:job.next_close_copy_byte_demand()?,capacity_bytes:job.next_close_capacity_byte_demand(body)?,release_bytes:job.next_close_release_byte_demand()?,depth:job.next_close_depth_demand()?})}}
@@ -174,11 +182,12 @@ impl<A:ArtifactApp> ReservedPreparation<A>{
   if !self.completion_birth.terminal_is_empty(){return Ok(self.completion_birth.close_demands())}
   if !self.retirement.is_empty(){return self.retirement.next_owner_demands::<()>(false,&None,body)}
   macro_rules! lane{($field:ident,$type:ty)=>{if self.$field.is_some(){return self.retirement.next_owner_demands::<$type>(true,&None,body)}};}
-  lane!(request,ArtifactReservedToolJobRequest<A>);lane!(input,ArtifactReservedToolInput);lane!(snapshot_read,store::os_store::snapshot_read::SnapshotRead<A::Snapshot>);lane!(interaction_read,store::os_store::snapshot_read::SnapshotRead<store::InteractionState>);lane!(cache_roots,CacheRoots<A>);lane!(admission,semio_framework::ToolWireAdmission);lane!(wire_key,semio_framework::ToolFactoryKey);lane!(wire_schema,String);lane!(action_returned,(String,Option<DslValue>));lane!(raw_wire,Vec<u8>);lane!(metadata,[Vec<u8>;9]);lane!(headers,[String;9]);lane!(seed_output,String);lane!(completion,ArtifactToolCompletion<A>);
+  lane!(window_authority,semio_plugin_window_config::WindowConfigAuthority);lane!(request,ArtifactReservedToolJobRequest<A>);lane!(input,ArtifactReservedToolInput);lane!(snapshot_read,store::os_store::snapshot_read::SnapshotRead<A::Snapshot>);lane!(interaction_read,store::os_store::snapshot_read::SnapshotRead<store::InteractionState>);lane!(cache_roots,CacheRoots<A>);lane!(admission,semio_framework::ToolWireAdmission);lane!(wire_key,semio_framework::ToolFactoryKey);lane!(wire_schema,String);lane!(action_returned,(String,Option<DslValue>));lane!(raw_wire,Vec<u8>);lane!(metadata,[Vec<u8>;9]);lane!(headers,[String;9]);lane!(seed_output,String);lane!(completion,ArtifactToolCompletion<A>);
   Ok(header)
  }
  pub fn close_step(&mut self,bus:&semio_framework::ActionBus,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{
   self.validate(self.revision,cx)?;self.closing=true;
+  if let Some(capture)=self.window_capture.as_mut(){if !capture.terminal_is_empty(){capture.close_step(cx)?;return Ok(InteractiveJobCloseStep::Pending{progress:Default::default()})}let bytes=size_of::<Option<semio_plugin_window_config_original::OriginalWindowConfigCapture>>();return semio_framework_job::close_original_retained_turn(cx,RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()},|_|{self.window_capture.take();RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})),work:1}})}
   if let Some(cursor)=self.wire_cursor.as_mut(){if !cursor.terminal_is_empty(){let step=cursor.close_step(bus,cx)?;return Ok(InteractiveJobCloseStep::Pending{progress:step.progress()})}let bytes=size_of::<Option<semio_framework::action_bus::OriginalWireAdmission>>();return semio_framework_job::close_original_retained_turn(cx,RetirementDemand{copy_bytes:bytes,depth:1,..Default::default()},|_|{self.wire_cursor.take();RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})),work:1}})}
   if !self.wire_construction.terminal_is_empty(){self.wire_construction.close_step(cx)?;return Ok(InteractiveJobCloseStep::Pending{progress:Default::default()})}
   if let Some(job)=self.job.as_mut(){if !job.terminal_is_empty(){job.begin_close();return job.close_step(cx)}return semio_framework_job::close_original_retained_turn(cx,RetirementDemand{depth:1,..Default::default()},|_|{self.job.take();RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()})),work:1}})}
@@ -189,10 +198,25 @@ impl<A:ArtifactApp> ReservedPreparation<A>{
   retired_poll(cx,demand,|effect|{
    if !self.retirement.is_empty(){let body=effect.grant().maximum_copy_bytes;return self.retirement.step_granted(body,effect)}
    macro_rules! lane{($field:ident)=>{if self.$field.is_some(){let turn=self.retirement.begin_granted(&mut self.$field,effect);return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map(|step|step.unwrap_or(RetainedCloneStep::Complete(Default::default()))).map_err(OriginalRetirementFailure::from),work:turn.work})}};}
-   lane!(request);lane!(input);lane!(snapshot_read);lane!(interaction_read);lane!(cache_roots);lane!(admission);lane!(wire_key);lane!(wire_schema);lane!(action_returned);lane!(raw_wire);lane!(metadata);lane!(headers);lane!(seed_output);lane!(completion);
+   lane!(window_authority);lane!(request);lane!(input);lane!(snapshot_read);lane!(interaction_read);lane!(cache_roots);lane!(admission);lane!(wire_key);lane!(wire_schema);lane!(action_returned);lane!(raw_wire);lane!(metadata);lane!(headers);lane!(seed_output);lane!(completion);
    self.seed=None;RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,..Default::default()})),work:1})
   })
  }
- pub fn terminal_is_empty(&self)->bool{self.closing&&self.wire_cursor.is_none()&&self.wire_construction.terminal_is_empty()&&self.wire_key.is_none()&&self.wire_schema.is_none()&&self.admission.is_none()&&self.cache_roots.is_none()&&self.metadata.is_none()&&self.headers.is_none()&&self.seed.is_none()&&self.seed_output.is_none()&&self.completion_birth.terminal_is_empty()&&self.completion.is_none()&&self.action_wire.is_none()&&self.action_returned.is_none()&&self.raw_wire.is_none()&&self.input.is_none()&&self.snapshot_read.is_none()&&self.interaction_read.is_none()&&self.request.is_none()&&self.body.is_none()&&self.job.is_none()&&self.retirement.is_empty()}
+ pub fn terminal_is_empty(&self)->bool{self.closing&&self.window_capture.is_none()&&self.window_authority.is_none()&&self.wire_cursor.is_none()&&self.wire_construction.terminal_is_empty()&&self.wire_key.is_none()&&self.wire_schema.is_none()&&self.admission.is_none()&&self.cache_roots.is_none()&&self.metadata.is_none()&&self.headers.is_none()&&self.seed.is_none()&&self.seed_output.is_none()&&self.completion_birth.terminal_is_empty()&&self.completion.is_none()&&self.action_wire.is_none()&&self.action_returned.is_none()&&self.raw_wire.is_none()&&self.input.is_none()&&self.snapshot_read.is_none()&&self.interaction_read.is_none()&&self.request.is_none()&&self.body.is_none()&&self.job.is_none()&&self.retirement.is_empty()}
 }
-impl<A:ArtifactApp> Drop for ReservedPreparation<A>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"reserved preparation retains original sources or admission receivers before funded close");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.wire_key);ManuallyDrop::drop(&mut self.wire_schema);ManuallyDrop::drop(&mut self.wire_cursor);ManuallyDrop::drop(&mut self.admission);ManuallyDrop::drop(&mut self.cache_roots);ManuallyDrop::drop(&mut self.metadata);ManuallyDrop::drop(&mut self.headers);ManuallyDrop::drop(&mut self.seed_output);ManuallyDrop::drop(&mut self.completion);ManuallyDrop::drop(&mut self.action_wire);ManuallyDrop::drop(&mut self.action_returned);ManuallyDrop::drop(&mut self.raw_wire);ManuallyDrop::drop(&mut self.input);ManuallyDrop::drop(&mut self.snapshot_read);ManuallyDrop::drop(&mut self.interaction_read);ManuallyDrop::drop(&mut self.request);ManuallyDrop::drop(&mut self.body);ManuallyDrop::drop(&mut self.job);}}}}
+impl<A:ArtifactApp> Drop for ReservedPreparation<A>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"reserved preparation retains original sources or admission receivers before funded close");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.window_capture);ManuallyDrop::drop(&mut self.window_authority);ManuallyDrop::drop(&mut self.wire_key);ManuallyDrop::drop(&mut self.wire_schema);ManuallyDrop::drop(&mut self.wire_cursor);ManuallyDrop::drop(&mut self.admission);ManuallyDrop::drop(&mut self.cache_roots);ManuallyDrop::drop(&mut self.metadata);ManuallyDrop::drop(&mut self.headers);ManuallyDrop::drop(&mut self.seed_output);ManuallyDrop::drop(&mut self.completion);ManuallyDrop::drop(&mut self.action_wire);ManuallyDrop::drop(&mut self.action_returned);ManuallyDrop::drop(&mut self.raw_wire);ManuallyDrop::drop(&mut self.input);ManuallyDrop::drop(&mut self.snapshot_read);ManuallyDrop::drop(&mut self.interaction_read);ManuallyDrop::drop(&mut self.request);ManuallyDrop::drop(&mut self.body);ManuallyDrop::drop(&mut self.job);}}}}
+
+#[cfg(test)]
+mod clipboard_window_tests {
+    #[test]
+    fn original_window_is_selected_from_neutral_cases() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🔣️clipboard-window.json")).unwrap();
+        for case in fixture["cases"].as_array().unwrap() {
+            let mut view = semio_framework::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+            view.window_id = case["window"].as_str().map(str::to_owned);
+            view.focused_window_id = case["focused"].as_str().map(str::to_owned);
+            let selected = super::clipboard_window_view(case["action"].as_str().unwrap(), Some(&view)).and_then(|view| view.window_id.as_deref());
+            assert_eq!(selected, case["expected"].as_str());
+        }
+    }
+}

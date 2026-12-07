@@ -85,3 +85,28 @@ export async function validateCanvasCapture(bytes) {
   assert.ok(contrast > 16 && deviation > 2, "canvas paints a nonuniform document");
   return { width: metadata.width, height: metadata.height, painted: true, contrast, deviation };
 }
+
+export async function countChangedCanvasPixels(before, after, { tolerance = 8, inset = 0 } = {}) {
+  const sharp = require("sharp");
+  const decode = bytes => sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const [left, right] = await Promise.all([decode(before), decode(after)]);
+  assert.equal(left.info.width, right.info.width, "canvas width");
+  assert.equal(left.info.height, right.info.height, "canvas height");
+  assert.equal(left.info.channels, 4, "RGBA canvas witness");
+  assert.equal(right.info.channels, 4, "RGBA canvas witness");
+  assert.ok(Number.isInteger(inset) && inset >= 0 && inset * 2 < Math.min(left.info.width, left.info.height), "canvas witness inset");
+  const stride = left.info.width * 4;
+  let changed = 0;
+  for (let row = inset; row < left.info.height - inset; row++) {
+    const start = row * stride + inset * 4;
+    const end = (row + 1) * stride - inset * 4;
+    for (let offset = start; offset < end; offset += 4) {
+      for (let channel = offset; channel < offset + 4; channel++) {
+        if (Math.abs(left.data[channel] - right.data[channel]) <= tolerance) continue;
+        changed++;
+        break;
+      }
+    }
+  }
+  return changed;
+}

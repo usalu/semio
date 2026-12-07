@@ -58,7 +58,7 @@ impl OriginalContiguousJobBytes{
  }
  pub fn retire_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if !self.terminal_is_empty(){self.close_step(cx)?;}Ok(self.terminal_is_empty())}
 }
-impl Drop for OriginalContiguousJobBytes{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original contiguous backing requires its actual source paid close");}}
+impl Drop for OriginalContiguousJobBytes{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"original contiguous backing requires its actual source paid close");}}
 
 struct BytesOwners{source:Option<OriginalCallerSourceLoan>,bytes:Option<OriginalContiguousJobBytes>,binding:Option<OriginalSourceBinding>,credit:OriginalCallerReturnPlace}
 struct BytesSlot{state:AtomicU8,generation:AtomicU64,identity:AtomicUsize,owners:UnsafeCell<BytesOwners>}

@@ -309,6 +309,16 @@ enum Phase {
     Sealing,
 }
 
+impl Phase {
+    fn routes_original_edit_close(self, closing: bool) -> bool {
+        closing || self == Self::CloseEdit
+    }
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️edit-close-routing.rs"]
+mod edit_close_routing;
+
 struct PagedOneItemPreparation<S: SnapshotProjection<Output = S>, M: Send + Sync + 'static, E: PagedOneItemEdit<S, M>> {
     pub base: ManuallyDrop<Option<SnapshotRead<S>>>,
     source_admission: Option<RetainedCloneSourceAdmission<S, SnapshotRead<S>>>,
@@ -891,12 +901,12 @@ where
     }
 
     fn has_pending_receiving_recovery(&self)->bool{
-        self.edit_close_effect.has_pending_recovery() || self.edit.has_pending_receiving_recovery() || (self.closing && original_mutation_factory(&self.mutation_retirement,&self.mutation_authority,&self.mutation_source).ok().is_some_and(|factory|self.edit.original_close_receiving_demand(factory,0).map_or(true,|demand|demand.is_some()))) || self.custody.pending_receiving_recovery() || self.custody.failure_requires_original_birth() || (self.closing && self.edit.terminal_is_empty() && !self.custody.terminal_is_empty() && !self.custody.failure_pending() && !self.custody.idle_authority_pending())
+        self.edit_close_effect.has_pending_recovery() || self.edit.has_pending_receiving_recovery() || (self.phase.routes_original_edit_close(self.closing) && original_mutation_factory(&self.mutation_retirement,&self.mutation_authority,&self.mutation_source).ok().is_some_and(|factory|self.edit.original_close_receiving_demand(factory,0).map_or(true,|demand|demand.is_some()))) || self.custody.pending_receiving_recovery() || self.custody.failure_requires_original_birth() || (self.closing && self.edit.terminal_is_empty() && !self.custody.terminal_is_empty() && !self.custody.failure_pending() && !self.custody.idle_authority_pending())
     }
     fn pending_receiving_demand(&self)->Option<RetirementDemand>{
         if self.edit_close_effect.has_pending_recovery(){self.edit_close_effect.pending_demand()}
         else if self.edit.has_pending_receiving_recovery(){self.edit.pending_receiving_demand()}
-        else if let Some(demand)=original_mutation_factory(&self.mutation_retirement,&self.mutation_authority,&self.mutation_source).ok().and_then(|factory|self.edit.original_close_receiving_demand(factory,0).ok().flatten()).filter(|_|self.closing){Some(demand)}
+        else if let Some(demand)=original_mutation_factory(&self.mutation_retirement,&self.mutation_authority,&self.mutation_source).ok().and_then(|factory|self.edit.original_close_receiving_demand(factory,0).ok().flatten()).filter(|_|self.phase.routes_original_edit_close(self.closing)){Some(demand)}
         else if self.custody.failure_requires_original_birth(){self.custody.failure_demand(0).ok()}
         else{self.custody.pending_receiving_demand().or_else(||(self.closing && self.edit.terminal_is_empty() && !self.custody.terminal_is_empty() && !self.custody.failure_pending() && !self.custody.idle_authority_pending()).then(||self.custody.closing_quote(0).ok().map(|(demand,_)|demand)).flatten())}
     }
@@ -910,7 +920,15 @@ where
             return match turn{Ok(turn)=>turn,Err(error)=>semio_framework_value::RetainedWorkOutcome{result:Err(error.into()),work:0}};
         }
         if self.edit.has_pending_receiving_recovery(){return self.edit.finish_receiving_recovery(control)}
-        if self.closing{if let Ok(factory)=original_mutation_factory(&self.mutation_retirement,&self.mutation_authority,&self.mutation_source){match self.edit.original_close_receiving_demand(factory,body){Ok(Some(_))=>return self.edit.original_close_receiving_step(factory,body,control),Err(error)=>return semio_framework_value::RetainedWorkOutcome{result:Err(error.into()),work:0},Ok(None)=>{}}}}
+        if self.phase.routes_original_edit_close(self.closing) {
+            if let Ok(factory) = original_mutation_factory(&self.mutation_retirement, &self.mutation_authority, &self.mutation_source) {
+                match self.edit.original_close_receiving_demand(factory, body) {
+                    Ok(Some(_)) => return self.edit.original_close_receiving_step(factory, body, control),
+                    Err(error) => return semio_framework_value::RetainedWorkOutcome { result: Err(error.into()), work: 0 },
+                    Ok(None) => {}
+                }
+            }
+        }
         if self.custody.failure_requires_original_birth(){
             let demand=match self.custody.failure_demand(body){Ok(demand)=>demand,Err(error)=>return semio_framework_value::RetainedWorkOutcome{result:Err(error.into()),work:0}};
             let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_capacity_bytes:demand.capacity_bytes,maximum_release_bytes:demand.release_bytes,maximum_depth:demand.depth};

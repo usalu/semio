@@ -1,0 +1,28 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite",
+  "documents": {
+    "board.dag.computing-progress": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🧬️schema/🎯️dag-input/📊️progress/🔣️.json",
+    "board.layout.options": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🧬️schema/📐️layout/🔣️.json",
+    "board.snapshot": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🧬️schema/📸️snapshot/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/infinite/artifacts/dag/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/infinite/artifacts/dag/vcs/mutation/change-node-abbreviation/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/🌿️vcs/🧬️schema/🧬️mutations/🔡️change-node-abbreviation/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/infinite/artifacts/dag/vcs/mutation/change-node-icon/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/🌿️vcs/🧬️schema/🧬️mutations/🖼️change-node-icon/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/infinite/artifacts/dag/vcs/mutation/change-node-name/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/🌿️vcs/🧬️schema/🧬️mutations/🔤️change-node-name/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/infinite/artifacts/dag/vcs/mutation/change-node-operator-kind/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/🌿️vcs/🧬️schema/🧬️mutations/🧮️change-node-operator-kind/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/infinite/artifacts/dag/vcs/mutation/connect-nodes/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/🌿️vcs/🧬️schema/🧬️mutations/🔗️connect-nodes/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/infinite/artifacts/dag/vcs/mutation/create-node/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/🌿️vcs/🧬️schema/🧬️mutations/➕️create-node/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/infinite/artifacts/dag/vcs/mutation/delete-node/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/🌿️vcs/🧬️schema/🧬️mutations/🗑️delete-node/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/infinite/artifacts/dag/vcs/mutation/disconnect-nodes/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/🌿️vcs/🧬️schema/🧬️mutations/✂️disconnect-nodes/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/infinite/artifacts/dag/vcs/mutation/move-node/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/🌿️vcs/🧬️schema/🧬️mutations/↔️move-node/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/infinite/artifacts/dag/vcs/mutation/rename-node/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/🌿️vcs/🧬️schema/🧬️mutations/✏️rename-node/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/infinite/artifacts/dag/vcs/mutation/reorder-nodes/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/🌿️vcs/🧬️schema/🧬️mutations/🔀️reorder-nodes/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/infinite/artifacts/dag/vcs/mutation/replace-node-kind/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/🌿️vcs/🧬️schema/🧬️mutations/🔁️replace-node-kind/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/infinite/artifacts/dag/vcs/mutation/replace-node-properties/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/🌿️vcs/🧬️schema/🧬️mutations/🗃️replace-node-properties/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/infinite/artifacts/dag/vcs/mutation/resize-node/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/🌿️vcs/🧬️schema/🧬️mutations/📐️resize-node/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/infinite/artifacts/dag/vcs/mutations.json": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/🌿️vcs/🧬️schema/🧬️mutations/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/infinite/artifacts/dag/vcs/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🗿️artifacts/🕸️dag/🌿️vcs/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/infinite/directed/presentation/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🧬️schema/🖼️presentation/🔣️.json",
+    "semio://board/dag-input/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🧬️schema/🎯️dag-input/🔣️.json"
+  }
+}

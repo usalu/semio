@@ -1,8 +1,8 @@
 /** ⌨️ The utility and tool registers, the introduction callbacks, the browser actor view state and the context menu of the focus and input hook. */
+import { createRetainedLifetimeV1 } from "./lifetime.ts";
 import { shellDialogSessionIsCurrentV1, shellDialogSessionKeyV1 } from "../../🗨️dialog-origin/🟦️.ts";
 import { type DocumentOpeningReceiptV1 } from "../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 import { resolveRuntimeKeyV1 } from "../../🗄️shell-uri-documents/🔑️runtime-key/🟦️.ts";
-import { spawnedGuestWindowInstancesV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { TutorialDriveV1 } from "../../🗨️dialog-origin/🎥️tutorial/🟦️.ts";
 import { useCallback, useEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { type ContextMenuItemSpec, type IntroductionInteraction, parseResolvedPluginViewState, type PluginContextMenuRequest, type PluginSourceEvent, retireContributorInstances, hostArmedViewContext, panelViewContext } from "@semio-tech/framework";
@@ -13,7 +13,7 @@ import type { WindowLayoutNode } from "@semio-tech/ui-layout";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import type { ViewModel } from "../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
 import { leftoverWorldWindowOverlayV1, publishLeftoverWorldSelectionV1 } from "../../../🌐️World3dHost/🔗️instance-selection/🟦️.ts";
-import { frameworkLayoutDeclaredInstances, pluginAvailabilityRouteV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+import { pluginAvailabilityRouteV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { buildActiveUtilityByWindowId, sessionWindowInstances } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { createLatestAsyncDispatcher } from "../../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
 import { shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
@@ -49,27 +49,11 @@ export function useUtilityAndToolRegisters({ utilityRegisterCell, bumpRegisterRe
         gumballActive: prior?.gumballActive ?? false,
         gumballAnchorId: prior?.gumballAnchorId ?? null,
         activeUtility: utilityId,
-        activeToolId: utilityId ? null : prior?.activeToolId ?? null,
+        activeToolId: prior?.activeToolId ?? null,
       },
       { kind: "window", windowId },
     );
     return write;
-  }, [utilityRegisterCell]);
-  /** 🧰️ Clear every window's utility in the ref + store at once (tool/utility mutual exclusion) — a
-   * shell-authoritative write, so every cleared window's register advances unconditionally. */
-  const clearAllWindowUtilities = useCallback(() => {
-    const next: Record<string, string | null> = { ...activeUtilityByWindowIdRef.current };
-    let cleared = false;
-    for (const windowId of Object.keys(next)) {
-      if (next[windowId]) {
-        next[windowId] = null;
-        utilityRegisterCell(windowId).write(null, null);
-        cleared = true;
-        dispatch({ type: "SET_ACTIVE_UTILITY", windowId, utilityId: null });
-      }
-    }
-    activeUtilityByWindowIdRef.current = next;
-    if (cleared) bumpRegisterRevision();
   }, [utilityRegisterCell]);
   /** 🛠️ The tool register's compare-and-set twin of {@link writeUtilityRegister}: the ref `refreshUi`
    * reads and the store slice move together, and only when the write is admitted. */
@@ -269,12 +253,13 @@ export function useUtilityAndToolRegisters({ utilityRegisterCell, bumpRegisterRe
     (targetSession: ActiveSession) => {
       const app = targetSession.app;
       const spawnedTarget = targetSession.viewState.panelJson !== undefined && !shellDialogSessionIsCurrentV1(targetSession, sessionRef.current);
-      const windowInstances = spawnedTarget
-        ? spawnedGuestWindowInstancesV1(app.windowKinds, frameworkLayoutDeclaredInstances(app.defaultLayout, app.windowKinds))
-        : sessionWindowInstances(app, extraWindowInstancesRef.current);
+      const spawned = spawnedTarget ? core.spawnedAppsRef.current.find(entry => entry.pluginId === targetSession.pluginId && entry.appId === app.id && entry.instanceId === targetSession.instanceId) : undefined;
+      const workspace = spawned ? core.spawnedWorkspacesRef.current.read(spawned) : undefined;
+      const windowInstances = spawnedTarget ? workspace?.windows ?? [] : sessionWindowInstances(app, extraWindowInstancesRef.current);
       return parseResolvedPluginViewState(
         injectActiveTool({
           ...targetSession.viewState,
+          ...(workspace ? { activeModeId: workspace.activeModeId } : {}),
           locale: uiLocale,
           terminology: uiTerminology,
           sessionIdentity: identityRef.current ? { userId: identityRef.current.userId, displayName: identityRef.current.displayName } : undefined,
@@ -286,7 +271,7 @@ export function useUtilityAndToolRegisters({ utilityRegisterCell, bumpRegisterRe
     },
     [injectActiveTool, uiLocale, uiTerminology],
   );
-  return { resolvedTargetViewState, pendingDocumentOpeningPublicationRef, activeWindowIdRef, injectActiveTool, writeUtilityRegister, clearAllWindowUtilities, writeToolRegister, toolGeneration, toolMeasuresByToolIdRef, effectiveModeLayoutRef, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, startTutorialRef, stopTutorialRef, toggleTutorialRecordingRef, tutorialDrivenRef, tutorialPlayingRef, tutorialRecordingRef, tutorialRecorderRef, tutorialRecorderStartingRef, publishLocalInteraction, observeLocalInteraction, dismissIntroduction, completeIntroductionInteraction, expandedCommandIdRef, commandStagedArgsByCommandIdRef, injectActiveUtility };
+  return { resolvedTargetViewState, pendingDocumentOpeningPublicationRef, activeWindowIdRef, injectActiveTool, writeUtilityRegister, writeToolRegister, toolGeneration, toolMeasuresByToolIdRef, effectiveModeLayoutRef, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, startTutorialRef, stopTutorialRef, toggleTutorialRecordingRef, tutorialDrivenRef, tutorialPlayingRef, tutorialRecordingRef, tutorialRecorderRef, tutorialRecorderStartingRef, publishLocalInteraction, observeLocalInteraction, dismissIntroduction, completeIntroductionInteraction, expandedCommandIdRef, commandStagedArgsByCommandIdRef, injectActiveUtility };
 }
 
 /** 🪟 Posts the browser actor view state, runs the focus and input effects and builds the context menu request. */
@@ -323,8 +308,8 @@ export function useBrowserActorViewAndContextMenu({ resolvedTargetViewState, pen
     dispatch({ type: "SET_SYNC_CARD_KIND", value: null });
   }, [panel?.activeSpawnedId, sessionIdentity, hostMode]);
 
-  useEffect(() => {
-    return () => {
+  const retireShellRef = useRef<() => void>(() => {});
+  retireShellRef.current = () => {
       const worker = backboneWorkerRef.current;
       for (const owner of spaceArtifactCreationOwnersRef.current.values()) {
         worker?.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "space-artifact-create-cancel", requestId: owner.requestId, spaceId: owner.spaceId }) });
@@ -337,11 +322,6 @@ export function useBrowserActorViewAndContextMenu({ resolvedTargetViewState, pen
       backboneWorkerRef.current = null;
       backboneWorkerStreamsDetachRef.current?.();
       backboneWorkerStreamsDetachRef.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    return () => {
       extensionFetchAbortRef.current.abort();
       segmentedDownloadAbortRef.current.abort(new Error("segmented-download-shell-unmounted"));
       hubSessionPortRef.current?.close();
@@ -374,8 +354,14 @@ export function useBrowserActorViewAndContextMenu({ resolvedTargetViewState, pen
       retirements.push(retireContributorInstances(contributorInstancesRef.current));
       const handles = loadedPluginsRef.current.map((entry) => entry.handle);
       void Promise.allSettled(retirements).then(() => Promise.allSettled(handles.map(handle => handle.dispose()))).then(() => undefined);
-    };
-  }, [retireDirectoryHomeOwner]);
+  };
+  const lifetimeRef = useRef<ReturnType<typeof createRetainedLifetimeV1> | null>(null);
+  if (lifetimeRef.current === null) lifetimeRef.current = createRetainedLifetimeV1(() => retireShellRef.current());
+  useEffect(() => {
+    const lifetime = lifetimeRef.current!;
+    lifetime.acquire();
+    return () => lifetime.release();
+  }, []);
 
   useEffect(() => {
     if (!scope.ownsPage) return;

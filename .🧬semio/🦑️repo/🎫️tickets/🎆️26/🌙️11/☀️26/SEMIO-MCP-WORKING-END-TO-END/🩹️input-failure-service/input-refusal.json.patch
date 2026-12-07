@@ -1,0 +1,37 @@
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/🎛️session/input-refusal.json
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔁️poll/🎛️session/input-refusal.json
+@@ -0,0 +1,34 @@
++{
++  "phases": [
++    { "phase": "Input", "crosses": true },
++    { "phase": "CloseOutput", "crosses": true },
++    { "phase": "ReleaseHeader", "crosses": true },
++    { "phase": "Poll", "crosses": false },
++    { "phase": "Decode", "crosses": false },
++    { "phase": "Fault", "crosses": false }
++  ],
++  "runs": [
++    {
++      "name": "input refusal crosses once and settles with a sealed fault",
++      "steps": [
++        { "event": "start", "state": "Crossing" },
++        { "event": "start", "state": "Crossing" },
++        { "event": "resume", "state": "Crossed" },
++        { "event": "resume", "state": "Crossed" }
++      ],
++      "settled": [
++        { "faultSealed": true, "settled": true },
++        { "faultSealed": false, "settled": false }
++      ]
++    },
++    {
++      "name": "a resume without a start never settles",
++      "steps": [
++        { "event": "resume", "state": "Open" }
++      ],
++      "settled": [
++        { "faultSealed": true, "settled": false }
++      ]
++    }
++  ]
++}

@@ -21,19 +21,18 @@ pub(crate) mod preview_reply;
 
 use std::sync::{Mutex, MutexGuard, OnceLock};
 
-use semio_framework_job::{allocate_operation_id, CancelToken, Generation, StepBudget, StepContext};
 use semio_os_flow::neural::{ColdRetire as _, Registry};
 use semio_os_flow::{flow_neuron_kind_info_map, install_flow_extension, merge_unanswered_eval_entries, preview_tessellate_node_hash, FlowEvalSession, FlowExtensionSpec, FlowHost, FlowHostRetirement};
 use semio_s_artifact_procedural_3d_editor_config::Generation3dConfig;
-use semio_s_artifact_procedural_3d_editor::preview_payload;
+use semio_s_artifact_procedural_3d_mode_edit::windows::preview::preview_payload;
 use semio_s_artifact_procedural_3d_editor::PreviewInteractionMarks;
 use semio_s_artifact_procedural_3d_preview_eval as preview_eval;
 use semio_s_artifact_procedural_3d_io_text::snapshot::parse_dsl;
 use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
 use serde::Deserialize;
 #[cfg(test)]
-/// 🎟️ Unbounded retained grant: the pre-migration step budget carried no retained limit.
-const UNBOUNDED_STEP_GRANT: semio_framework_job::RetainedCloneGrant = semio_framework_job::RetainedCloneGrant { maximum_items: usize::MAX, maximum_copy_bytes: usize::MAX, maximum_capacity_bytes: usize::MAX, maximum_release_bytes: usize::MAX, maximum_depth: usize::MAX };
+/// 🎟️ One admitted item at source depth: the grant a baseline lease handoff requires.
+const BASELINE_INSTALL_GRANT: semio_framework_job::RetainedCloneGrant = semio_framework_job::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 64, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 4096 };
 
 //#region 🔖️Fixture
 const FIXTURE_JSON: &str = include_str!("../../../../🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🔁️incremental-eval.json");
@@ -137,20 +136,22 @@ fn operators_installed() {
     });
 }
 
-fn frozen_now() -> Option<u64> {
-    Some(0)
-}
-
 /// 🧹️ `FlowHostSnapshot`'s ordered maps panic on a bare drop, so a host is closed, never dropped.
 fn retire_host(host: FlowHost) {
-    let mut sequence = 0;
     let mut retirement = FlowHostRetirement::new(host);
     for _ in 0..1_000_000 {
-        let mut context_retained = semio_framework_job::RetainedCloneProgress::default();
-        let mut context = StepContext::new(allocate_operation_id(), Generation(0), StepBudget::new(u64::MAX, u64::MAX, UNBOUNDED_STEP_GRANT), CancelToken::root_now(), frozen_now, &mut sequence, &mut context_retained);
-        if retirement.close_step(&mut context) {
+        if retirement.terminal_is_empty() {
             return;
         }
+        let copy = retirement.next_close_copy_byte_demand().expect("the host quotes its next close copy");
+        let grant = semio_framework_job::RetainedCloneGrant {
+            maximum_items: 1,
+            maximum_copy_bytes: copy,
+            maximum_capacity_bytes: retirement.next_close_capacity_byte_demand(copy).expect("the host quotes its next close capacity"),
+            maximum_release_bytes: retirement.next_close_release_byte_demand().expect("the host quotes its next close release"),
+            maximum_depth: retirement.next_close_depth_demand().expect("the host quotes its next close depth"),
+        };
+        retirement.close_step_cold(grant).expect("the host closes within its quoted grant");
     }
     panic!("flow host retirement did not reach terminal-empty");
 }
@@ -178,7 +179,7 @@ fn node_channel(reference: &str) -> (&str, &str) {
 
 /// 🤝️ Publishes converged handle claims through the supplied session authority.
 fn converge_session(session: &mut FlowEvalSession, host: &mut FlowHost) {
-    while session.tick(host, None) {}
+    while session.tick_cold(host, None) {}
     geometry_session().retain_geometry_handles(&[]);
 }
 
@@ -198,7 +199,7 @@ fn an_edit_dirties_its_own_branch_and_leaves_every_other_node_to_free_ride() {
         let generation = before.eval_baseline_registry_generation();
 
         let mut after = hex_column_host();
-        after.install_eval_baseline(snapshot, channels, generation);
+        after.install_eval_baseline(snapshot, channels, generation, BASELINE_INSTALL_GRANT).map_err(|(error, _, _)| error).expect("the baseline lease installs");
         after.set_slider_value(&row.widget, row.to);
         let dirty = after.dirty_widget_ids_since(&before);
         println!("[STATS] edit {} {} -> {} dirty={dirty:?}", row.widget, row.from, row.to);
@@ -237,7 +238,7 @@ fn a_burst_of_values_costs_one_dirty_branch_per_value_and_never_a_growing_one() 
         let (snapshot, channels) = previous.eval_baseline();
         let generation = previous.eval_baseline_registry_generation();
         let mut next = hex_column_host();
-        next.install_eval_baseline(snapshot, channels, generation);
+        next.install_eval_baseline(snapshot, channels, generation, BASELINE_INSTALL_GRANT).map_err(|(error, _, _)| error).expect("the baseline lease installs");
         next.set_slider_value(&burst.widget, *value);
         let dirty = next.dirty_widget_ids_since(&previous);
         println!("[STATS] burst {} = {value} dirty={dirty:?}", burst.widget);
@@ -265,7 +266,7 @@ fn only_a_changed_handle_is_owed_a_tessellate_round_trip() {
     let generation = before.eval_baseline_registry_generation();
 
     let mut after = hex_column_host();
-    after.install_eval_baseline(snapshot, channels, generation);
+    after.install_eval_baseline(snapshot, channels, generation, BASELINE_INSTALL_GRANT).map_err(|(error, _, _)| error).expect("the baseline lease installs");
     after.set_slider_value(&row.widget, row.to);
     let edited_eval = after.evaluate().expect("the edited hex column evaluates");
 
@@ -354,7 +355,7 @@ fn a_superseded_solid_handle_keeps_the_converged_mesh_until_the_new_pack_lands()
     assert!(live.contains(&new_handle));
 
     let config = Generation3dConfig::default();
-    let payload = preview_payload(&painted, &host.host_snapshot, &config, Some(&session), &PreviewInteractionMarks::default());
+    let payload = preview_payload(&preview_eval::PreviewEvaluation::from_json(&painted), &host.host_snapshot, &config, Some(&session), &PreviewInteractionMarks::default());
     let mesh_ids = payload
         .meshes_json
         .matches(r#""role":"solid""#)
@@ -364,7 +365,7 @@ fn a_superseded_solid_handle_keeps_the_converged_mesh_until_the_new_pack_lands()
         .expect("edited solid preview completes");
     assert!(preview_eval::session_preview_mesh(&new_handle, &session).is_some(), "the new handle's pack must be on the session");
     assert!(matches!(
-        preview_eval::preview_eval_publication_for(&mut session, &host.host_snapshot, Some(&painted)),
+        preview_eval::preview_eval_publication_for(&mut session, &host.host_snapshot, Some(&painted), preview_eval::PreviewEvaluationSource::WithFallback),
         semio_os_flow::FlowEvalPublication::Changed(_)
     ), "a landed pack must republish even when the evaluation text is unchanged");
     session.retire_cold();

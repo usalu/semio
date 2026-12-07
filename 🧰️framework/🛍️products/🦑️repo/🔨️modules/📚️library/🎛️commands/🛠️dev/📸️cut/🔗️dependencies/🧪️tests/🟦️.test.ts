@@ -34,12 +34,12 @@ test("overlay production retains the land workspace while its body runs",()=>{
 });
 
 test("copied source overlay resolves a captured package and cleans up",async()=>{
- const base=tmpdir();mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"bind-")),live=join(directory,"live"),overlay=join(directory,"overlay"),argv=["dev","playground","s","react","prototype"];
+ const base=tmpdir();mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"bind-")),live=join(directory,"live"),overlay=join(directory,"overlay"),argv=["dev","playground","s","react","prototype","--source-cut"];
  try{mkdirSync(join(live,"packages","one"),{recursive:true});mkdirSync(join(live,"node_modules","@fixture"),{recursive:true});writeFileSync(join(live,"packages","one","package.json"),'{"name":"@fixture/one","main":"index.js"}');writeFileSync(join(live,"packages","one","index.js"),"module.exports='captured'");symlinkSync(join(live,"packages","one"),join(live,"node_modules","@fixture","one"),"junction");const capabilities=createNativeBuildCallerCapabilitiesV1(live,argv,"nx",{SEMIO_BUILD_MODE:"prototype"});await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:cut-copy",maximumElapsedMilliseconds:10000},capabilities,Date.now()),async original=>withOwnedPlaygroundSourceCutV1(live,original,argv,async(cut,control)=>{writeFileSync(join(live,"packages","one","index.js"),"module.exports='live'");await materializePlaygroundSourceOverlayV1(live,cut.sourceRoot,cut.sourceDigest,overlay,control);const independent=createRequire(import.meta.url)("resolve") as {sync:(name:string,options:{basedir:string})=>string};expect(readFileSync(independent.sync("@fixture/one",{basedir:overlay}),"utf8")).toBe("module.exports='captured'");const stop=new AbortController(),cancelled=createRequestedIssuedResourceControlV1(control,0,stop.signal),reason=Error("overlay cancelled"),second=join(directory,"cancelled");stop.abort(reason);await expect(materializePlaygroundSourceOverlayV1(live,cut.sourceRoot,cut.sourceDigest,second,cancelled)).rejects.toBe(reason);expect(existsSync(second)).toBe(false);}));}finally{rmSync(directory,{recursive:true,force:true});}expect(existsSync(overlay)).toBe(false);
 });
 
 test("captured cut excludes encoded administrative junk and reports actual overlong destination",async()=>{
- const base=tmpdir();mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"bind-")),live=join(directory,"live"),argv=["dev","playground","s","react","prototype"];
+ const base=tmpdir();mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"bind-")),live=join(directory,"live"),argv=["dev","playground","s","react","prototype","--source-cut"];
  try{
   mkdirSync(join(live,".%F0%9F%A7%ACsemio"),{recursive:true});writeFileSync(join(live,".%F0%9F%A7%ACsemio","junk"),"junk");mkdirSync(join(live,"src"));mkdirSync(join(live,"abcdefghijklmnop"));writeFileSync(join(live,"src","eligible"),"source");mkdirSync(join(live,"pkg","📤️dist"),{recursive:true});mkdirSync(join(directory,"published"));symlinkSync(join(directory,"published"),join(live,"pkg","dist"),"junction");symlinkSync(join(directory,"published"),join(live,"pkg","📤️dist","prototype"),"junction");
   const capabilities=createNativeBuildCallerCapabilitiesV1(live,argv,"nx",{SEMIO_BUILD_MODE:"prototype"});
@@ -55,7 +55,7 @@ test("captured cut excludes encoded administrative junk and reports actual overl
 });
 
 test("preflight rejects a captured non-package link escaping the overlay",async()=>{
- const base=tmpdir();mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"bind-")),live=join(directory,"live"),argv=["dev","playground","s","react","prototype"];
+ const base=tmpdir();mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"bind-")),live=join(directory,"live"),argv=["dev","playground","s","react","prototype","--source-cut"];
  try{
   mkdirSync(join(live,"src"),{recursive:true});writeFileSync(join(directory,"outside"),"outside");symlinkSync("../../outside",join(live,"src","external"));
   const capabilities=createNativeBuildCallerCapabilitiesV1(live,argv,"nx",{SEMIO_BUILD_MODE:"prototype"});
@@ -66,7 +66,7 @@ test("preflight rejects a captured non-package link escaping the overlay",async(
 });
 
 test("overlay excludes only checkout-owned mutable root state and still rejects other extras",async()=>{
- const base=tmpdir();mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"bind-")),live=join(directory,"live"),argv=["dev","playground","s","react","prototype"];
+ const base=tmpdir();mkdirSync(base,{recursive:true});const directory=mkdtempSync(join(base,"bind-")),live=join(directory,"live"),argv=["dev","playground","s","react","prototype","--source-cut"];
  try{
   mkdirSync(join(live,"src"),{recursive:true});mkdirSync(join(live,"node_modules"));writeFileSync(join(live,"src","eligible"),"captured");
   const capabilities=createNativeBuildCallerCapabilitiesV1(live,argv,"nx",{SEMIO_BUILD_MODE:"prototype"});
@@ -76,5 +76,33 @@ test("overlay excludes only checkout-owned mutable root state and still rejects 
    const output=join(directory,"overlay");await materializePlaygroundSourceOverlayV1(live,cut.sourceRoot,cut.sourceDigest,output,control);expect(existsSync(join(output,stateFixture.root))).toBe(false);expect(readFileSync(join(output,"src","eligible"),"utf8")).toBe("captured");
    mkdirSync(join(cut.sourceRoot,stateFixture.nested,"f"),{recursive:true});writeFileSync(join(cut.sourceRoot,stateFixture.nested,stateFixture.file),"extra");await expect(materializePlaygroundSourceOverlayV1(live,cut.sourceRoot,cut.sourceDigest,join(directory,"other"),control)).rejects.toThrow("Playground overlay differs from its source cut");
   }));
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+
+test("generated Vite cache is private while package links remain pinned",()=>{
+ const fixture=JSON.parse(readFileSync(new URL("./🔣️vite.json",import.meta.url),"utf8"));
+ expect(new Ajv().validate({type:"object",required:["version","cases"],properties:{version:{const:1},cases:{type:"array",items:{type:"object",required:["name","generated"],properties:{name:{type:"string"},generated:{type:"boolean"}},additionalProperties:false}}},additionalProperties:false},fixture)).toBe(true);
+ using oracle=new Database(":memory:");const equal=oracle.query("select ? = '.vite' as generated");for(const item of fixture.cases)expect(Boolean((equal.get(item.name) as {generated:number}).generated)).toBe(item.generated);
+ const directory=mkdtempSync(join(tmpdir(),"vite-bind-")),live=join(directory,"live"),overlay=join(directory,"overlay");
+ try{
+  mkdirSync(join(directory,"bin"));
+  for(const folder of ["","nested"]){const source=join(live,folder,"node_modules"),target=join(overlay,folder,"node_modules");mkdirSync(join(source,".vite"),{recursive:true});symlinkSync(join(directory,"bin"),join(source,".bin"),"junction");mkdirSync(join(live,"packages",folder||"root"),{recursive:true});mkdirSync(target,{recursive:true});symlinkSync(join(source,".vite"),join(target,".vite"),"junction");symlinkSync(join(live,"packages",folder||"root"),join(source,"package"),"junction");mkdirSync(join(overlay,"packages",folder||"root"),{recursive:true});landBindDependenciesV1(live,overlay,undefined,folder);expect(existsSync(join(target,".vite"))).toBe(false);expect(existsSync(join(target,".bin"))).toBe(true);}
+  requirePinnedWorkspaceBindingsV1(live,overlay);
+  const target=join(overlay,"nested","node_modules","package");rmSync(target);symlinkSync(join(live,"packages","nested"),target,"junction");expect(()=>requirePinnedWorkspaceBindingsV1(live,overlay)).toThrow("Workspace dependency escapes captured overlay");
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+
+test("generated Vite cache is private while package links remain pinned",()=>{
+ const fixture=JSON.parse(readFileSync(new URL("./🔣️vite.json",import.meta.url),"utf8"));
+ expect(new Ajv().validate({type:"object",required:["version","cases"],properties:{version:{const:1},cases:{type:"array",items:{type:"object",required:["name","generated"],properties:{name:{type:"string"},generated:{type:"boolean"}},additionalProperties:false}}},additionalProperties:false},fixture)).toBe(true);
+ using oracle=new Database(":memory:");const equal=oracle.query("select ? = '.vite' as generated");for(const item of fixture.cases)expect(Boolean((equal.get(item.name) as {generated:number}).generated)).toBe(item.generated);
+ const directory=mkdtempSync(join(tmpdir(),"vite-bind-")),live=join(directory,"live"),overlay=join(directory,"overlay");
+ try{
+  mkdirSync(join(directory,"bin"));
+  for(const folder of ["","nested"]){const source=join(live,folder,"node_modules"),target=join(overlay,folder,"node_modules");mkdirSync(join(source,".vite"),{recursive:true});symlinkSync(join(directory,"bin"),join(source,".bin"),"junction");mkdirSync(join(live,"packages",folder||"root"),{recursive:true});mkdirSync(target,{recursive:true});symlinkSync(join(source,".vite"),join(target,".vite"),"junction");symlinkSync(join(live,"packages",folder||"root"),join(source,"package"),"junction");mkdirSync(join(overlay,"packages",folder||"root"),{recursive:true});landBindDependenciesV1(live,overlay,undefined,folder);expect(existsSync(join(target,".vite"))).toBe(false);expect(existsSync(join(target,".bin"))).toBe(true);}
+  requirePinnedWorkspaceBindingsV1(live,overlay);
+  const target=join(overlay,"nested","node_modules","package");rmSync(target);symlinkSync(join(live,"packages","nested"),target,"junction");expect(()=>requirePinnedWorkspaceBindingsV1(live,overlay)).toThrow("Workspace dependency escapes captured overlay");
  }finally{rmSync(directory,{recursive:true,force:true});}
 });

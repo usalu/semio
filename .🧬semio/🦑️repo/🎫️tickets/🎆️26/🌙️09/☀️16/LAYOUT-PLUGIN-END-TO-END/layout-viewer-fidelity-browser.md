@@ -1,0 +1,25 @@
+# Layout Viewer fidelity browser acceptance
+
+`browser-react-viewer-fidelity.mjs` is independent from `browser-react-viewer-page.mjs`. It opens the real Editor Preview and Viewer against the stock Demo, samples the authored `Hello layout` glyph area in page coordinates, compares the glyph mask against Preview, and checks the same region on empty page 2 as a negative control. It then opens the independent Linked Asset example, decodes its authored PNG to obtain both chromatic colors, and requires both colors in the exact `frame-chart` area of both Preview and Viewer. Polls and the whole run have deadlines, errors and captures go to ticket-generated output. It tests a real linked PNG; it does not prove child Drawing pixels.
+
+Run against the existing serve with the rebuilt fidelity bundle:
+
+```sh
+SEMIO_PROBE_URL='http://127.0.0.1:PORT/' SEMIO_PROBE_OUT=layout-react-viewer-fidelity repo tools exec bun -- '.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/browser-react-viewer-fidelity.mjs'
+```
+
+This driver assumes a fresh browser context with default camera (0, 0, 1) and requires each inspected world region to fit the 2400 × 1800 viewport. No server, bundle or browser was started by this task. Its selectors, glyph thresholds and viewport assumptions need verification against the new fidelity bundle. The already sealed Page baseline can still run independently through `browser-react-viewer-page.mjs`.
+
+The repository has no checked-in `.semio-archive` fixture. The existing nested-archive law constructs a `DocumentArchivePack` in memory and inserts `default_drawing_document`; its initial path has no segments, so even reproducing that archive would not provide a painted child. The React `Import Document` command can open an actual archive through the file chooser, but the stock Demo and Linked Asset examples contain no Drawing member, and no painted nested archive is available as picker input. Thus browser child pixel acceptance still requires a genuine archive fixture with a painted child plus verification that importing it and switching to Viewer preserves the imported document owner.
+
+A separate native Viewer test uses the real registered member store and existing Drawing composition fixture case 5 (a quadratic with blue fill). It renders through the mounted Viewer retained path, verifies the source control point and paint in the canvas path, checks document bytes stay unchanged, and closes the mounted app and child through the fixture lifecycle. This is authored but unexecuted; it verifies canvas scene data, not browser pixels. No server, browser, or duplicate compilation was started.
+
+## Painted Drawing archive browser proof
+
+The dedicated `viewer-drawing` journey now opens the real Editor against Demo, confirms the fixture color is absent, uses Import Document through the command palette and file chooser, and waits for a new Editor Preview window. It selects the fixture page through that window's published Page option and checks the expected blue interior and clear neighboring area. It then clicks Viewer on the imported document and repeats the checks in the Viewer Preview. The report captures the archive SHA-256, addressed window IDs and pixel counts. The Editor and Viewer operate on the same authored rectangle from [`viewer-painted-drawing.fixture.json`](../../../../../../../✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/viewer-painted-drawing.fixture.json).
+
+The spawned role transition captures the predecessor's public archive and restores it before publishing the successor for a local document. The journey checks the visible result of that transfer, including the registered Drawing member that cannot be reconstructed from current Demo. The exact browser positions follow the page-background Drawing placement, which maps the 400 × 500 artboard to the equal-size page at the origin.
+
+The managed readiness probe accepts `SEMIO_JOURNEY_DRIVERS=viewer-drawing`. It verifies the publication served over HTTP before starting the browser. The independent Sharp/libvips checks passed for the expected rectangle and rejected wrong position and wrong color. Bun parsed the browser driver, and the five-journey acceptance plan includes the new step. The native producer still needs compilation and must write `🗑️generated/viewer-painted.semio-archive`. This journey has not run in Chromium. [Painted archive producer](viewer-painted-archive-producer.md)
+
+The journey targets windows by their exact host window ID, declared window kind and app ID. The imported Editor and Viewer must share the same spawned document prefix and report different app instance IDs. This avoids selecting Demo or another open Viewer even when its window is visible. The journey uses the framework's own window ID normalization for the Options toggle, clicks the actual tab control and closes Options before sampling at device scale factor 1. Two jsdom tests verified the owner selectors and namespaced control IDs. The two independent Sharp tests continued to pass. Chromium verification remains pending.

@@ -4,12 +4,31 @@
 
 use super::*;
 
+#[path = "📋️paste-text.rs"]
+mod paste_text;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📋️native-clipboard/🦀️.rs"]
+mod native_clipboard;
+#[cfg(not(target_arch = "wasm32"))]
+pub use native_clipboard::NativeWorkspaceClipboard;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📋️workspace-paste.rs"]
+mod workspace_paste;
+#[cfg(not(target_arch = "wasm32"))]
+pub use workspace_paste::WorkspacePasteRequest;
+
 /// 📄️ `DocumentState`: the active session, per-window documents, spawned apps and document identities.
 ///
 /// Fields keep the names they had on the former `ShellState`; the composer owns one value of this struct as `docs`.
 pub struct DocumentState {
     pub session: Option<ActiveSession>,
     pub workspace_clipboard: Option<semio_framework::kernel::ClipboardFragment>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub native_clipboard: NativeWorkspaceClipboard,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub workspace_paste: Option<WorkspacePasteRequest>,
     pub window_ui: HashMap<String, UiDocumentLease>,
     pub panel_documents: HashMap<String, UiDocumentLease>,
     pub spawned_ui: Option<UiDocumentLease>,
@@ -30,17 +49,40 @@ pub struct DocumentState {
 }
 
 impl DocumentState {
-    /// 📋️ Resolves the workspace fragment at paste dispatch and preserves the caller's placement.
-    pub fn bind_workspace_paste(&self, action: &mut ActionDescriptor) {
-        if action.action != "paste" || action.args.as_ref().and_then(|args| args.get("fragment")).is_some() {
-            return;
-        }
-        let Some(fragment) = self.workspace_clipboard.as_ref() else { return };
-        let mut args = match action.args.take() {
-            Some(semio_framework_value::DslValue::Object(entries)) => entries,
-            _ => Vec::new(),
+    /// 📋️ Resolves the Paste fragment while preserving the original invocation and its placement.
+    pub fn bind_workspace_paste(&self, invocation: &mut semio_framework::manifest::CommandInvocation) -> Result<(), &'static str> {
+        use semio_framework_value::{DslValue, ToValue};
+        if invocation.address.command_id != "paste" { return Ok(()); }
+        let platform_text = invocation.arguments.remove("systemText");
+        if invocation.arguments.contains_key("fragment") { return Ok(()); }
+        let retained = self.workspace_clipboard.as_ref();
+        let fragment = match platform_text {
+            None => retained.map(ToValue::to_value),
+            Some(DslValue::String(text)) if text.is_empty() => retained.map(ToValue::to_value),
+            Some(DslValue::String(text)) => {
+                if text.len() > semio_framework::kernel::CLIPBOARD_TEXT_MAX_BYTES {
+                    return Err("clipboard.external-text-limit");
+                }
+                if let Some(retained) = retained.filter(|fragment| paste_text::same_clipboard_text(&fragment.dsl_text, &text)) {
+                    Some(retained.to_value())
+                } else {
+                    Some(DslValue::object([
+                        ("schema".into(), DslValue::String("text.plain".into())),
+                        ("mediaType".into(), semio_framework::MediaType {
+                            class: semio_framework::MediaClass::Text,
+                            form: semio_framework::MediaForm::Document,
+                        }.to_value()),
+                        ("dslText".into(), DslValue::String(text)),
+                        ("sourceApp".into(), DslValue::String("system-clipboard".into())),
+                        ("label".into(), DslValue::String(String::new())),
+                    ]))
+                }
+            }
+            Some(_) => return Err("clipboard.external-text-invalid"),
         };
-        args.push(("fragment".into(), semio_framework_value::ToValue::to_value(fragment)));
-        action.args = Some(semio_framework_value::DslValue::Object(args));
+        if let Some(fragment) = fragment {
+            invocation.arguments.insert("fragment".into(), fragment);
+        }
+        Ok(())
     }
 }

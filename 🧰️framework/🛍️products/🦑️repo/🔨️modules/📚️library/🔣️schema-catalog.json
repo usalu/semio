@@ -15686,7 +15686,7 @@
           "file": "🔣️.json",
           "facet": "component"
         },
-        "MutationSchemaDocumentIndexV1": {
+        "MutationSchemaDocumentIndexShardV1": {
           "file": "🔣️.json",
           "facet": "component"
         },
@@ -15705,7 +15705,7 @@
       },
       "dependsOn": [],
       "hashes": {
-        "🔣️.json": "b0eb4367de40a36eed154d689ca7fad2a7e2a8d04d31b98a9a8ec0997fff58dc"
+        "🔣️.json": "13cd955b4e58c5a7be686f04b83e04854334056f5ccdd4e4a904752c3b7cdc3c"
       }
     },
     "os.flow.artifacts.flow": {

@@ -1,0 +1,16 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "✏️s/🔌️plugins/🌊️flow",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/app/flow/flow/config/schema.json": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎚️config/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/app/flow/flow/presence/schema.json": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/flow/flow/artifact.json": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/flow/flow/diff.json": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/flow/flow/inference.json": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/flow/flow/main-window-config.json": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🌊️main/🎚️config/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/flow/flow/mutations.json": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/flow/flow/snapshot.json": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/flow/flow/window-transient.json": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🌊️main/🫧️transient/🧬️schema/🔣️.json",
+    "semio:flow:brep:channel-contract": "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧬️schema/🪪️channels/🔣️.json"
+  }
+}

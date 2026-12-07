@@ -1,0 +1,101 @@
+[
+ {
+  "name": "lane resolves the live root",
+  "workspace": "/lanes/a/s/repo-1",
+  "live": "/live/semio",
+  "root": "/live/semio",
+  "segments": [
+   ".cache",
+   "b",
+   "l",
+   "m",
+   "data"
+  ]
+ },
+ {
+  "name": "no declaration keeps the workspace",
+  "workspace": "/live/semio",
+  "live": null,
+  "root": "/live/semio",
+  "segments": [
+   ".cache",
+   "b",
+   "l",
+   "m",
+   "data"
+  ]
+ },
+ {
+  "name": "empty declaration keeps the workspace",
+  "workspace": "/lanes/a/s/repo-1",
+  "live": "",
+  "root": "/lanes/a/s/repo-1",
+  "segments": [
+   ".cache",
+   "b",
+   "l",
+   "m",
+   "data"
+  ]
+ },
+ {
+  "name": "relative declaration keeps the workspace",
+  "workspace": "/lanes/a/s/repo-1",
+  "live": "live/semio",
+  "root": "/lanes/a/s/repo-1",
+  "segments": [
+   ".cache",
+   "b",
+   "l",
+   "m",
+   "data"
+  ]
+ },
+ {
+  "name": "non-canonical declaration keeps the workspace",
+  "workspace": "/lanes/a/s/repo-1",
+  "live": "/live/../live/semio/",
+  "root": "/lanes/a/s/repo-1",
+  "segments": [
+   ".cache",
+   "b",
+   "l",
+   "m",
+   "data"
+  ]
+ },
+ {
+  "name": "a path outside the shared prefixes keeps the workspace",
+  "workspace": "/lanes/a/s/repo-1",
+  "live": "/live/semio",
+  "segments": [
+   ".cache",
+   "b",
+   "g",
+   "m"
+  ],
+  "root": "/lanes/a/s/repo-1"
+ },
+ {
+  "name": "the shared prefix itself is shared",
+  "workspace": "/lanes/a/s/repo-1",
+  "live": "/live/semio",
+  "segments": [
+   ".cache",
+   "b",
+   "l"
+  ],
+  "root": "/live/semio"
+ },
+ {
+  "name": "a sibling prefix is not shared",
+  "workspace": "/lanes/a/s/repo-1",
+  "live": "/live/semio",
+  "segments": [
+   ".cache",
+   "b",
+   "lx"
+  ],
+  "root": "/lanes/a/s/repo-1"
+ }
+]

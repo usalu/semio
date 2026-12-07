@@ -1,0 +1,11 @@
+# Sourcing Prepared Roster Foundation
+
+The schema-backed `activation/📸️prepared/🧮️roster/🟦️.ts` predicate requires the exact four Sourcing plugin IDs in selected, boot, session, catalog and completion rosters; it refuses duplicates, omissions, extras, mismatched package/crate identity, wrong profile or cut digest. The policy IDs and closed input shape are declared in `🧬️schema/🔣️.json`. This is a structural check only: its caller must authenticate source, catalog and producer completion ownership, retain their artifact custody and establish publication settlement. Plain matching payloads are not producer proof.
+
+The language-neutral fixture in `🧪️tests/🔣️.json` supplies positive and negative mutations. Ajv independently validates the closed input schema and SQLite computes an independent roster/identity oracle; the test compares both to the implementation. Before implementation the focused test failed because the schema was absent. After implementation `repo tools exec --light bun -- test ./🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/📸️prepared/🧮️roster/🧪️tests/🟦️.test.ts` passed one test and 28 assertions. No build or native process was started.
+
+Sourcing source-cut CLI admission remains closed. The existing producer completion artifact contains a cut and model/browser identity, but the activation path has no demonstrated end-to-end aggregate held-reader and atomic instance acceptance transaction. Wiring this pure predicate to caller-supplied completion rows alone would falsely treat mutable data as evidence. Integration requires an owner-issued held group of all four completions and byte receipts, authenticated against the actual proof and selected catalog; verification under custody, fail-closed publication and exact instance settlement; and issued-proof integration tests. No instance staging or Rust files were edited.
+
+## Integration decision
+
+The schema-backed experiment passed 28 assertions with Ajv and SQLite. I removed the experimental product files because no production caller can verify those receipts from the same held publication and commit an accepted instance generation. The source-cut entry remains closed. The integration needs owner-held completion evidence and an atomic or invalidation-safe instance boundary before the predicate belongs in the runtime.

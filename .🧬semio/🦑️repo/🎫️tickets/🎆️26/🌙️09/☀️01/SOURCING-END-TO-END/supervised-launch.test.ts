@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { selectLease, ensureStable, assertLauncherAlive, parseBrowserReceipt, journeyCommand } from "./supervised-launch.ts";
+import { selectLease, ensureStable, assertLauncherAlive, parseBrowserReceipt, journeyCommand, failureEvidence } from "./supervised-launch.ts";
 const old = { owner: "owner", pid: 81747, startedAtMs: 100, origin: "http://127.0.0.1:58785", state: "serving", variant: "sourcing" };
 const fresh = { ...old, pid: 81800, startedAtMs: 200, origin: "http://127.0.0.1:60000" };
 const ancestry = [{ pid: 81800, started: "child" }, { pid: 79553, started: "root" }, { pid: 79552, started: "supervisor" }];
@@ -23,3 +23,7 @@ assert.throws(() => parseBrowserReceipt('progress only'));
 assert.deepEqual(parseBrowserReceipt(JSON.stringify({url:"http://127.0.0.1:60000/",activated:[{pluginId:"sourcing",artifactSha256:"a".repeat(64),ignored:"secret"}],outcomes:[{locale:"en-US",ready:true,panels:["Pool"]}]})),{url:"http://127.0.0.1:60000/",activated:[{pluginId:"sourcing",artifactSha256:"a".repeat(64)}],outcomes:[{locale:"en-US",ready:true,panels:["Pool"]}]});
 
 assert.deepEqual(journeyCommand("fixture.sh"), ["tools", "exec", "--light", "python", "--", "-c", 'import subprocess,sys; sys.exit(subprocess.call(["sh",sys.argv[1]]))', "fixture.sh"]);
+
+assert.deepEqual(failureEvidence("readiness"), {stage:"readiness"});
+assert.deepEqual(failureEvidence("startup"), {stage:"startup"});
+assert.deepEqual(failureEvidence("journeys"), {stage:"journeys"});

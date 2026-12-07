@@ -176,6 +176,7 @@ fn parentless_graph_owner_holds_only_a_physically_paid_floor_and_starts_its_owne
     let path=root.0.join("grants/graph-1234.json");
     let row:Value=serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
     assert_eq!(row["processAttachmentMode"],"tree-with-attachments");
+    assert_eq!(row["label"],"graph-plan");
     assert_eq!(row["plan"]["memoryMegabytes"],booked.reserved_megabytes);
     assert_eq!(row["arrivedAtMs"],prepared.request.graph_plan_sizing().unwrap().queued_since_ms.unwrap());
     assert!(!marker.exists());
@@ -193,4 +194,63 @@ fn paid_graph_child() {
     let plan:Value=serde_json::from_str(&std::env::var("SEMIO_HOST_CAPACITY_PLAN").unwrap()).unwrap();
     fs::write(path,plan["memoryMegabytes"].as_u64().unwrap().to_string()).unwrap();
     std::process::exit(7);
+}
+
+#[test]
+fn cancelled_native_request_conserves_the_active_shared_upgrade() {
+    let contract: Value = serde_json::from_str(include_str!("../../🧪️tests/shared-writer.json")).unwrap();
+    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/transitions.json")).unwrap();
+    let root = Scratch::new("shared-upgrade");
+    let (gate, policy) = setup();
+    let owner = observe_holder(u64::from(std::process::id())).unwrap();
+    let mut grant = fixture["grant"].clone();
+    grant.as_object_mut().unwrap().remove("revision");
+    grant["rebuildScope"] = "retained-scope".into();
+    assert!(!policy::competing_ownership(&Roster { grants: vec![grant.clone()], waiters: vec![] }));
+    let mut active_rebuild = grant.clone();
+    active_rebuild["rebuildBookedAtMs"] = clock().into();
+    assert!(policy::competing_ownership(&Roster { grants: vec![active_rebuild], waiters: vec![] }));
+    let mut upgrade = fixture["waiter"].clone();
+    for row in [&mut grant, &mut upgrade] {
+        row["pid"] = owner.pid.into();
+        row["startMs"] = owner.start_ms.into();
+    }
+    grant["admittedAtMs"] = clock().into();
+    grant["bootAtMs"] = owner.boot_at_ms.into();
+    upgrade["upgrade"] = true.into();
+    upgrade["arrivedAtMs"] = clock().into();
+    let protocol = semio_framework_capacity_schema::DOCUMENT["definitions"]["Protocol"]["const"]["grantFormat"].clone();
+    let grant_path = root.0.join("grants").join(fixture["grantFile"].as_str().unwrap());
+    let upgrade_path = root.0.join("queue").join(format!("{:015}-{}.json",
+        upgrade["arrivedAtMs"].as_u64().unwrap(), upgrade["request"]["id"].as_str().unwrap()));
+    fs::write(root.0.join("grants").join(fixture["formatFile"].as_str().unwrap()),
+        serde_json::to_vec(&json!({"format":protocol})).unwrap()).unwrap();
+    fs::write(&grant_path, serde_json::to_vec(&grant).unwrap()).unwrap();
+    fs::write(&upgrade_path, serde_json::to_vec(&upgrade).unwrap()).unwrap();
+    let argv = [std::env::current_exe().unwrap().into_os_string()];
+    let prepared = prepare(&policy, &root.0, 64, "batch", &argv);
+    let cancel = AtomicBool::new(false);
+    let outcome = wait_exact(&root.0, &prepared, &gate, Ports {
+        session: None,
+        sample: &mut || Some(Sample {
+            host: json!({"version":1,"atMs":clock(),"platform":"darwin","cores":8,"totalMegabytes":16384,
+                "availableMegabytes":12000,"pressure":"normal","swapUsedMegabytes":0,"swapOutMegabytesPerSecond":0,
+                "load":0,"openFiles":0,"openFilesMaximum":250000,"attachedImages":0}),
+            swapped_out_megabytes: None,
+        }),
+        holder: &observe_holder, now: &clock, warden: &|| Ok(None),
+        cancelled: &|| cancel.load(Ordering::Acquire),
+        progress: &mut |wait| {
+            assert_eq!(wait, &Wait::Loan);
+            cancel.store(true, Ordering::Release);
+        },
+        deadline: Some(Instant::now() + Duration::from_secs(8)),
+    });
+    assert!(matches!(outcome, Err(Error::Cancelled)));
+    let tx = LedgerTransaction::try_acquire(&root.0).unwrap().unwrap();
+    let rows = tx.roster(&|| false).unwrap();
+    assert_eq!(rows.grants, vec![grant]);
+    assert_eq!(rows.grants[0]["reservedMegabytes"], contract["activeMegabytes"]);
+    assert_eq!(rows.waiters, vec![upgrade]);
+    assert_eq!(fs::read_dir(root.0.join("queue")).unwrap().count(), 1);
 }

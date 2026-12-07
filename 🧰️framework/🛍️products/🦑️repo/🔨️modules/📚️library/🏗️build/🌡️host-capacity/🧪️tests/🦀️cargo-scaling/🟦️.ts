@@ -103,7 +103,7 @@ for (const item of cases.queuedFleetRuns) test(`cargo with published fleet execu
   directory, policy, write: () => undefined,
   sample: async () => ({host: queued && item.outcome === "local" ? host() : {...host(), availableMegabytes: item.hostAvailableMegabytes}, swappedOutMegabytes: 0}),
   observe: async () => 0,
-  offloadAdmission: {policy, fleet: item.outcome === "cancelled" ? {fetch: (async (_url: unknown, init?: RequestInit) => {if (queued) {controller.abort(cancelled); init?.signal?.throwIfAborted();} return fleetWithHeadroom(2).fetch(_url as string);}) as unknown as typeof fetch} : fleetWithHeadroom(2), probe: {...quiet, run: async (command, arguments_, signal) => {
+  offloadAdmission: {policy, warden: () => "calm", fleet: item.outcome === "cancelled" ? {fetch: (async (_url: unknown, init?: RequestInit) => {if (queued) {controller.abort(cancelled); init?.signal?.throwIfAborted();} return fleetWithHeadroom(2).fetch(_url as string);}) as unknown as typeof fetch} : fleetWithHeadroom(2), probe: {...quiet, run: async (command, arguments_, signal) => {
    if (command === "vm_stat") {
     waitersAtProbe.push(existsSync(queue) ? readdirSync(queue) : []);
     if (queued) expect(signal).toBe(controller.signal);

@@ -13,9 +13,9 @@ use neural_engine::Value;
 use semio_framework_test_fixtures::fixture_text;
 
 struct BudgetRegistry(flow_extension_sdk::ExtensionEvaluationResources);
-impl BudgetRegistry {fn new(session:&Session)->Self {Self(flow_extension_sdk::ExtensionEvaluationResources::new(module_registry(session)))}}
-impl std::ops::Deref for BudgetRegistry {type Target=neural_engine::SharedRegistry;fn deref(&self)->&Self::Target {self.0.registry()}}
-impl Drop for BudgetRegistry {fn drop(&mut self){use semio_plugin::ExtensionResourceOwner;self.0.begin_close();while !self.0.terminal_is_empty(){self.0.close_step(4096,65536).unwrap();}}}
+impl BudgetRegistry {fn new(session:&Session)->Self {let mut owner=flow_extension_sdk::ExtensionEvaluationResources::new(module_registry(session));admit_evaluation_owner(&mut owner);Self(owner)}}
+impl std::ops::Deref for BudgetRegistry {type Target=neural_engine::SharedRegistry;fn deref(&self)->&Self::Target {self.0.registry().expect("admitted evaluation registry")}}
+impl Drop for BudgetRegistry {fn drop(&mut self){close_evaluation_owner(&mut self.0);}}
 
 static EVALUATE_BUDGET_FIXTURE_JSON: std::sync::LazyLock<&'static str> = std::sync::LazyLock::new(|| fixture_text!("../../../../../../../🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/⏱️evaluate-budget.json"));
 
@@ -116,7 +116,7 @@ async fn a_long_set_operation_answers_within_the_wall_allowance_and_resumes() {
     let (capability, stepped_operator) = fixture();
     assert_eq!(capability, "evaluate");
     assert_eq!(stepped_operator.operator_id, "brep.bool.cut");
-    let registry = BudgetRegistry::new(geometry_session());
+    let mut registry = BudgetRegistry::new(geometry_session());
     let (box_out, cylinder_out) = bored_box_operands(&registry).await;
     let (a, b) = (channel_payload(&box_out, "geometryOut").await, channel_payload(&cylinder_out, "geometryOut").await);
     let node_hash = 0x_bee_f00_u64;
@@ -127,7 +127,7 @@ async fn a_long_set_operation_answers_within_the_wall_allowance_and_resumes() {
     let output_json = loop {
         round_trips += 1;
         assert!(round_trips < 4096, "a budgeted evaluation must terminate; it ran {round_trips} round trips");
-        let envelope = semio_framework_pack_json::parse_bytes(&flow_extension_sdk::evaluate_invoke_json(&registry, request.as_bytes()).expect("evaluate"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("envelope json");
+        let envelope = evaluate_round(&mut registry.0, &request);
         let done = envelope.get("done").and_then(semio_framework_pack_json::Value::as_bool).expect("done");
         let phase = envelope.get("phase").and_then(semio_framework_pack_json::Value::as_str).expect("phase").to_string();
         let units_done = envelope.get("unitsDone").and_then(semio_framework_pack_json::Value::as_f64).expect("unitsDone") as u64;
@@ -158,11 +158,10 @@ async fn a_long_set_operation_answers_within_the_wall_allowance_and_resumes() {
     retire_operands(a, b, box_out, cylinder_out);
 
     reset_test_kernel().await;
-    let control_registry = BudgetRegistry::new(geometry_session());
+    let mut control_registry = BudgetRegistry::new(geometry_session());
     let (box_out, cylinder_out) = bored_box_operands(&control_registry).await;
     let (a, b) = (channel_payload(&box_out, "geometryOut").await, channel_payload(&cylinder_out, "geometryOut").await);
-    let one_shot_json = semio_framework_pack_json::parse_bytes(&flow_extension_sdk::evaluate_invoke_json(&control_registry, cut_request_json(&a, &b, 0, 1_000_000, 3_600_000_000).as_bytes()).expect("evaluate"), semio_framework_pack_json::JsonMemberPolicy::Reject)
-        .expect("envelope json")
+    let one_shot_json = evaluate_round(&mut control_registry.0, &cut_request_json(&a, &b, 0, 1_000_000, 3_600_000_000))
         .get("outputJson")
         .and_then(semio_framework_pack_json::Value::as_str)
         .expect("outputJson")
@@ -183,17 +182,17 @@ async fn a_long_set_operation_answers_within_the_wall_allowance_and_resumes() {
 async fn a_cancel_between_round_trips_retires_the_parked_evaluation() {
     let _serial = test_serial().await;
     reset_test_kernel().await;
-    let registry = BudgetRegistry::new(geometry_session());
+    let mut registry = BudgetRegistry::new(geometry_session());
     let (box_out, cylinder_out) = bored_box_operands(&registry).await;
     let (a, b) = (channel_payload(&box_out, "geometryOut").await, channel_payload(&cylinder_out, "geometryOut").await);
     let node_hash = 0x_c0_1d_u64;
     let request = cut_request_json(&a, &b, node_hash, 1, 1);
-    let first = semio_framework_pack_json::parse_bytes(&flow_extension_sdk::evaluate_invoke_json(&registry, request.as_bytes()).expect("evaluate"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("envelope json");
+    let first = evaluate_round(&mut registry.0, &request);
     assert_eq!(first.get("done").and_then(semio_framework_pack_json::Value::as_bool), Some(false), "the first round trip must yield, or there is nothing to cancel");
     assert!(flow_extension_sdk::evaluation_progress(&registry,"brep.bool.cut", node_hash).is_some(), "a yielded evaluation is parked under its own node hash");
     assert!(flow_extension_sdk::cancel_evaluation(&registry,"brep.bool.cut", node_hash), "the cancel retires exactly that job");
     assert!(!flow_extension_sdk::cancel_evaluation(&registry,"brep.bool.cut", node_hash), "a second cancel is a no-op, not a fault");
-    let resumed = semio_framework_pack_json::parse_bytes(&flow_extension_sdk::evaluate_invoke_json(&registry, request.as_bytes()).expect("evaluate"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("envelope json");
+    let resumed = evaluate_round(&mut registry.0, &request);
     assert!(resumed.get("phase").and_then(semio_framework_pack_json::Value::as_str).is_some(), "the resumed round trip still answers an envelope");
     assert_eq!(flow_extension_sdk::cancel_all_evaluations(&registry), 1, "the whole-registry cancel retires the job the resumed round trip parked");
     assert_eq!(flow_extension_sdk::cancel_all_evaluations(&registry), 0, "an empty registry retires nothing");
@@ -206,7 +205,7 @@ async fn a_cancel_between_round_trips_retires_the_parked_evaluation() {
 async fn an_unbudgeted_operator_completes_in_one_round_trip() {
     let _serial = test_serial().await;
     reset_test_kernel().await;
-    let registry = BudgetRegistry::new(geometry_session());
+    let mut registry = BudgetRegistry::new(geometry_session());
     let input_json = semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("width".to_string(), number_json(1.0)), ("depth".to_string(), number_json(1.0)), ("height".to_string(), number_json(1.0))]));
     let request = semio_framework_pack_json::to_string(&semio_framework_pack_json::object([
         ("operatorId".to_string(), semio_framework_pack_json::Value::from("brep.prim3d.box")),
@@ -215,7 +214,7 @@ async fn an_unbudgeted_operator_completes_in_one_round_trip() {
         ("budget".to_string(), semio_framework_pack_json::Value::from(1_i64)),
         ("wallMicros".to_string(), semio_framework_pack_json::Value::from(1_i64)),
     ]));
-    let envelope = semio_framework_pack_json::parse_bytes(&flow_extension_sdk::evaluate_invoke_json(&registry, request.as_bytes()).expect("evaluate"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("envelope json");
+    let envelope = evaluate_round(&mut registry.0, &request);
     assert_eq!(envelope.get("done").and_then(semio_framework_pack_json::Value::as_bool), Some(true), "a primitive answers inside its first round trip whatever the budget");
     assert_eq!(envelope.get("phase").and_then(semio_framework_pack_json::Value::as_str), Some("complete"));
     let output = semio_framework_pack_json::parse(envelope.get("outputJson").and_then(semio_framework_pack_json::Value::as_str).expect("outputJson"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("output json");

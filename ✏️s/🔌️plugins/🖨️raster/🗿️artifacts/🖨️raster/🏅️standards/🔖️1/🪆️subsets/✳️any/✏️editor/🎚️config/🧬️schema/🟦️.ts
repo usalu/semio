@@ -1,23 +1,6 @@
 import { parsePixelLayerSelectionV1 } from "@semio-tech/framework/pixels/selection";
 import type {RasterSelectionSpan} from "../../../🧬️schema/🧬️mutations/🟦️.ts";
 import {RASTER_FILTERS, parseApplyFilter, type RasterFilter} from "../../../🧬️schema/🧬️mutations/🟦️.ts";
-/** 🧬️ RasterConfig */
-export interface RasterCamera {
-  /** ⚙️ @state config */
-  x: number;
-  /** 🎚️ @state config */
-  y: number;
-  /** 🔎️ @state config */
-  zoom: number;
-}
-
-export interface RasterConfigViewportSize {
-  /** ↔️ @state config */
-  width: number;
-  /** ↕️ @state config */
-  height: number;
-}
-
 export interface RasterPixelSelection {
   layerId:string;
   target:"pixels"|"mask";
@@ -46,10 +29,6 @@ export interface RasterConfig {
   /** 🎚️ @state config */
   filterAmount:number;
   pixelSelection?:RasterPixelSelection;
-  /** 🖼️ @state config */
-  compositeViewport?: RasterConfigViewportSize;
-  /** 📷️ @state config */
-  camera: RasterCamera;
   /** 🎛️ @state config */
 }
 
@@ -105,7 +84,7 @@ export const rasterRasterConfigGuardConstant = <T extends string | number | bool
 //#endregion 🚪️Parsers
 
 export function parseRasterConfig(value: unknown, at = "$"): RasterConfig {
-  const row = rasterRasterConfigGuardObject(value, at);
+  const row = rasterRasterConfigGuardClosed(rasterRasterConfigGuardObject(value, at), at, ["brushSize", "brushOpacity", "brushColor", "brushHardness", "paintTarget", "maskValue", "fillTolerance", "filterKind", "filterAmount", "imageGrid", "pixelSelection"]);
   parseApplyFilter({layerId:"config",filter:row.filterKind,amount:row.filterAmount,selection:null});
   const pixelSelection=row.pixelSelection===undefined?undefined:parsePixelLayerSelectionV1(row.pixelSelection,`${at}.pixelSelection`);
   if(pixelSelection&&pixelSelection.target!==row.paintTarget)rasterRasterConfigGuardReject(`${at}.pixelSelection.target`,"selection target differs from paint target");
@@ -121,25 +100,6 @@ export function parseRasterConfig(value: unknown, at = "$"): RasterConfig {
     filterKind:rasterRasterConfigGuardMember(row["filterKind"],`${at}.filterKind`,Object.keys(RASTER_FILTERS) as RasterFilter[]),
     filterAmount:rasterRasterConfigGuardNumber(row["filterAmount"],`${at}.filterAmount`,{minimum:-1,maximum:256}),
     imageGrid:parseRasterImageGrid(row.imageGrid,`${at}.imageGrid`),
-    compositeViewport: row["compositeViewport"] === undefined ? undefined : parseRasterConfigViewportSize(row["compositeViewport"], `${at}.compositeViewport`),
-    camera: parseRasterCamera(row["camera"], `${at}.camera`),
-  };
-}
-
-export function parseRasterCamera(value: unknown, at = "$"): RasterCamera {
-  const row = rasterRasterConfigGuardClosed(rasterRasterConfigGuardObject(value, at), at, ["x", "y", "zoom"]);
-  return {
-    x: rasterRasterConfigGuardNumber(row["x"], `${at}.x`),
-    y: rasterRasterConfigGuardNumber(row["y"], `${at}.y`),
-    zoom: rasterRasterConfigGuardNumber(row["zoom"], `${at}.zoom`),
-  };
-}
-
-export function parseRasterConfigViewportSize(value: unknown, at = "$"): RasterConfigViewportSize {
-  const row = rasterRasterConfigGuardClosed(rasterRasterConfigGuardObject(value, at), at, ["width", "height"]);
-  return {
-    width: rasterRasterConfigGuardNumber(row["width"], `${at}.width`),
-    height: rasterRasterConfigGuardNumber(row["height"], `${at}.height`),
   };
 }
 

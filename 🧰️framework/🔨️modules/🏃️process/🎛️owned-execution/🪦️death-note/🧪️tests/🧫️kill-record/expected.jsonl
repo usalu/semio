@@ -1,0 +1,4 @@
+{"version":1,"at":1796506829334,"pid":4242,"ppid":1,"command":"cargo build --release","reason":"deadline","target":-4711,"signal":"SIGTERM"}
+{"version":1,"at":1796506829999,"pid":4243,"ppid":4242,"command":"bun run \"a\\\\b\" ü","reason":"grace after timeout ended","target":4711,"signal":"SIGKILL"}
+{"version":1,"at":1796506830000,"pid":4244,"ppid":1,"command":"repo\ttool","reason":"repo service host stop"}
+{"version":1,"at":1796506830001,"pid":4245,"ppid":1,"command":"x","reason":"cancellation","target":99,"signal":"SIGINT"}

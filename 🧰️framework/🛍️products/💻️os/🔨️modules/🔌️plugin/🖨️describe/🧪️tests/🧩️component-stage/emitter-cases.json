@@ -1,0 +1,55 @@
+[
+  {
+    "args": [
+      "alpha",
+      "--published-emitter",
+      "<pin>"
+    ],
+    "accepted": true
+  },
+  {
+    "args": [
+      "--published-emitter",
+      "<pin>",
+      "--profile",
+      "prototype",
+      "--all"
+    ],
+    "accepted": true
+  },
+  {
+    "args": [
+      "alpha",
+      "--profile",
+      "release",
+      "--published-emitter",
+      "<pin>"
+    ],
+    "accepted": false
+  },
+  {
+    "args": [
+      "alpha",
+      "--published-emitter",
+      "invalid"
+    ],
+    "accepted": false
+  },
+  {
+    "args": [
+      "alpha",
+      "--published-emitter"
+    ],
+    "accepted": false
+  },
+  {
+    "args": [
+      "alpha",
+      "--published-emitter",
+      "<pin>",
+      "--published-emitter",
+      "<pin>"
+    ],
+    "accepted": false
+  }
+]

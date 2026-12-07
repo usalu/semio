@@ -1,0 +1,26 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "✏️s/🔌️plugins/🪐️space",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/app/space/home/config/schema.json": "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/app/space/home/presence/schema.json": "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/app/space/home/transient/mutation/apply-directory-page/schema.json": "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧬️schema/🧬️mutations/📬️apply-directory-page/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/app/space/home/transient/mutations.json": "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧬️schema/🧬️mutations/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/app/space/home/transient/schema.json": "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/app/space/space/config/schema.json": "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/app/space/space/presence/schema.json": "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/space/home/artifact.json": "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/space/home/diff.json": "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/space/home/inference.json": "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/space/home/mutation/change-catalog-generation/schema.json": "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔢️change-catalog-generation/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/space/home/mutations.json": "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/space/home/snapshot.json": "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/space/schema.json": "✏️s/🔌️plugins/🪐️space/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/space/space/artifact.json": "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/space/space/mutation/create-artifact/schema.json": "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌱create-artifact/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/space/space/mutation/delete-artifact/schema.json": "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗑️delete-artifact/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/space/space/mutation/rename-artifact/schema.json": "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏷️rename-artifact/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/space/space/mutation/touch-artifact/schema.json": "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🕒touch-artifact/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/space/space/mutations.json": "✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json"
+  }
+}

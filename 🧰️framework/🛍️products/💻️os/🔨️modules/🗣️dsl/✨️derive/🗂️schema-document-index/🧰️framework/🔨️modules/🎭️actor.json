@@ -1,0 +1,24 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/🎭️actor",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/actor/activation/instance/output/schema.json": "🧰️framework/🔨️modules/🎭️actor/🪪️activation/🚪️instance/📥️output/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/actor/codec/schema.json": "🧰️framework/🔨️modules/🎭️actor/🧬️codec/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/actor/cold-pair/schema.json": "🧰️framework/🔨️modules/🎭️actor/📥️cold-pair/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/actor/lifetime/patch/schema.json": "🧰️framework/🔨️modules/🎭️actor/🚪️lifetime/🩹️patch/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/actor/lifetime/schema.json": "🧰️framework/🔨️modules/🎭️actor/🚪️lifetime/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/actor/page/schema.json": "🧰️framework/🔨️modules/🎭️actor/📃️page/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/actor/return/framing/schema.json": "🧰️framework/🔨️modules/🎭️actor/📤️return/🌿️framing/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/actor/return/response/credit/metadata/inbox/schema.json": "🧰️framework/🔨️modules/🎭️actor/📤️return/📨️response/🎟️credit/📋️metadata/📥️inbox/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/actor/return/response/credit/schema.json": "🧰️framework/🔨️modules/🎭️actor/📤️return/📨️response/🎟️credit/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/actor/return/response/framing/schema.json": "🧰️framework/🔨️modules/🎭️actor/📤️return/📨️response/🌿️framing/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/actor/return/response/schema.json": "🧰️framework/🔨️modules/🎭️actor/📤️return/📨️response/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/actor/return/schema.json": "🧰️framework/🔨️modules/🎭️actor/📤️return/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/actor/shard-client/liveness/schema.json": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🫀️liveness/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/actor/shard-client/segmented-download/schema.json": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📤️segmented-download/🧬️schema/🔣️.json",
+    "https://semio.tech/schemas/actor/original-bootstrap-port/v1": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🏛️bootstrap/📮️port/🧬️schema/🔣️.json",
+    "https://semio.tech/schemas/actor/original-succession/v1": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧬️schema/🔣️.json",
+    "https://semio.tech/schemas/actor/shard-core-modules/v1": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧊️core-modules/🧬️schema/🔣️.json",
+    "semio.actor.original-bootstrap-stock/v1": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🏛️bootstrap/🧬️schema/🔣️.json"
+  }
+}

@@ -50,6 +50,13 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
         }
         let mut restore = |interaction: &mut Option<AppInteractionState>, cursor: &mut Option<FrameDeferredCursor>, maintenance: bool, cx: &mut semio_framework_job::StepContext<'_>| -> Result<bool, semio_framework_job::OriginalTurnFailure> {
             if !runtime.interaction_available() && interaction.is_some() {
+                if let (Some(returned), Some(owner)) = (interaction.as_mut(), cursor.as_mut()) {
+                    if owner.original.is_some() {
+                        owner.validate_original(cx)?;
+                        if !close_clipboard_dispatch(returned, cx)? { return Ok(false); }
+                        if !owner.close_workspace_paste_receipt(cx)? { return Ok(false); }
+                    }
+                }
                 if !frame_action_metadata(cx)? { return Ok(false); }
                 runtime.return_interaction(interaction.take().unwrap());
                 return Ok(true);
@@ -74,6 +81,7 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
                     owner.cancel_current();
                     return Ok(owner.work.is_none());
                 }
+                owner.return_workspace_paste();
                 restore(&mut owner.interaction, &mut owner.cursor, false, cx)
             }).unwrap_or(Ok(false)),
         }
@@ -152,8 +160,29 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
         if cx.should_yield() || cx.retained_grant().maximum_items == 0 || cx.retained_grant().maximum_depth == 0 { return Ok(self.presenter_interaction_status()); }
         let Ok(mut runtime) = self.try_lock() else { return Ok(PresenterInteractionStep::RuntimeLock) };
         if runtime.interaction_available() { return Ok(PresenterInteractionStep::Ready); }
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.recover_original_frame_step(&mut *runtime, cx)? {
+            if runtime.interaction_available() { return Ok(PresenterInteractionStep::Restored); }
+            return Ok(PresenterInteractionStep::Waiting { site: runtime.interaction_checkout_site().unwrap_or("unknown"), request: semio_renderer_wgpu_host_base::host_io_request_trace_label() });
+        }
         let Ok(mut queue) = self.0.completions.try_lock() else { return Ok(PresenterInteractionStep::RuntimeLock) };
         if let Some(index) = queue.first_interaction_restoration() {
+            #[cfg(not(target_arch = "wasm32"))]
+            if matches!(&queue.ready[index].apply,
+                RuntimeApply::ResumeDispatch { interaction: Some(_), cursor: Some(cursor) } if cursor.original.is_some())
+                || matches!(&queue.ready[index].apply,
+                    RuntimeApply::ResumeFrameDeferred { interaction: Some(_), cursor: Some(cursor) } if cursor.original.is_some())
+            {
+                let (mut completion, checkout) = queue.checkout_at(index).expect("selected original completion");
+                drop(queue);
+                let result = completion.apply.apply_step(&mut *runtime, &self.downgrade(), cx);
+                completion.restores_interaction = completion.apply.restores_interaction();
+                if matches!(result, Ok(true)) { completion.apply = RuntimeApply::Applied; }
+                self.0.completions.lock().unwrap_or_else(std::sync::PoisonError::into_inner).return_checkout(index, completion, checkout);
+                result?;
+                if runtime.interaction_available() { return Ok(PresenterInteractionStep::Restored); }
+                return Ok(PresenterInteractionStep::Waiting { site: runtime.interaction_checkout_site().unwrap_or("unknown"), request: semio_renderer_wgpu_host_base::host_io_request_trace_label() });
+            }
             let completion = &mut queue.ready[index];
             if let RuntimeApply::ResumeDispatch { cursor: Some(cursor), .. } = &completion.apply { cursor.validate_original(cx)?; }
             cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, ..Default::default() })?;
@@ -163,8 +192,6 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
             return Ok(PresenterInteractionStep::Restored);
         }
         drop(queue);
-        #[cfg(not(target_arch = "wasm32"))]
-        if self.recover_original_frame_step(&mut *runtime, cx)? && runtime.interaction_available() { return Ok(PresenterInteractionStep::Restored); }
         drop(runtime);
         Ok(self.presenter_interaction_status())
     }

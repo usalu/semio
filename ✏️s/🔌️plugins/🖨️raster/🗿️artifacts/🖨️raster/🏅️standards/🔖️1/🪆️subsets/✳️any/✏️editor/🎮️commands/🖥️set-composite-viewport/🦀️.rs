@@ -1,6 +1,6 @@
 //! 🎥️ 🎥️ Raster play app commands command — `set-composite-viewport`.
 
-use crate::config::{RasterConfig, RasterConfigMutation, RasterConfigViewportSize, SetCompositeViewportEdit};
+use crate::config::{RasterConfig, RasterConfigMutation};
 use semio_s_artifact_raster_raster_mutations::RasterMutation;
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
@@ -14,5 +14,5 @@ pub struct SetCompositeViewport {
 }
 
 pub fn handle(payload: &SetCompositeViewport, _doc: &ArtifactView<'_, RasterSnapshot>, _cfg: &ConfigView<'_, RasterConfig>) -> Result<Emit<RasterMutation, RasterConfigMutation>, Fault> {
-    Ok(Emit::config(vec![RasterConfigMutation::SetCompositeViewport(SetCompositeViewportEdit { viewport: Some(RasterConfigViewportSize { width: payload.width, height: payload.height }) })]))
+    let _ = payload; Err(Fault::from("raster-window-viewport-requires-retained-work"))
 }

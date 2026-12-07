@@ -3,6 +3,7 @@ use semio_plugin::{MediaClass, MediaForm, MediaType};
 use semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::*;
 use semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::{create_xlsx_editor, XlsxEditor};
 use semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::export::serializers::encode_xlsx;
+use semio_s_artifact_stdio_xlsx_base::worksheet_pin::{SHEETS_DOMAIN, displayed_index, windows::{SHEET_GRANULARITY, sheet_topology}};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxCell, XlsxCellValue, XlsxSheet, XlsxSnapshot, XlsxWorkbook};
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::{apply_xlsx_mutation, XlsxMutation};
@@ -63,47 +64,48 @@ fn at(column: u32, row: u32, sheet: usize) -> PastePlacement {
 
 #[test]
 fn a_range_copies_as_displayed_tab_separated_text_and_a_native_packet_keeping_formulas() {
-    let fragment = copy(&base(), &ids(&["Sheet1!A1", "Sheet1!B3"]), "test").unwrap();
+    let fragment = copy(&base(), &ids(&["rId1!A1", "rId1!B3"]), "test").unwrap();
     assert_eq!(fragment.dsl_text, "Name\t10\n\t20\n\t30");
     assert_eq!(fragment.label, "Sheet1!A1:B3");
     assert_eq!(fragment.schema, SCHEMA);
     let packet: serde_json::Value = serde_json::from_slice(fragment.pack_bytes.as_deref().unwrap()).unwrap();
     assert_eq!(packet["cells"], serde_json::json!([["Name", "10"], ["", "20"], ["", "=SUM(B1:B2)"]]));
     assert_eq!((packet["sheet"].as_str(), packet["row"].as_u64(), packet["column"].as_u64()), (Some("Sheet1"), Some(1), Some(0)));
-    assert_eq!(copy(&base(), &ids(&["Sheet1!B2"]), "test").unwrap().dsl_text, "20");
+    assert_eq!(copy(&base(), &ids(&["rId1!B2"]), "test").unwrap().dsl_text, "20");
 }
 
 #[test]
 fn a_selection_that_is_empty_malformed_or_across_worksheets_is_refused_without_a_fragment() {
     assert!(matches!(copy(&base(), &[], "test"), Err(ClipboardError::EmptySelection)));
-    assert!(matches!(copy(&base(), &ids(&["Sheet1!A0"]), "test"), Err(ClipboardError::ParseFailed(_))));
+    assert!(matches!(copy(&base(), &ids(&["rId1!A0"]), "test"), Err(ClipboardError::ParseFailed(_))));
     assert!(matches!(copy(&base(), &ids(&["nowhere"]), "test"), Err(ClipboardError::ParseFailed(_))));
-    assert!(matches!(copy(&base(), &ids(&["Sheet1!A1", "Data!1!A1"]), "test"), Err(ClipboardError::ParseFailed(_))));
+    assert!(matches!(copy(&base(), &ids(&["rId1!A1", "rId2!A1"]), "test"), Err(ClipboardError::ParseFailed(_))));
     assert!(matches!(copy(&base(), &ids(&["Missing!A1"]), "test"), Err(ClipboardError::ParseFailed(_))));
-    assert!(matches!(copy(&base(), &ids(&["Sheet1!A1", "Sheet1!XFD1048576"]), "test"), Err(ClipboardError::ParseFailed(_))));
+    assert!(matches!(copy(&base(), &ids(&["rId1!A1", "rId1!XFD1048576"]), "test"), Err(ClipboardError::ParseFailed(_))));
     assert!(cut(&base(), &[], PREFIX).is_empty());
 }
 
 #[test]
 fn a_worksheet_name_containing_an_exclamation_mark_addresses_its_cells() {
-    assert_eq!(parse_id("Data!1!C7"), Some(("Data!1", 7, 2)));
-    assert_eq!(cell_id("Data!1", 7, 2), "Data!1!C7");
+    assert_eq!(parse_id("rId2!C7"), Some(("rId2", 7, 2)));
+    assert_eq!(cell_id("rId2", 7, 2), "rId2!C7");
+    assert_eq!(copy(&base(), &ids(&["rId2!C7"]), "test").unwrap().label, "Data!1!C7:C7");
 }
 
 #[test]
 fn cut_clears_the_selected_cells_recalculates_dependents_and_undoes_in_one_step() {
     let snapshot = base();
-    let mutations = cut(&snapshot, &ids(&["Sheet1!B1", "Sheet1!B2"]), PREFIX);
+    let mutations = cut(&snapshot, &ids(&["rId1!B1", "rId1!B2"]), PREFIX);
     let cleared = applied(&snapshot, &mutations);
     assert_eq!((value(&cleared, "Sheet1", 1, 1), value(&cleared, "Sheet1", 2, 1)), (None, None));
     assert_eq!(value(&cleared, "Sheet1", 3, 1), Some(formula("SUM(B1:B2)", 0.0)));
     assert_eq!(value(&cleared, "Sheet1", 1, 0), Some(XlsxCellValue::InlineString("Name".into())));
     assert_eq!(undone(&snapshot, &mutations), snapshot);
-    assert!(cut(&snapshot, &ids(&["Sheet1!D9"]), PREFIX).is_empty(), "vacant cells have nothing to clear");
+    assert!(cut(&snapshot, &ids(&["rId1!D9"]), PREFIX).is_empty(), "vacant cells have nothing to clear");
 }
 
 #[test]
-fn palette_creation_matches_the_independent_array_in_both_profiles() {
+fn creation_matches_the_independent_array_in_both_profiles() {
     use semio_framework_value::DslValue;
     use semio_plugin::ArtifactEditor;
     use semio_s_artifact_stdio_contract::editing::{BoundedNativeEditingEditor, SnapshotEditingCommand};
@@ -112,12 +114,17 @@ fn palette_creation_matches_the_independent_array_in_both_profiles() {
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::stamp_workbook_namespaces;
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧮️array-creation/🔣️.json")).unwrap();
     let action = main::definition().actions.into_iter().find(|action| action.id == "create-array-formula").unwrap();
-    assert!(action.in_palette);
+    assert!(!action.in_palette);
     let args = DslValue::Object([
         ("sheetName".into(), DslValue::String(fixture["worksheet"].as_str().unwrap().into())),
         ("range".into(), DslValue::String(fixture["range"].as_str().unwrap().into())),
         ("value".into(), DslValue::String(format!("={}", fixture["formula"].as_str().unwrap()))),
     ].into_iter().collect());
+    let bound = DslValue::Object([
+        ("sheetName".into(), DslValue::String(fixture["worksheet"].as_str().unwrap().into())),
+        ("value".into(), DslValue::String(format!("{} ={}", fixture["range"].as_str().unwrap(), fixture["formula"].as_str().unwrap()))),
+    ].into_iter().collect());
+    assert_eq!(xlsx_cell_command_from_action(&action.id, Some(&bound)).unwrap(), xlsx_cell_command_from_action(&action.id, Some(&args)).unwrap());
     let command = xlsx_cell_command_from_action(&action.id, Some(&args)).unwrap();
     let classified = SnapshotEditingCommand::Native(command.clone());
     assert_eq!(XlsxEditor::command_id(&classified), "create-array-formula");
@@ -200,9 +207,9 @@ async fn clipboard_operations_respect_array_group_boundaries_in_both_profiles() 
         let xml = updated.part_text("xl/worksheets/sheet1.xml").unwrap();
         assert!(xml.contains("t=\"array\"") && xml.contains("ref=\"B2:B4\"") && xml.contains(expr));
         assert_eq!(undone(&snapshot, &refilled.artifact_mutations), snapshot);
-        assert!(cut(&snapshot, &ids(&["Sheet1!B3", "Sheet1!B4"]), PREFIX).is_empty());
+        assert!(cut(&snapshot, &ids(&["rId1!B3", "rId1!B4"]), PREFIX).is_empty());
         assert!(paste(&snapshot, &text_fragment("99"), &at(1, 3, 0), PREFIX).is_err());
-        let cleared = cut(&snapshot, &ids(&["Sheet1!B2", "Sheet1!B4"]), PREFIX);
+        let cleared = cut(&snapshot, &ids(&["rId1!B2", "rId1!B4"]), PREFIX);
         assert!(!cleared.is_empty(), "{profile} the complete selection can clear the sparse array");
         let after_clear = applied(&snapshot, &cleared);
         assert!((2..=4).all(|row| value(&after_clear, sheet, row, 1).is_none()));
@@ -223,7 +230,7 @@ async fn clipboard_operations_respect_array_group_boundaries_in_both_profiles() 
 #[test]
 fn a_native_paste_writes_values_and_keeps_formulas_as_formulas_that_recalculate() {
     let snapshot = base();
-    let fragment = copy(&snapshot, &ids(&["Sheet1!B1", "Sheet1!B3"]), "test").unwrap();
+    let fragment = copy(&snapshot, &ids(&["rId1!B1", "rId1!B3"]), "test").unwrap();
     let mutations = paste(&snapshot, &fragment, &at(3, 1, 1), PREFIX).unwrap();
     let pasted = applied(&snapshot, &mutations);
     assert_eq!(value(&pasted, "Data!1", 1, 3), Some(XlsxCellValue::Number(10.0)));
@@ -314,7 +321,7 @@ fn a_native_round_trip_through_copy_and_paste_reproduces_text_that_only_looks_li
         sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![cell(1, 0, XlsxCellValue::InlineString("007".into())), cell(1, 1, XlsxCellValue::InlineString("=literal".into())), cell(1, 2, XlsxCellValue::Boolean(true)), cell(1, 3, XlsxCellValue::InlineString("tab\there".into()))] }],
         ..Default::default()
     });
-    let fragment = copy(&snapshot, &ids(&["Sheet1!A1", "Sheet1!D1"]), "test").unwrap();
+    let fragment = copy(&snapshot, &ids(&["rId1!A1", "rId1!D1"]), "test").unwrap();
     assert_eq!(fragment.dsl_text, "007\t=literal\tTRUE\t\"tab\there\"");
     let copied = applied(&snapshot, &paste(&snapshot, &fragment, &at(0, 3, 0), PREFIX).unwrap());
     for column in 0..4 {
@@ -325,9 +332,9 @@ fn a_native_round_trip_through_copy_and_paste_reproduces_text_that_only_looks_li
 #[test]
 fn placement_anchors_the_paste_at_the_top_left_of_the_selection_unless_a_position_is_named() {
     let snapshot = base();
-    let resolved = placement(&snapshot, &ids(&["Data!1!D4", "Data!1!C6"]), PastePlacement::default());
+    let resolved = placement(&snapshot, &ids(&["rId2!D4", "rId2!C6"]), PastePlacement::default());
     assert_eq!(resolved.position, Some([2.0, 4.0, 1.0]));
-    assert_eq!(placement(&snapshot, &ids(&["Data!1!D4"]), at(9, 9, 0)).position, Some([9.0, 9.0, 0.0]));
+    assert_eq!(placement(&snapshot, &ids(&["rId2!D4"]), at(9, 9, 0)).position, Some([9.0, 9.0, 0.0]));
     assert_eq!(placement(&snapshot, &[], PastePlacement::default()).position, None);
     let grid = text_fragment("a\tb\nc\td");
     let anchored = |anchor| PastePlacement { anchor, position: Some([4.0, 5.0, 0.0]) };
@@ -350,6 +357,8 @@ fn the_editor_wires_copy_cut_and_paste_through_the_framework_selection_domain() 
     let selection = |cells: &[&str]| {
         let mut state = protocol::InteractionState::default();
         state.selection.insert(CELLS_DOMAIN.into(), protocol::DomainSelection { anchor_id: cells.first().map(|id| id.to_string()), granularity: CELL_GRANULARITY.into(), ids: ids(cells) });
+        let sheet = cells.first().and_then(|id| parse_id(id)).map(|(id, _, _)| id.to_string());
+        state.selection.insert(SHEETS_DOMAIN.into(), protocol::DomainSelection { anchor_id: sheet.clone(), granularity: SHEET_GRANULARITY.into(), ids: sheet.into_iter().collect() });
         state
     };
     let (hover, history, config) = (InteractionHoverState::default(), HistoryView::empty(), NoConfig::default());
@@ -357,16 +366,16 @@ fn the_editor_wires_copy_cut_and_paste_through_the_framework_selection_domain() 
     let configuration = ConfigView { snapshot: &config, window: None };
     let peers = semio_plugin::app::PeerPresenceRoot::EMPTY;
     let references = std::collections::BTreeMap::new();
-    let state = selection(&["Sheet1!B1", "Sheet1!B2"]);
+    let state = selection(&["rId1!B1", "rId1!B2"]);
     let view = InteractionView::new(&state, &hover, &peers, &references);
     assert!(XlsxEditor::clipboard_media_type().is_some());
     let fragment = XlsxEditor::copy_fragment(&document, &configuration, &view).unwrap();
     assert_eq!(fragment.dsl_text, "10\n20");
     let cut = XlsxEditor::cut_operations(&document, &configuration, &view);
     assert_eq!(cut.len(), 3, "two removals and the recalculated dependent");
-    let target = selection(&["Data!1!C2"]);
+    let target = selection(&["rId2!C2"]);
     let target_view = InteractionView::new(&target, &hover, &peers, &references);
-    let resolved = XlsxEditor::paste_placement(&document, &target_view, PastePlacement::default());
+    let resolved = XlsxEditor::paste_placement(&document, &configuration, &target_view, PastePlacement::default());
     let emitted = XlsxEditor::paste_emit(&document, &configuration, &fragment, &resolved).unwrap();
     let pasted = applied(&snapshot, &emitted.artifact_mutations);
     assert_eq!((value(&pasted, "Data!1", 2, 2), value(&pasted, "Data!1", 3, 2)), (Some(XlsxCellValue::Number(10.0)), Some(XlsxCellValue::Number(20.0))));
@@ -396,7 +405,7 @@ fn a_native_paste_moves_relative_references_with_the_offset_and_keeps_absolute_o
         sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![cell(1, 0, XlsxCellValue::Number(2.0)), cell(1, 1, XlsxCellValue::Number(3.0)), cell(1, 2, formula("A1*$B$1", 6.0))] }],
         ..Default::default()
     });
-    let fragment = copy(&snapshot, &ids(&["Sheet1!C1"]), "test").unwrap();
+    let fragment = copy(&snapshot, &ids(&["rId1!C1"]), "test").unwrap();
     let down = applied(&snapshot, &paste(&snapshot, &fragment, &at(2, 2, 0), PREFIX).unwrap());
     assert_eq!(value(&down, "Sheet1", 2, 2), Some(formula("A2*$B$1", 0.0)));
     let off = paste(&snapshot, &fragment, &at(0, 1, 0), PREFIX).unwrap();
@@ -416,10 +425,10 @@ fn native_array_copy_preserves_group_and_relocates_formula_atomically() {
         let ns = if strict { SML_NS_STRICT } else { SML_NS };
         let xml = format!(r#"<worksheet xmlns="{ns}"><sheetData><row r="2"><c r="A2"><v>1</v></c><c r="B2"><f t="array" ref="B2:B4">{}</f><v>2</v></c></row><row r="3"><c r="A3"><v>2</v></c><c r="B3"><v>4</v></c></row><row r="4"><c r="A4"><v>3</v></c><c r="B4"><v>6</v></c></row></sheetData></worksheet>"#, case["sourceFormula"].as_str().unwrap());
         snapshot.xml_parts.iter_mut().find(|part| part.path == "xl/worksheets/sheet1.xml").unwrap().document = xml_document_from_text(&xml).unwrap();
-        for selected in [ids(&["Sheet1!B2", "Sheet1!B3"]), ids(&["Sheet1!B3"])] {
+        for selected in [ids(&["rId1!B2", "rId1!B3"]), ids(&["rId1!B3"])] {
             assert!(matches!(copy(&snapshot, &selected, "test"), Err(ClipboardError::Refused(fault)) if fault.code.as_str() == "stdio.xlsx.clipboard.array-partial"));
         }
-        let fragment = copy(&snapshot, &ids(&["Sheet1!A2", "Sheet1!B4"]), "test").unwrap();
+        let fragment = copy(&snapshot, &ids(&["rId1!A2", "rId1!B4"]), "test").unwrap();
         assert_eq!(fragment.dsl_text, case["text"].as_str().unwrap());
         let edits = paste(&snapshot, &fragment, &at(3, 6, 0), PREFIX).unwrap();
         assert!(edits.iter().any(|edit| matches!(edit, XlsxMutation::CreateArrayFormula(_))));
@@ -452,5 +461,249 @@ fn native_array_copy_preserves_group_and_relocates_formula_atomically() {
         packet["arrays"][0]["bottom"] = 999999.into();
         malformed.pack_bytes = Some(serde_json::to_vec(&packet).unwrap());
         assert!(paste(&snapshot, &malformed, &at(3, 6, 0), PREFIX).is_err());
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn worksheet_navigation_selects_the_existing_sheet_and_falls_back_when_stale() {
+    use calamine::Reader;
+    use semio_plugin::app::{InteractionHoverState, InteractionView};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/worksheet-selection.json")).unwrap();
+    assert_eq!(fixture["domain"], SHEETS_DOMAIN);
+    assert_eq!(fixture["granularity"], SHEET_GRANULARITY);
+    let grid = fixture["grid"].as_str().unwrap();
+    let navigator = fixture["navigator"].as_str().unwrap();
+    let definition = create_xlsx_editor();
+    for window in &definition.window_kinds {
+        let has_sheet_domain = window.interactions.iter().any(|domain| domain.as_str() == SHEETS_DOMAIN);
+        assert_eq!(has_sheet_domain, window.id == grid || window.id == navigator, "{}", window.id);
+        if window.id == navigator { assert!(!window.interactions.iter().any(|domain| domain.as_str() == CELLS_DOMAIN)); }
+    }
+    assert!(definition.actions.iter().any(|action| action.id == "interactionSelect"));
+    let worksheet_domain = definition.interactions.iter().find(|domain| domain.id == SHEETS_DOMAIN).unwrap();
+    assert!(matches!(worksheet_domain.hierarchy, semio_plugin::HierarchyProvider::Topology));
+    let outline = worksheet_domain.outline().await;
+    for id in fixture["gridActions"].as_array().unwrap().iter().map(|id| id.as_str().unwrap()) {
+        assert!(definition.window_kinds.iter().find(|window| window.id == grid).unwrap().actions.iter().any(|action| action.id == id));
+        assert!(!definition.window_kinds.iter().find(|window| window.id == navigator).unwrap().actions.iter().any(|action| action.id == id));
+        assert!(!definition.actions.iter().any(|action| action.id == id));
+    }
+    let hover = InteractionHoverState::default();
+    let peers = semio_plugin::app::PeerPresenceRoot::EMPTY;
+    let references = std::collections::BTreeMap::new();
+    for case in fixture["cases"].as_array().unwrap() {
+        let index: Vec<(String, String)> = case["sheets"].as_array().unwrap().iter().map(|sheet| (sheet[0].as_str().unwrap().into(), sheet[1].as_str().unwrap().into())).collect();
+        let topology = sheet_topology(&index);
+        let actual: Vec<_> = topology.domains[SHEETS_DOMAIN].ordered.iter().map(|node| node.id.as_str()).collect();
+        let expected: Vec<_> = index.iter().map(|(id, _)| id.as_str()).collect();
+        assert_eq!(actual, expected);
+        if !index.is_empty() {
+            let workbook = XlsxWorkbook { sheets: index.iter().map(|(_, name)| XlsxSheet { name: name.clone(), cells: Vec::new() }).collect(), shared_strings: Vec::new() };
+            let snapshot = build_minimal_xlsx(workbook);
+            let bytes = encode_xlsx(&snapshot).unwrap();
+            let reference: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();
+            assert_eq!(reference.sheet_names(), index.iter().map(|(_, name)| name.as_str()).collect::<Vec<_>>());
+        }
+        let ids = case["selected"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_string()).collect::<Vec<_>>();
+        let mut state = protocol::InteractionState::default();
+        state.selection.insert(SHEETS_DOMAIN.into(), protocol::DomainSelection { anchor_id: ids.first().cloned(), granularity: SHEET_GRANULARITY.into(), ids });
+        let view = InteractionView::new(&state, &hover, &peers, &references);
+        assert_eq!(displayed_index(&index, None, &view).map(|position| index[position].1.as_str()), case["expected"].as_str());
+        let validated = protocol::validate_state(&[outline.clone()], &topology, &state).await;
+        let retained = validated.selection.get(SHEETS_DOMAIN).map(|selection| selection.ids.as_slice()).unwrap_or_default();
+        let expected_ids: Vec<_> = state.selection[SHEETS_DOMAIN].ids.iter().filter(|id| index.iter().any(|(sheet_id, _)| sheet_id == *id)).cloned().collect();
+        assert_eq!(retained, expected_ids);
+    }
+}
+
+#[test]
+fn worksheet_relationship_identity_survives_rename_and_reorder() {
+    use calamine::Reader;
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index;
+    use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::{move_sheet::MoveSheet, rename_sheet::RenameSheet};
+    let original = base();
+    let before = project_worksheet_index(&original).unwrap();
+    let renamed = applied(&original, &[XlsxMutation::RenameSheet(RenameSheet { name: "Data!1".into(), new_name: "Renamed".into() })]);
+    let moved = applied(&renamed, &[XlsxMutation::MoveSheet(MoveSheet { name: "Renamed".into(), index: 0 })]);
+    let after = project_worksheet_index(&moved).unwrap();
+    assert_eq!(after[0], (before[1].0.clone(), "Renamed".into()));
+    assert_eq!(after[1], before[0]);
+    let bytes = encode_xlsx(&moved).unwrap();
+    let reference: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();
+    assert_eq!(reference.sheet_names(), after.iter().map(|(_, name)| name.as_str()).collect::<Vec<_>>());
+}
+
+#[test]
+fn picked_cell_survives_worksheet_rename_and_move_for_clipboard_operations() {
+    use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::{move_sheet::MoveSheet, rename_sheet::RenameSheet};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/worksheet-selection.json")).unwrap();
+    let cell = &fixture["cellSelection"];
+    let selected = vec![format!("{}!{}", cell["relationshipId"].as_str().unwrap(), cell["address"].as_str().unwrap())];
+    let original = base();
+    let renamed = applied(&original, &[XlsxMutation::RenameSheet(RenameSheet { name: "Sheet1".into(), new_name: cell["renamed"].as_str().unwrap().into() })]);
+    let moved = applied(&renamed, &[XlsxMutation::MoveSheet(MoveSheet { name: cell["renamed"].as_str().unwrap().into(), index: 1 })]);
+    for (snapshot, ordinal) in [(&original, 0.0), (&renamed, 0.0), (&moved, 1.0)] {
+        assert_eq!(copy(snapshot, &selected, "test").unwrap().dsl_text, cell["expectedText"].as_str().unwrap());
+        assert_eq!(placement(snapshot, &selected, PastePlacement::default()).position, Some([1.0, 1.0, ordinal]));
+        assert!(!cut(snapshot, &selected, PREFIX).is_empty());
+    }
+}
+
+#[test]
+fn a_new_worksheet_does_not_reuse_the_identity_of_a_deleted_sheet() {
+    use calamine::Reader;
+    use protocol::ColdMutation;
+    use semio_s_artifact_stdio_contract::editing::SnapshotEditingEditor;
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index;
+    use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::{insert_sheet::InsertSheet, remove_sheet::RemoveSheet};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/worksheet-selection.json")).unwrap();
+    let case = &fixture["identityNonReuse"];
+    let operation = |seed: &str| semio_plugin::AppOperationContext { app_instance_id: 1, parent_document_id: case["document"].as_str().unwrap().into(), operation_id: 1, generation: 1, canonical_base_revision: [0; 32], authoring_seed: seed.into(), retained: semio_s_artifact_stdio_contract::editing::ample_close_grant() };
+    let name = case["worksheet"].as_str().unwrap();
+    let before = base();
+    let insert = |snapshot: &XlsxSnapshot, seed: &str| {
+        let sheet = XlsxSheet { name: name.into(), cells: Vec::new() };
+        let raw = XlsxMutation::InsertSheet(InsertSheet::minted(snapshot, sheet, None).unwrap());
+        let emit = semio_plugin::Emit { artifact_mutations: vec![raw], ..Default::default() };
+        XlsxEditor::finalize_edit_emission(emit, snapshot, &operation(seed)).unwrap().artifact_mutations
+    };
+    let first = applied(&before, &insert(&before, case["firstSeed"].as_str().unwrap()));
+    let same_base_second = applied(&before, &insert(&before, case["secondSeed"].as_str().unwrap()));
+    let old_id = project_worksheet_index(&first).unwrap().last().unwrap().0.clone();
+    assert_ne!(old_id, project_worksheet_index(&same_base_second).unwrap().last().unwrap().0);
+    let removal = XlsxMutation::RemoveSheet(RemoveSheet { name: name.into() });
+    let inverse = removal.inverse(&first).unwrap();
+    let deleted = applied(&first, &[removal]);
+    let restored = applied(&deleted, &inverse);
+    assert_eq!(project_worksheet_index(&restored).unwrap().last().unwrap().0, old_id);
+    let replacement = applied(&deleted, &insert(&deleted, case["secondSeed"].as_str().unwrap()));
+    let new_id = project_worksheet_index(&replacement).unwrap().last().unwrap().0.clone();
+    assert_ne!(old_id, new_id);
+    let index = project_worksheet_index(&replacement).unwrap();
+    let state = protocol::InteractionState { selection: [(SHEETS_DOMAIN.into(), protocol::DomainSelection { anchor_id: Some(old_id.clone()), granularity: SHEET_GRANULARITY.into(), ids: vec![old_id] })].into_iter().collect(), ..Default::default() };
+    let hover = semio_plugin::app::InteractionHoverState::default();
+    let peers = semio_plugin::app::PeerPresenceRoot::EMPTY;
+    let references = std::collections::BTreeMap::new();
+    let view = semio_plugin::app::InteractionView::new(&state, &hover, &peers, &references);
+    assert_eq!(displayed_index(&index, None, &view), Some(0));
+    let bytes = encode_xlsx(&replacement).unwrap();
+    let reference: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();
+    assert_eq!(reference.sheet_names(), index.iter().map(|(_, name)| name.as_str()).collect::<Vec<_>>());
+}
+
+#[test]
+fn clipboard_routes_to_the_visible_worksheet_after_switching() {
+    use calamine::{Data, Reader};
+    use semio_plugin::app::{InteractionHoverState, InteractionView};
+    use semio_plugin::{ArtifactEditor, ArtifactView, ConfigView, HistoryView, NoConfig};
+    use semio_s_artifact_stdio_xlsx_strict::editor::xlsx::standards::v_ecma_376::subsets::strict::XlsxStrictEditor;
+    use semio_s_artifact_stdio_xlsx_transitional::editor::xlsx::standards::v_ecma_376::subsets::transitional::XlsxTransitionalEditor;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/worksheet-selection.json")).unwrap();
+    let snapshot = base();
+    let (hover, history, config) = (InteractionHoverState::default(), HistoryView::empty(), NoConfig::default());
+    let peers = semio_plugin::app::PeerPresenceRoot::EMPTY;
+    let references = std::collections::BTreeMap::new();
+    let document = ArtifactView::new(&snapshot, &history);
+    let configuration = ConfigView { snapshot: &config, window: None };
+    for case in fixture["clipboardRouting"].as_array().unwrap() {
+        let mut state = protocol::InteractionState::default();
+        let selection = |granularity: &str, ids: Vec<String>| protocol::DomainSelection { anchor_id: ids.first().cloned(), granularity: granularity.into(), ids };
+        let sheets = case["sheet"].as_str().map(|id| vec![id.to_string()]).unwrap_or_default();
+        let cells = case["cells"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_string()).collect();
+        state.selection.insert(SHEETS_DOMAIN.into(), selection(SHEET_GRANULARITY, sheets));
+        state.selection.insert(CELLS_DOMAIN.into(), selection(CELL_GRANULARITY, cells));
+        let view = InteractionView::new(&state, &hover, &peers, &references);
+        let copy = XlsxEditor::copy_fragment(&document, &configuration, &view);
+        match case["copy"].as_str() {
+            Some(text) => assert_eq!(copy.unwrap().dsl_text, text, "{}", case["name"]),
+            None => { assert!(matches!(copy, Err(ClipboardError::EmptySelection)), "{}", case["name"]); assert!(XlsxEditor::cut_operations(&document, &configuration, &view).is_empty()); }
+        }
+        let explicit = case["explicit"].as_array().map(|position| [position[0].as_f64().unwrap(), position[1].as_f64().unwrap(), position[2].as_f64().unwrap()]);
+        for copy in [XlsxStrictEditor::copy_fragment(&document, &configuration, &view), XlsxTransitionalEditor::copy_fragment(&document, &configuration, &view)] {
+            match case["copy"].as_str() {
+                Some(text) => assert_eq!(copy.unwrap().dsl_text, text, "{}", case["name"]),
+                None => assert!(matches!(copy, Err(ClipboardError::EmptySelection)), "{}", case["name"]),
+            }
+        }
+        if case["copy"].is_null() {
+            assert!(XlsxStrictEditor::cut_operations(&document, &configuration, &view).is_empty());
+            assert!(XlsxTransitionalEditor::cut_operations(&document, &configuration, &view).is_empty());
+        }
+        let requested = PastePlacement { position: explicit, ..Default::default() };
+        let strict = XlsxStrictEditor::paste_placement(&document, &configuration, &view, requested.clone());
+        let transitional = XlsxTransitionalEditor::paste_placement(&document, &configuration, &view, requested.clone());
+        let resolved = XlsxEditor::paste_placement(&document, &configuration, &view, requested);
+        assert_eq!(strict, resolved);
+        assert_eq!(transitional, resolved);
+        let expected = case["position"].as_array().unwrap();
+        let position = [expected[0].as_f64().unwrap(), expected[1].as_f64().unwrap(), expected[2].as_f64().unwrap()];
+        assert_eq!(resolved.position, Some(position), "{}", case["name"]);
+        let edited = applied(&snapshot, &paste(&snapshot, &text_fragment("42"), &resolved, PREFIX).unwrap());
+        let bytes = encode_xlsx(&edited).unwrap();
+        let mut reference: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();
+        let names = reference.sheet_names();
+        assert_eq!(reference.worksheet_range(&names[position[2] as usize]).unwrap().get_value((position[1] as u32 - 1, position[0] as u32)), Some(&Data::Float(42.0)));
+    }
+}
+
+#[test]
+fn copying_one_sheet_does_not_read_an_unrelated_missing_worksheet_part() {
+    let mut snapshot = base();
+    let unrelated = semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::xlsx_worksheet_address(&snapshot, "Data!1").unwrap().part_path;
+    snapshot.xml_parts.retain(|part| part.path != unrelated);
+    assert!(snapshot.project_workbook().is_err());
+    assert_eq!(copy(&snapshot, &ids(&["rId1!B1"]), "test").unwrap().dsl_text, "10");
+}
+
+#[test]
+fn clipboard_uses_pin_over_navigator() {
+    use calamine::{Data, Reader};
+    use semio_plugin::app::{InteractionHoverState, InteractionView, PeerPresenceRoot};
+    use semio_s_artifact_stdio_xlsx_base::worksheet_pin::WorksheetPin;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/worksheet-selection.json")).unwrap();
+    let case = &fixture["pinnedClipboard"];
+    let select = |granularity: &str, field: &str| {
+        let id = case[field].as_str().unwrap().to_owned();
+        protocol::DomainSelection { anchor_id: Some(id.clone()), granularity: granularity.into(), ids: vec![id] }
+    };
+    let state = protocol::InteractionState {
+        selection: [
+            (SHEETS_DOMAIN.into(), select(SHEET_GRANULARITY, "navigator")),
+            (CELLS_DOMAIN.into(), select(CELL_GRANULARITY, "cell")),
+        ].into_iter().collect(),
+        ..Default::default()
+    };
+    let hover = InteractionHoverState::default();
+    let references = std::collections::BTreeMap::new();
+    let view = InteractionView::new(&state, &hover, &PeerPresenceRoot::EMPTY, &references);
+    let pin = WorksheetPin { relationship_id: case["pin"].as_str().map(str::to_owned) };
+    let snapshot = base();
+    assert_eq!(copy_active(&snapshot, Some(&pin), &view, PREFIX).unwrap().dsl_text, case["source"].as_str().unwrap());
+    assert!(!cut_active(&snapshot, Some(&pin), &view, PREFIX).is_empty());
+    let resolved = placement_active(&snapshot, Some(&pin), &view, PastePlacement::default());
+    let coords = case["position"].as_array().unwrap();
+    let expected = [coords[0].as_f64().unwrap(), coords[1].as_f64().unwrap(), coords[2].as_f64().unwrap()];
+    assert_eq!(resolved.position, Some(expected));
+    let fragment = text_fragment(&case["replacement"].to_string());
+    let edited = applied(&snapshot, &paste(&snapshot, &fragment, &resolved, PREFIX).unwrap());
+    let bytes = encode_xlsx(&edited).unwrap();
+    let mut reference: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();
+    let name = case["worksheet"].as_str().unwrap();
+    let data = reference.worksheet_range(name).unwrap();
+    assert_eq!(data.get_value((expected[1] as u32 - 1, expected[0] as u32)), Some(&Data::Float(case["replacement"].as_f64().unwrap())));
+}
+
+#[test]
+fn each_editor_exposes_one_app_activity_panel() {
+    use semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::activity;
+    use semio_s_artifact_stdio_xlsx_strict::editor::xlsx::standards::v_ecma_376::subsets::strict::create_xlsx_strict_editor;
+    use semio_s_artifact_stdio_xlsx_transitional::editor::xlsx::standards::v_ecma_376::subsets::transitional::create_xlsx_transitional_editor;
+
+    for definition in [create_xlsx_editor(), create_xlsx_strict_editor(), create_xlsx_transitional_editor()] {
+        let activity_count = definition.panel_tabs.iter()
+            .filter(|tab| tab.body_key.as_deref() == Some(activity::BODY_KEY))
+            .count();
+        assert_eq!(activity_count, 1, "{}", definition.id);
+        assert!(definition.window_kinds.iter().all(|kind| kind.body_key != activity::BODY_KEY));
     }
 }

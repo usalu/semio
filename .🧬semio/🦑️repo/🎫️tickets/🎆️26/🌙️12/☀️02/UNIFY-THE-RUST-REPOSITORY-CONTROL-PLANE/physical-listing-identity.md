@@ -1,0 +1,12 @@
+# Physical directory listing
+
+A directory rename during workspace enumeration previously produced a result that could never have existed. The old implementation read names from the original directory and opened each child by walking back from the workspace root. A controlled rename returned one original file and one directory from the replacement.
+
+The Rust workspace now opens a directory once, reads each child relative to that open directory, and checks the selected directory identity again before returning. When the name is rebound to another directory, the macOS test returns a conflict. An independent Python and SQLite check used a real open descriptor and the replacement's device and inode to verify that result. All 69 filesystem workspace tests passed on macOS.
+
+On a warm local volume with 256 files eight components below the workspace root, the median listing took 4.10 ms before the change and 3.99 ms afterward. Each of seven samples averaged eight listings, alternating which version ran first. The two Rust owner sources differed only in the listing operation. This workload isolates directory enumeration. Full command timings and native Windows execution remain pending.
+
+[Physical test and identity oracle](🗑️generated/routes/list-directory-neutral-green.log) · [Paired benchmark](🗑️generated/routes/list-directory-comparison.log)
+
+The current workspace owner and tests also compiled into a standalone aarch64 Linux executable. The directory replacement case passed under a disconnected Linux 6.18.60 kernel. A second boot ran every test exposed by that executable. All 70 passed, and each discovered test had a corresponding successful result in the serial output. The executable SHA-256 was 92b611bed0d4fabdae296f3974c5b5feec815621166520332ddf4b5637c4367d. [Linux guest result](🗑️generated/routes/list-directory-full-linux-guest.log)
+The shared replacement test now also exercises Windows, accounting for a directory handle that prevents renaming. The revised suite passed all 69 tests on macOS and all 70 on ARM64 Linux (SHA-256 392ff5f07278582a6256a9a93fdfc3a9d4b21d8c297d7fa9744cc2ae2d644b6a). Windows compilation produced an AMD64 PE executable with SHA-256 d42d6306ad6fa0a7353d7e8fc539b77d37ab5fbf4873b6e8c0b7ae7c4b69fb08. Native Windows execution is still pending. [macOS run](🗑️generated/routes/list-directory-latest-macos.log) · [Linux run](🗑️generated/routes/list-directory-latest-linux-guest.log) · [Windows build](🗑️generated/routes/list-directory-windows-build.log)

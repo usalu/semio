@@ -33,6 +33,11 @@
       { "payload": "", "starts": false },
       { "payload": null, "starts": false }
     ],
+    "release": [
+      { "name": "source handles release first", "sourceFirst": true, "cancelled": false, "receivesPayload": true },
+      { "name": "canvas handles release first", "sourceFirst": false, "cancelled": false, "receivesPayload": true },
+      { "name": "cancelling never releases a payload", "sourceFirst": true, "cancelled": true, "receivesPayload": false }
+    ],
     "travel": [
       { "dx": 0, "dy": 0, "begins": false },
       { "dx": 5, "dy": 0, "begins": false },

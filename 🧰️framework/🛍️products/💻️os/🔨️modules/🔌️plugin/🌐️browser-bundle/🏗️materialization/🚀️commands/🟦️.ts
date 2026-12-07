@@ -1,10 +1,11 @@
-import {captureBrowserReceiptV1,verifyBrowserReceiptV1} from "../🧾️browser-receipt/🟦️.ts";
+import {captureBrowserReceiptV1,verifyInspectedBrowserReceiptV1} from "../🧾️browser-receipt/🟦️.ts";
 import {assertComponentCheckoutProvenanceV1} from "../../../📦️model/📸️provenance/🟦️.ts";
 import {requirePreparedComponentCutV1,requirePreparedComponentCutDeclarationV1,type PreparedComponentCutV1} from "../../../🏗️build/🧩️driver-stages/📸️plan/✅️held/🟦️.ts";
 import { admitTranspileReceiptV1, verifyPublishedCoresV1, type TranspileObservationV1, type TranspileReceiptV1 } from "../🧾️transpile-receipt/🟦️.ts";
 import { stageKeyDigestV1, type StageFileV1, type StageKeyV1, type StageResultV1 } from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🗃️stage-cache/🟦️.ts";
-import { stripWasmDebugSectionsV1 } from "../🪶️strip-debug/🟦️.ts";
-import { withRepositoryArtifactV1, withRepositoryArtifactTaskV1, readNativeCallerAuthorityV1, withArtifactScratchV1, withArtifactDestinationTaskV1, withRepositoryArtifactDestinationV1, stageRepositoryArtifacts,sameCallerCheckoutV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+import type { StageMemoryV1 } from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧮️stage-memory/🟦️.ts";
+import { stripWasmDebugSectionsV1, wasmTranspileInputIdentityV1 } from "../🪶️strip-debug/🟦️.ts";
+import { withRepositoryArtifactV1, withRepositoryArtifactTaskV1, withRepositoryArtifactGroupV1, withRepositoryArtifactGroupTaskV1, readNativeCallerAuthorityV1, withArtifactScratchV1, withArtifactDestinationTaskV1, withRepositoryArtifactDestinationV1, stageRepositoryArtifacts,sameCallerCheckoutV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import {withArtifactDescriptorSlotV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/📥️sources/🟦️.ts";
 import { artifactsStorageSchema as publicationSchema } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import {copyFile} from "node:fs/promises";
@@ -102,13 +103,13 @@ async function probeModuleDescriptor(module: string, repoRoot: string, control: 
 
 /** 🧺️ The private state one component module is materialized in: its source identity, the deliverable the module is built from, the stage cache and a
  * private work directory. */
-export type ComponentModuleWorkV1 = Readonly<{ invocation:ScriptInvocation; repoRoot: string; preparedCut?:PreparedComponentCutV1; target: ComponentSourceOwnerV1; deliverable: ComponentDeliverableV1; cache: StageCacheV1; work: string; environment?: Readonly<Record<string, string | undefined>>; control: CompilerAdmissionControl }>;
+export type ComponentModuleWorkV1 = Readonly<{ invocation:ScriptInvocation; repoRoot: string; preparedCut?:PreparedComponentCutV1; target: ComponentSourceOwnerV1; deliverable: ComponentDeliverableV1; cache: StageCacheV1; work: string; environment?: Readonly<Record<string, string | undefined>>; control: CompilerAdmissionControl; memory?: StageMemoryV1 }>;
 
 /** 📸️ Selects browser products only from the actual prepared component cut when present. */
 export function componentBrowserProductsRootV1(work:ComponentModuleWorkV1):string{
  const authority=readNativeCallerAuthorityV1(work.invocation.capabilities),mode=authority.original.buildMode;
  if(work.preparedCut===undefined)return builtPluginModulesRootIn(work.repoRoot,mode);if(!sameCallerCheckoutV1(authority.original,work.repoRoot))throw Error("Actual browser component workspace required");
- const cut=requirePreparedComponentCutV1(work.preparedCut,work.invocation,work.control);requirePreparedComponentCutDeclarationV1(work.preparedCut,work.invocation,work.control,join(work.repoRoot,work.target.cratePath,"Cargo.toml"),work.target.packageName);return builtPluginModulesRootIn(work.repoRoot,mode,{version:1,sourceDigest:cut.sourceDigest});
+ const cut=requirePreparedComponentCutDeclarationV1(work.preparedCut,work.invocation,work.control,join(work.repoRoot,work.target.cratePath,"Cargo.toml"),work.target.packageName);return builtPluginModulesRootIn(work.repoRoot,mode,{version:1,sourceDigest:cut.sourceDigest});
 }
 
 /** 🏷️ The jco module name of a component crate. */
@@ -162,22 +163,27 @@ export async function verifiedStageV1(key: StageKeyV1, result: StageResultV1, di
   return { key, digest: result.digest, files: result.files.map(row => ({ ...row })) };
 }
 
+/** 🪣️ Runs `body` while the stage holds the memory it is admitted for, when the run has a memory ledger: the stages of a run never all start at once. */
+function heldStageV1<T>(work: ComponentModuleWorkV1, stage: string, inputBytes: number, body: () => Promise<T>): Promise<T> {
+  return work.memory ? work.memory.hold({ component: work.target.packageName, stage, inputBytes }, work.control.signal, body) : body();
+}
+
 /** 🧬️ Transpiles the debug-stripped component through the staged native executable and caches the location-independent module files. */
 export async function transpileComponentModulesV1(work: ComponentModuleWorkV1): Promise<TranspiledComponentV1> {
   checkResourceLeaseControl(work.control);
   const base = componentBaseV1(work.target), output = join(work.work, "transpiled");
   const nativeBinary = nativeTranspileBinaryV1(work.repoRoot, work.deliverable.profile, work.environment);
-  const raw = readFileSync(work.deliverable.wasm), rawSha256 = createHash("sha256").update(raw).digest("hex"), component = createHash("sha256").update(stripWasmDebugSectionsV1(raw)).digest("hex");
+  const { rawBytes, rawSha256, strippedSha256 } = wasmTranspileInputIdentityV1(readFileSync(work.deliverable.wasm));
   const [materialization, native] = await Promise.all([
     toolIdentityV1("materialization", materializationIdentityV1),
     fileDigest(nativeBinary, work.control.signal),
   ]);
-  const key = transpileStageRequestV1(component, materialization, base, native);
-  const result = await work.cache.run(key, output, (directory) => transpilePluginComponentModulesAsync(work.deliverable.wasm, directory, base, { repoRoot: work.repoRoot, mode: work.deliverable.profile, preview2VendorDir: join(componentBrowserProductsRootV1(work), PREVIEW2_VENDOR_RELATIVE), environment: work.environment, control: work.control }), work.control.signal, base, transpileStageRemoteV1(work, nativeBinary, native));
+  const key = transpileStageRequestV1(strippedSha256, materialization, base, native);
+  const result = await work.cache.run(key, output, (directory) => heldStageV1(work, "transpile", rawBytes, () => transpilePluginComponentModulesAsync(work.deliverable.wasm, directory, base, { repoRoot: work.repoRoot, mode: work.deliverable.profile, preview2VendorDir: join(componentBrowserProductsRootV1(work), PREVIEW2_VENDOR_RELATIVE), environment: work.environment, control: work.control })), work.control.signal, base, transpileStageRemoteV1(work, nativeBinary, native));
   const observation = await verifiedStageV1(key, result, output, work.control.signal);
   if (await fileDigest(work.deliverable.wasm, work.control.signal) !== rawSha256) throw Error("Component changed during transpilation");
   checkResourceLeaseControl(work.control);
-  return { directory: output, rawSha256, rawBytes: raw.byteLength, strippedSha256: component, observation };
+  return { directory: output, rawSha256, rawBytes, strippedSha256, observation };
 }
 
 const SHA256_V1 = /^[0-9a-f]{64}$/u;
@@ -241,7 +247,7 @@ export async function optimizeComponentCoresV1(work: ComponentModuleWorkV1, tran
     if (!source || source.sha256 !== input || lstatSync(core).size !== source.bytes) throw Error("Transpiled core changed before optimization");
     const args = pluginWasmOptToolV1({ repoRoot: work.repoRoot }, source.bytes).args;
     const key = optimizeStageRequestV1(input, version, args, binary);
-    const result = await work.cache.run(key, stage, (directory) => optimizePluginCoreModuleAsync(core, join(directory, "core.wasm"), { repoRoot: work.repoRoot, preview2VendorDir: "", environment: work.environment, ...(cores === undefined ? {} : { cores }), control: work.control }), work.control.signal, `${componentBaseV1(work.target)}/${file}`, optimizeStageRemoteV1(work, core, binary, args));
+    const result = await work.cache.run(key, stage, (directory) => heldStageV1(work, "optimize", source.bytes, () => optimizePluginCoreModuleAsync(core, join(directory, "core.wasm"), { repoRoot: work.repoRoot, preview2VendorDir: "", environment: work.environment, ...(cores === undefined ? {} : { cores }), control: work.control })), work.control.signal, `${componentBaseV1(work.target)}/${file}`, optimizeStageRemoteV1(work, core, binary, args));
     const observation = await verifiedStageV1(key, result, stage, work.control.signal);
     if (await fileDigest(core, work.control.signal) !== input) throw Error("Transpiled core changed during optimization");
     observations.push({ core: file, observation });
@@ -313,7 +319,7 @@ async function probeComponentModuleV1(work: ComponentModuleWorkV1, module: strin
   verifyPublishedCoresV1(receipt, cores);
   for (const [name, path] of artifactFiles(vendor)) inputs[`vendor/${name}`] = await fileDigest(path, work.control.signal);
   const node = await toolIdentityV1("node", () => captureOwnedCommandV1("node", ["--version"], work.repoRoot, { control: work.control }).then((text) => text.trim())), output = join(work.work, "probe");
-  await work.cache.run(probeStageRequestV1(inputs, node), output, async (directory) => { writeFileSync(join(directory, "semantic.bin"), await probeModuleDescriptor(join(module, `${componentBaseV1(work.target)}.js`), work.repoRoot, work.control, work.environment)); }, work.control.signal, componentBaseV1(work.target), probeStageRemoteV1(work, module, vendor));
+  await work.cache.run(probeStageRequestV1(inputs, node), output, (directory) => heldStageV1(work, "browser", cores.reduce((sum, core) => sum + core.bytes, 0), async () => { writeFileSync(join(directory, "semantic.bin"), await probeModuleDescriptor(join(module, `${componentBaseV1(work.target)}.js`), work.repoRoot, work.control, work.environment)); }), work.control.signal, componentBaseV1(work.target), probeStageRemoteV1(work, module, vendor));
   checkResourceLeaseControl(work.control);
   return readArtifactBytesV1(join(output,"semantic.bin"),CATALOG_DESCRIPTOR_MAX_BYTES,work.control.signal);
 }
@@ -353,13 +359,13 @@ async function publishComponentModuleV1(work: ComponentModuleWorkV1, module: str
         workspace: work.repoRoot, invocation: work.invocation, storage: store.storage,
         control: store.control, phaseControl: storePhase, directory: output,
       }, destination => stageRepositoryArtifacts(destination, owner, files));
-      await withRepositoryArtifactV1({
+      await withRepositoryArtifactGroupV1({
         workspace: work.repoRoot, invocation: work.invocation, storage: store.storage,
-        control: store.control, phaseControl: storePhase,
-        request: { version: 1, path: output, owner, maximumBytes, maximumFiles },
-      }, reader => withRepositoryArtifactTaskV1(reader, work.invocation, async artifact => {
-        const published = new Map(artifact.files.map(name => [name, join(artifact.path, name)]));
-        if (!await verifyBrowserReceiptV1(published, browserReceipt, identity, artifact.control.signal)) {
+        control: store.control, phaseControl: storePhase, retainFileDigests: true,
+        requests: [{ version: 1, path: output, owner, maximumBytes, maximumFiles }],
+      }, reader => withRepositoryArtifactGroupTaskV1(reader, work.invocation, async held => {
+        const artifact = held.artifacts[0]!;
+        if (!verifyInspectedBrowserReceiptV1(artifact.files, artifact.fileDigests, artifact.fileBytes, browserReceipt, identity, artifact.control.signal)) {
           throw Error("Published browser artifact differs from its receipt");
         }
         await artifact.recheck();

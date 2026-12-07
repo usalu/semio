@@ -4,7 +4,7 @@ use super::*;
 pub const ORIGINAL_RETURN_SCOPE_CONTROL_WORK:u64=4;
 pub struct OriginalReturnScopeLoan<I:OriginalReturnOrigin>{budget:usize,source:usize,serial:u64,returned:bool,_origin:std::marker::PhantomData<fn()->I>}
 impl<I:OriginalReturnOrigin> OriginalReturnScopeLoan<I>{pub fn terminal_is_empty(&self)->bool{self.returned}}
-impl<I:OriginalReturnOrigin> Drop for OriginalReturnScopeLoan<I>{fn drop(&mut self){assert!(std::thread::panicking()||self.returned,"original receiving scope must return its pooled Source loan")}}
+impl<I:OriginalReturnOrigin> Drop for OriginalReturnScopeLoan<I>{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.returned,"original receiving scope must return its pooled Source loan")}}
 pub(crate) struct OriginalReturnScope<I:OriginalReturnOrigin>{claim:Option<OriginalReturnStockClaim<I>>,witness:Option<OriginalReturnStockWitness<I>>,actual:A,unused:A,already_observed:P,posted:bool,reserved_progress:P,reserved_work:u64,retirement_required:bool,running:bool}
 impl<I:OriginalReturnOrigin> OriginalReturnScope<I>{pub const fn empty()->Self{Self{claim:None,witness:None,actual:A{items:0,copy_bytes:0,capacity_bytes:0,release_bytes:0,work:0},unused:A{items:0,copy_bytes:0,capacity_bytes:0,release_bytes:0,work:0},already_observed:P{copied_items:0,copied_bytes:0,retained_capacity_bytes:0,released_bytes:0},posted:false,reserved_progress:P{copied_items:0,copied_bytes:0,retained_capacity_bytes:0,released_bytes:0},reserved_work:0,retirement_required:false,running:false}}}
 fn maximum(a:A,b:A)->A{A{items:a.items.max(b.items),copy_bytes:a.copy_bytes.max(b.copy_bytes),capacity_bytes:a.capacity_bytes.max(b.capacity_bytes),release_bytes:a.release_bytes.max(b.release_bytes),work:a.work.max(b.work)}}

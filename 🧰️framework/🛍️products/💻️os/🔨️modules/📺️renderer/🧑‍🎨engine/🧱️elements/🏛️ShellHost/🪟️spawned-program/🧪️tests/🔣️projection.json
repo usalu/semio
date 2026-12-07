@@ -1,0 +1,224 @@
+{
+  "cases": [
+    {
+      "name": "one grid and a second named instance",
+      "owner": "book-1",
+      "kinds": [
+        {
+          "id": "grid",
+          "bodyKey": "worksheet.grid"
+        },
+        {
+          "id": "navigator",
+          "bodyKey": "worksheet.navigator"
+        }
+      ],
+      "layout": {
+        "kind": "split",
+        "axis": "horizontal",
+        "children": [
+          {
+            "kind": "stack",
+            "activeWindowId": "navigator",
+            "children": [
+              {
+                "kind": "window",
+                "windowKindId": "navigator"
+              }
+            ]
+          },
+          {
+            "kind": "stack",
+            "activeWindowId": "grid-2",
+            "children": [
+              {
+                "kind": "window",
+                "windowKindId": "grid"
+              },
+              {
+                "kind": "window",
+                "windowKindId": "grid",
+                "instanceId": "grid-2",
+                "templateId": "plain",
+                "title": "Second",
+                "corner": "bottomRight"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "id": "navigator",
+          "windowKindId": "navigator",
+          "bodyKey": "worksheet.navigator"
+        },
+        {
+          "id": "grid",
+          "windowKindId": "grid",
+          "bodyKey": "worksheet.grid"
+        },
+        {
+          "id": "grid-2",
+          "windowKindId": "grid",
+          "bodyKey": "worksheet.grid"
+        }
+      ]
+    },
+    {
+      "name": "empty workspace",
+      "owner": "book-2",
+      "kinds": [
+        {
+          "id": "grid",
+          "bodyKey": "worksheet.grid"
+        },
+        {
+          "id": "navigator",
+          "bodyKey": "worksheet.navigator"
+        }
+      ],
+      "layout": {
+        "kind": "stack",
+        "children": []
+      },
+      "expected": []
+    },
+    {
+      "name": "unknown kind",
+      "owner": "book-1",
+      "kinds": [
+        {
+          "id": "grid",
+          "bodyKey": "worksheet.grid"
+        },
+        {
+          "id": "navigator",
+          "bodyKey": "worksheet.navigator"
+        }
+      ],
+      "layout": {
+        "kind": "window",
+        "windowKindId": "unknown"
+      },
+      "error": "unknown-kind"
+    },
+    {
+      "name": "duplicate window",
+      "owner": "book-1",
+      "kinds": [
+        {
+          "id": "grid",
+          "bodyKey": "worksheet.grid"
+        },
+        {
+          "id": "navigator",
+          "bodyKey": "worksheet.navigator"
+        }
+      ],
+      "layout": {
+        "kind": "stack",
+        "children": [
+          {
+            "kind": "window",
+            "windowKindId": "grid"
+          },
+          {
+            "kind": "window",
+            "windowKindId": "grid"
+          }
+        ]
+      },
+      "error": "duplicate-window"
+    },
+    {
+      "name": "active window outside stack",
+      "owner": "book-1",
+      "kinds": [
+        {
+          "id": "grid",
+          "bodyKey": "worksheet.grid"
+        },
+        {
+          "id": "navigator",
+          "bodyKey": "worksheet.navigator"
+        }
+      ],
+      "layout": {
+        "kind": "stack",
+        "activeWindowId": "grid-2",
+        "children": [
+          {
+            "kind": "window",
+            "windowKindId": "grid"
+          }
+        ]
+      },
+      "error": "invalid-active"
+    },
+    {
+      "name": "invalid split child",
+      "owner": "book-1",
+      "kinds": [
+        {
+          "id": "grid",
+          "bodyKey": "worksheet.grid"
+        },
+        {
+          "id": "navigator",
+          "bodyKey": "worksheet.navigator"
+        }
+      ],
+      "layout": {
+        "kind": "split",
+        "axis": "horizontal",
+        "children": [
+          {
+            "kind": "window",
+            "windowKindId": "grid"
+          }
+        ]
+      },
+      "error": "invalid-layout"
+    },
+    {
+      "name": "invalid axis",
+      "owner": "book-1",
+      "kinds": [
+        {
+          "id": "grid",
+          "bodyKey": "worksheet.grid"
+        },
+        {
+          "id": "navigator",
+          "bodyKey": "worksheet.navigator"
+        }
+      ],
+      "layout": {
+        "kind": "split",
+        "axis": "diagonal",
+        "children": []
+      },
+      "error": "invalid-layout"
+    },
+    {
+      "name": "duplicate kind",
+      "owner": "book-1",
+      "kinds": [
+        {
+          "id": "grid",
+          "bodyKey": "worksheet.grid"
+        },
+        {
+          "id": "grid",
+          "bodyKey": "worksheet.grid"
+        }
+      ],
+      "layout": {
+        "kind": "stack",
+        "children": []
+      },
+      "error": "invalid-kinds"
+    }
+  ]
+}

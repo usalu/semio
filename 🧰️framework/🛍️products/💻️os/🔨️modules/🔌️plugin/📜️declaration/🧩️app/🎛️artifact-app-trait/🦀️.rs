@@ -161,6 +161,11 @@ pub trait ArtifactApp: Default + Send + 'static {
         Ok(None)
     }
 
+    /// 🎯️ Resolves the config owner for a command that carries an explicit window address.
+    fn retained_typed_window_config_target<'a>(verb: &str, _command: &'a Self::Command, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+        Self::retained_window_config_target(verb, view)
+    }
+
     fn retained_window_transient_target<'a>(_command: &'a Self::Command, _view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         Ok(None)
     }
@@ -653,6 +658,9 @@ pub trait ArtifactApp: Default + Send + 'static {
         let _ = peers;
         Self::render_with_request_context(owner, body_key, doc, cfg, view_state, transient, interaction, cx).await
     }
+    /// 🔗️ Names one peer window whose configuration this render needs.
+    fn linked_render_window<'a>(_body_key: &str, _view_state: &'a ViewModel) -> Option<&'a str> { None }
+
     async fn render_with_request_context(
         owner: &ArtifactInstanceOperationOwnerHandle,
         body_key: &str,

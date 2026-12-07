@@ -35,3 +35,9 @@ Remaining failures: host verification of all cases; real repository violations l
 - `include_str!` paths of the two edit-rules test files (moved fixtures) verified to resolve statically; no other references to the old locations; not compiled.
 - All 13 scene adapters now list the drawn entity ids when a row's entity is unknown, so one subject run per standard yields the real ids and counts.
 - Open: the DIN 4108 scene subject run (`🗑️generated/scene-b/s4108-final.*`) is still queued in the scheduler (position 13). Real counts for the 13 scene cases, and compile verification of the converted Rust adapters, depend on it and on one run per remaining standard.
+
+## Follow-up 2026-12-06 (scene counts)
+
+- DIN 4108 and DIN V 18599 scene features now carry the real kind, handle and diagram counts from a production subject run (both adapters compile; 7 and 3 rows).
+- EN 1991: the entities `roof-main` and `facade-d` do not exist; rows now use `roof-main:body` and `slab-rc` (counts still to be filled). EN 1990 adapter: `diagrams` is imported from the `semio-s-artifact-norm-en1990-scene-diagrams` crate, registered as a subject host package (was a compile error; not re-run).
+- Open: VDI 3805, EN 1990 to EN 1999 (11 features) still carry `0 0` placeholder counts. The fill/rerun scripts (`fill-scene-queue.sh`, `fill-scene-pass2.sh`, `fill-scene-counts.py`, `scene-status.py`) are in this folder; their later runs failed instantly because the repo tool itself fails with `Unexpected error: exact managed workspace Source binding required` (every `repo` call, including `repo capacity status`; source: `🏗️build/🚉️land/🔣️.json`, another agent's area). Rerun `fill-scene-pass2.sh` once `repo` works again.

@@ -1,0 +1,17 @@
+import {test,expect} from "bun:test";
+import {mkdtempSync,mkdirSync,writeFileSync,symlinkSync,lstatSync,rmSync} from "node:fs";
+import {join,resolve} from "node:path";
+import Ajv from "ajv";
+import {Database} from "bun:sqlite";
+import {captureCheckoutSnapshotV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+import {isJavascriptDependencyStageLinkV1} from "../🟦️.ts";
+import fixture from "./🔣️.json" with {type:"json"};
+
+test("only protocol dependency exchange links are omitted from a real capture",async()=>{
+ const schema={type:"object",required:["version","cases"],additionalProperties:false,properties:{version:{const:1},cases:{type:"array",items:{type:"object",additionalProperties:false,required:["id","name","target","sibling","manifest","link","omit"],properties:{id:{type:"string"},name:{type:"string"},target:{enum:["root","member","foreign","badslot"]},sibling:{enum:["member","missing","foreign"]},manifest:{type:"boolean"},link:{type:"boolean"},omit:{type:"boolean"}}}}}},db=new Database(":memory:"),base=resolve(process.env.SEMIO_TEST_ARTIFACT_DIR!),box=mkdtempSync(join(base,"dep-cut-")),workspace=join(box,"w"),dependencyRoot=join(workspace,".cache","b","d","m"),stage=join(dependencyRoot,"j","a".repeat(20)),target=(kind:string)=>kind==="root"?join(stage,"node_modules"):kind==="member"?join(stage,"w","252","node_modules"):kind==="badslot"?join(stage,"w","0252","node_modules"):join(box,"foreign","node_modules");
+ expect(new Ajv().validate(schema,fixture)).toBe(true);mkdirSync(join(stage,"w","252","node_modules"),{recursive:true});mkdirSync(join(stage,"node_modules"),{recursive:true});mkdirSync(join(box,"foreign","node_modules"),{recursive:true});
+ try{for(const row of fixture.cases){const dir=join(workspace,"pkg",row.id);mkdirSync(dir,{recursive:true});if(row.manifest)writeFileSync(join(dir,"package.json"),JSON.stringify({name:"fixture-"+row.id}));if(row.sibling!=="missing")symlinkSync(target(row.sibling),join(dir,"node_modules"),"dir");const path=join(dir,row.name);if(row.link)symlinkSync(target(row.target),path,"dir");else writeFileSync(path,"authored");const oracle=Boolean(db.query("select ?1 and ?2 and ?3 = 12 and ?4 not glob \"*[^0-9a-f]*\" and ?5 in (\"root\",\"member\") and ?6 = \"member\"").values(Number(row.manifest),Number(row.link),row.name.length,row.name.slice(1),row.target,row.sibling)[0]![0]);expect(oracle,row.id).toBe(row.omit);expect(isJavascriptDependencyStageLinkV1(workspace,dependencyRoot,path),row.id).toBe(oracle);}
+ const snapshot=await captureCheckoutSnapshotV1({workspace,entries:["pkg"],omitGeneratedOutputLinks:true,omitGeneratedDependencyBindingLink:path=>isJavascriptDependencyStageLinkV1(workspace,dependencyRoot,path),settle:false,environment:{SEMIO_LAND_CACHE:join(box,"land")}});for(const row of fixture.cases){const path="pkg/"+row.id+"/"+row.name,facts=lstatSync(join(snapshot.root,...path.split("/")),{throwIfNoEntry:false});expect(Boolean(facts),row.id).toBe(!row.omit);if(facts)expect(facts.isSymbolicLink()).toBe(row.link);}
+ const restrictive=await captureCheckoutSnapshotV1({workspace,entries:["pkg"],omitGeneratedOutputLinks:true,omitGeneratedDependencyBindingLink:()=>true,settle:false,environment:{SEMIO_LAND_CACHE:join(box,"land2")}});expect(lstatSync(join(restrictive.root,"pkg","regular",".11234567890")).isFile()).toBe(true);
+ }finally{db.close();rmSync(box,{recursive:true,force:true});}
+},60000);

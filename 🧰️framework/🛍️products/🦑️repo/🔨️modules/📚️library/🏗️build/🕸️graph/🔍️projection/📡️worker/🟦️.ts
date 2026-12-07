@@ -11,6 +11,7 @@ import {message,project,projectionExecutableV1,sendProjection,worker} from "../�
 import pinnedInputSchema from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📇️records/🧬️schema/🔣️inputs.json" with {type:"json"};
 import {buildBooleanOptionV1} from "../../../🧭️selection/📥️options/🟦️.ts";
 import transport from "./🔣️.json" with {type:"json"};
+import residentInputs from "../../../📥️inputs/⌨️command/🏡️resident/🧬️schema/🔣️.json" with {type:"json"};
 export {projectionExecutableV1,streamNativeBuildGraphV1,nativeBuildGraphAssemblyV1,nativeCatalogueNamesV1,nativeSealedBuildCatalogueV1,nativeBuildProjectDocumentV1,nativeBuildProjectSelectionV1,type CataloguePresentationV1,type SealedCatalogueResultV1} from "../👓️reader/🟦️.ts";
 
 /** 🧩️ Computes compilation-unit layer numbers on the admitted native executable. */
@@ -114,6 +115,21 @@ export async function nativePinnedTaskInputsV1(root:string,request:Readonly<{sto
  if(input.length>policy.maximumRequestBytes)return undefined;
  const answer=await profilePhaseV1("graph.native-task-inputs",()=>sendProjection(root,executable,policy.argument,input,original,control));
  if(answer!==undefined)profileMarkV1("inputs.pinned-records.served");
+ return taskInputsResultV1(answer);
+}
+
+/** 🛰️ Projects the exact authenticated resident slice while the Original owns the reader. */
+export async function nativeResidentTaskInputsV1(root:string,source:string,reference:Readonly<{hash:string;size:number}>,target:string,original:ScriptInvocation,control:ResourceLeaseControl):Promise<string|undefined>{
+ const policy=residentInputs.definitions.Worker.const;
+ if(process.env[policy.environment]!=="1"||reference.size>worker.maximumBytes)return undefined;
+ requireIssuedResourceControlInvocationV1(control,original);
+ checkResourceLeaseControl(control);
+ const executable=await projectionExecutableV1(root);
+ if(executable===undefined)return undefined;
+ const header=JSON.stringify({version:1,operation:policy.operation,target,hash:reference.hash,size:reference.size});
+ const input=Buffer.from(header.slice(0,-1)+',"slice":'+source+"}");
+ const answer=await profilePhaseV1("graph.native-resident-inputs",()=>sendProjection(root,executable,worker.argument,input,original,control));
+ if(answer===undefined)return undefined;
  return taskInputsResultV1(answer);
 }
 

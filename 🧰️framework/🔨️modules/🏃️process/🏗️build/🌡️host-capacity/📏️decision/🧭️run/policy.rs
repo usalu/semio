@@ -123,7 +123,7 @@ impl Policy {
         let mut request = Request { id: id.into(), operation: operation.into(), priority, minimum_jobs: fixed_jobs,
             preferred_jobs: fixed_jobs, fixed_megabytes: unsigned(row, "fixedMegabytes"), per_job_megabytes: 0,
             cpu_per_job: unsigned(row, "cpu"), minimum_megabytes: row["minimumMegabytes"].as_u64(),
-            prerequisite: row["prerequisite"] == true, retain_reservation: false, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None };
+            prerequisite: row["prerequisite"] == true, retain_reservation: false, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None };
         if row["shape"] == "fixed" { return Ok(request); }
         let base = &self.0["kinds"]["build"];
         let kind = row["kind"].as_str().map_or(base, |kind| &self.0["kinds"][kind]);
@@ -167,6 +167,7 @@ pub struct Request {
     ramp:Option<Ramp>,
     supplemental:Option<(String, Option<u64>)>,
     queued_since:Option<u64>,
+    graph_plan:Option<GraphPlanSizing>,
 }
 
 impl Request {
@@ -181,9 +182,39 @@ impl Request {
         let request = Self { id:id.into(), operation:"cargo-growth".into(), priority:Priority::Batch,
             minimum_jobs:1, preferred_jobs:1, fixed_megabytes:extra, per_job_megabytes:0, cpu_per_job:1,
             minimum_megabytes:floor.map(|_| extra), prerequisite:false, retain_reservation:false,
-            envelope_per_job_megabytes:None, ramp:None, supplemental:Some((label,floor)), queued_since:None };
+            envelope_per_job_megabytes:None, ramp:None, supplemental:Some((label,floor)), queued_since:None, graph_plan:None };
         request.verify()?;
         Ok(request)
+    }
+
+    /// 🏡 Books one resident graph reservation: the wanted memory is retained by a single interactive job and may be paid down to the declared minimum, or to the independent floor.
+    pub fn graph_plan(id: &str, sizing: GraphPlanSizing) -> Result<Self, Error> {
+        let GraphPlanSizing { wanted_megabytes, minimum_megabytes, floor_megabytes, queued_since_ms, .. } = sizing;
+        let valid = wanted_megabytes > 0 && minimum_megabytes.is_none_or(|minimum| minimum <= wanted_megabytes)
+            && floor_megabytes.is_none_or(|floor| minimum_megabytes.is_some_and(|minimum| floor <= minimum));
+        if !valid { return Err(Error::InvalidRequest("invalid graph plan sizing".into())); }
+        let jobs = number("fixedJobs");
+        let request = Self { id: id.into(), operation: "graph-plan".into(), priority: Priority::Interactive, minimum_jobs: jobs, preferred_jobs: jobs,
+            fixed_megabytes: wanted_megabytes, per_job_megabytes: 0, cpu_per_job: 1, minimum_megabytes, prerequisite: false, retain_reservation: true,
+            envelope_per_job_megabytes: None, ramp: None, supplemental: None, queued_since: queued_since_ms, graph_plan: Some(sizing) };
+        request.verify()?;
+        Ok(request)
+    }
+
+    /// 📐 Returns the sizing of a graph reservation, `None` for every other request.
+    pub fn graph_plan_sizing(&self) -> Option<&GraphPlanSizing> { self.graph_plan.as_ref() }
+
+    /// 🧾 Projects the physically paid memory of a graph reservation into its plan; the payment must lie between the least the sizing accepts and the wanted memory.
+    pub fn graph_plan_booking(&self, total_megabytes: u64, paid_megabytes: u64, policy: &Policy) -> Result<Plan, Error> {
+        let sizing = self.graph_plan.as_ref().ok_or_else(|| Error::InvalidPlan("graph plan request required".into()))?;
+        let least = self.minimum_booking()?;
+        if paid_megabytes < least || paid_megabytes > sizing.wanted_megabytes {
+            return Err(Error::InvalidPlan("graph booking outside the paid range".into()));
+        }
+        let plan = Plan { id: self.id.clone(), jobs: self.minimum_jobs, cpu: self.cpu_per_job, memory_megabytes: paid_megabytes,
+            fixed_megabytes: 0, floor_megabytes: policy.floor(total_megabytes) };
+        plan.wire()?;
+        Ok(plan)
     }
 
     /// 🕰️ Carries the time the command first queued, so a run submitted again after a preemption keeps its place in the line.
@@ -193,7 +224,7 @@ impl Request {
         let jobs = number("fixedJobs");
         Self { id: id.into(), operation: operation.into(), priority, minimum_jobs: jobs, preferred_jobs: jobs,
             fixed_megabytes: 0, per_job_megabytes: memory, cpu_per_job: cpu, minimum_megabytes: Some(memory),
-            prerequisite: false, retain_reservation: true, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None }
+            prerequisite: false, retain_reservation: true, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None }
     }
 
     fn document(&self) -> Value {
@@ -213,6 +244,11 @@ impl Request {
         if self.prerequisite { wire["prerequisite"] = true.into(); }
         if self.retain_reservation { wire["retainReservation"] = true.into(); }
         if let Some(since) = self.queued_since { wire["queuedSinceMs"] = since.into(); }
+        if let Some(sizing) = &self.graph_plan {
+            wire["label"] = self.operation.as_str().into();
+            if let Some(floor) = sizing.floor_megabytes { wire["floorMegabytes"] = floor.into(); }
+            if let Some(expected) = sizing.expected_milliseconds { wire["expectedMilliseconds"] = expected.into(); }
+        }
         wire
     }
 
@@ -229,6 +265,9 @@ impl Request {
     /// 🧮️ Returns the least memory this request permits the scheduler to book.
     pub fn minimum_booking(&self) -> Result<u64, Error> {
         if let Some((_, Some(floor))) = &self.supplemental { return Ok(*floor); }
+        if let Some(graph) = &self.graph_plan {
+            return Ok(graph.floor_megabytes.or(graph.minimum_megabytes).unwrap_or(graph.wanted_megabytes));
+        }
         self.minimum_megabytes.map_or_else(|| self.booking(self.minimum_jobs), Ok)
     }
 
@@ -249,6 +288,16 @@ impl Request {
         plan.wire()?;
         Ok(plan)
     }
+}
+
+/// 📐 What a resident graph reservation asks for: the wanted memory, the least it accepts, an independent reduced start, and its head-of-line age and expected duration.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct GraphPlanSizing {
+    pub wanted_megabytes: u64,
+    pub minimum_megabytes: Option<u64>,
+    pub floor_megabytes: Option<u64>,
+    pub queued_since_ms: Option<u64>,
+    pub expected_milliseconds: Option<u64>,
 }
 
 /// 📦️ A tool plan derived from a gate decision's known job count.

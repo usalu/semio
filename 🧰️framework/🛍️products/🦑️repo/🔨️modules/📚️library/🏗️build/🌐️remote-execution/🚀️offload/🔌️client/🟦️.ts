@@ -5,7 +5,7 @@ import {decodeProtobufV1,REAPI_V1,type ProtobufMessageV1} from "../../📡️wir
 import {connectGrpcV1,GRPC_CODES_V1,GrpcErrorV1,type GrpcClientV1} from "../../📡️wire/🚪️grpc/🟦️.ts";
 import type {RemoteExecutionContentV1} from "../../🗄️content/🟦️.ts";
 import {remoteExecutionPeakOfMetadataV1,remoteExecutionPhasesOfMetadataV1,remoteExecutionThreadsOfMetadataV1,type RemoteExecutionPhasesV1} from "../../🟦️.ts";
-import {classifyOffloadStatusV1,offloadMissingBlobsV1} from "../🩺️failure/🟦️.ts";
+import {classifyOffloadStatusV1,offloadMissingBlobsV1,offloadPreparationOfStatusV1,type OffloadFailurePhaseV1} from "../🩺️failure/🟦️.ts";
 import {OFFLOAD_POLICY_V1,type OffloadReasonV1} from "../📐️policy/🟦️.ts";
 import type {OffloadDigestV1} from "../📜️action/🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
@@ -15,7 +15,7 @@ const STAGES=["UNKNOWN","CACHE_CHECK","QUEUED","EXECUTING","COMPLETED"] as const
 /** 📣️ The stage an offloaded action reached, for progress. */
 export type OffloadStageV1=typeof STAGES[number];
 /** 🏁️ How one remote execution ended: a result, or a reason to stay local. */
-export type OffloadExecutionV1=Readonly<{kind:"done";actionResult:ProtobufMessageV1;cached:boolean;origin:string}>|Readonly<{kind:"declined";reason:OffloadReasonV1;detail:string;transient?:true;retryAfterMilliseconds?:number}>;
+export type OffloadExecutionV1=Readonly<{kind:"done";actionResult:ProtobufMessageV1;cached:boolean;origin:string}>|Readonly<{kind:"declined";reason:OffloadReasonV1;detail:string;transient?:true;retryAfterMilliseconds?:number;phase?:OffloadFailurePhaseV1}>;
 
 /** ⏳️ How long the client waits for one action overall, from submitting to the answer: the time the action itself may run (`actionSeconds`) plus a small margin (`executeMarginMilliseconds`); the wait is derived from the action timeout and can never outlast it by more than the margin. */
 export function offloadExecuteBudgetMillisecondsV1(actionSeconds:number=timeouts.actionSeconds):number{return actionSeconds*1000+timeouts.executeMarginMilliseconds;}
@@ -101,7 +101,12 @@ export async function executeOffloadV1(input:Readonly<{endpoint:string;token:str
   response=undefined;name=undefined;seen=undefined;lastSchedulerRow=undefined;unknown=0;outageSince=undefined;arm("connect");
   }
   const code=response.status?.code??0;
-  if(code!==0){const message=String(response.status?.message??""),verdict=classifyOffloadStatusV1({code,message});const after=/^retry-after (\d{1,9})$/u.exec(String(response.message??""))?.[1];return declined(verdict.reason,verdict.reason==="infrastructure"?`${code} ${message}`:message.slice(0,200),false,after===undefined?undefined:Number(after));}
+  if(code!==0){
+   const preparing=offloadPreparationOfStatusV1(response.status);
+   if(preparing!==undefined)return {kind:"declined",reason:"infrastructure",...preparing};
+   const message=String(response.status?.message??""),verdict=classifyOffloadStatusV1({code,message});
+    const after=/^retry-after (\d{1,9})$/u.exec(String(response.message??""))?.[1];
+    return declined(verdict.reason,verdict.reason==="infrastructure"?`${code} ${message}`:message.slice(0,200),false,after===undefined?undefined:Number(after));}
   const result=response.result;
   if(!result)return declined("infrastructure","no result");
   const worker=/^executed by (.+)$/u.exec(String(response.message??""))?.[1]??"",cached=response.cached_result===true;

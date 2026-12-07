@@ -1,14 +1,5 @@
-//! 🧮️ Raster app — view-state configuration (constitutional: general/config). B1: this absorbs every
-//! former `RasterPlayRuntime` (`ui`-crate `RefCell`) field (brush size/opacity, navigator
-//! composite-viewport size and the session-only free camera). `RasterConfigMutation` lives here too,
-//! next to the `RasterConfig` it patches (TEMPLATE.md §4).
-//!
-//! 🕹️ `selected_ids`/`hovered_id` deleted (ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM):
-//! layer selection/hover is the framework-owned `"layers"` interaction domain now (granularity
-//! `"layer"`, `HierarchyProvider::Topology`), read via `InteractionView::selection("layers")` instead of
-//! this config.
+//! 🎚️ Raster editing settings and selection state.
 
-use semio_s_artifact_raster_raster_model::RasterCamera;
 pub use crate::selection::RasterPixelSelection;
 use protocol::Mutation;
 
@@ -20,7 +11,7 @@ pub mod initialization;
 
 //#region 🔖️Config
 #[derive(semio_framework_dsl_record_derive::DslRecord, Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_os_kernel::DslArtifact, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
-#[value(rename_all = "camelCase", default)]
+#[value(rename_all = "camelCase", default, deny_unknown_fields)]
 #[artifact(id = "raster.config")]
 #[artifact(extension = "rastercfg")]
 #[dsl(layout = "lines")]
@@ -44,14 +35,7 @@ pub struct RasterConfig {
     pub image_grid: RasterImageGrid,
     #[dsl(block)]
     pub pixel_selection:Option<RasterPixelSelection>,
-    /// 🔭️ Navigator's last-known composite-window viewport size — was
-    /// `RasterPlayRuntime::composite_viewport`.
-    #[dsl(block)]
-    pub composite_viewport: Option<RasterConfigViewportSize>,
-    /// 🎥️ The free/live composite camera — session-only, never a document field. Was
-    /// `RasterPlayRuntime::camera`.
-    #[dsl(block)]
-    pub camera: RasterCamera,
+
 }
 
 //#region 🔖️ArtifactCodec
@@ -110,11 +94,9 @@ impl store::OriginalArtifactPackReceiving for RasterConfig{
 
 //#endregion 🔖️ArtifactCodec
 
-pub type RasterConfigViewportSize = semio_s_artifact_raster_raster_model::RasterViewportSize;
-
 impl Default for RasterConfig {
     fn default() -> Self {
-        Self { brush_size: 24.0, brush_opacity: 1.0, brush_color: "#2878dc".into(), brush_hardness: 1.0, paint_target:"pixels".into(),mask_value:255,fill_tolerance:24,filter_kind:"invert".into(),filter_amount:0.0,image_grid:RasterImageGrid::default(),pixel_selection:None,composite_viewport: None, camera: RasterCamera::default() }
+        Self { brush_size: 24.0, brush_opacity: 1.0, brush_color: "#2878dc".into(), brush_hardness: 1.0, paint_target:"pixels".into(),mask_value:255,fill_tolerance:24,filter_kind:"invert".into(),filter_amount:0.0,image_grid:RasterImageGrid::default(),pixel_selection:None }
     }
 }
 
@@ -137,13 +119,6 @@ impl store::ConfigRecord for RasterConfig {}
 #[value(rename_all = "camelCase", default)]
 pub struct RasterPixelSelectionSet {
     pub value: Option<RasterPixelSelection>,
-}
-
-/// 🧭️ Explicit set-or-clear of the optional composite viewport size.
-#[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue)]
-#[value(rename_all = "camelCase", default)]
-pub struct RasterViewportSet {
-    pub value: Option<RasterConfigViewportSize>,
 }
 
 /// 🔺️ Sparse delta of the session preferences: only the fields a mutation actually changes.
@@ -172,10 +147,6 @@ pub struct RasterConfigDiff {
     pub image_grid: Option<RasterImageGrid>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub pixel_selection: Option<RasterPixelSelectionSet>,
-    #[value(skip_serializing_if = "Option::is_none")]
-    pub composite_viewport: Option<RasterViewportSet>,
-    #[value(skip_serializing_if = "Option::is_none")]
-    pub camera: Option<RasterCamera>,
 }
 
 impl protocol::MutationDiff<RasterConfig> for RasterConfigDiff {}
@@ -200,8 +171,6 @@ impl protocol::ColdMutationDiff<RasterConfig> for RasterConfigDiff {
         take!(filter_amount);
         take!(image_grid);
         take!(pixel_selection);
-        take!(composite_viewport);
-        take!(camera);
     }
 
     fn apply(&self, unpublished: &mut RasterConfig, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
@@ -218,8 +187,6 @@ impl protocol::ColdMutationDiff<RasterConfig> for RasterConfigDiff {
             filter_amount: self.filter_amount.unwrap_or(base.filter_amount),
             image_grid: self.image_grid.clone().unwrap_or_else(|| base.image_grid.clone()),
             pixel_selection: self.pixel_selection.as_ref().map_or_else(|| base.pixel_selection.clone(), |set| set.value.clone()),
-            composite_viewport: self.composite_viewport.as_ref().map_or_else(|| base.composite_viewport.clone(), |set| set.value.clone()),
-            camera: self.camera.clone().unwrap_or_else(|| base.camera.clone()),
         };
         Ok(())
     }
@@ -245,8 +212,6 @@ impl protocol::ColdDiffAlgebra<RasterConfig> for RasterConfigDiff {
             filter_amount: self.filter_amount.map(|_| base.filter_amount),
             image_grid: self.image_grid.as_ref().map(|_| base.image_grid.clone()),
             pixel_selection: self.pixel_selection.as_ref().map(|_| RasterPixelSelectionSet { value: base.pixel_selection.clone() }),
-            composite_viewport: self.composite_viewport.as_ref().map(|_| RasterViewportSet { value: base.composite_viewport.clone() }),
-            camera: self.camera.as_ref().map(|_| base.camera.clone()),
         }
     }
 }
@@ -273,10 +238,6 @@ pub enum RasterConfigMutation {
     SetMaskValue(SetMaskValueEdit),
     #[dsl(key = "pixel-selection")]
     SetPixelSelection(SetPixelSelectionEdit),
-    #[dsl(key = "composite-viewport")]
-    SetCompositeViewport(SetCompositeViewportEdit),
-    #[dsl(key = "camera")]
-    SetCamera(SetCameraEdit),
     #[dsl(key = "fill-tolerance")]
     SetFillTolerance(SetFillToleranceEdit),
     #[dsl(key = "filter-options")]
@@ -390,24 +351,6 @@ pub struct SetPixelSelectionEdit {
     pub selection: Option<RasterPixelSelection>,
 }
 
-/// 📦️ `SetCompositeViewport` payload record, wire-identical to the former named variant.
-#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[derive(semio_framework_value::RetainedClone,semio_framework_value::NativeReceive,semio_framework_dsl_record_derive::DslOwnedReceiving)]
-pub struct SetCompositeViewportEdit {
-    #[dsl(block)]
-    pub viewport: Option<RasterConfigViewportSize>,
-}
-
-/// 📦️ `SetCamera` payload record, wire-identical to the former named variant.
-#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
-#[canonical_json(owner = semio_framework_pack_json)]
-#[derive(semio_framework_value::RetainedClone,semio_framework_value::NativeReceive,semio_framework_dsl_record_derive::DslOwnedReceiving)]
-pub struct SetCameraEdit {
-    #[dsl(block)]
-    pub camera: RasterCamera,
-}
-
 /// 📦️ `SetFillTolerance` payload record, wire-identical to the former named variant.
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -501,38 +444,6 @@ impl Mutation<RasterConfig> for RasterConfigMutation {
             display_name: "Set Brush Opacity",
             emoji: "🌫️",
             aggregate_variant: "SetBrushOpacity",
-            payload_schema: "🧬️schema/🔣️.json",
-            text_opcode: None,
-            binary_tag: None,
-            invertibility: protocol::MutationInvertibility::ExplicitMutation,
-            diff_participation: protocol::MutationDiffParticipation::Detect,
-            outcome_classes: &[protocol::MutationOutcomeClass::Applied],
-            composition: protocol::MutationComposition::Atomic,
-            required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
-        },
-        protocol::MutationLeafDescriptor {
-            schema_version: 1,
-            owner: "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖼️composite-viewport",
-            semantic_kind: "set-composite-viewport",
-            display_name: "Set Composite Viewport",
-            emoji: "🖼️",
-            aggregate_variant: "SetCompositeViewport",
-            payload_schema: "🧬️schema/🔣️.json",
-            text_opcode: None,
-            binary_tag: None,
-            invertibility: protocol::MutationInvertibility::ExplicitMutation,
-            diff_participation: protocol::MutationDiffParticipation::Detect,
-            outcome_classes: &[protocol::MutationOutcomeClass::Applied],
-            composition: protocol::MutationComposition::Atomic,
-            required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
-        },
-        protocol::MutationLeafDescriptor {
-            schema_version: 1,
-            owner: "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🎥️camera",
-            semantic_kind: "set-camera",
-            display_name: "Set Camera",
-            emoji: "🎥️",
-            aggregate_variant: "SetCamera",
             payload_schema: "🧬️schema/🔣️.json",
             text_opcode: None,
             binary_tag: None,
@@ -665,16 +576,14 @@ impl Mutation<RasterConfig> for RasterConfigMutation {
         match self {
             Self::SetBrushSize(_) => &Self::DESCRIPTORS[0],
             Self::SetBrushOpacity(_) => &Self::DESCRIPTORS[1],
-            Self::SetCompositeViewport(_) => &Self::DESCRIPTORS[2],
-            Self::SetCamera(_) => &Self::DESCRIPTORS[3],
-            Self::SetBrushColor(_) => &Self::DESCRIPTORS[4],
-            Self::SetBrushHardness(_) => &Self::DESCRIPTORS[5],
-            Self::SetPaintTarget(_)=> &Self::DESCRIPTORS[6],
-            Self::SetMaskValue(_)=> &Self::DESCRIPTORS[7],
-            Self::SetPixelSelection(_)=> &Self::DESCRIPTORS[8],
-            Self::SetFillTolerance(_) => &Self::DESCRIPTORS[9],
-            Self::SetFilterOptions(_) => &Self::DESCRIPTORS[10],
-            Self::SetImageGrid(_) => &Self::DESCRIPTORS[11],
+            Self::SetBrushColor(_) => &Self::DESCRIPTORS[2],
+            Self::SetBrushHardness(_) => &Self::DESCRIPTORS[3],
+            Self::SetPaintTarget(_)=> &Self::DESCRIPTORS[4],
+            Self::SetMaskValue(_)=> &Self::DESCRIPTORS[5],
+            Self::SetPixelSelection(_)=> &Self::DESCRIPTORS[6],
+            Self::SetFillTolerance(_) => &Self::DESCRIPTORS[7],
+            Self::SetFilterOptions(_) => &Self::DESCRIPTORS[8],
+            Self::SetImageGrid(_) => &Self::DESCRIPTORS[9],
         }
     }
 
@@ -743,16 +652,6 @@ impl protocol::ColdMutation<RasterConfig> for RasterConfigMutation {
             RasterConfigMutation::SetImageGrid(grid) => {
                 if grid.valid() && base.image_grid != *grid { diff.image_grid = Some(grid.clone()); }
             }
-            RasterConfigMutation::SetCompositeViewport(SetCompositeViewportEdit { viewport }) => {
-                if base.composite_viewport != *viewport {
-                    diff.composite_viewport = Some(RasterViewportSet { value: viewport.clone() });
-                }
-            }
-            RasterConfigMutation::SetCamera(SetCameraEdit { camera }) => {
-                if base.camera != *camera {
-                    diff.camera = Some(camera.clone());
-                }
-            }
         }
         protocol::MutationOutcome::new(diff)
     }
@@ -768,8 +667,6 @@ impl protocol::ColdMutation<RasterConfig> for RasterConfigMutation {
             RasterConfigMutation::SetFillTolerance(_) => vec![RasterConfigMutation::SetFillTolerance(SetFillToleranceEdit { value: base.fill_tolerance })],
             RasterConfigMutation::SetFilterOptions(_) => vec![RasterConfigMutation::SetFilterOptions(SetFilterOptionsEdit { filter: base.filter_kind.clone(), amount: base.filter_amount })],
             RasterConfigMutation::SetImageGrid(_) => vec![RasterConfigMutation::SetImageGrid(base.image_grid.clone())],
-            RasterConfigMutation::SetCompositeViewport(_) => vec![RasterConfigMutation::SetCompositeViewport(SetCompositeViewportEdit { viewport: base.composite_viewport.clone() })],
-            RasterConfigMutation::SetCamera(_) => vec![RasterConfigMutation::SetCamera(SetCameraEdit { camera: base.camera.clone() })],
         })
     }
 }

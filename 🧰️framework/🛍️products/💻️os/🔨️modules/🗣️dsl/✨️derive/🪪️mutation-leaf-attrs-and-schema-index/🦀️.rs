@@ -1,7 +1,7 @@
 //! 🪪️ Mutation leaf attrs and schema index of the dsl derive expansion: the leaf attribute parser, the portable and workspace paths, the withdraw only check, the leaf expansion with its inverse rows, the payload schema path and the schema document index. See [`super`].
 
 use quote::quote;
-use super::{BTreeMap, Data, DeriveInput, Fields, HashSet, MUTATION_SCHEMA_INDEX_LOCATOR, MUTATION_SCHEMA_INDEX_SCHEMA, MutationLeafJson, MutationSourceAuthority, Path, PathBuf, TokenStream, emit_mutation_leaf_descriptor, fs, mutation_authority_locator, mutation_authority_no_follow, mutation_authority_relative, mutation_authority_workspace_root, mutation_source_authority, parse_macro_input, parse_mutation_leaf_descriptor};
+use super::{BTreeMap, Data, DeriveInput, Fields, HashSet, MUTATION_SCHEMA_INDEX_DIRECTORY, MUTATION_SCHEMA_INDEX_SCHEMA, MutationLeafJson, MutationSourceAuthority, Path, PathBuf, TokenStream, emit_mutation_leaf_descriptor, fs, mutation_authority_locator, mutation_authority_no_follow, mutation_authority_relative, mutation_authority_workspace_root, mutation_source_authority, parse_macro_input, parse_mutation_leaf_descriptor};
 
 #[path = "🧮️inputs.rs"]
 mod input_compilation;
@@ -282,52 +282,46 @@ fn mutation_schema_example_collection(path: &Path) -> bool {
     path.ancestors().any(|directory| directory.file_name().is_some_and(|name| ["🧫️fixtures", "🧪️fixtures", "🧪️tests"].iter().any(|collection| name == *collection)) && !directory.parent().and_then(Path::file_name).is_some_and(|name| name == "🔨️modules"))
 }
 
-/// 🗂️ The `$id` documents of `root` from the generated schema index. The index file is the only directory-freshness input:
-/// adding a schema rewrites it, and rustc tracks that one file instead of every walked directory.
+/// 🗂️ The `$id` documents of `root` from its generated index shard. The shard of `root` is the only directory-freshness input:
+/// adding a schema under `root` rewrites that one file and rustc tracks it, while a schema edit under another root changes no file read here.
 #[doc(hidden)] pub fn mutation_schema_document_index(root: &Path) -> Result<std::rc::Rc<BTreeMap<String, PathBuf>>, String> {
     let workspace = mutation_authority_workspace_root(root)?;
-    let index = mutation_schema_index(&workspace)?;
     if mutation_schema_example_collection(root) { return Ok(std::rc::Rc::new(BTreeMap::new())); }
     let key = mutation_authority_relative(&workspace, root)?;
-    index.get(&key).cloned().ok_or_else(|| format!("schema document index has no root {key}; run repo run @semio-tech/dsl-derive-rs:generate-schema-index"))
+    mutation_schema_index_shard(&workspace, &key)
 }
 
-type MutationSchemaIndex = BTreeMap<String, std::rc::Rc<BTreeMap<String, PathBuf>>>;
+type CachedSchemaIndexShards = BTreeMap<(PathBuf, String), std::rc::Rc<BTreeMap<String, PathBuf>>>;
 
-type CachedSchemaIndex = Option<(PathBuf, std::rc::Rc<MutationSchemaIndex>)>;
-
-/// 📖️ Loads and caches the generated index, tracking the one file through the compiler resource observer.
-fn mutation_schema_index(workspace: &Path) -> Result<std::rc::Rc<MutationSchemaIndex>, String> {
-    thread_local! { static INDEX: std::cell::RefCell<CachedSchemaIndex> = const { std::cell::RefCell::new(None) }; }
-    if let Some(cached) = INDEX.with(|current| current.borrow().as_ref().filter(|(root, _)| root == workspace).map(|(_, index)| index.clone())) { return Ok(cached); }
-    let path = mutation_authority_locator(workspace, MUTATION_SCHEMA_INDEX_LOCATOR)?;
-    mutation_authority_no_follow(workspace, &path, false).map_err(|error| format!("schema document index {MUTATION_SCHEMA_INDEX_LOCATOR}: {error}; run repo run @semio-tech/dsl-derive-rs:generate-schema-index"))?;
+/// 📖️ Loads and caches one shard, tracking exactly that file through the compiler resource observer.
+fn mutation_schema_index_shard(workspace: &Path, root: &str) -> Result<std::rc::Rc<BTreeMap<String, PathBuf>>, String> {
+    thread_local! { static SHARDS: std::cell::RefCell<CachedSchemaIndexShards> = const { std::cell::RefCell::new(BTreeMap::new()) }; }
+    let cache_key = (workspace.to_path_buf(), root.to_string());
+    if let Some(cached) = SHARDS.with(|shards| shards.borrow().get(&cache_key).cloned()) { return Ok(cached); }
+    let locator = format!("{MUTATION_SCHEMA_INDEX_DIRECTORY}/{root}.json");
+    let path = mutation_authority_locator(workspace, &locator)?;
+    mutation_authority_no_follow(workspace, &path, false).map_err(|error| format!("schema document index shard {locator}: {error}; run repo run @semio-tech/dsl-derive-rs:generate-schema-index"))?;
     let raw = crate::compiler_resources::read(&path).map_err(|error| error.to_string())?;
-    let parsed = std::rc::Rc::new(parse_mutation_schema_document_index(workspace, &raw)?);
-    INDEX.with(|current| *current.borrow_mut() = Some((workspace.to_path_buf(), parsed.clone())));
+    let parsed = std::rc::Rc::new(parse_mutation_schema_document_index_shard(workspace, root, &raw)?);
+    SHARDS.with(|shards| shards.borrow_mut().insert(cache_key, parsed.clone()));
     Ok(parsed)
 }
 
-/// 🧬️ Parses `MutationSchemaDocumentIndexV1` into absolute document paths keyed by search root and `$id`.
-fn parse_mutation_schema_document_index(workspace: &Path, raw: &[u8]) -> Result<MutationSchemaIndex, String> {
+/// 🧬️ Parses `MutationSchemaDocumentIndexShardV1` of `root` into absolute document paths keyed by `$id`.
+fn parse_mutation_schema_document_index_shard(workspace: &Path, root: &str, raw: &[u8]) -> Result<BTreeMap<String, PathBuf>, String> {
     let value: serde_json::Value = serde_json::from_slice(raw).map_err(|error| error.to_string())?;
-    let object = value.as_object().filter(|object| object.len() == 2 && object.contains_key("schema") && object.contains_key("roots")).ok_or_else(|| "schema document index must contain schema and roots".to_string())?;
-    if object.get("schema").and_then(serde_json::Value::as_str) != Some(MUTATION_SCHEMA_INDEX_SCHEMA) { return Err("schema document index declares another schema".to_string()); }
-    let roots = object.get("roots").and_then(serde_json::Value::as_object).ok_or_else(|| "schema document index roots must be an object".to_string())?;
-    let mut parsed = BTreeMap::new();
-    for (root, documents) in roots {
-        if root.is_empty() || root.contains('\\') || root.starts_with('/') || root.split('/').any(|segment| segment.is_empty() || segment == "." || segment == "..") { return Err(format!("schema document index root {root} is not a relative path")); }
-        let documents = documents.as_object().ok_or_else(|| format!("schema document index root {root} must map documents"))?;
-        let mut resolved = BTreeMap::new();
-        for (id, path) in documents {
-            if id.is_empty() { return Err("schema document index $id must be nonempty".to_string()); }
-            let path = path.as_str().filter(|path| !path.is_empty()).ok_or_else(|| format!("schema document index path for {id} must be a string"))?;
-            if !path.starts_with(&format!("{root}/")) { return Err(format!("schema document index path {path} escapes root {root}")); }
-            resolved.insert(id.clone(), mutation_authority_locator(workspace, path)?);
-        }
-        parsed.insert(root.clone(), std::rc::Rc::new(resolved));
+    let object = value.as_object().filter(|object| object.len() == 3 && ["schema", "root", "documents"].iter().all(|key| object.contains_key(*key))).ok_or_else(|| "schema document index shard must contain schema, root and documents".to_string())?;
+    if object.get("schema").and_then(serde_json::Value::as_str) != Some(MUTATION_SCHEMA_INDEX_SCHEMA) { return Err("schema document index shard declares another schema".to_string()); }
+    if object.get("root").and_then(serde_json::Value::as_str) != Some(root) { return Err(format!("schema document index shard declares another root than {root}")); }
+    let documents = object.get("documents").and_then(serde_json::Value::as_object).ok_or_else(|| format!("schema document index shard {root} documents must be an object"))?;
+    let mut resolved = BTreeMap::new();
+    for (id, path) in documents {
+        if id.is_empty() { return Err("schema document index $id must be nonempty".to_string()); }
+        let path = path.as_str().filter(|path| !path.is_empty()).ok_or_else(|| format!("schema document index path for {id} must be a string"))?;
+        if !path.starts_with(&format!("{root}/")) { return Err(format!("schema document index path {path} escapes root {root}")); }
+        resolved.insert(id.clone(), mutation_authority_locator(workspace, path)?);
     }
-    Ok(parsed)
+    Ok(resolved)
 }
 
 /// 🔗️ A schema document's own `$id` and every absolute document id its `$ref`s name (fragments stripped).

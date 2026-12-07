@@ -1,0 +1,208 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Spawned Workspace State",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "binding",
+    "slot",
+    "generation",
+    "layout",
+    "activeWindowId",
+    "nextWindowOrdinal",
+    "activeModeId"
+  ],
+  "properties": {
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "pluginId",
+        "appId",
+        "instanceId"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "pluginId": {
+          "$ref": "#/$defs/id"
+        },
+        "appId": {
+          "$ref": "#/$defs/id"
+        },
+        "instanceId": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "slot": {
+      "$ref": "#/$defs/ephemeral"
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "layout": {
+      "$ref": "#/$defs/node"
+    },
+    "activeWindowId": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "nextWindowOrdinal": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "activeModeId": {
+      "$ref": "#/$defs/id"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+    },
+    "ephemeral": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "slotId"
+      ],
+      "properties": {
+        "kind": {
+          "const": "ephemeral"
+        },
+        "slotId": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "node": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/window"
+        },
+        {
+          "$ref": "#/$defs/stack"
+        },
+        {
+          "$ref": "#/$defs/split"
+        }
+      ]
+    },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "windowKindId"
+      ],
+      "properties": {
+        "kind": {
+          "const": "window"
+        },
+        "windowKindId": {
+          "$ref": "#/$defs/id"
+        },
+        "instanceId": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string"
+        },
+        "templateId": {
+          "$ref": "#/$defs/id"
+        },
+        "corner": {
+          "enum": [
+            "topLeft",
+            "topRight",
+            "bottomLeft",
+            "bottomRight"
+          ]
+        }
+      }
+    },
+    "stack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "children"
+      ],
+      "properties": {
+        "kind": {
+          "const": "stack"
+        },
+        "size": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "activeWindowId": {
+          "$ref": "#/$defs/id"
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/window"
+          }
+        }
+      }
+    },
+    "split": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "axis",
+        "children"
+      ],
+      "properties": {
+        "kind": {
+          "const": "split"
+        },
+        "axis": {
+          "enum": [
+            "horizontal",
+            "vertical"
+          ]
+        },
+        "size": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "children": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 1024,
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/stack"
+              },
+              {
+                "$ref": "#/$defs/split"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

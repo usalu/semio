@@ -2,38 +2,30 @@
 
 use super::*;
 use std::collections::HashSet;
+use semio_s_artifact_layout_layout_model::{ResolvedFrameRef, resolve_page_sources};
 
 //#region ⚙️Scene
 pub(super) fn assemble_display_list(engine: Option<&mut LayoutEngine>, doc: &LayoutSnapshot, page: &Page, active_page_id: &str, selected_ids: &[String], hovered_id: Option<&str>, chrome_blueprint: bool, proxy_band: bool, camera_x: f64, camera_y: f64, zoom: f64, deferred:bool, preview:Option<&semio_s_artifact_layout_layout_model::FrameBoundsPreview>) -> DisplayList {
     let selected_ids: HashSet<&str> = selected_ids.iter().map(String::as_str).collect();
-    let resolved = if engine.is_some() {
-        resolve_page(doc, page)
-    } else {
-        semio_s_artifact_layout_layout_model::resolve_page_with_preview(doc, page, preview, |id, bounds| {
-            hovered_id == Some(id) || selected_ids.contains(id) || !outside_interactive_view(bounds, camera_x, camera_y, zoom)
-        })
-    };
-    assemble_display_list_items(engine, doc, page, active_page_id, &selected_ids, hovered_id, chrome_blueprint, proxy_band, resolved, true, deferred)
+    let include_all = engine.is_some();
+    let preview = if include_all { None } else { preview };
+    let resolved = resolve_page_sources(doc, page, preview, |id, bounds| {
+        include_all || hovered_id == Some(id) || selected_ids.contains(id) || !outside_interactive_view(bounds, camera_x, camera_y, zoom)
+    });
+    assemble_display_list_items(engine, doc, page, active_page_id, &selected_ids, hovered_id, chrome_blueprint, proxy_band, resolved, deferred)
 }
 
 /// 🧩️ Builds one bounded frame or background batch using the same scene primitives as the full page.
-pub(super) fn assemble_display_list_items(mut engine: Option<&mut LayoutEngine>, doc: &LayoutSnapshot, page: &Page, active_page_id: &str, selected_ids: &HashSet<&str>, hovered_id: Option<&str>, chrome_blueprint: bool, proxy_band: bool, resolved: Vec<semio_s_artifact_layout_layout_model::ResolvedFrame>, include_background: bool, deferred:bool) -> DisplayList {
+pub(super) fn assemble_display_list_items<'a>(mut engine: Option<&mut LayoutEngine>, doc: &LayoutSnapshot, page: &Page, active_page_id: &str, selected_ids: &HashSet<&str>, hovered_id: Option<&str>, chrome_blueprint: bool, proxy_band: bool, resolved: impl IntoIterator<Item = ResolvedFrameRef<'a>>, deferred:bool) -> DisplayList {
     let source_page_index=deferred.then(||doc.pages.iter().position(|candidate|candidate.id==page.id)).flatten();
     let mut rects = Vec::new();
     let mut text_runs = Vec::new();
     let mut images = Vec::new();
-    let mut guides = if chrome_blueprint && page.id == active_page_id { page_margin_guides(page) } else { Vec::new() };
-
-    if chrome_blueprint && page.id == active_page_id {
-        for guide in &page.guides {
-            guides.push(DisplayGuide { rect: guide.clone(), kind: "guide".into() });
-        }
-        let col_count = page.columns.count.max(1) as f64;
-        let col_width = (page.width - page.margins.left - page.margins.right - page.columns.gutter * (col_count - 1.0)) / col_count;
-        for i in 0..page.columns.count {
-            let x = page.margins.left + (i as f64) * (col_width + page.columns.gutter);
-            guides.push(DisplayGuide { rect: LayoutRect { x, y: page.margins.top, width: col_width, height: page.height - page.margins.top - page.margins.bottom }, kind: "column".into() });
-        }
+    let mut guides = Vec::new();
+    if chrome_blueprint && page.id == active_page_id && !deferred {
+        guides.extend((0..).map_while(|index| page_guide_at(page, index)).map(|(kind, rect)| {
+            DisplayGuide { rect, kind: kind.into() }
+        }));
         if engine.is_some() && !proxy_band && doc.grid.snap_to_baseline && doc.grid.baseline_grid > 0.0 {
             let mut y = doc.grid.baseline_offset;
             while y < page.height {
@@ -49,7 +41,7 @@ pub(super) fn assemble_display_list_items(mut engine: Option<&mut LayoutEngine>,
     let mut next_stack = 1u32;
     for item in resolved {
         let layers = if item.parent { parent_layers } else { &page.layers };
-        if !item.frame.visible() || layers.iter().any(|layer| layer.id == item.frame.layer_id() && !layer.visible) {
+        if !item.visible() || layers.iter().any(|layer| layer.id == item.frame.layer_id() && !layer.visible) {
             continue;
         }
         let selected = selected_ids.contains(item.frame.id());
@@ -59,11 +51,12 @@ pub(super) fn assemble_display_list_items(mut engine: Option<&mut LayoutEngine>,
         let rect_from = rects.len();
         let image_from = images.len();
         let text_from = text_runs.len();
-        match &item.frame {
-            Frame::Rect { id, bounds, fill, stroke, .. } => {
+        let bounds = item.bounds();
+        match item.frame {
+            Frame::Rect { id, fill, stroke, .. } => {
                 rects.push(bounds_to_display_rect(id, bounds, item.inherited, selected, hovered, *fill, stroke.or(if chrome_blueprint && item.inherited { Some([0.4, 0.5, 0.7, 0.8]) } else { None })));
             }
-            Frame::Text { id, bounds, story_id, inset, .. } => {
+            Frame::Text { id, story_id, inset, .. } => {
                 if chrome_blueprint {
                     rects.push(bounds_to_display_rect(id, bounds, item.inherited, selected, hovered, None, Some([0.2, 0.55, 0.9, 0.9])));
                 }
@@ -108,18 +101,19 @@ pub(super) fn assemble_display_list_items(mut engine: Option<&mut LayoutEngine>,
                     }
                 }
             }
-            Frame::Image { id, bounds, link_id, .. } => {
+            Frame::Image { id, link_id, .. } => {
                 let link = doc.links.iter().find(|l| l.id == *link_id);
-                let proxy_data_url = link.and_then(|link| link.proxy_data_url.clone()).filter(|url| !url.is_empty());
+                let proxy_data_url = link.and_then(|link| link.proxy_data_url.as_ref()).filter(|url| !url.is_empty()).cloned();
+                let has_proxy = proxy_data_url.is_some();
                 let placeholder = link.is_none_or(|l| l.state.as_deref() == Some("missing") || l.proxy_data_url.is_none());
                 if chrome_blueprint {
                     rects.push(bounds_to_display_rect(id, bounds, item.inherited, selected, hovered, None, Some([0.85, 0.45, 0.2, 0.9])));
                 }
-                let deferred_drawing = !proxy_band && proxy_data_url.is_none()
+                let deferred_drawing = !proxy_band && !has_proxy
                     && link.is_some_and(|link| link_references_document_drawing(doc, link));
-                let preview = if proxy_band || proxy_data_url.is_some() || deferred_drawing { String::new() } else { link.map(|link| preview_mark(&link.artifact_kind)).unwrap_or_default() };
-                images.push(DisplayImage { drawing_bounds:deferred_drawing.then_some([bounds.x,bounds.y,bounds.width,bounds.height,bounds.rotation]), object_id: id.clone(), x: bounds.x as f32, y: bounds.y as f32, width: bounds.width as f32, height: bounds.height as f32, rotation: bounds.rotation as f32, placeholder, proxy_data_url: proxy_data_url.clone(), preview, stack: 0 });
-                if !deferred_drawing && !proxy_band && proxy_data_url.is_none() {
+                let preview = if proxy_band || has_proxy || deferred_drawing { String::new() } else { link.map(|link| preview_mark(&link.artifact_kind)).unwrap_or_default() };
+                images.push(DisplayImage { drawing_bounds:deferred_drawing.then_some([bounds.x,bounds.y,bounds.width,bounds.height,bounds.rotation]), object_id: id.clone(), x: bounds.x as f32, y: bounds.y as f32, width: bounds.width as f32, height: bounds.height as f32, rotation: bounds.rotation as f32, placeholder, proxy_data_url, preview, stack: 0 });
+                if !deferred_drawing && !proxy_band && !has_proxy {
                     if let Some(kind) = link.and_then(|link| (!link.artifact_kind.is_empty()).then(|| link.artifact_kind.clone())) {
                         let glyphs = placed_kind_glyphs(engine.as_deref_mut(), doc, bounds, &kind);
                         text_runs.push(DisplayTextRun { deferred: None, rotation: 0.0, center: [0.0; 2], object_id: id.clone(), glyphs, content: kind, origin_x: bounds.x as f32 + 4.0, origin_y: bounds.y as f32 + 4.0, font_size: 11.0, stack: 0, color: [0.0, 0.0, 0.0, 1.0] });
@@ -135,7 +129,6 @@ pub(super) fn assemble_display_list_items(mut engine: Option<&mut LayoutEngine>,
         }
         for run in &mut text_runs[text_from..] {
             run.stack = stack;
-            let bounds = item.frame.bounds();
             run.rotation = bounds.rotation as f32;
             run.center = [(bounds.x + bounds.width * 0.5) as f32, (bounds.y + bounds.height * 0.5) as f32];
         }

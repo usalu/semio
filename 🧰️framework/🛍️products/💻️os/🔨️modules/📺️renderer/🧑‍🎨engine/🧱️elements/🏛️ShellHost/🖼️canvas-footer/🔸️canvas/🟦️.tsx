@@ -4,24 +4,25 @@ import { useEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts
 import { type LocalizedLabel } from "@semio-tech/framework";
 import { dropWindow, stackPathOf } from "@semio-tech/ui-layout";
 import { modeLayoutStacksV1 } from "../../⌨️window-scope/🟦️.ts";
-import { spawnedIdOfWindowInstanceV1, spawnedProgramWindowInstancesV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { spawnedIdOfWindowInstanceV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { App, borderNormalBottomClass, Canvas, CanvasSkeleton, cn, loadingBorderClass, Mode, uiDataLabel, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
 import { ShellFaultBoundary } from "../../../🐚️Shell/🧯️fault-boundary/🟦️.tsx";
 import { clearPendingWorldProjection } from "../../../🌐️World3dHost/🪟️window-view-store/🟦️.tsx";
 import { wireLabel } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
-import { appBreadcrumb, resolveAppBreadcrumb, resolveArtifactByAppId, resolveFrameworkLayoutSeed, frameworkLayoutDeclaredInstances } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+import { appBreadcrumb, resolveAppBreadcrumb, resolveArtifactByAppId, resolveFrameworkLayoutSeed } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { buildSpacePanelState, parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { resolveAppLabel, resolveManifestLabel, shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { shellLabelTextV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
 import { PluginRecoveryPanel, ShellRouteNotFoundPage } from "../../../📌️ChromePanels/🟦️.tsx";
 import { withLocalizedWindowKindLabels } from "../../🧱️built-node-stores/🟦️.ts";
+import type { ShellCoreAfterPanelHosting } from "../../📋️panel-hosting/🟦️.tsx";
 import type { buildPluginFilterState } from "../🔶️plugin-filter/🟦️.tsx";
 import { LocalFilesV1 } from "../../🗂️local-catalog/📂️files/🟦️.tsx";
 import { deriveSavedStateV1 } from "../../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
 import { windowFaultTextV1 } from "../../🩺️fault/🟦️.ts";
 
 /** 🔹 Builds canvas of useCanvasAndFooter. */
-export function useCanvas({ hostMode, notFoundPath, navigateShellUri, primaryPluginId, pluginSupervisorById, dispatch, reloadPlugin, uninstallPlugin, error, sessionFault, session, initialExampleReady, uiTerminology, hostAppId, panel, onAction, openSpaceIdRef, loadedPlugins, appLabelsOverlay, uiLocale, applyModeChange, mobile, modeWindows, effectiveModeLayout, activeWindowId, handleActiveWindowChange, handleModeLayoutChange, handleTemplateDrop, noteShellCommand, effectiveModeLayoutRef, updateSpacePanel, world3dWindowViewRegistry, writeUtilityRegister, extraWindowInstancesRef, spawnedIds, extraWindowCounterRef, refreshUi, reportRefreshFault, localCatalog, shellStateRef, currentDocumentRuntimeKey, openKeptFile, sessionRef, admitProgramRetirementRef, requestCloseDocument, openDocumentSessionsRef, updateSpacePanelFrom }: Pick<ReturnType<typeof buildPluginFilterState>, "hostMode" | "notFoundPath" | "navigateShellUri" | "primaryPluginId" | "pluginSupervisorById" | "dispatch" | "reloadPlugin" | "uninstallPlugin" | "error" | "sessionFault" | "session" | "initialExampleReady" | "uiTerminology" | "hostAppId" | "panel" | "onAction" | "openSpaceIdRef" | "loadedPlugins" | "appLabelsOverlay" | "uiLocale" | "applyModeChange" | "mobile" | "modeWindows" | "effectiveModeLayout" | "activeWindowId" | "handleActiveWindowChange" | "handleModeLayoutChange" | "handleTemplateDrop" | "noteShellCommand" | "effectiveModeLayoutRef" | "updateSpacePanel" | "world3dWindowViewRegistry" | "writeUtilityRegister" | "extraWindowInstancesRef" | "spawnedIds" | "extraWindowCounterRef" | "refreshUi" | "reportRefreshFault" | "localCatalog" | "shellStateRef" | "currentDocumentRuntimeKey" | "openKeptFile" | "sessionRef" | "admitProgramRetirementRef" | "requestCloseDocument" | "openDocumentSessionsRef" | "updateSpacePanelFrom">) {
+export function useCanvas({ hostMode, notFoundPath, navigateShellUri, primaryPluginId, pluginSupervisorById, dispatch, reloadPlugin, uninstallPlugin, error, sessionFault, session, initialExampleReady, uiTerminology, hostAppId, panel, onAction, openSpaceIdRef, loadedPlugins, appLabelsOverlay, uiLocale, applyModeChange, mobile, modeWindows, effectiveModeLayout, activeWindowId, handleActiveWindowChange, handleModeLayoutChange, handleTemplateDrop, noteShellCommand, effectiveModeLayoutRef, updateSpacePanel, world3dWindowViewRegistry, writeUtilityRegister, extraWindowInstancesRef, spawnedIds, extraWindowCounterRef, refreshUi, reportRefreshFault, localCatalog, shellStateRef, currentDocumentRuntimeKey, openKeptFile, sessionRef, admitProgramRetirementRef, requestCloseDocument, openDocumentSessionsRef, updateSpacePanelFrom, spawnedWorkspacesRef }: Pick<ReturnType<typeof buildPluginFilterState>, "hostMode" | "notFoundPath" | "navigateShellUri" | "primaryPluginId" | "pluginSupervisorById" | "dispatch" | "reloadPlugin" | "uninstallPlugin" | "error" | "sessionFault" | "session" | "initialExampleReady" | "uiTerminology" | "hostAppId" | "panel" | "onAction" | "openSpaceIdRef" | "loadedPlugins" | "appLabelsOverlay" | "uiLocale" | "applyModeChange" | "mobile" | "modeWindows" | "effectiveModeLayout" | "activeWindowId" | "handleActiveWindowChange" | "handleModeLayoutChange" | "handleTemplateDrop" | "noteShellCommand" | "effectiveModeLayoutRef" | "updateSpacePanel" | "world3dWindowViewRegistry" | "writeUtilityRegister" | "extraWindowInstancesRef" | "spawnedIds" | "extraWindowCounterRef" | "refreshUi" | "reportRefreshFault" | "localCatalog" | "shellStateRef" | "currentDocumentRuntimeKey" | "openKeptFile" | "sessionRef" | "admitProgramRetirementRef" | "requestCloseDocument" | "openDocumentSessionsRef" | "updateSpacePanelFrom"> & Pick<ShellCoreAfterPanelHosting, "spawnedWorkspacesRef">) {
   const closingWindowIdsRef = useRef(new Set<string>());
   const closeOrderRef = useRef<Promise<void>>(Promise.resolve());
   const statuses = shellStateRef.current.sync.syncStatusByDocumentId;
@@ -113,7 +114,9 @@ export function useCanvas({ hostMode, notFoundPath, navigateShellUri, primaryPlu
                 const closedSpawned = panel?.spawnedApps.find((entry) => entry.id === closedSpawnedId);
                   const closedApp = closedSpawned ? loadedPlugins.find((entry) => entry.handle.pluginId === closedSpawned.pluginId)?.manifest.apps.find((candidate) => candidate.id === closedSpawned.appId) : undefined;
                   const mountedWindowIds = modeLayoutStacksV1(effectiveModeLayoutRef.current).flatMap((stack) => [...stack.windowIds]);
-                  const closedInstances = closedApp && closedSpawnedId !== null ? spawnedProgramWindowInstancesV1(closedSpawnedId, closedApp.windowKinds, frameworkLayoutDeclaredInstances(closedApp.defaultLayout, closedApp.windowKinds)) : [];
+                  const workspace = closedSpawned ? spawnedWorkspacesRef.current.read(closedSpawned) : undefined;
+                  if (closedSpawned && !workspace) return false;
+                  const closedInstances = closedSpawned && workspace ? workspace.windows.map(instance => ({ ...instance, id: spawnedWindowInstanceIdV1(closedSpawned.id, instance.id) })) : [];
                   const remaining = closedInstances.map((instance) => instance.id).filter((id) => !closingWindowIdsRef.current.has(id) && mountedWindowIds.includes(id));
                   const ownsProgram = (): boolean => {
                     const current = sessionRef.current === null ? null : parsePanelState(sessionRef.current.viewState);
@@ -134,6 +137,7 @@ export function useCanvas({ hostMode, notFoundPath, navigateShellUri, primaryPlu
                       const nextSpawned = latest.spawnedApps.filter(entry => entry.id !== closedSpawnedId || entry.pluginId !== closedSpawned.pluginId || entry.appId !== closedSpawned.appId || entry.instanceId !== closedSpawned.instanceId);
                       return buildSpacePanelState(nextSpawned, latest.activePanelTab, latest.activeSpawnedId === closedSpawnedId ? nextSpawned[0]?.id : latest.activeSpawnedId);
                     });
+                      spawnedWorkspacesRef.current.retire(closedSpawned);
                       world3dWindowViewRegistry.retireOwner(`${closedSpawned.pluginId}:${closedSpawned.appId}:${closedSpawned.instanceId}`);
                     for (const instance of closedInstances) writeUtilityRegister(instance.id, null, null);
                   }

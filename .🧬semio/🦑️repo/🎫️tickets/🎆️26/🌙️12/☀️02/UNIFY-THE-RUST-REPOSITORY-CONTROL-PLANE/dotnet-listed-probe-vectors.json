@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "pin": "5.5.5",
+      "output": "9.0.314 [/x/sdk]\n5.5.5 [/y/sdk]\n10.0.300 [/z/sdk]\n",
+      "found": "5.5.5"
+    },
+    {
+      "pin": "5.5.5",
+      "output": "9.0.314 [/x/sdk]\n",
+      "found": null
+    },
+    {
+      "pin": "5.5.5",
+      "output": "5X5X5 [/x]\n5.5.50 [/y]\n",
+      "found": null
+    },
+    {
+      "pin": "5.5.5",
+      "output": "5.5.5 [/x]\r\n",
+      "found": "5.5.5"
+    },
+    {
+      "pin": "5.5.5",
+      "output": "x 5.5.5 [/x]\n",
+      "found": null
+    },
+    {
+      "pin": "v[1]+",
+      "output": "v[1]+ [/x]\n",
+      "found": "v[1]+"
+    },
+    {
+      "pin": "v[1]+",
+      "output": "v1 [/x]\n",
+      "found": null
+    },
+    {
+      "pin": "5.5.5",
+      "output": "5.5.5 [/a]\n5.5.5 [/b]\n",
+      "found": "5.5.5"
+    },
+    {
+      "pin": "5.5.5",
+      "output": "",
+      "found": null
+    }
+  ]
+}

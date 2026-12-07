@@ -309,13 +309,18 @@ impl GuestRuntime for MockGuestRuntime {
 
     /// 👶️ host-dedyn: identical body to before this packet — no suspension point, so this
     /// resolves on its very first poll, same contract `GuestRuntime`'s own doc comment names.
-    async fn execute_turn(&self, inst: &mut GuestInstance, events: &mut [Event], _budget: Budget, _identity: &mut semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<TurnResult, TurnFault> {
-        self.observed_turns.lock().expect("mock turn trace").push((inst.actor.0, events.to_vec(), _budget));
+    async fn execute_turn(&self, inst: &mut GuestInstance, events: &mut [Event], budget: Budget, _identity: &mut semio_os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<TurnResult, TurnFault> {
+        self.observed_turns.lock().expect("mock turn trace").push((inst.actor.0, events.to_vec(), budget));
         self.observed_events.lock().map_err(|_| TurnFault::Host(PluginHostError::LockPoisoned("mock runtime")))?.entry(inst.actor.0).or_default().extend_from_slice(events);
         let mut scripts = self.scripts.lock().map_err(|_| TurnFault::Host(PluginHostError::LockPoisoned("mock runtime")))?;
         let queue = scripts.entry(inst.actor.0).or_default();
         match queue.pop_front() {
-            Some(ScriptedOutcome::Turn(result)) => Ok(*result),
+            Some(ScriptedOutcome::Turn(result)) => {
+                let mut result = *result;
+                let receipt = result.retained_receipt;
+                result.retained_receipt = budget.retained.return_original(receipt.spent, receipt.work_units_spent).map_err(|error| TurnFault::Trapped(format!("scripted turn spending does not fit the issued input: {error:?}")))?;
+                Ok(result)
+            }
             Some(ScriptedOutcome::Job(_)) => Err(TurnFault::Trapped("scripted outcome was a job step, not a turn".to_string())),
             Some(ScriptedOutcome::PendingJob { .. }) => Err(TurnFault::Trapped("scripted outcome was a pending job step, not a turn".to_string())),
             Some(ScriptedOutcome::Fault(message)) => Err(TurnFault::Trapped(message)),

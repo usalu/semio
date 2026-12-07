@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "same-wire",
+      "protocol": "current",
+      "accepted": true
+    },
+    {
+      "id": "older-history-same-wire",
+      "protocol": "current",
+      "history": true,
+      "accepted": true
+    },
+    {
+      "id": "different-wire",
+      "protocol": "other",
+      "accepted": false,
+      "error": "Running broker protocol"
+    },
+    {
+      "id": "missing-wire",
+      "protocol": "missing",
+      "accepted": false,
+      "error": "Selected scheduler manifest declares no admission protocol"
+    }
+  ]
+}

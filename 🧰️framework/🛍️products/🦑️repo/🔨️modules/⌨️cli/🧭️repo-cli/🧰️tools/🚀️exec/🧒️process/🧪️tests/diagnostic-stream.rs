@@ -22,7 +22,7 @@ impl Write for Acknowledge<'_> {
 
 #[test]
 fn diagnostics_arrive_before_the_child_finishes_and_respect_capture_bounds() {
-    let contract: serde_json::Value = serde_json::from_str(include_str!("diagnostic-stream.json")).unwrap();
+    let contract: serde_json::Value = serde_json::from_str::<serde_json::Value>(include_str!("../../🧪️tests/🔣️.json")).unwrap()["diagnosticStream"].take();
     let progress = contract["stderr"].as_str().unwrap();
     let output = contract["stdout"].as_str().unwrap();
     let directory = std::env::temp_dir().join(format!("repo-child-diagnostics-{}", std::process::id()));

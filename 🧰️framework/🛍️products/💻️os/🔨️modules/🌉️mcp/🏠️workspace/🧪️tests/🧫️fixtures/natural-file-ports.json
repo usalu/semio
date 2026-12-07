@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "rows": [
+    {
+      "id": "codec-app",
+      "declared": [],
+      "commands": [
+        "saveArtifactFile",
+        "openArtifactFile"
+      ],
+      "ports": [
+        "artifact:native",
+        "artifact:out"
+      ]
+    },
+    {
+      "id": "no-codec",
+      "declared": [],
+      "commands": [
+        "exportArtifactDocument"
+      ],
+      "ports": [
+        "artifact:out"
+      ]
+    },
+    {
+      "id": "declared-first",
+      "declared": [
+        "svg:out"
+      ],
+      "commands": [
+        "saveArtifactFile"
+      ],
+      "ports": [
+        "svg:out",
+        "artifact:native",
+        "artifact:out"
+      ]
+    },
+    {
+      "id": "declared-artifact-out",
+      "declared": [
+        "artifact:out"
+      ],
+      "commands": [
+        "saveArtifactFile"
+      ],
+      "ports": [
+        "artifact:out",
+        "artifact:native"
+      ]
+    },
+    {
+      "id": "open-only",
+      "declared": [],
+      "commands": [
+        "openArtifactFile"
+      ],
+      "ports": [
+        "artifact:out"
+      ]
+    }
+  ]
+}

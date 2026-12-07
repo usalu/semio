@@ -1,0 +1,17 @@
+[
+  {
+    "id": "copy",
+    "chord": "mod+c",
+    "viewer": true
+  },
+  {
+    "id": "cut",
+    "chord": "mod+x",
+    "viewer": false
+  },
+  {
+    "id": "paste",
+    "chord": "mod+v",
+    "viewer": false
+  }
+]

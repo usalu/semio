@@ -76,6 +76,13 @@
         artifact_app_laws::dispatch_fixture_command(&mut app.0, &valid.address, None, Some("edit"), &meta(), &mut identity, cx, app.1.maintenance).await.expect("app-owned command");
         settle_contract_app(&mut app,&mut identity,cx).await;
         assert_eq!(app.stores.test_snapshot().await.count, 1);
+        for (verb, expected) in [("undo", 0), ("redo", 1)] {
+            let address = CommandAddress { owner: valid.address.owner.clone(), command_id: verb.into() };
+            let admitted = artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, None, Some("edit"), &meta(), &mut identity, cx, app.1.maintenance).await.expect("history command admitted");
+            artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, cx).await.expect("history command job settled");
+            settle_contract_app(&mut app, &mut identity, cx).await;
+            assert_eq!(app.stores.test_snapshot().await.count, expected, "{verb} reaches the artifact history");
+        }
         let mut unknown = CommandInvocation { address: CommandAddress { command_id: "nope".into(), ..valid.address }, arguments: Default::default() };
         let error = artifact_app_laws::dispatch_fixture_command(&mut app.0, &unknown.address, None, Some("edit"), &meta(), &mut identity, cx, app.1.maintenance).await.expect_err("undeclared app command");
         assert!(error.diagnostic().contains("not owned by app"), "unexpected error: {}", error.diagnostic());

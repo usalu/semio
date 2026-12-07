@@ -1,0 +1,7 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export",
+  "documents": {
+    "semio.staffage.cast/v1": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🎭️cast/🧬️schema/🔣️.schema.json"
+  }
+}

@@ -4,6 +4,7 @@
 usage: python3 -I 🐍️.py   check the fixture, exit 0 when every case agrees, 1 on any mismatch
 Python 3.9 compatible."""
 import datetime, json, os, re, sys
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 POLICY = json.load(open(os.path.join(HERE, "..", "🧬️schema", "🔣️.json"), encoding="utf8"))["definitions"]["Policy"]["const"]
@@ -30,8 +31,31 @@ def removed(case):
     return sorted(gone)
 
 
+def route(case, maximum):
+    root, state = Path(case["root"]), case["state"]
+    default = root.joinpath(*POLICY["directory"])
+    if state is not None and state != "relative" and len(state.encode("utf-16-le")) // 2 <= maximum and root not in Path(state).parents and root != Path(state):
+        return Path(state).joinpath(*POLICY["directory"][1:]).as_posix()
+    checkout = POLICY["sealedCheckout"]
+    if case["markers"] and root.parent.name == checkout["directory"] and re.fullmatch(r"[a-f0-9]{%d}" % checkout["idCharacters"], root.name):
+        return root.parent.parent.joinpath(*POLICY["directory"]).as_posix()
+    return default.as_posix()
+
+
 def main():
     mismatches = 0
+    owner = Path(HERE).parents[1] / "📸️checkout-snapshot" / "🧬️schema" / "🔣️.json"
+    protocol = json.loads(owner.read_text(encoding="utf8"))["definitions"]["Protocol"]["const"]
+    if POLICY["sealedCheckout"] != {"directory": protocol["directory"], "idCharacters": protocol["idCharacters"], "markers": [protocol["receiptName"], protocol["rowsName"]]}:
+        mismatches += 1
+        print("MISMATCH sealed checkout placement")
+    machine = owner.parents[2] / "🏠️machine-state" / "🧬️schema" / "🔣️.json"
+    maximum = json.loads(machine.read_text(encoding="utf8"))["definitions"]["Protocol"]["const"]["maximumDirectoryCharacters"]
+    for case in FIXTURE["routing"]:
+        got = route(case, maximum)
+        if got != case["expected"]:
+            mismatches += 1
+            print("MISMATCH route", case, got)
     for row in FIXTURE["ids"]:
         got = run_id(row["atMs"], row["pid"], row["random"])
         if got != row["id"] or not re.search(POLICY["idPattern"], got):

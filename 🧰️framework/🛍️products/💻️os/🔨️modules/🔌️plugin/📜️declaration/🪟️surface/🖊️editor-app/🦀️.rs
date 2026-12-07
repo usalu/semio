@@ -95,6 +95,9 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     fn retained_window_config_target<'a>(verb: &str, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         E::retained_window_config_target(verb, view)
     }
+    fn retained_typed_window_config_target<'a>(verb: &str, command: &'a Self::Command, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+        E::retained_typed_window_config_target(verb, command, view)
+    }
     fn retained_window_transient_target<'a>(command: &'a Self::Command, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         E::retained_window_transient_target(command, view)
     }
@@ -311,6 +314,10 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     async fn pending_effects(owner: &ArtifactInstanceOperationOwnerHandle, doc: &crate::ArtifactPendingView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view: Option<&ViewModel>) -> Vec<Effect> {
         E::pending_effects(owner, doc, cfg, view)
     }
+    fn linked_render_window<'a>(body_key: &str, view_state: &'a ViewModel) -> Option<&'a str> {
+        E::linked_render_window(body_key, view_state)
+    }
+
     async fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel) -> UiAssemblyResult<ComponentTree> {
         E::render(body_key, doc, cfg, view_state)
     }

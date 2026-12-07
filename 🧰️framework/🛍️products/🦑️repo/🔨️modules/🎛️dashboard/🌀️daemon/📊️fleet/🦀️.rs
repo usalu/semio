@@ -3,7 +3,6 @@
 
 use super::clients::Client;
 use super::ipc::{self, ServerMsg};
-use super::machine_state;
 use super::transport::Waker;
 use dashboard_fleet::{origins_directory, read_snapshot, read_snapshot_with_control, observation, Policy, Reader, Request, Snapshot, StoreState};
 use std::collections::{BTreeMap, BTreeSet};

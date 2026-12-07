@@ -1,0 +1,484 @@
+{
+ "running": "1111111111111111111111111111111111111111111111111111111111111111",
+ "digests": [
+  {
+   "name": "identical",
+   "document": {
+    "title": "fixture",
+    "definitions": {
+     "WireProtocolV1": {
+      "description": "wire",
+      "const": [
+       "Path",
+       "VerdictV1"
+      ]
+     },
+     "Path": {
+      "type": "string",
+      "maxLength": 256
+     },
+     "VerdictV1": {
+      "type": "object",
+      "required": [
+       "v",
+       "ok"
+      ],
+      "properties": {
+       "v": {
+        "const": 1
+       },
+       "ok": {
+        "type": "boolean"
+       },
+       "description": {
+        "type": "string",
+        "description": "a property named description"
+       }
+      }
+     },
+     "Policy": {
+      "const": {
+       "floorBytes": 1
+      }
+     },
+     "Messages": {
+      "const": {
+       "hello": "Grüße"
+      }
+     }
+    }
+   },
+   "digest": "9e323cd612e0b93fc06d9c5c6d864a1d5231fe69d2763b8c3d69acd025f08acd",
+   "sameAsBase": true
+  },
+  {
+   "name": "key-order",
+   "document": {
+    "title": "fixture",
+    "definitions": {
+     "WireProtocolV1": {
+      "description": "wire",
+      "const": [
+       "Path",
+       "VerdictV1"
+      ]
+     },
+     "Path": {
+      "type": "string",
+      "maxLength": 256
+     },
+     "VerdictV1": {
+      "properties": {
+       "v": {
+        "const": 1
+       },
+       "ok": {
+        "type": "boolean"
+       },
+       "description": {
+        "type": "string",
+        "description": "a property named description"
+       }
+      },
+      "required": [
+       "v",
+       "ok"
+      ],
+      "type": "object"
+     },
+     "Policy": {
+      "const": {
+       "floorBytes": 1
+      }
+     },
+     "Messages": {
+      "const": {
+       "hello": "Grüße"
+      }
+     }
+    }
+   },
+   "digest": "9e323cd612e0b93fc06d9c5c6d864a1d5231fe69d2763b8c3d69acd025f08acd",
+   "sameAsBase": true
+  },
+  {
+   "name": "policy-edit",
+   "document": {
+    "title": "fixture",
+    "definitions": {
+     "WireProtocolV1": {
+      "description": "wire",
+      "const": [
+       "Path",
+       "VerdictV1"
+      ]
+     },
+     "Path": {
+      "type": "string",
+      "maxLength": 256
+     },
+     "VerdictV1": {
+      "type": "object",
+      "required": [
+       "v",
+       "ok"
+      ],
+      "properties": {
+       "v": {
+        "const": 1
+       },
+       "ok": {
+        "type": "boolean"
+       },
+       "description": {
+        "type": "string",
+        "description": "a property named description"
+       }
+      }
+     },
+     "Policy": {
+      "const": {
+       "floorBytes": 2
+      }
+     },
+     "Messages": {
+      "const": {
+       "hello": "Grüße"
+      }
+     }
+    }
+   },
+   "digest": "9e323cd612e0b93fc06d9c5c6d864a1d5231fe69d2763b8c3d69acd025f08acd",
+   "sameAsBase": true
+  },
+  {
+   "name": "message-edit",
+   "document": {
+    "title": "fixture",
+    "definitions": {
+     "WireProtocolV1": {
+      "description": "wire",
+      "const": [
+       "Path",
+       "VerdictV1"
+      ]
+     },
+     "Path": {
+      "type": "string",
+      "maxLength": 256
+     },
+     "VerdictV1": {
+      "type": "object",
+      "required": [
+       "v",
+       "ok"
+      ],
+      "properties": {
+       "v": {
+        "const": 1
+       },
+       "ok": {
+        "type": "boolean"
+       },
+       "description": {
+        "type": "string",
+        "description": "a property named description"
+       }
+      }
+     },
+     "Policy": {
+      "const": {
+       "floorBytes": 1
+      }
+     },
+     "Messages": {
+      "const": {
+       "hello": "Hi"
+      }
+     }
+    }
+   },
+   "digest": "9e323cd612e0b93fc06d9c5c6d864a1d5231fe69d2763b8c3d69acd025f08acd",
+   "sameAsBase": true
+  },
+  {
+   "name": "annotation-edit",
+   "document": {
+    "title": "other",
+    "definitions": {
+     "WireProtocolV1": {
+      "description": "other",
+      "const": [
+       "Path",
+       "VerdictV1"
+      ]
+     },
+     "Path": {
+      "type": "string",
+      "maxLength": 256
+     },
+     "VerdictV1": {
+      "type": "object",
+      "required": [
+       "v",
+       "ok"
+      ],
+      "properties": {
+       "v": {
+        "const": 1
+       },
+       "ok": {
+        "type": "boolean"
+       },
+       "description": {
+        "type": "string",
+        "description": "a property named description"
+       }
+      },
+      "description": "prose"
+     },
+     "Policy": {
+      "const": {
+       "floorBytes": 1
+      }
+     },
+     "Messages": {
+      "const": {
+       "hello": "Grüße"
+      }
+     }
+    }
+   },
+   "digest": "9e323cd612e0b93fc06d9c5c6d864a1d5231fe69d2763b8c3d69acd025f08acd",
+   "sameAsBase": true
+  },
+  {
+   "name": "wire-field-added",
+   "document": {
+    "title": "fixture",
+    "definitions": {
+     "WireProtocolV1": {
+      "description": "wire",
+      "const": [
+       "Path",
+       "VerdictV1"
+      ]
+     },
+     "Path": {
+      "type": "string",
+      "maxLength": 256
+     },
+     "VerdictV1": {
+      "type": "object",
+      "required": [
+       "v",
+       "ok"
+      ],
+      "properties": {
+       "v": {
+        "const": 1
+       },
+       "ok": {
+        "type": "boolean"
+       },
+       "description": {
+        "type": "string",
+        "description": "a property named description"
+       },
+       "zz": {
+        "type": "string"
+       }
+      }
+     },
+     "Policy": {
+      "const": {
+       "floorBytes": 1
+      }
+     },
+     "Messages": {
+      "const": {
+       "hello": "Grüße"
+      }
+     }
+    }
+   },
+   "digest": "37fd72cbba4550817f3ca49cddcb1a291534c30a40792ba1426519181508123a",
+   "sameAsBase": false
+  },
+  {
+   "name": "wire-bound-changed",
+   "document": {
+    "title": "fixture",
+    "definitions": {
+     "WireProtocolV1": {
+      "description": "wire",
+      "const": [
+       "Path",
+       "VerdictV1"
+      ]
+     },
+     "Path": {
+      "type": "string",
+      "maxLength": 255
+     },
+     "VerdictV1": {
+      "type": "object",
+      "required": [
+       "v",
+       "ok"
+      ],
+      "properties": {
+       "v": {
+        "const": 1
+       },
+       "ok": {
+        "type": "boolean"
+       },
+       "description": {
+        "type": "string",
+        "description": "a property named description"
+       }
+      }
+     },
+     "Policy": {
+      "const": {
+       "floorBytes": 1
+      }
+     },
+     "Messages": {
+      "const": {
+       "hello": "Grüße"
+      }
+     }
+    }
+   },
+   "digest": "c1906720097ac57ad29a7f20e1be1fa9772dfd138a05f076b4ba52fbef1f733e",
+   "sameAsBase": false
+  },
+  {
+   "name": "property-named-description-changed",
+   "document": {
+    "title": "fixture",
+    "definitions": {
+     "WireProtocolV1": {
+      "description": "wire",
+      "const": [
+       "Path",
+       "VerdictV1"
+      ]
+     },
+     "Path": {
+      "type": "string",
+      "maxLength": 256
+     },
+     "VerdictV1": {
+      "type": "object",
+      "required": [
+       "v",
+       "ok"
+      ],
+      "properties": {
+       "v": {
+        "const": 1
+       },
+       "ok": {
+        "type": "boolean"
+       },
+       "description": {
+        "type": "number"
+       }
+      }
+     },
+     "Policy": {
+      "const": {
+       "floorBytes": 1
+      }
+     },
+     "Messages": {
+      "const": {
+       "hello": "Grüße"
+      }
+     }
+    }
+   },
+   "digest": "baeb7792abc7ff865b251069bcd1804fa452fee2cdfa9c4ae78450f9cf1fdb1b",
+   "sameAsBase": false
+  },
+  {
+   "name": "wire-set-narrowed",
+   "document": {
+    "title": "fixture",
+    "definitions": {
+     "WireProtocolV1": {
+      "description": "wire",
+      "const": [
+       "Path"
+      ]
+     },
+     "Path": {
+      "type": "string",
+      "maxLength": 256
+     },
+     "VerdictV1": {
+      "type": "object",
+      "required": [
+       "v",
+       "ok"
+      ],
+      "properties": {
+       "v": {
+        "const": 1
+       },
+       "ok": {
+        "type": "boolean"
+       },
+       "description": {
+        "type": "string",
+        "description": "a property named description"
+       }
+      }
+     },
+     "Policy": {
+      "const": {
+       "floorBytes": 1
+      }
+     },
+     "Messages": {
+      "const": {
+       "hello": "Grüße"
+      }
+     }
+    }
+   },
+   "digest": "6f9ab6c8108ed8c0eda7e09608d3be68c6040874dc028fdfcfd32248ca1663ca",
+   "sameAsBase": false
+  }
+ ],
+ "manifests": [
+  {
+   "name": "declares-running",
+   "manifest": "[package]\nname = \"x\"\n[package.metadata.semio.admission]\nprotocol = \"1111111111111111111111111111111111111111111111111111111111111111\"\n",
+   "outcome": "ok"
+  },
+  {
+   "name": "declares-other",
+   "manifest": "[package]\nname = \"x\"\n[package.metadata.semio.admission]\nprotocol = \"2222222222222222222222222222222222222222222222222222222222222222\"\n",
+   "outcome": "differs"
+  },
+  {
+   "name": "declares-none",
+   "manifest": "[package]\nname = \"x\"\n",
+   "outcome": "undeclared"
+  },
+  {
+   "name": "declares-malformed",
+   "manifest": "[package]\nname = \"x\"\n[package.metadata.semio.admission]\nprotocol = \"XYZ\"\n",
+   "outcome": "undeclared"
+  },
+  {
+   "name": "unreadable",
+   "manifest": null,
+   "outcome": "unavailable"
+  }
+ ]
+}

@@ -70,7 +70,7 @@ impl OriginalOwnedCallerTurn{
         if !self.active{return Ok(InteractiveJobCloseStep::Complete{progress:Default::default()})}if cx.retirement_should_yield()||cx.retained_grant().maximum_items==0||cx.retained_grant().maximum_depth==0{return Ok(InteractiveJobCloseStep::Pending{progress:Default::default()})}self.active=false;self.ready=false;Self::post_control(cx)?;Ok(InteractiveJobCloseStep::Complete{progress:RetainedCloneProgress{copied_items:1,..Default::default()}})
     }
 }
-impl Drop for OriginalOwnedCallerTurn{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"owned original turn reached Drop before its paid source loan return")}}
+impl Drop for OriginalOwnedCallerTurn{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"owned original turn reached Drop before its paid source loan return")}}
 
 /// 📬️ See `README.md`.
 #[derive(Debug,semio_framework_value_derive::RetireOwned)]
@@ -100,4 +100,4 @@ impl<R> OriginalOwnedCallerReturn<R>{
     pub fn close_source(&mut self,parent:&OriginalCallerSourceParent,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{if self.original.is_some(){return Err(ValueError::invariant("owned original source stays retained until its output transfer").into())}self.turn.close_source(parent,cx)}
     pub fn terminal_is_empty(&self)->bool{self.original.is_none()&&self.receiving_refusal.is_none()&&self.turn.terminal_is_empty()}
 }
-impl<R> Drop for OriginalOwnedCallerReturn<R>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"owned async reply reached Drop before original transfer and paid source return")}}
+impl<R> Drop for OriginalOwnedCallerReturn<R>{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"owned async reply reached Drop before original transfer and paid source return")}}

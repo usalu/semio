@@ -146,7 +146,9 @@ export async function performInvocation(client: AppChannelClient, instanceId: nu
   let frames: readonly AppFrameValue[];
   try {
     const args = invocationRecord?.arguments;
-    const carried = args && (invocationKind === "action" && actionId === "paste" ? pasteArgumentsWithIntegerCarriers(args) : importChunkWithIntegerCarriers(args, packUInt));
+    const owner = (address as { readonly owner?: { readonly app?: { readonly pluginId?: unknown; readonly appId?: unknown } } } | undefined)?.owner?.app;
+    const appPaste = invocationKind === "command" && actionId === "paste" && typeof owner?.pluginId === "string" && typeof owner.appId === "string";
+    const carried = args && (appPaste ? pasteArgumentsWithIntegerCarriers(args) : importChunkWithIntegerCarriers(args, packUInt));
     const command = carried === args ? invocation : { ...invocationRecord, arguments: carried };
     const wire = hopTrace.time("encode", hopDetail, () => ({ command: encodePackValue(command), view: admitCrossingViewContext(`${invocationKind} ${String(actionId)}`, viewState) }));
     frames = await hopTrace.timeAsync("channel", hopDetail, () => client.command(wire.command, wire.view, dispatch));

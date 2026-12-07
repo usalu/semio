@@ -1,3 +1,4 @@
+import windowsNodeLocations from "../📋️report/🧪️tests/windows-node-locations.json" with {type:"json"};
 /** 🧰️ The pinned tool table agrees with its language-agnostic fixture, an independent Python implementation of pin resolution, two JSON Schema validators, the TOML and JSON parsers of the platform and the real pin files; verification and setup are exercised against replaceable machines, so every status, every language and every failure is testable on any host. */
 import {describe, expect, setDefaultTimeout, test} from "bun:test";
 import {spawnSync} from "node:child_process";
@@ -311,4 +312,14 @@ describe("setup", () => {
     expect(() => toolRowsV1(["nope"], {SEMIO_LANGUAGE: "de"})).toThrow(/Unbekanntes gepinntes Werkzeug: nope/u);
     expect(readdirSync(here).length).toBeGreaterThan(0);
   });
+});
+
+test("Windows Node walks bootstrap, home, program installs and then PATH",()=>{
+ for(const row of windowsNodeLocations){
+  const visited:string[]=[];
+  const context=machine({platform:"win32",home:"C:/User",environment:{...row.environment,PATH:"C:/bin"},
+   exists:path=>{visited.push(path.replaceAll("\\","/"));return false;}});
+  expect(locateToolV1(toolRowV1("node"),row.pin,context)).toBeUndefined();
+  expect(visited).toEqual([...(row.bootstrap?[row.bootstrap]:[]),"C:/User/.local/node/bin/node.exe",...row.programs.map(path=>path+"/node.exe"),"C:/bin/node.exe"]);
+ }
 });

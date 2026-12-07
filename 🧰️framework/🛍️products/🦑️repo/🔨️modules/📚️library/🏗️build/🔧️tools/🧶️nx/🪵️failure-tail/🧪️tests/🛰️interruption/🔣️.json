@@ -153,6 +153,13 @@
    ]
   }
  ],
+ "runSignals": [
+  {"id": "task-sigterm-under-nx-130", "code": 130, "tail": "error: failed to run custom build command for `serde_core v1.0.229`\n\nCaused by:\n  process didn't exit successfully: `build-script-build` (exit status: 143)\n", "signal": "SIGTERM"},
+  {"id": "plain-130", "code": 130, "tail": "", "signal": "SIGINT"},
+  {"id": "task-status-1-keeps-130", "code": 130, "tail": "(exit status: 1)", "signal": "SIGINT"},
+  {"id": "plain-143", "code": 143, "tail": "", "signal": "SIGTERM"},
+  {"id": "plain-1", "code": 1, "tail": "", "signal": null}
+ ],
  "reports": [
   {
    "id": "interrupted-run-reruns-once-and-passes",
@@ -191,7 +198,7 @@
    "expectCode": 130,
    "expectReruns": 1,
    "expectLines": [
-    "sender: unknown, no host warden cancel record names this run",
+    "sender: unknown, no kill record of the repo tooling and no host warden cancel record names this run",
     "Absender: unbekannt",
     "- @semio-tech/framework-os-node-graph-rs:wasm:prototype:",
     "[nx] failed task @semio-tech/framework-os-node-graph-rs:wasm:prototype"
@@ -207,7 +214,7 @@
    "expectCode": 130,
    "expectReruns": 0,
    "expectLines": [
-    "the status of SIGINT",
+    "SIGINT ended the run or one of its tasks",
     "error: could not compile `x`",
     "- @semio-tech/framework-os-node-graph-rs:wasm:prototype: error: could not compile `x`"
    ]

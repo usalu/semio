@@ -1,0 +1,10 @@
+[
+  {"name":"open","valid":true,"value":{"kind":"open","document":"doc","revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","link":"image","address":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+  {"name":"verify","valid":true,"value":{"kind":"verify","lease":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","limit":8192}},
+  {"name":"page","valid":true,"value":{"kind":"page","offset":3,"bytes":[0,128,255],"end":false}},
+  {"name":"wrong hash","valid":false,"value":{"kind":"open","document":"doc","revision":"bad","link":"image","address":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+  {"name":"oversized request","valid":false,"value":{"kind":"read","lease":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","offset":0,"limit":8193}},
+  {"name":"invalid byte","valid":false,"value":{"kind":"page","offset":0,"bytes":[256],"end":true}},
+  {"name":"guest bytes cannot replace captured source","valid":false,"value":{"kind":"write","lease":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","offset":0,"limit":3,"bytes":[1,2,3]}},
+  {"name":"missing correlation","valid":false,"value":{"kind":"close"}}
+]

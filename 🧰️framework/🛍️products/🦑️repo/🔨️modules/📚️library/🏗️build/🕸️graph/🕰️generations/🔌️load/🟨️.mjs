@@ -14,7 +14,7 @@ import{runWholeReadV1}from"../🧾️owner-records/🔁️verifier-loop/🫧️o
 import{READ_BUDGET_POLICY_V1,createReadCheckpointV1,preflightImportsV1,renderReadBudgetMessageV1,runBoundedReadV1,serveSmallPlanV1}from"../🧾️owner-records/🛡️bounded-read/🟨️.mjs";
 import{ownerFactDigestsV1}from"../🧾️owner-records/📌️env-pins/🟨️.mjs";
 import{CUSTODY_POLICY_V1}from"../🔐️custody/🟨️.mjs";
-import{closureMissingErrorV1}from"../../🩹️closure-repair/🟨️.mjs";
+import{closureMissingSetErrorV1,mergeMissingClosuresV1}from"../../🩹️closure-repair/🟨️.mjs";
 import{prepareClosureRepairV1,readClosureRepairV1,recoverClosureRepairV1,verifyClosureRepairCandidateV1}from"../🩹️closure-repair/🟨️.mjs";
 import{runtimeCollectGarbageV1}from"../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 
@@ -292,13 +292,19 @@ export async function expandInChunksV1(projects,expand,{maximumProjects,maximumB
  return result;
 }
 
-/** 🌊️ The streaming twin of {@link expandInChunksV1}: the same fixed project and UTF8 byte groups, formed from `[name, node]` pairs as they arrive, so the raw nodes of a group are released as soon as the group is expanded and only the expanded projects accumulate. */
+/** 🌊️ The streaming twin of {@link expandInChunksV1}: a group that names absent closure leaves does not stop the pass, the leaves of every group are collected and fail once as one {@link closureMissingSetErrorV1} at the end, so one repair round settles them all; the same fixed project and UTF8 byte groups, formed from `[name, node]` pairs as they arrive, so the raw nodes of a group are released as soon as the group is expanded and only the expanded projects accumulate. */
 export async function expandStreamV1(entries,expand,{maximumProjects,maximumBytes},consume){
- const result={};
- const pass=async group=>{const expanded=await expand(Object.fromEntries(group));if(consume)await consume(expanded);else Object.assign(result,expanded);};
+ const result={},absent=[];
+ const pass=async group=>{
+  let expanded;
+  try{expanded=await expand(Object.fromEntries(group));}
+  catch(error){const rows=missingClosuresOfV1(error);if(!rows.length)throw error;absent.push(...rows);return;}
+  if(consume)await consume(expanded);else Object.assign(result,expanded);
+ };
  let group=[],bytes=0;
  for await(const entry of entries){const size=Buffer.byteLength(JSON.stringify(entry[1]));if(group.length&&(group.length>=maximumProjects||bytes+size>maximumBytes)){await pass(group);group=[];bytes=0;}group.push(entry);bytes+=size;}
  if(group.length)await pass(group);
+ if(absent.length)throw closureMissingSetErrorV1(absent);
  return result;
 }
 
@@ -420,7 +426,7 @@ export async function restoreExpectedWholeGenerationV1(host,expected,adoption){
  },request,undefined,"restore");
 }
 
-/** 🩹️ How many times one load rebuilds after a build input closure leaf turned out missing: the first rebuild recomputes from a cold plan, each later one first removes the records that still name the leaf (`host.repairClosure`), then the load fails with the original error. */
+/** 🩹️ How many times one load rebuilds after build input closure leaves turned out missing (all the leaves of one pass are settled in the same round): the first rebuild recomputes from a cold plan, each later one first removes the records that still name the leaf (`host.repairClosure`), then the load fails with the original error. */
 const CLOSURE_REPAIR_ROUNDS_V1=3;
 /** 🔎️ The key of the build input closure leaf a failure says is missing: the `missingClosure` tag, else the `closure-missing:<key>` text or the leaf path of an ENOENT message, on the error or one of its causes (a failure that crossed a boundary keeps its text, not its properties). */
 export function missingClosureOfV1(error,depth=4){
@@ -429,6 +435,14 @@ export function missingClosureOfV1(error,depth=4){
  const match=/closure-missing:([a-f0-9]{64})|build-(?:input|lock)-closures[\\/]([a-f0-9]{64})\.json/u.exec(String(error.message??""));
  if(match&&(error.code==="ENOENT"||/ENOENT|closure-missing/u.test(String(error.message))))return match[1]??match[2];
  return missingClosureOfV1(error.cause,depth-1);
+}
+/** 🧺️ Every build input closure leaf a failure says is missing, as rows of namespace, key and the projects that name it: the `missingClosures` rows of a typed failure, else the one leaf {@link missingClosureOfV1} finds (the namespace read from the message when the tag is gone), on the error or one of its causes. */
+export function missingClosuresOfV1(error,depth=4){
+ if(error===null||typeof error!=="object"||depth<0)return[];
+ if(Array.isArray(error.missingClosures)&&error.missingClosures.length)return mergeMissingClosuresV1(error.missingClosures);
+ const key=missingClosureOfV1(error,0);
+ if(key!==undefined)return mergeMissingClosuresV1([{namespace:error.missingNamespace??(/build-lock-closures/u.test(String(error.message??""))?"build-lock-closures":"build-input-closures"),key,projects:Array.isArray(error.missingProjects)?error.missingProjects:[]}]);
+ return missingClosuresOfV1(error.cause,depth-1);
 }
 /** 🕰️ Reads the publication time through the retained port for the selected immutable manifest. */
 export async function generationAgeSecondsV1(fs,root,digest,nowMs){
@@ -564,6 +578,12 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
  const{requestedAt,identity,roots,rows,scoped,limits,wholeCurrent}=initial;
  let implementation;
  const answersByRoot=new Map(),deniedRepairs=new Set();let pointer,published=false,repairs=0,carried,sealedAgeSeconds,fetchOnly=false;
+ const missingFailure=error=>{
+  const rows=missingClosuresOfV1(error);if(!rows.length)return error;
+  if(error.code==="closure-missing"&&error.texts)return error;
+  const fields={count:rows.length,key:rows[0].key.slice(0,12),projects:new Set(rows.flatMap(row=>row.projects)).size},key=sealedOnly||wholeCurrent?"closureMissing":"closureUnrepaired";
+  return closureMissingSetErrorV1(rows,error,{en:renderGenerationMessageV1(key,fields,"en"),de:renderGenerationMessageV1(key,fields,"de")});
+ };
  const attempt=async(builder,store,control,expectedHead,repair,localHead,overlay=false)=>{
   const options=host.storeOptions(store,control),writer=builder&&!fetchOnly;
   if(localHead){
@@ -581,21 +601,26 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
     if(verifyClosure!==undefined)stagedDelta=await prepareClosureRepairV1({...closeStore,expected,identity,implementation,missing,verifyClosure});
    };
   if(writer&&repair){
-   const{pointer:expected,key,namespace,projects,round}=repair,current=await engine.read(host.signal);
+   const{pointer:expected,missing,round}=repair,current=await engine.read(host.signal);
    if(current?.manifest&&current.pointer.generation===expected.generation&&current.pointer.manifest===expected.manifest){
     if(typeof builder==="object"&&builder.structural!==true)throw Error("Structural custody is required to repair a generation closure");
-    const settle=host.settleClosure?await host.settleClosure({key,namespace,projects}):(round>0?(await host.repairClosure?.(key),"re-derived"):"re-derived");
-    host.signal?.throwIfAborted();
-    if(settle!=="refetched"){
-     await askFleetForClosureOwnersV1(host,current.manifest.owners,projects,expected.generation,implementation);
+    const unavailable=[],named=new Set();
+    for(const row of missing){
+     const settle=host.settleClosure?await host.settleClosure({key:row.key,namespace:row.namespace,projects:row.projects}):(round>0?(await host.repairClosure?.(row.key),"re-derived"):"re-derived");
      host.signal?.throwIfAborted();
-      await prepare(expected,[{namespace,key}]);
+     if(settle==="refetched")continue;
+     unavailable.push({namespace:row.namespace,key:row.key});for(const name of row.projects)named.add(name);
+    }
+    if(unavailable.length){
+     await askFleetForClosureOwnersV1(host,current.manifest.owners,[...named],expected.generation,implementation);
+     host.signal?.throwIfAborted();
+     await prepare(expected,unavailable);
      await engine.invalidate({reason:"closure-missing",expected,signal:host.signal,claim:builder});
     }
    }
   }
   const restored=builder&&!overlay&&host.exchange?await restoreRemoteGenerationV1(host,options,implementation,builder,fetchOnly,expectedHead):undefined;
-  if(fetchOnly){const missing=restored?.closures?.missing[0];if(missing)throw closureMissingErrorV1(missing);}
+  if(fetchOnly){const missing=restored?.closures?.missing[0];if(missing)throw missingFailure(closureMissingSetErrorV1(restored.closures.missing));}
    else if(!overlay)await settleRestoredClosuresV1(host,engine,restored,implementation,builder,prepare);
   let sealed;
   if(wholeCurrent||sealedOnly){
@@ -669,7 +694,7 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
     const read=async accept=>{
      const stream=prepareStream();
      try{await expandStreamV1(stream.nodes(),chunk=>host.expand(chunk,control),limits,accept);}
-     catch(error){const missing=missingClosureOfV1(error);if(missing===undefined||error.code==="closure-missing")throw error;throw closureMissingErrorV1({namespace:error.missingNamespace??"build-input-closures",key:missing,projects:error.missingProjects??[],cause:error});}
+     catch(error){throw missingFailure(error);}
      return stream.finish();
     };
     const scope=sealedOnly?{project:roots[0],owners:[...result.names]}:undefined;
@@ -681,11 +706,11 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
   let projects;
   try{projects=await expandStreamV1(stream.nodes(),chunk=>host.expand(chunk,control),limits);}
   catch(error){
-   const missing=missingClosureOfV1(error);if(missing===undefined)throw error;
+   const rows=missingClosuresOfV1(error);if(!rows.length)throw error;
    if(localHead)return;
-   if(sealedOnly||wholeCurrent||fetchOnly||repairs>=CLOSURE_REPAIR_ROUNDS_V1)throw error.code==="closure-missing"?error:closureMissingErrorV1({namespace:error.missingNamespace??"build-input-closures",key:missing,projects:error.missingProjects??[],cause:error});
-   const owners=result.current.manifest.owners,projects=(Array.isArray(error.missingProjects)?error.missingProjects:[]).filter(name=>Object.hasOwn(owners,name)),generation=result.current.manifest.generation;
-    const repair=builder||verifyClosure!==undefined?{pointer:result.current.pointer,key:missing,namespace:error.missingNamespace??"build-input-closures",projects,round:repairs++}:undefined;
+   if(sealedOnly||wholeCurrent||fetchOnly||repairs>=CLOSURE_REPAIR_ROUNDS_V1)throw missingFailure(error);
+   const owners=result.current.manifest.owners,missing=rows.map(row=>({...row,projects:row.projects.filter(name=>Object.hasOwn(owners,name))})),projects=[...new Set(missing.flatMap(row=>row.projects))].sort(compareCodePointsV1),generation=result.current.manifest.generation;
+    const repair=builder||verifyClosure!==undefined?{pointer:result.current.pointer,missing,round:repairs++}:undefined;
    return{needsBuild:true,pending:{generation,dirty:builder?[]:projects,roots:builder?{}:Object.fromEntries(projects.map(name=>[name,owners[name].root])),structural:true},generation,repair};
   }
   const assembled=await stream.finish(),externalRoots=[...new Set(externalInputs.map(name=>resolveGenerationExternalInputV1(assembled.externalNodes,name)))].sort(compareCodePointsV1);
@@ -714,11 +739,13 @@ export async function loadGenerationGraphV1(host,{policy="fresh",closure,sealedO
  if(first.repair&&host.refetchClosure){
   const tried=new Set();
   for(let round=0;first.repair&&round<CLOSURE_REPAIR_ROUNDS_V1;round++){
-   const {namespace,key}=first.repair,leaf=namespace+"/"+key;
-   if(tried.has(leaf))break;
-   tried.add(leaf);
-   const fetched=await host.refetchClosure({namespace,key},host.signal).catch(()=>false);
-   host.signal?.throwIfAborted();
+   const rows=first.repair.missing.filter(row=>!tried.has(row.namespace+"/"+row.key));
+   let fetched=0;
+   for(const{namespace,key}of rows){
+    tried.add(namespace+"/"+key);
+    if(await host.refetchClosure({namespace,key},host.signal).catch(()=>false))fetched++;
+    host.signal?.throwIfAborted();
+   }
    if(!fetched)break;
    repairs--;
    first=await readShared();

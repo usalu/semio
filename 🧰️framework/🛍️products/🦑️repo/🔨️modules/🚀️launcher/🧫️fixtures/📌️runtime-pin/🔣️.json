@@ -8,6 +8,12 @@
   "runtimes": {
    "bun": {
     "version": "9.9.9",
+    "download": {
+     "base": "https://example.invalid/bun",
+     "format": "zip",
+     "member": "{stem}/{executable}",
+     "maximumExtractedBytes": 268435456
+    },
     "executable": {
      "unix": "bun",
      "windows": "bun.exe"

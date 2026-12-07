@@ -1,0 +1,19 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/repo/dashboard/control-policy-products.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️control-policy/🧩️products/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/repo/dashboard/source-discovery.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🔎️source-discovery/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/repo/dashboard/test-dispatch.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🎛️dispatch/🔣️.json",
+    "https://json.schemas.assets.semio-tech.coms/repo/dashboard/authority.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🧭️authority/🔣️.json",
+    "https://json.schemas.assets.semio-tech.coms/repo/dashboard/command-tree.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.coms/repo/dashboard/footer-hints.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/⌨️footer-hints/🔣️.json",
+    "https://json.schemas.assets.semio-tech.coms/repo/dashboard/keyboard-batch.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/⌨️batch/🔣️.json",
+    "https://json.schemas.assets.semio-tech.coms/repo/dashboard/open.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🌐️open/🔣️.json",
+    "https://json.schemas.assets.semio-tech.coms/repo/dashboard/registry.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🎮️registry/🔣️.json",
+    "https://json.schemas.assets.semio-tech.coms/repo/dashboard/repo-action.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🏛️repo-action/🔣️.json",
+    "https://json.schemas.assets.semio-tech.coms/repo/dashboard/socket.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🌀️daemon/🔌️socket/🔣️.json",
+    "https://schemas.semio.tech/repo/dashboard-human-usage": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/⌨️usage/🧬️schema/🔣️.json",
+    "https://semio.tech/repo/dashboard/windows": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🪟️windows/🔣️.json"
+  }
+}

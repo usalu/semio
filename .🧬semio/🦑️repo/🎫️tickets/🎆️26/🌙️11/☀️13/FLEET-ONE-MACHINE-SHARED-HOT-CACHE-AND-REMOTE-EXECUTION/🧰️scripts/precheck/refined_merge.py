@@ -72,6 +72,18 @@ def hunks_of(a,b,limit):
     return hunks
 
 
+HUNKS={}
+
+
+def hunks_cached(a,b,limit):
+    """🧠 `hunks_of` memoised by the content of both id sequences (the ids of a side are interned over a private copy of the base table, so equal text gives equal ids); the same base-to-stage diff is then computed once however many live versions it is merged onto."""
+    from array import array
+    import hashlib
+    key=(hashlib.md5(array("q",a).tobytes()).digest(),hashlib.md5(array("q",b).tobytes()).digest(),limit)
+    if key not in HUNKS:HUNKS[key]=hunks_of(a,b,limit)
+    return HUNKS[key]
+
+
 def intern(table,items):
     out=[]
     for item in items:
@@ -84,7 +96,7 @@ def plan(base,ours,theirs):
     if len(base)>BYTES_LIMIT or len(ours)>BYTES_LIMIT or len(theirs)>BYTES_LIMIT:return "too-large"
     if "\0" in base or "\0" in ours or "\0" in theirs:return "binary"
     b,o,t=lines_of(base),lines_of(ours),lines_of(theirs);table={}
-    bi=intern(table,b);left=hunks_of(bi,intern(table,o),EDITS_LIMIT);right=hunks_of(bi,intern(table,t),EDITS_LIMIT)
+    bi=intern(table,b);left=hunks_cached(bi,intern(dict(table),o),EDITS_LIMIT);right=hunks_cached(bi,intern(dict(table),t),EDITS_LIMIT)
     if left is None or right is None:return "too-different"
     allh=sorted([(h,0) for h in left]+[(h,1) for h in right],key=lambda e:(e[0][0],e[0][1],e[1]));sides=[o,t];pieces=[];cursor=0;index=0
     while index<len(allh):

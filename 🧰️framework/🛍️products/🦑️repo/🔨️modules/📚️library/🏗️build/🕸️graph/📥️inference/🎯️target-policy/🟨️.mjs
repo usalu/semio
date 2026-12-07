@@ -5,11 +5,11 @@ import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 
 /** 🏷️ Names this component as its roster entry does. */
 export const component = "target-policy";
-let POLICY, targetExecutionSchema, targetCacheSchema, DEFAULT_EXECUTOR;
+let POLICY, targetExecutionSchema, targetCacheSchema, targetWorkSchema, DEFAULT_EXECUTOR;
 
 /** 🔌️ Binds this component's dependencies from the revision registry once its needs are wired. */
 export function wire(registry) {
-  ({ POLICY, targetExecutionSchema, targetCacheSchema, DEFAULT_EXECUTOR } = registry.coordinates);
+  ({ POLICY, targetExecutionSchema, targetCacheSchema, targetWorkSchema, DEFAULT_EXECUTOR } = registry.coordinates);
 }
 
 const matchesCommand = (name, commands) => commands.some((command) => name === command || name.startsWith(`${command}-`));
@@ -108,6 +108,15 @@ export function cachedOutputsAdmittedV1(target) {
   const semio = target.metadata.semio;
   if ((Array.isArray(target.outputs) && target.outputs.length > 0) || semio.rustBuildIntent !== undefined || semio.rustUnitAggregate !== undefined || semio.hostPlatformOutputsV1 !== undefined || target.executor === "repo:noop") return target;
   return withCacheDecision({ ...target, cache: false }, "side-effecting", "mutates-workspace");
+}
+
+/** ⚖️ Admits the work a target declares for the host scheduler (`metadata.semio.work`, schema `⚖️work.json`): the declared class, or `undefined` when the target declares nothing; a declaration the schema refuses fails the inference of the owner.
+ * @see ../../../🏃️execution/🧬️schema/⚖️work.json */
+export function targetWorkClassV1(target, identity) {
+  const value = target.metadata?.semio?.work;
+  if (value === undefined) return undefined;
+  if (!conformsOwnerContractV1(targetWorkSchema, value)) throw Error(`Repository target work declaration refused${identity ? `: ${identity}` : ""}`);
+  return value.class;
 }
 
 /** 🏃️ Admits one declared source or native command owner against its closed production contract. */

@@ -9,7 +9,7 @@ base={k:v for k,v in os.environ.items() if not k.startswith(("SEMIO_HOST_CAPACIT
 with tempfile.TemporaryDirectory(prefix="compiler-growth-",dir=G) as temp:
  work=Path(temp);gate=work/"gate";subprocess.run([actor,"--init",gate],check=True,capture_output=True)
  compiler=work/"compiler.py";compiler.write_text("#!"+sys.executable+"\nimport os,pathlib,subprocess,sys\nc=subprocess.Popen([sys.executable,'-c','import time;time.sleep(120)'])\npathlib.Path('pids.json').write_text(__import__('json').dumps([os.getpid(),c.pid]))\nos.execv(os.environ['PROOF_REAL_RUSTC'],[os.environ['PROOF_REAL_RUSTC'],*sys.argv[1:-1], 'source.fifo'])\n");compiler.chmod(0o700);os.mkfifo(work/"source.fifo");(work/"unit.rs").write_text('fn main() {}\n')
- env=dict(base,SEMIO_HOST_CAPACITY_DIRECTORY=str(gate),SEMIO_TOOL_REPO=str(repo),SEMIO_WORKSPACE_ROOT=str(root),SEMIO_AGENT_SESSION_DIRECTORY=str(work/"sessions"),PROOF_REAL_RUSTC=str(rustc),PROOF_PYTHON=sys.executable)
+ env=dict(base,NODE_ENV="test", SEMIO_HOST_CAPACITY_DIRECTORY=str(gate),SEMIO_TOOL_REPO=str(repo),SEMIO_WORKSPACE_ROOT=str(root),SEMIO_AGENT_SESSION_DIRECTORY=str(work/"sessions"),PROOF_REAL_RUSTC=str(rustc),PROOF_PYTHON=sys.executable)
  p=subprocess.run([bun,T/"verify-compiler-growth-physical.ts",wrapper,compiler,work],cwd=root,env=env,capture_output=True,timeout=60)
  assert p.returncode==0,(p.returncode,p.stdout,p.stderr[-8000:])
  result=json.loads(p.stdout);assert not list((gate/"grants").glob("*.json")) and not list((gate/"queue").glob("*.json"))

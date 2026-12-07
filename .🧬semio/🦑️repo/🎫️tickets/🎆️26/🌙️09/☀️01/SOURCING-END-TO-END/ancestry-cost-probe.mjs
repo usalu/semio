@@ -1,0 +1,2 @@
+import {systemAncestryV1} from "file:///Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🟦️.ts";
+const times=[],sizes=[];for(let i=0;i<5;i++){const start=performance.now(),rows=systemAncestryV1(process.platform,process.pid,32);times.push(performance.now()-start);sizes.push(rows.length);}console.log(JSON.stringify({platform:process.platform,calls:times.length,milliseconds:times,sizes}));

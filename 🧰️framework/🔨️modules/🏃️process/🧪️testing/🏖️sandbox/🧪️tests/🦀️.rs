@@ -27,9 +27,9 @@ fn a_dead_sandbox_releases_while_a_live_sandbox_keeps_the_session_home() {
     fs::write(live.join(owner), json!({"pid":std::process::id()}).to_string()).unwrap();
     let env = |name: &str| (name == "SEMIO_TEST_ARTIFACT_DIR").then(|| output.to_string_lossy().into_owned());
     assert_eq!(count(&home), Some(2));
-    assert_eq!(reclaim(&std::env::current_dir().unwrap(), &home, now, &env), (1, 1));
+    assert_eq!(reclaim(&std::env::current_dir().unwrap(), &home, now, &env, |program| std::process::Command::new(program)), (1, 1));
     assert!(!dead.exists());
     assert!(live.exists());
-    assert_eq!(reclaim(&std::env::current_dir().unwrap(), &home, now + 4_000_000, &env), (2, 0));
+    assert_eq!(reclaim(&std::env::current_dir().unwrap(), &home, now + 4_000_000, &env, |program| std::process::Command::new(program)), (2, 0));
     assert!(!home.exists());
 }

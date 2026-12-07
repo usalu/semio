@@ -1,0 +1,240 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://json.schemas.assets.semio-tech.com/repo/library/dev-playground-serve-existing/schema.json",
+ "$defs": {
+  "Protocol": {
+   "const": {
+    "refusals": {
+     "catalog-missing": "No published playground catalog; run the build route once.",
+     "catalog-stale": "Published playground catalog is not current; set SEMIO_DEV_STALE_COMPONENT_POLICY=serve or run the build route.",
+     "session-missing": "No retained playground session; run the build route once.",
+     "model-missing": "No complete retained component model; run the build route once.",
+     "model-unattested": "Retained component model has no source attestation; run the build route once.",
+     "model-stale": "Retained component model is stale; set SEMIO_DEV_STALE_COMPONENT_POLICY=serve or run the build route.",
+     "renderer-missing": "No published native renderer executable; run the build route once.",
+     "pair-incompatible": "Retained component model and published native renderer recorded different host-guest contract identities; run the build route once.",
+     "pair-unattested": "The retained component model or the published native renderer recorded no host-guest contract identity; run the build route once."
+    }
+   }
+  },
+  "Facts": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "policy",
+    "catalog",
+    "session",
+    "models",
+    "renderer",
+    "pair"
+   ],
+   "properties": {
+    "policy": {
+     "enum": [
+      "refuse",
+      "serve"
+     ]
+    },
+    "catalog": {
+     "enum": [
+      "current",
+      "stale",
+      "missing"
+     ]
+    },
+    "session": {
+     "enum": [
+      "retained",
+      "missing"
+     ]
+    },
+    "models": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "pluginId",
+       "state"
+      ],
+      "properties": {
+       "pluginId": {
+        "type": "string",
+        "minLength": 1
+       },
+       "state": {
+        "enum": [
+         "absent",
+         "incomplete",
+         "current",
+         "stale",
+         "unattested"
+        ]
+       }
+      }
+     }
+    },
+    "renderer": {
+     "enum": [
+      "published",
+      "absent"
+     ]
+    },
+    "pair": {
+     "$ref": "#/$defs/Pair"
+    }
+   }
+  },
+  "Verdict": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "kind"
+   ],
+   "properties": {
+    "kind": {
+     "enum": [
+      "launch",
+      "refused"
+     ]
+    },
+    "code": {
+     "enum": [
+      "catalog-missing",
+      "catalog-stale",
+      "session-missing",
+      "model-missing",
+      "model-unattested",
+      "model-stale",
+      "renderer-missing",
+      "pair-incompatible",
+      "pair-unattested"
+     ]
+    },
+    "subjects": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "warnings": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "Case": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "facts",
+    "verdict"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "facts": {
+     "$ref": "#/$defs/Facts"
+    },
+    "verdict": {
+     "$ref": "#/$defs/Verdict"
+    }
+   }
+  },
+  "Pair": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "state",
+    "subjects"
+   ],
+   "properties": {
+    "state": {
+     "enum": [
+      "matched",
+      "incompatible",
+      "unattested"
+     ]
+    },
+    "subjects": {
+     "description": "Sorted plugin ids (and `renderer`) the verdict names, at most five.",
+     "type": "array",
+     "maxItems": 5,
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   }
+  },
+  "PairCase": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "renderer",
+    "models",
+    "pair"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "renderer": {
+     "description": "Contract identity digest recorded beside the published renderer, null when it recorded none.",
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+    },
+    "models": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "pluginId",
+       "digest"
+      ],
+      "properties": {
+       "pluginId": {
+        "type": "string",
+        "minLength": 1
+       },
+       "digest": {
+        "description": "Contract identity digest recorded in the retained component model, null when it recorded none.",
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+       }
+      }
+     }
+    },
+    "pair": {
+     "$ref": "#/$defs/Pair"
+    }
+   }
+  },
+  "PairCases": {
+   "type": "array",
+   "minItems": 9,
+   "items": {
+    "$ref": "#/$defs/PairCase"
+   }
+  }
+ },
+ "type": "array",
+ "items": {
+  "$ref": "#/$defs/Case"
+ },
+ "minItems": 8
+}

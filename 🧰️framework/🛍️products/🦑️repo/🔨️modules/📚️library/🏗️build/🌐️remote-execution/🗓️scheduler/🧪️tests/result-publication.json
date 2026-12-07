@@ -1,0 +1,13 @@
+{
+  "limits": [
+    {"name": "concurrency", "policy": {"seconds": 2, "maximumConcurrent": 1, "maximumBytes": 1024}, "bytes": 128, "drain": false},
+    {"name": "total bytes", "policy": {"seconds": 2, "maximumConcurrent": 3, "maximumBytes": 768}, "bytes": 512, "drain": true}
+  ],
+  "oversizedBytes": 2048,
+  "cases": [
+    {"name": "first", "oversized": false, "busy": false, "publish": true},
+    {"name": "while busy", "oversized": false, "busy": true, "publish": false},
+    {"name": "too large", "oversized": true, "busy": false, "publish": false},
+    {"name": "after recovery", "oversized": false, "busy": false, "publish": true}
+  ]
+}

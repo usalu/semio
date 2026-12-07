@@ -109,7 +109,7 @@ impl TypedOperationResultPage {
     }
 
     pub fn bytes(&self) -> &[u8] {
-        let bytes=match &self.body{PageBody::Cold(bytes)=>bytes.as_slice(),PageBody::Original(bytes)=>bytes.as_slice(),PageBody::Source(owner)=>owner.try_authority().expect("live original page").as_slice(),PageBody::Published(_,Some(owner))=>owner.try_authority().expect("live original page").as_slice(),PageBody::Projection(owner)=>owner.borrow().expect("live projected page").get().as_slice(),_=>&[]};
+        let bytes=match &self.body{PageBody::Cold(bytes)=>bytes.as_slice(),PageBody::Original(bytes)=>bytes.as_slice(),PageBody::Admitting(owner)|PageBody::Published(owner,None)=>owner.original_authority().map_or(&[][..],Vec::as_slice),PageBody::Source(owner)=>owner.try_authority().expect("live original page").as_slice(),PageBody::Published(_,Some(owner))=>owner.try_authority().expect("live original page").as_slice(),PageBody::Projection(owner)=>owner.borrow().expect("live projected page").get().as_slice(),_=>&[]};
         &bytes[..self.len.min(bytes.len())]
     }
 

@@ -1,0 +1,7 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/🧮️math",
+  "documents": {
+    "semio.scalar-rank-projection.v1": "🧰️framework/🔨️modules/🧮️math/📶️rank/🧬️schema/🔣️.json"
+  }
+}

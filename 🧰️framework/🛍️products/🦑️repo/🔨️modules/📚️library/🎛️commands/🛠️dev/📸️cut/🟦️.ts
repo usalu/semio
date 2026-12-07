@@ -14,6 +14,8 @@ import wireSchema from "./🧬️schema/📨️child.json" with {type:"json"};
 import overlaySchema from "./🪟️overlay/🧬️schema/🔣️.json" with {type:"json"};
 import preparationOverlaySchema from "./🧬️schema/🪟️preparation.json" with {type:"json"};
 import {playgroundSourceEntriesV1} from "./🔤️entries/🟦️.ts";
+import {isJavascriptDependencyStageLinkV1} from "./🔗️dependency-stage/🟦️.ts";
+import {repositoryCachePartitionRootDataV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts";
 import {isGeneratedDirectoryName} from "../../../⚡️caching/🟦️.ts";
 import {preparationCutRetryErrorV1,type PreparationCutRetryV1} from "./🔁️retry/🟦️.ts";
 import {sameWorkspaceCheckoutV1} from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟨️.mjs";
@@ -54,12 +56,15 @@ export function isRetainedPlaygroundSourceCutV1(invocation:ScriptInvocation,valu
  requireOwnedPlaygroundSourceCutV1(invocation,value);return rootDevPlaygroundRequestV1(cuts.get(value as object)!.argv)?.sourceCutDigest!==undefined;
 }
 
-async function captureOwnedPlaygroundSourceCutV1(workspace:string,invocation:ScriptInvocation,argv:readonly string[],control:ResourceLeaseControl,digest?:string):Promise<PlaygroundSourceCutV1>{
+async function captureOwnedPlaygroundSourceCutV1(workspace:string,invocation:ScriptInvocation,argv:readonly string[],control:ResourceLeaseControl,digest?:string,selected?:ReadonlySet<string>):Promise<PlaygroundSourceCutV1>{
  checkResourceLeaseControl(control);
  const excluded=new Set(checkoutSnapshotProtocolV1().excludeRootEntries),rootEntries=async()=>playgroundSourceEntriesV1(await readdir(workspace),excluded);
  const entries=await rootEntries();checkResourceLeaseControl(control);
  if(!checkoutSnapshotProtocolV1().generatedOutputLinkDirectories.every(isGeneratedDirectoryName))throw Error("Generated output link policy required");
- const snapshot=digest===undefined?await captureCheckoutSnapshotV1({workspace,entries,omitGeneratedOutputLinks:true,signal:control.signal,onProgress:()=>{checkResourceLeaseControl(control);}}):await (async()=>{const id=checkoutSnapshotIdV1(digest),root=join(checkoutSnapshotBaseV1(workspace),id);await holdCheckoutSnapshotV1(workspace,id);const proof=await requireCheckoutSnapshotRootV1(root,workspace);if(proof.digest!==digest)throw Error("Retained playground source digest changed");const protocol=checkoutSnapshotProtocolV1(),heldEntries=playgroundSourceEntriesV1(await readdir(root),excluded,new Set([protocol.receiptName,protocol.rowsName]));if(JSON.stringify(entries)!==JSON.stringify(heldEntries))throw Error("Retained playground source root entries differ");const verified=await verifyCheckoutSnapshotV1(root,{signal:control.signal,strictLinks:true,onProgress:()=>{checkResourceLeaseControl(control);}});if(!verified.ok||verified.digest!==digest)throw Error("Retained playground source verification failed");return{root,digest};})();
+ const dependencyRoot=repositoryCachePartitionRootDataV1(workspace,"dependencies");
+ const request=rootDevPlaygroundRequestV1(argv);
+ const settle=digest===undefined&&request?.variant==="stdio-xlsx"&&request.renderer==="react"&&request.profile==="prototype"&&!request.sourceCutDigest&&!request.sourceCutComponent&&selected?(await import("./🔒️xlsx-lock-scope.ts")).xlsxSnapshotLockSettlerV1(workspace,selected,request.publishedEmitter!==undefined):undefined;
+ const snapshot=digest===undefined?await captureCheckoutSnapshotV1({workspace,entries,...settle?{settle}:{},omitGeneratedOutputLinks:true,omitGeneratedDependencyBindingLink:path=>isJavascriptDependencyStageLinkV1(workspace,dependencyRoot,path),signal:control.signal,onProgress:()=>{checkResourceLeaseControl(control);}}):await (async()=>{const id=checkoutSnapshotIdV1(digest),root=join(checkoutSnapshotBaseV1(workspace),id);await holdCheckoutSnapshotV1(workspace,id);const proof=await requireCheckoutSnapshotRootV1(root,workspace);if(proof.digest!==digest)throw Error("Retained playground source digest changed");const protocol=checkoutSnapshotProtocolV1(),heldEntries=playgroundSourceEntriesV1(await readdir(root),excluded,new Set([protocol.receiptName,protocol.rowsName]));if(JSON.stringify(entries)!==JSON.stringify(heldEntries))throw Error("Retained playground source root entries differ");const verified=await verifyCheckoutSnapshotV1(root,{signal:control.signal,strictLinks:true,onProgress:()=>{checkResourceLeaseControl(control);}});if(!verified.ok||verified.digest!==digest)throw Error("Retained playground source verification failed");return{root,digest};})();
  if(JSON.stringify(entries)!==JSON.stringify(await rootEntries()))throw Error("Playground source root entries changed during capture");
  checkResourceLeaseControl(control);
  const proof=await requireCheckoutSnapshotRootV1(snapshot.root,workspace);
@@ -92,21 +97,21 @@ export async function withOwnedPlaygroundSourceCutV1<T>(workspace:string,invocat
 
 type HeldPreparationV1=import("../../../🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts").HeldCargoPreparationV1;
 type PreparationBatchV1=import("../../../🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts").CargoPreparationBatchV1;
-type CapturePreparedCutV1=(held:readonly HeldPreparationV1[],batch:PreparationBatchV1,control:ResourceLeaseControl)=>Promise<PlaygroundSourceCutV1>;
+type CapturePreparedCutV1=(held:readonly HeldPreparationV1[],batch:PreparationBatchV1,control:ResourceLeaseControl,selected?:ReadonlySet<string>)=>Promise<PlaygroundSourceCutV1>;
 
 /** 🔏️ Captures one cut only inside its genuine held preparation batch and retains it through work. */
 export async function withOwnedPlaygroundPreparedCutV1<P,T>(workspace:string,invocation:ScriptInvocation,argv:readonly string[],prepare:(control:ResourceLeaseControl,capture:CapturePreparedCutV1)=>Promise<P|PreparationCutRetryV1>,body:(cut:PlaygroundSourceCutV1,control:ResourceLeaseControl,proof:P)=>Promise<T>):Promise<T>{
  requirePlaygroundCutRequestV1(workspace,invocation,argv);
  const outcome=await withIssuedResourceControlV1(invocation,"dev:playground:source-cut",0,async control=>{
   let cut:PlaygroundSourceCutV1|undefined,capturing=false;
-  const capture:CapturePreparedCutV1=async(held,batch,batchControl)=>{
+  const capture:CapturePreparedCutV1=async(held,batch,batchControl,selected)=>{
    if(cut||capturing)throw Error("One prepared source cut required");capturing=true;
    try{
    requireIssuedResourceControlRefinementV1(control,batchControl);
    const {requirePendingCargoPreparationBatchV1,requireHeldCargoPreparationV1}=await import("../../../🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts");
    requirePendingCargoPreparationBatchV1(batch,held,batchControl);
    if(held.some(item=>resolve(requireHeldCargoPreparationV1(item,batchControl).root)!==resolve(workspace)))throw Error("Prepared cut batch workspace mismatch");
-   cut=await captureOwnedPlaygroundSourceCutV1(workspace,invocation,argv,control,rootDevPlaygroundRequestV1(argv)?.sourceCutDigest);
+   cut=await captureOwnedPlaygroundSourceCutV1(workspace,invocation,argv,control,rootDevPlaygroundRequestV1(argv)?.sourceCutDigest,selected);
    requirePendingCargoPreparationBatchV1(batch,held,batchControl);return cut;
    }catch(error){capturing=false;throw error;}
   };

@@ -1,0 +1,56 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["phases", "runs"],
+  "properties": {
+    "phases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["phase", "crosses"],
+        "properties": {
+          "phase": { "enum": ["Input", "ReleaseHeader", "CloseOutput", "Poll", "Decode", "Fault"] },
+          "crosses": { "type": "boolean" }
+        }
+      }
+    },
+    "runs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "steps", "settled"],
+        "properties": {
+          "name": { "type": "string" },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["event", "state"],
+              "properties": {
+                "event": { "enum": ["start", "resume"] },
+                "state": { "enum": ["Open", "Crossing", "Crossed"] }
+              }
+            }
+          },
+          "settled": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["faultSealed", "settled"],
+              "properties": {
+                "faultSealed": { "type": "boolean" },
+                "settled": { "type": "boolean" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

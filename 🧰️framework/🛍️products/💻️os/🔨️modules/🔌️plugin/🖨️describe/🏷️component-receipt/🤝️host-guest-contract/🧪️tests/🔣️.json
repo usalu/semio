@@ -1,0 +1,84 @@
+{
+  "paths": [
+    {
+      "path": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/📤️receipt/🦀️.rs",
+      "contract": true
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust/Cargo.toml",
+      "contract": true
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/📥️imports/🦀️.rs",
+      "contract": true
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎭️actor/README.md",
+      "contract": false
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🌱️value/🦀️.rs",
+      "contract": false
+    },
+    {
+      "path": "✏️s/🔌️plugins/🏬️bim/🦀️.rs",
+      "contract": false
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs",
+      "contract": false
+    }
+  ],
+  "subjects": {
+    "input": [
+      "🧰️framework/🔨️modules/🧵️job/b/🦀️.rs",
+      "🧰️framework/🔨️modules/🌱️value/🦀️.rs",
+      "🧰️framework/🔨️modules/🎭️actor/a/🦀️.rs",
+      "🧰️framework/🔨️modules/🎭️actor/c/🦀️.rs",
+      "🧰️framework/🔨️modules/🎭️actor/d/🦀️.rs",
+      "🧰️framework/🔨️modules/🎭️actor/e/🦀️.rs",
+      "🧰️framework/🔨️modules/🎭️actor/f/🦀️.rs"
+    ],
+    "expected": {
+      "count": 6,
+      "paths": [
+        "🧰️framework/🔨️modules/🎭️actor/a/🦀️.rs",
+        "🧰️framework/🔨️modules/🎭️actor/c/🦀️.rs",
+        "🧰️framework/🔨️modules/🎭️actor/d/🦀️.rs",
+        "🧰️framework/🔨️modules/🎭️actor/e/🦀️.rs",
+        "🧰️framework/🔨️modules/🎭️actor/f/🦀️.rs"
+      ]
+    }
+  },
+  "identity": {
+    "files": {
+      "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/📤️receipt/🦀️.rs": "pub const SAC3: u8 = 7;\n",
+      "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/Cargo.toml": "[package]\nname = \"retained-turn\"\n",
+      "🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust/🦀️.rs": "pub fn job() {}\n",
+      "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/📥️imports/🦀️.rs": "pub fn import() {}\nπ\n",
+      "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/README.md": "not a contract source\n",
+      "🧰️framework/🔨️modules/🎭️actor/README.md": "not a contract source\n",
+      "🧰️framework/🔨️modules/🌱️value/🦀️.rs": "outside every root\n"
+    },
+    "edits": {
+      "contract": {
+        "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/📤️receipt/🦀️.rs": "pub const SAC3: u8 = 8;\n"
+      },
+      "outside": {
+        "🧰️framework/🔨️modules/🌱️value/🦀️.rs": "changed\n",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/README.md": "changed\n"
+      },
+      "added": {
+        "🧰️framework/🔨️modules/🧵️job/🆕️.rs": "pub fn added() {}\n"
+      }
+    },
+    "expected": {
+      "base": "567e329e2214558b1b5cf27271e7dde44b7e721cd3477011d7774833ad64b86b",
+      "edits": {
+        "contract": "0a0291d736c206d06e88e9f626b3aa39f0d5b39b6a80581a9cba01e086582c20",
+        "outside": "567e329e2214558b1b5cf27271e7dde44b7e721cd3477011d7774833ad64b86b",
+        "added": "da04fd9cb19f5a31e0eae68457d8e9c38cb193f9aa50890d76113c5ab85e0490"
+      }
+    }
+  }
+}

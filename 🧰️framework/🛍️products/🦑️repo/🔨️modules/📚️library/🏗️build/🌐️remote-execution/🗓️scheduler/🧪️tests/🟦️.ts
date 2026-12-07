@@ -1,12 +1,16 @@
 import {stretchedBudgetMillisecondsV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import {Database} from "bun:sqlite";
 import mixedHeadroom from "./🔣️mixed-headroom.json" with {type:"json"};
+import preparationCapacity from "./preparation-capacity.json" with {type:"json"};
+import completedReplay from "./completed-replay.json" with {type:"json"};
+import resultPublication from "./result-publication.json" with {type:"json"};
 import {expect,setDefaultTimeout,test} from "bun:test";
 import {createHash} from "node:crypto";
 import {decodeProtobufV1,encodeProtobufV1,REAPI_V1} from "../../📡️wire/📦️protobuf/🟦️.ts";
 import type {RemoteExecutionContentV1} from "../../🗄️content/🟦️.ts";
 import {RemoteExecutionSchedulerV1,type RemoteExecutionSchedulerOptionsV1,type RemoteExecutionSnapshotV1} from "../🟦️.ts";
 import type {RemoteExecutionDigestV1,RemoteExecutionWorkerRegistrationV1,RemoteExecutionTaskResultV1} from "../../🟦️.ts";
+import {collectOperationInputsV1} from "../🔐️input-leases/🟦️.ts";
 
 const sha=(data:Uint8Array)=>createHash("sha256").update(data).digest("hex");
 
@@ -18,11 +22,11 @@ class Memory implements RemoteExecutionContentV1{
  put(bytes:Uint8Array):RemoteExecutionDigestV1{const digest={hash:sha(bytes),size:bytes.length};this.blobs.set(digest.hash,bytes);return digest;}
  async has(_:string,hash:string){return this.blobs.has(hash);}
  async missing(_:string,digests:readonly RemoteExecutionDigestV1[]){return digests.filter(digest=>!this.blobs.has(digest.hash));}
- async read(_:string,digest:RemoteExecutionDigestV1){return this.blobs.get(digest.hash);}
+ async read(_:string,digest:RemoteExecutionDigestV1,_signal?:AbortSignal){return this.blobs.get(digest.hash);}
  async stream(_:string,digest:RemoteExecutionDigestV1){const bytes=this.blobs.get(digest.hash);return bytes?(async function*(){yield bytes;})():undefined;}
  async write(_:string,digest:RemoteExecutionDigestV1,source:Uint8Array|AsyncIterable<Uint8Array>){this.blobs.set(digest.hash,source instanceof Uint8Array?source:new Uint8Array());}
  async readActionResult(_:string,hash:string){return this.results.get(hash);}
- async writeActionResult(_:string,hash:string,bytes:Uint8Array){this.results.set(hash,bytes);}
+ async writeActionResult(_:string,hash:string,bytes:Uint8Array,_signal?:AbortSignal){this.results.set(hash,bytes);}
  action(properties:{name:string;value:string}[]=[],salt="",timeout=0):RemoteExecutionDigestV1{
   const command=this.put(encodeProtobufV1(REAPI_V1.command,{arguments:["/bin/true"],platform:{properties}}));
   return this.put(encodeProtobufV1(REAPI_V1.action,{command_digest:{hash:command.hash,size_bytes:command.size},salt:new TextEncoder().encode(salt),...(timeout?{timeout:{seconds:timeout}}:{})}));
@@ -43,6 +47,171 @@ const submit=(scheduler:RemoteExecutionSchedulerV1,action:RemoteExecutionDigestV
  return {rows,done,abort};
 };
 const polled=async(scheduler:RemoteExecutionSchedulerV1,id:string,milliseconds=1000)=>scheduler.poll(id,milliseconds,new AbortController().signal);
+
+for(const limits of resultPublication.limits)test(`a stalled action-cache write leaves successful work available and bounds publication ${limits.name}`,async()=>{
+ const fixture=resultPublication,{memory,scheduler}=harness({resultPublication:limits.policy});
+ const worker=scheduler.register(profile("publisher")),cacheReturns=Promise.withResolvers<void>(),published=Promise.withResolvers<void>(),stop=Promise.withResolvers<void>();
+ const store=memory.writeActionResult.bind(memory),writes:string[]=[],hashes:string[]=[];
+ const attempts:{bytes:number;busy:boolean}[]=[];
+ let pendingSignal:AbortSignal|undefined;
+ memory.writeActionResult=async(...args)=>{
+  writes.push(args[1]);
+  if(writes.length===1){await cacheReturns.promise;await store(...args);published.resolve();return;}
+  pendingSignal=args[3];
+  await stop.promise;
+  pendingSignal?.throwIfAborted();
+  await store(...args);
+ };
+ const started:ReturnType<typeof submit>[]=[];
+ try{
+  for(const [index,row] of fixture.cases.entries()){
+   if(index===2){cacheReturns.resolve();await published.promise;await Bun.sleep(0);}
+   const digest=memory.action([],row.name),run=submit(scheduler,digest);
+   hashes.push(digest.hash);
+   started.push(run);
+   const task=(await polled(scheduler,worker.id)).task!;
+   expect(task.action).toEqual(digest);
+   const result=resultOf(0,{stdout_raw:new Uint8Array(row.oversized?fixture.oversizedBytes:limits.bytes).fill(42)});
+   attempts.push({bytes:Buffer.from(result.actionResult!,"base64").byteLength,busy:row.busy});
+   expect(scheduler.report(worker.id,task.id,result)).toBe(true);
+   const completed=await Promise.race([run.done.then(()=>true),Bun.sleep(250).then(()=>false)]);
+   expect(completed,row.name).toBe(true);
+   expect(run.rows.at(-1)?.outcome?.status.code).toBe(0);
+   expect(writes.includes(digest.hash)).toBe(row.publish);
+   if(index===0){
+    expect(memory.results.has(digest.hash)).toBe(false);
+    expect(await scheduler.readActionResult("main",digest.hash,new AbortController().signal)).toEqual(run.rows.at(-1)?.outcome?.actionResult??undefined);
+    expect(await scheduler.readActionResult("other",digest.hash,new AbortController().signal)).toBeUndefined();
+    const repeated=submit(scheduler,digest);
+    started.push(repeated);
+    expect(await Promise.race([repeated.done.then(()=>true),Bun.sleep(250).then(()=>false)])).toBe(true);
+    expect(repeated.rows.at(-1)?.outcome?.cached).toBe(true);
+   }
+  }
+  expect(writes).toEqual(fixture.cases.flatMap((row,index)=>row.publish?[hashes[index]!]:[]));
+  const sqlite=new Database(":memory:");
+  try{
+   const accepted=sqlite.query(`
+      SELECT key FROM json_each(?)
+      WHERE json_extract(value,'$.busy') < ?
+        AND json_extract(value,'$.bytes') + json_extract(value,'$.busy') * ? <= ?
+      ORDER BY CAST(key AS INTEGER)
+   `).values(JSON.stringify(attempts),limits.policy.maximumConcurrent,attempts[0]!.bytes,limits.policy.maximumBytes);
+   expect(writes).toEqual(accepted.map(([index])=>hashes[Number(index)]!));
+  }finally{sqlite.close();}
+  expect(pendingSignal?.aborted).toBe(false);
+  if(limits.drain){
+   let drained=false;
+   const shuttingDown=scheduler.shutdown().then(()=>{drained=true;});
+   await Bun.sleep(0);
+   expect(drained).toBe(false);
+   expect(pendingSignal?.aborted).toBe(false);
+   stop.resolve();
+   await shuttingDown;
+   expect(memory.results.has(hashes.at(-1)!)).toBe(true);
+  }else{
+   scheduler.close();
+   expect(pendingSignal?.aborted).toBe(true);
+  }
+ }finally{
+  cacheReturns.resolve();
+  stop.resolve();
+  scheduler.close();
+  await Promise.all(started.map(row=>row.done));
+ }
+});
+
+for(const fixture of completedReplay)test(`the completed replay window is bounded by ${fixture.label} and time`,async()=>{
+ const {memory,scheduler,elapse}=harness({completedReplay:fixture.policy}),signal=new AbortController().signal;
+ const terminal:RemoteExecutionSnapshotV1[]=[];
+ try{
+  for(const [index,length] of fixture.stdoutBytes.entries()){
+   const action=memory.action([],String(index));
+   const payload=encodeProtobufV1(REAPI_V1.actionResult,{exit_code:0,stdout_raw:new Uint8Array(length).fill(42)});
+   const backing=new Uint8Array(32_768);
+   backing.set(payload,8);
+   memory.results.set(action.hash,backing.subarray(8,8+payload.length));
+   const rows=await drain(scheduler.execute({instance:"main",action,skipCacheLookup:false},signal));
+   const result=rows.at(-1)!;
+   expect(result.outcome?.actionResult).toEqual(payload);
+   terminal.push(result);
+  }
+  const found:number[]=[];
+  for(const [index,entry] of terminal.entries()){
+   const watching=scheduler.wait(entry.name,signal);
+   if(watching===undefined)continue;
+   found.push(index);
+   const replay=(await drain(watching))[0]!;
+   expect(replay).toEqual(entry);
+   expect(replay.outcome!.actionResult!.buffer.byteLength).toBe(replay.outcome!.actionResult!.byteLength);
+  }
+  expect(found).toEqual(fixture.retained);
+  const sqlite=new Database(":memory:");
+  try{
+   const sizes=JSON.stringify(terminal.map(row=>row.outcome!.actionResult!.byteLength));
+   const suffix=sqlite.query(`
+     WITH candidates AS (
+       SELECT CAST(key AS INTEGER) AS position, value AS bytes FROM json_each(?) WHERE value <= ?
+     ), newest AS (
+       SELECT position, SUM(bytes) OVER (ORDER BY position DESC) AS bytes,
+         ROW_NUMBER() OVER (ORDER BY position DESC) AS rank FROM candidates
+     )
+     SELECT position FROM newest WHERE bytes <= ? AND rank <= ? ORDER BY position
+   `).values(sizes,fixture.policy.maximumBytes,fixture.policy.maximumBytes,fixture.policy.maximumEntries);
+   expect(found).toEqual(suffix.map(([index])=>Number(index)));
+  }finally{sqlite.close();}
+  elapse(fixture.policy.seconds);
+  for(const entry of terminal)expect(scheduler.wait(entry.name,signal)).toBeUndefined();
+ }finally{scheduler.close();}
+});
+
+test("scheduler preparation is bounded during an outage and a cancelled read keeps its slot until it settles",async()=>{
+ const fixture=preparationCapacity,{memory,scheduler}=harness({maximumPreparing:fixture.maximumPreparing,lingerSeconds:0.01});
+ const digests=fixture.accepted.map(name=>memory.action([],name));
+ const gates=digests.map(()=>Promise.withResolvers<void>()),aborted=Promise.withResolvers<void>();
+ const reads:{digest:RemoteExecutionDigestV1;signal:AbortSignal|undefined}[]=[];
+ memory.read=async(_instance,digest,signal)=>{
+  const index=digests.findIndex(row=>row.hash===digest.hash);
+  reads.push({digest,signal});
+  if(index!==-1){
+   if(index===0)signal?.addEventListener("abort",()=>aborted.resolve(),{once:true});
+   await gates[index]!.promise;
+  }
+  return undefined;
+ };
+ const rejected=fixture.refused.map(name=>({hash:sha(new TextEncoder().encode(name)),size:1}));
+ const run=digests.map(digest=>submit(scheduler,digest));
+ const duplicate=submit(scheduler,digests[0]!);
+ const results=async (digest:RemoteExecutionDigestV1)=>{
+  const rows=await drain(scheduler.execute({instance:"main",action:digest,skipCacheLookup:false},new AbortController().signal));
+  return rows.at(-1)?.outcome?.status.code;
+ };
+ try{
+  const sqlite=new Database(":memory:");
+  try{
+   const selected=sqlite.query("SELECT value FROM json_each(?) LIMIT ?").values(JSON.stringify(fixture.accepted),fixture.maximumPreparing);
+   expect(reads.map(row=>row.digest.hash)).toEqual(selected.map(([name])=>digests[fixture.accepted.indexOf(String(name))]!.hash));
+  }finally{sqlite.close();}
+  expect(await Promise.all(rejected.map(results))).toEqual(rejected.map(()=>fixture.exhaustedCode));
+  expect(reads).toHaveLength(fixture.maximumPreparing);
+  expect(duplicate.rows[0]?.name).toBe(run[0]!.rows[0]?.name);
+  run[0]!.abort.abort();
+  duplicate.abort.abort();
+  await Promise.all([run[0]!.done,duplicate.done,aborted.promise]);
+  expect(await results(rejected[0]!)).toBe(fixture.exhaustedCode);
+  expect(reads).toHaveLength(fixture.maximumPreparing);
+  gates[0]!.resolve();
+  await Bun.sleep(0);
+  expect(await results(rejected[0]!)).toBe(fixture.completedProbeCode);
+  expect(reads).toHaveLength(fixture.maximumPreparing+1);
+  scheduler.close();
+  expect(reads[1]!.signal?.aborted).toBe(true);
+ }finally{
+  scheduler.close();
+  for(const gate of gates)gate.resolve();
+  await Promise.all([...run.map(row=>row.done),duplicate.done]);
+ }
+});
 
 test("dispatch is first-in-first-out per platform, matches by property subset and honours a worker's concurrency",async()=>{
  const {memory,scheduler}=harness(),a=memory.action([],"a"),b=memory.action([],"b"),special=memory.action([{name:"pool",value:"gpu"}],"gpu");
@@ -209,7 +378,9 @@ test("an idle answer given to the door holds for 20 s: the units of that machine
  const outcome=async(origin:string,salt:string)=>{const run=submit(scheduler,memory.action(control(origin),salt));await Bun.sleep(30);const code=run.rows.at(-1)?.outcome?.status.code;run.abort.abort();await run.done.catch(()=>undefined);return code;};
  expect(await outcome("untold","u1"),"declined").toBe(8);
  expect(await outcome("told","t1"),"queued, no outcome yet").toBeUndefined();
+ expect(Reflect.get(scheduler,"reserved").size).toBe(1);
  advance(25);scheduler.acceptLoad(report("worker-a",false));
+ expect(Reflect.get(scheduler,"reserved").size).toBe(0);
  expect(await outcome("told","t2"),"the hold ended").toBe(8);
 });
 
@@ -437,11 +608,56 @@ class Leasing extends Memory{
 }
 const textDigest=(text:string):RemoteExecutionDigestV1=>({hash:sha(new TextEncoder().encode(text)),size:text.length});
 
+test("adopting a running action releases a late preparation lease under its original owner",async()=>{
+ const leasing=new Leasing(),{scheduler}=harness({content:leasing}),built=leasing.inputAction({"a.txt":"a"});
+ const started=Promise.withResolvers<void>(),ready=Promise.withResolvers<void>(),released=Promise.withResolvers<void>();
+ const missing=leasing.missing.bind(leasing),release=leasing.release.bind(leasing);
+ leasing.missing=async(...args)=>{started.resolve();await ready.promise;return missing(...args);};
+ leasing.release=async(...args)=>{await release(...args);released.resolve();};
+ const run=submit(scheduler,built.action);
+ try{
+  await started.promise;
+  const initial=run.rows[0]!.name.slice("operations/".length),adopted="aaaabbbb-dddd-4444-8888-aaaabbbbdddd";
+  scheduler.register({...profile("returning"),resumed:[{task:`${adopted}.1`,instance:"main",action:built.action}]});
+  ready.resolve();
+  const cleaned=await Promise.race([released.promise.then(()=>true),Bun.sleep(250).then(()=>false)]);
+  expect(cleaned).toBe(true);
+  expect(leasing.released.map(row=>row.lease)).toEqual([`input:op-${initial}`]);
+  expect(run.rows.at(-1)).toMatchObject({name:`operations/${adopted}`,stage:"EXECUTING"});
+ }finally{
+  ready.resolve();
+  scheduler.close();
+  await run.done;
+ }
+});
+
+test("input discovery keeps custody of sibling directory reads after the first read fails",async()=>{
+ const memory=new Leasing(),{action}=memory.inputAction({"first/a.txt":"a","second/b.txt":"b"});
+ const actionBytes=memory.blobs.get(action.hash)!;
+ const rootHash=decodeProtobufV1(REAPI_V1.action,actionBytes).input_root_digest!.hash;
+ const children=decodeProtobufV1(REAPI_V1.directory,memory.blobs.get(rootHash)!).directories as {digest:{hash:string}}[];
+ const entered=Promise.withResolvers<void>(),pause=Promise.withResolvers<void>(),failure=Error("directory store is unavailable"),read=memory.read.bind(memory);
+ memory.read=async(instance,digest,signal)=>{
+  if(digest.hash===children[0]!.digest.hash)throw failure;
+  if(digest.hash===children[1]!.digest.hash){entered.resolve();await pause.promise;}
+  return read(instance,digest,signal);
+ };
+ let finished=false;
+ const prepared=collectOperationInputsV1(memory,"main",action,actionBytes).catch(error=>error).finally(()=>{finished=true;});
+ try{
+  await entered.promise;
+  await Bun.sleep(0);
+  expect(finished).toBe(false);
+  pause.resolve();
+  expect(await prepared).toBe(failure);
+ }finally{pause.resolve();await prepared;}
+});
+
 test("an operation leases its whole input root when it is accepted, renews the lease for as long as it queues (longer than the store's lease) and ends it when it completes",async()=>{
  const leasing=new Leasing(),{scheduler,advance}=harness({content:leasing,inputLeaseRenewSeconds:600,unmatchedSeconds:1_000_000}),built=leasing.inputAction({"a.txt":"a","d/b.txt":"b","d/e/c.txt":"c"});
  const run=submit(scheduler,built.action);await Bun.sleep(30);
  expect(run.rows.at(-1)!.stage).toBe("QUEUED");
- const first=leasing.leased[0]!;expect(first.lease).toBe(`input:op-${built.action.hash.slice(0,32)}`);expect(new Set(first.hashes),"action, command, three directories and three files").toEqual(built.blobs);expect(built.blobs.size).toBe(8);
+ const first=leasing.leased[0]!;expect(first.lease).toBe(`input:op-${run.rows[0]!.name.slice("operations/".length)}`);expect(new Set(first.hashes),"action, command, three directories and three files").toEqual(built.blobs);expect(built.blobs.size).toBe(8);
  for(let round=0;round<4;round++){advance(601);await Bun.sleep(20);}
  expect(leasing.leased.length,"one lease at acceptance and one renewal per period while queued (2404 s)").toBe(5);
  expect(leasing.leased.every(row=>row.lease===first.lease&&new Set(row.hashes).size===8)).toBe(true);

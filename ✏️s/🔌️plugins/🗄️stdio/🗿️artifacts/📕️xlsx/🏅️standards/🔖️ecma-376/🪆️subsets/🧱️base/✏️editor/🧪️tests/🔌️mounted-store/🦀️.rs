@@ -5,6 +5,9 @@ extern crate semio_os_kernel as store;
 mod publish;
 mod shared;
 
+#[path = "worksheet-pin.rs"]
+mod worksheet_pin;
+
 use semio_plugin::ArtifactEditor;
 use semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::{create_xlsx_editor, XlsxEditor};
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxSheet, XlsxSnapshot, XlsxWorkbook, STDIO_XLSX_DOCUMENT_SCHEMA};
@@ -861,3 +864,32 @@ mod retained_source_tests;
 
 #[path = "cancellation.rs"]
 mod cancellation_tests;
+
+#[semio_framework_async_macros::async_test]
+async fn workbook_commands_publish_through_the_mounted_store_and_archive() {
+    use calamine::Reader;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/workbook-commands.json")).unwrap();
+    let mut app = mounted_xlsx().await;
+    mounted_load_workbook(&mut app, &serde_json::json!({"sheetCount": 1})).await;
+    let initial = app.0.snapshot().unwrap();
+    for row in fixture.as_array().unwrap().iter().filter(|row| row["refused"].as_bool() != Some(true)) {
+        let action = row["action"].as_str().unwrap();
+        mounted_dispatch(&mut app, action, row["args"].clone()).await;
+        assert!(!mounted_settle(&mut app).await.lanes.contains(&TypedOperationResultLane::Fault), "{action}");
+        let snapshot = app.0.snapshot().unwrap();
+        let bytes = XlsxEditor::encode_natural_file(&snapshot).unwrap();
+        let reference: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();
+        let expected: Vec<_> = row["sheets"].as_array().unwrap().iter().map(|name| name.as_str().unwrap()).collect();
+        assert_eq!(reference.sheet_names(), expected, "{action}");
+    }
+    let final_snapshot = app.0.snapshot().unwrap();
+    assert_eq!(mounted_edits(&mut app).await, 4);
+    let archive = app.0.stores.store.snapshot_pack().await.unwrap();
+    let mut reopened = mounted_xlsx().await;
+    mounted_laws::load_document(&mut reopened.0, &archive, &mut mounted_laws::fixture_identity(), reopened.1.cx()).await.unwrap();
+    assert_eq!(reopened.0.snapshot().unwrap(), final_snapshot);
+    for _ in 0..4 {
+        mounted_history_action(&mut reopened, "undo").await;
+    }
+    assert_eq!(reopened.0.snapshot().unwrap(), initial);
+}

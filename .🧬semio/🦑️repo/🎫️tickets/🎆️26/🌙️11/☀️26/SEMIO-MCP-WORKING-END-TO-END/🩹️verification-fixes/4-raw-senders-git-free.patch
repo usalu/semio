@@ -1,0 +1,40 @@
+--- 🧰️framework/🔨️modules/🏃️process/🪓️termination/🧪️tests/🔭️raw-senders/🟦️.ts
++++ 🧰️framework/🔨️modules/🏃️process/🪓️termination/🧪️tests/🔭️raw-senders/🟦️.ts
+@@ -1,19 +1,27 @@
+-/** 🔭️ Contract: a source file that signals a process (`process.kill(`, `kill(`, `killpg`, `.kill(`) is listed in `files.txt`, the senders not yet moved behind the recorder of [[ownedKillRecorderV1]] or `record_kill`; the list only shrinks, so a new raw sender fails here. `git grep` is the independent oracle of the scan.
++/** 🔭️ Contract: a source file that signals a process (`process.kill(`, `kill(`, `killpg`, `.kill(`) is listed in `files.txt`, the senders not yet moved behind the recorder of [[ownedKillRecorderV1]] or `record_kill`; the list only shrinks, so a new raw sender fails here. a plain `readdirSync` walk is the independent oracle of the scan; neither shells out to git, so a snapshot without a worktree scans identically to the live tree.
+  * @see ./files.txt */
+ import {expect,test} from "bun:test";
+-import {spawnSync} from "node:child_process";
++import {existsSync,readdirSync} from "node:fs";
++import {readFile} from "node:fs/promises";
+ import {readFileSync} from "node:fs";
+ import {dirname,join} from "node:path";
+ import {fileURLToPath} from "node:url";
++import {asynchronousLimitsInventoryV1} from "../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/📁️inventory/🟦️.ts";
++import {limitsAllRootsV1} from "../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/🟦️.ts";
++import limits from "../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚧️limits/🔣️.json" with {type:"json"};
+ 
+-const pattern=/process\.kill\(|[^a-zA-Z_.]kill\(|killpg|\.kill\(/u,root=spawnSync("git",["rev-parse","--show-toplevel"],{encoding:"utf8"}).stdout.trim();
+-const tracked=spawnSync("git",["ls-files","-z","--","*.ts","*.mjs","*.rs",":!:*/🧪️tests/*",":!:.🧬semio/*"],{cwd:root,encoding:"utf8",maxBuffer:1<<28}).stdout.split("\0").filter(Boolean);
+-const listed=new Set(readFileSync(join(dirname(fileURLToPath(import.meta.url)),"files.txt"),"utf8").split("\n").filter(Boolean));
++const pattern=/process\.kill\(|[^a-zA-Z_.]kill\(|killpg|\.kill\(/u,here=dirname(fileURLToPath(import.meta.url)),extraRoots=["🎓️teaching","🧪️tests"];
++const repositoryRoot=(from:string):string=>{for(let at=from;;at=dirname(at)){if(existsSync(join(at,"🧰️framework"))&&existsSync(join(at,"package.json")))return at;if(dirname(at)===at)throw Error("repository root not found");}};
++const root=repositoryRoot(here),listed=new Set(readFileSync(join(here,"files.txt"),"utf8").split("\n").filter(Boolean));
++const excluded=new Set(limits.excludedSegments),wanted=(file:string):boolean=>/\.(ts|mjs|rs)$/u.test(file)&&!file.endsWith(".d.ts")&&!file.includes("/🧪️tests/")&&!file.startsWith(".🧬semio/")&&!file.split("/").some(part=>excluded.has(part));
++const signals=async(files:readonly string[]):Promise<string[]>=>{const found:string[]=[];for(let at=0;at<files.length;at+=256)await Promise.all(files.slice(at,at+256).map(async file=>{try{if(pattern.test(await readFile(join(root,file),"utf8")))found.push(file);}catch{}}));return found.sort();};
++const walked=(directory:string,into:string[]):string[]=>{for(const entry of readdirSync(join(root,directory),{withFileTypes:true})){if(excluded.has(entry.name))continue;const path=directory===""?entry.name:directory+"/"+entry.name;if(entry.isDirectory())walked(path,into);else if(entry.isFile()&&wanted(path))into.push(path);}return into;};
+ 
+-test("no source file signals a process unless it is listed as not yet recorded",()=>{
+- const found=tracked.filter(file=>{try{return pattern.test(readFileSync(join(root,file),"utf8"));}catch{return false;}});
++test("no source file signals a process unless it is listed as not yet recorded",async()=>{
++ const roots=[...limitsAllRootsV1(root),...extraRoots.filter(name=>existsSync(join(root,name)))];
++ const found=await signals((await asynchronousLimitsInventoryV1(root,roots,limits)).files.filter(wanted));
+  expect(found.filter(file=>!listed.has(file))).toEqual([]);
+- const oracle=spawnSync("git",["grep","-lE","process\\.kill\\(|[^a-zA-Z_.]kill\\(|killpg|\\.kill\\(","--","*.ts","*.mjs","*.rs",":!:*/🧪️tests/*",":!:.🧬semio/*"],{cwd:root,encoding:"utf8",maxBuffer:1<<28}).stdout.split("\n").filter(Boolean);
+- expect(oracle.filter(file=>!listed.has(file))).toEqual([]);
++ const oracle=await signals(roots.flatMap(name=>walked(name,[])));
++ expect(oracle).toEqual(found);
+  expect([...listed].filter(file=>!found.includes(file)),"remove migrated files from files.txt").toEqual([]);
+-});
++},180000);

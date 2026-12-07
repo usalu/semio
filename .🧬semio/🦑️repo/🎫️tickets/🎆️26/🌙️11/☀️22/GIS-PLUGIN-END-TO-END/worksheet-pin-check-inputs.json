@@ -1,0 +1,15 @@
+{
+  "snapshot": "sha256:905fa9b059fb8fd28e20442bc5fed42ba5a5662e27d598846264846d81cb98eb",
+  "root": "/Users/ueli/.l/3f08/s/repo-2",
+  "relativeRoot": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📌️worksheet-pin",
+  "files": {
+    "📦️packages/🦀️rust/Cargo.toml": "d9ef276ae82e8e84a3d3ddd241c5f03c476154f29cb47b25b97ec4f34fbea57d",
+    "🦀️.rs": "ec85694034a9841ac8ff9b2e6aa90258871334dde7fa5149e183f888fdf85f1b",
+    "🎚️config.rs": "c3ffb558c62c9b9b20edb0318a361b08adeb8e87b47f378d9a0a761d125ccd26",
+    "🎛️control.rs": "8d9858aee2b5a81774c35b88a2d752518e8ff7da4beecd04e39b7cfdc85772d1",
+    "🧬️mutations/🦀️.rs": "c6f8ca709ffd7d6eb74d9fe0f987fb057efbb1324b347558b191e9b3fe20a144",
+    "🧬️mutations/📌️set-worksheet-pin/🦀️.rs": "a968e8ce9e612a237b4b63da5d1a9a3c89214a127d7ce4618d230a975932f8db",
+    "🧬️mutations/📌️set-worksheet-pin/🔣️.json": "ed36c439ac2dede42aa64dc61cd0fb2a6ca018645e5aee67ed164c385bcf9389",
+    "🧬️mutations/📌️set-worksheet-pin/🧬️schema/🔣️.json": "5322e1d78bedd43f6e58d05683948929f1e2319577bf952867c73e3eafc8f7b7"
+  }
+}

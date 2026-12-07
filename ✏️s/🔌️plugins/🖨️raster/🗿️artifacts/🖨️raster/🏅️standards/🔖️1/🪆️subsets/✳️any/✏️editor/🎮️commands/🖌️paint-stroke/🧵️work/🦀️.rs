@@ -37,9 +37,9 @@ impl PaintStrokeWork{
         let window=Self::current(input);let open=window.and_then(|window|window.stroke.as_deref());let gesture=payload.gesture.as_deref().filter(|gesture|!gesture.is_empty());
         if let Some(state)=open{if state.gesture.len()>4096||state.authoring_seed.len()>4096||state.transaction.id.len()>64||state.transaction.tool!=RASTER_PAINT_TOOL_ID||state.states.len()>2||state.states.iter().any(|state|state.len()>64)||state.stroke.layer_id.len()>4096||state.stroke.points.is_empty()||state.stroke.points.len()>RASTER_STROKE_MAXIMUM_POINTS||state.stroke.brush.color.len()!=4{return Err(invalid("retained stroke metadata exceeds its typed bounds"));}}
         if !refresh&&matches!(phase,GesturePhase::Stream|GesturePhase::Commit)&&gesture.is_none(){return Err(invalid("raster.stroke.gesture-required"));}
+        if refresh&&open.is_none(){self.stage=20;return Ok(());}
         if !matches!(phase,GesturePhase::Once)&&Self::captured(input).is_none(){if matches!(phase,GesturePhase::Abort(_)){self.stage=20;return Ok(());}return Err(invalid("raster.stroke.window-required"));}
         if !refresh&&gesture.is_some()&&window.and_then(|window|window.closed.as_deref())==gesture{self.stage=20;return Ok(());}
-        if refresh&&open.is_none(){self.stage=20;return Ok(());}
         self.phase=Some(phase);self.refresh=refresh;self.continuing=open.is_some_and(|state|refresh||phase!=GesturePhase::Once&&Some(state.gesture.as_str())==gesture);self.preserve=matches!(phase,GesturePhase::Abort(_))&&open.is_some_and(|state|gesture.is_some_and(|gesture|gesture!=state.gesture));
         self.keep_open=matches!(phase,GesturePhase::Stream)||self.preserve;self.want_window=Self::captured(input).is_some()&&(phase!=GesturePhase::Once||open.is_some()||gesture.is_some());
         if matches!(phase,GesturePhase::Abort(_))&&!self.preserve{self.keep_open=false;self.stage=14;return Ok(());}

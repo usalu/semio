@@ -11,19 +11,23 @@ def lines(execution):
     if "program" in execution:found.append(" ".join([execution["program"],*execution.get("args",[])]))
     return found or None
 
-def script(command):
-    parts=[part for part in re.split(r"&&|\|\||[;|]",command) if part.strip()]
-    def one(part):
-        words=shlex.split(part)
-        if any(word.rsplit("/",1)[-1] in POLICY["compilers"] for word in words):return False
-        return len(words)>=3 and words[0]=="repo" and re.search(r"script\.(ts|mjs|js)$",words[1]) is not None and (words[2]=="journeys" or words[2].startswith("journeys-"))
-    return bool(parts) and all(one(part) for part in parts)
+def declared(target):
+    work=(target.get("metadata") or {}).get("semio",{}).get("work")
+    return isinstance(work,dict) and work=={"version":1,"class":"script"}
+
+def start_no_compiler(command):
+    for part in re.split(r"&&|\|\||[;|]",command):
+        if any(word.rsplit("/",1)[-1] in POLICY["compilers"] for word in shlex.split(part)):return False
+    return True
 
 def kind(tasks):
     if not tasks:return"compile"
-    for execution in tasks.values():
-        found=None if execution is None else lines(execution)
-        if found is None or not all(script(line) for line in found):return"compile"
+    for target in tasks.values():
+        if target is None:return"compile"
+        found=lines(target["execution"])
+        if found is None:return"compile"
+        if not found:continue
+        if not (declared(target) and all(start_no_compiler(line) for line in found)):return"compile"
     return"script"
 
 def bucket(closure):
@@ -56,5 +60,13 @@ def closure(vector):
             if need not in seen:seen.append(need);queue.append(need)
     return len(seen) or None
 
+LIGHT={"metadata","tree","locate-project","generate-lockfile","update","fmt","pkgid","verify-project","read-manifest","search","version","help"}
+
+def subcommand(arguments):
+    if "--" not in arguments:return None
+    for word in arguments[arguments.index("--")+1:]:
+        if not word.startswith(("-","+")):return word
+    return None
+
 document=json.load(open(sys.argv[1],encoding="utf8"))
-json.dump({"classes":[kind(row["tasks"]) for row in document["classes"]],"buckets":[bucket(row["closure"]) for row in document["buckets"]],"cargo":[closure(row) for row in document["cargo"]]},sys.stdout)
+json.dump({"classes":[kind(row["tasks"]) for row in document["classes"]],"buckets":[bucket(row["closure"]) for row in document["buckets"]],"cargo":[closure(row) for row in document["cargo"]],"subcommands":[[subcommand(row["arguments"]),subcommand(row["arguments"]) in LIGHT] for row in document["subcommands"]]},sys.stdout)

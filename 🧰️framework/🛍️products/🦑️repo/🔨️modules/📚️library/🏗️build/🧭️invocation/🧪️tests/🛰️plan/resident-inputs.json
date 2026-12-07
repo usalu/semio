@@ -1,0 +1,5 @@
+[
+  {"policy":"current","worker":"1","selected":true},
+  {"policy":"current","worker":"0","selected":false},
+  {"policy":"fresh","worker":"1","selected":false}
+]

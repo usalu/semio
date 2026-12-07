@@ -423,6 +423,10 @@
             {
               "id": "apply",
               "directoryName": "✅apply"
+            },
+            {
+              "id": "remove-member-middle",
+              "directoryName": "🧭️middle"
             }
           ]
         },
@@ -434,6 +438,10 @@
             {
               "id": "apply",
               "directoryName": "✅apply"
+            },
+            {
+              "id": "change-member-order-middle",
+              "directoryName": "🧭️middle"
             }
           ]
         },
@@ -618,6 +626,10 @@
             {
               "id": "remove-anchor-gone",
               "directoryName": "❓gone"
+            },
+            {
+              "id": "remove-anchor-middle",
+              "directoryName": "🧭️middle"
             }
           ]
         },

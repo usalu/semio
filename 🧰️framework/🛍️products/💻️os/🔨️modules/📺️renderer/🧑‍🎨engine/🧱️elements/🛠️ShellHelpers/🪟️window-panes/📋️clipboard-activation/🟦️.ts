@@ -16,8 +16,11 @@ export function workspacePasteKeybinding(action: string, windowId: string) {
 }
 
 /** 🧷️ Identifies the framework workspace clipboard actions. */
-export function isWorkspaceClipboardAction(action: ClipboardActionDescriptor & { readonly commandAddress?: unknown }): boolean {
-  return action.commandAddress === undefined && (action.action === "copy" || action.action === "cut" || action.action === "paste");
+export function isWorkspaceClipboardAction(action: ClipboardActionDescriptor & { readonly commandAddress?: unknown }, target?: Readonly<{ pluginId: string; appId: string }>): boolean {
+  const address = action.commandAddress as { readonly owner?: { readonly app?: { readonly pluginId?: unknown; readonly appId?: unknown } }; readonly commandId?: unknown } | undefined;
+  if (address === undefined) return false;
+  const app = address.owner?.app;
+  return target !== undefined && app !== undefined && app.pluginId === target.pluginId && app.appId === target.appId && address.commandId === action.action && (address.commandId === "copy" || address.commandId === "cut" || address.commandId === "paste");
 }
 
 /** 🔃️ Orders clipboard operations by submission through their settled effects. */
@@ -28,8 +31,8 @@ export class ClipboardActionQueue {
     return this.#tail !== undefined;
   }
 
-  run<T>(action: ClipboardActionDescriptor & { readonly commandAddress?: unknown }, dispatch: (clipboard: boolean) => Promise<T>): Promise<T> {
-    if (!isWorkspaceClipboardAction(action)) return dispatch(false);
+  run<T>(action: ClipboardActionDescriptor & { readonly commandAddress?: unknown }, dispatch: (clipboard: boolean) => Promise<T>, target?: Readonly<{ pluginId: string; appId: string }>): Promise<T> {
+    if (!isWorkspaceClipboardAction(action, target)) return dispatch(false);
     const submit = () => dispatch(true);
     const result = this.#tail === undefined ? submit() : this.#tail.then(submit, submit);
     const tail = result.finally(() => {
@@ -79,8 +82,9 @@ function argsRecord(action: ClipboardActionDescriptor): Record<string, unknown> 
 }
 
 /** 📋 Injects the fragment a paste carries: an explicit `args.fragment` wins, otherwise the retained fragment or the system clipboard text routed by `routePasteFragment`. */
-export function pasteActionWithRetainedFragment<T extends ClipboardActionDescriptor>(action: T, fragment: unknown | undefined, systemText?: string): T {
-  if (action.action !== "paste") return action;
+export function pasteActionWithRetainedFragment<T extends ClipboardActionDescriptor & { readonly commandAddress?: unknown }>(action: T, fragment: unknown | undefined, systemText?: string): T {
+  const address = action.commandAddress as { readonly owner?: { readonly app?: { readonly pluginId?: unknown; readonly appId?: unknown } }; readonly commandId?: unknown } | undefined;
+  if (action.action !== "paste" || address?.commandId !== "paste" || typeof address.owner?.app?.pluginId !== "string" || typeof address.owner.app.appId !== "string") return action;
   const { [SYSTEM_TEXT_ARG]: carried, ...base } = argsRecord(action);
   const hadCarried = SYSTEM_TEXT_ARG in argsRecord(action);
   if (pasteArgsFragment(action) !== undefined) return hadCarried ? { ...action, args: base } : action;
@@ -105,6 +109,25 @@ export async function readSystemClipboardText(): Promise<string | undefined> {
   } catch {
     return undefined;
   }
+}
+
+/** 🪪️ Retains a token while a window stays mounted and issues a new one on remount. */
+export function reconcileClipboardWindowMounts(previous: ReadonlyMap<string, symbol>, mounted: ReadonlySet<string>): ReadonlyMap<string, symbol> {
+  if (previous.size === mounted.size && [...mounted].every(window => previous.has(window))) return previous;
+  return new Map([...mounted].map(window => [window, previous.get(window) ?? Symbol(window)]));
+}
+
+/** 🪟️ Captures the current mount of the window that submitted a clipboard command. */
+export function captureClipboardWindowMount(current: () => ReadonlyMap<string, symbol>, window: string | null): () => boolean {
+  if (window === null) return () => true;
+  const mount = current().get(window);
+  return () => mount !== undefined && current().get(window) === mount;
+}
+
+/** 🛂️ Keeps an asynchronously read clipboard value with the shell owner that requested it. */
+export async function readOwnedSystemClipboardText(current: () => boolean): Promise<{ kind: "current"; text: string | undefined } | { kind: "stale" }> {
+  const text = await readSystemClipboardText();
+  return current() ? { kind: "current", text } : { kind: "stale" };
 }
 
 async function publishSystemClipboardText(lane: string): Promise<boolean> {

@@ -1,6 +1,7 @@
+import {lstat} from "node:fs/promises";
 import {isAbsolute,join,relative,resolve,sep} from "node:path";
 import {cargoPreparationInputV1,type CargoPreparationInputV1,type CargoPreparationObservationV1} from "../🟦️.ts";
-import {recheckRetainedPlaygroundPreparationOverlayV1,type PlaygroundSourceCutV1,type PlaygroundSourceOverlayV1} from "../../../../../🎛️commands/🛠️dev/📸️cut/🟦️.ts";
+import {requireRetainedPlaygroundPreparationOverlayV1,recheckRetainedPlaygroundPreparationOverlayV1,type PlaygroundSourceCutV1,type PlaygroundSourceOverlayV1} from "../../../../../🎛️commands/🛠️dev/📸️cut/🟦️.ts";
 import {readCheckoutSnapshotRowsV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "@semio-tech/process/leases";
 import type {ScriptInvocation} from "@semio-tech/process/routing";
@@ -28,7 +29,15 @@ export function assertRetainedRecipeRowsV1(overlay:string,cut:string,rows:Readon
  }
 }
 
+type RetainedRecipeRowsV1=Readonly<{rows:ReadonlyMap<string,string>;sourceRoot:string;overlayRoot:string;sourceDev:bigint;sourceIno:bigint;overlayDev:bigint;overlayIno:bigint}>;
+const retainedRecipeRowsV1=new WeakMap<PlaygroundSourceOverlayV1,Promise<RetainedRecipeRowsV1>>();
+/** 🧹️ Drops the optional row index; a later proof authenticates and reads it again. */
+export function releaseRetainedCargoRecipeReplayV1(overlay:PlaygroundSourceOverlayV1):void{retainedRecipeRowsV1.delete(overlay);}
 /** 🔏️ Rechecks actual recipe custody against the issued overlay and immutable captured source. */
 export async function verifyRetainedCargoRecipeReplayV1(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,overlay:PlaygroundSourceOverlayV1,control:ResourceLeaseControl,recipes:readonly CargoPreparationObservationV1[]):Promise<void>{
- const facts=await recheckRetainedPlaygroundPreparationOverlayV1(invocation,cut,overlay,control);checkResourceLeaseControl(control);const rows=await readCheckoutSnapshotRowsV1(facts.sourceRoot);assertRetainedRecipeRowsV1(facts.overlayRoot,facts.sourceRoot,rows,recipes);checkResourceLeaseControl(control);await recheckRetainedPlaygroundPreparationOverlayV1(invocation,cut,overlay,control);
+ const facts=requireRetainedPlaygroundPreparationOverlayV1(invocation,cut,overlay,control);checkResourceLeaseControl(control);let pending=retainedRecipeRowsV1.get(overlay);
+ if(!pending){pending=(async()=>{const[beforeSource,beforeHeld]=await Promise.all([lstat(facts.sourceRoot,{bigint:true}),lstat(facts.overlayRoot,{bigint:true})]);await recheckRetainedPlaygroundPreparationOverlayV1(invocation,cut,overlay,control);const rows=await readCheckoutSnapshotRowsV1(facts.sourceRoot);await recheckRetainedPlaygroundPreparationOverlayV1(invocation,cut,overlay,control);const[source,held]=await Promise.all([lstat(facts.sourceRoot,{bigint:true}),lstat(facts.overlayRoot,{bigint:true})]);if(!source.isDirectory()||source.isSymbolicLink()||source.dev!==beforeSource.dev||source.ino!==beforeSource.ino||!held.isDirectory()||held.isSymbolicLink()||held.dev!==beforeHeld.dev||held.ino!==beforeHeld.ino)throw Error("Physical retained recipe roots required");return Object.freeze({rows,sourceRoot:facts.sourceRoot,overlayRoot:facts.overlayRoot,sourceDev:source.dev,sourceIno:source.ino,overlayDev:held.dev,overlayIno:held.ino});})();retainedRecipeRowsV1.set(overlay,pending);}
+ let proof:RetainedRecipeRowsV1;try{proof=await pending;}catch(error){if(retainedRecipeRowsV1.get(overlay)===pending)retainedRecipeRowsV1.delete(overlay);throw error;}
+ const check=async()=>{const current=requireRetainedPlaygroundPreparationOverlayV1(invocation,cut,overlay,control);checkResourceLeaseControl(control);if(current.sourceRoot!==proof.sourceRoot||current.overlayRoot!==proof.overlayRoot)throw Error("Retained recipe roots changed");const[source,held]=await Promise.all([lstat(current.sourceRoot,{bigint:true}),lstat(current.overlayRoot,{bigint:true})]);if(!source.isDirectory()||source.isSymbolicLink()||source.dev!==proof.sourceDev||source.ino!==proof.sourceIno||!held.isDirectory()||held.isSymbolicLink()||held.dev!==proof.overlayDev||held.ino!==proof.overlayIno)throw Error("Retained recipe root identity changed");checkResourceLeaseControl(control);};
+ await check();assertRetainedRecipeRowsV1(proof.overlayRoot,proof.sourceRoot,proof.rows,recipes);await check();
 }

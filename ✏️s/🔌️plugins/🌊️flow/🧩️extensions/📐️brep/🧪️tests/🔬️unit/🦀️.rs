@@ -468,6 +468,7 @@ async fn extension_bundle_extends_flow_and_evaluates_box() {
 
     let _serial = test_serial().await;
     reset_test_kernel().await;
+    let mut original_caller = semio_plugin::app::OriginalFixtureCaller::admit().expect("original extension fixture caller");
     let bundle = super::extension_guest::bundle();
     assert!(install_extension_bundle(&mut Some(bundle)).await.unwrap());
     extension_activate().await.unwrap();
@@ -476,11 +477,17 @@ async fn extension_bundle_extends_flow_and_evaluates_box() {
     let input_json = semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("width".to_string(), json_number(1.0)), ("depth".to_string(), json_number(1.0)), ("height".to_string(), json_number(1.0))]));
     let req =
         semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("operatorId".to_string(), semio_framework_pack_json::Value::from("brep.prim3d.box")),("retained".into(),geometry_test_retained()), ("inputJson".to_string(), semio_framework_pack_json::Value::from(input_json)), ("nodeHash".to_string(), semio_framework_pack_json::Value::from(1_i64))]));
-    let envelope = semio_framework_pack_json::parse_bytes(&extension_invoke("evaluate", req.as_bytes()).await.unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let payload = (0..65_536).find_map(|_| {
+        let step = original_caller.host_turn(|cx| semio_framework_async::poll::resolve_ready(extension_invoke("evaluate", req.as_bytes(), cx)).map_err(Into::into)).unwrap();
+        assert!(step.refusal.is_none(), "evaluate refused: {:?}", step.refusal);
+        step.payload
+    }).expect("evaluate publishes its envelope");
+    let envelope = evaluation_envelope(&payload);
     assert_eq!(envelope.get("done").and_then(semio_framework_pack_json::Value::as_bool), Some(true));
     let out = semio_framework_pack_json::parse(envelope.get("outputJson").and_then(semio_framework_pack_json::Value::as_str).unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     assert_eq!(out.get("solid").and_then(|value| value.get("$schema")).and_then(semio_framework_pack_json::Value::as_str), Some("geometry"));
-    semio_plugin::plugin_runtime::extension_dispose_cold().unwrap();
+    original_caller.host_turn(|cx| semio_plugin::plugin_runtime::extension_dispose_cold(cx)).unwrap();
+    original_caller.retire_host().expect("original extension fixture source close");
 }
 
 fn number_value(dict: &Dictionary) -> f64 {
@@ -794,6 +801,61 @@ async fn brep_deconstruct_resolves_selected_labels_without_ordinal_identity() {
 pub(crate) fn geometry_test_retained()->semio_framework_pack_json::Value {
     let fixture=semio_framework_pack_json::parse(fixture_text!("../../../🧫️fixtures/🚪️retirement/🔣️.json"),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     fixture.get("evaluate").unwrap().get("retained").unwrap().clone()
+}
+
+pub(crate) const EVALUATION_TURN_GRANT: semio_framework_value::RetainedCloneGrant = semio_framework_value::RetainedCloneGrant { maximum_items: 16, maximum_copy_bytes: 65_536, maximum_capacity_bytes: 1_048_576, maximum_release_bytes: 268_435_456, maximum_depth: 1_024 };
+
+pub(crate) fn evaluation_caller() -> semio_framework_job::OriginalJobFixtureCaller {
+    let stock = semio_framework_value::RetainedCloneGrant { maximum_items: 1_000_000, maximum_copy_bytes: 268_435_456, maximum_capacity_bytes: 536_870_912, maximum_release_bytes: 536_870_912, maximum_depth: 1_024 };
+    semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(0x6D6000), semio_framework_job::Generation(7), stock, || Some(1_000), 1_500, 1_000_000)
+}
+
+/// 🔁️ One answered evaluation round: original caller turns until the owner publishes its Pack envelope, decoded for assertions.
+pub(crate) fn evaluate_round(owner: &mut flow_extension_sdk::ExtensionEvaluationResources, request: &str) -> semio_framework_pack_json::Value {
+    let mut caller = evaluation_caller();
+    for _ in 0..65_536 {
+        let reply = caller.turn(EVALUATION_TURN_GRANT, |cx| flow_extension_sdk::evaluate_invoke_json(owner, request.as_bytes(), cx).map_err(Into::into)).unwrap();
+        assert!(reply.refusal.is_none(), "evaluation refused: {:?}", reply.refusal);
+        if let Some(bytes) = reply.payload { return evaluation_envelope(&bytes); }
+    }
+    panic!("evaluation published no envelope");
+}
+
+pub(crate) fn evaluation_envelope(bytes: &[u8]) -> semio_framework_pack_json::Value {
+    semio_framework_pack_json::from_dsl_value(&pack::record::decode_value_record_body_exact(bytes, 1, &pack::record::DecodeOptions::default().limits).unwrap())
+}
+
+/// 🚪️ Admits the owner's registry on original caller turns, so its shared registry can be dereferenced.
+pub(crate) fn admit_evaluation_owner(owner: &mut flow_extension_sdk::ExtensionEvaluationResources) {
+    let mut caller = evaluation_caller();
+    for _ in 0..65_536 {
+        if caller.turn(EVALUATION_TURN_GRANT, |cx| owner.admit_registry_on_original(cx)).unwrap() == Some(true) { return; }
+    }
+    panic!("evaluation registry failed to settle");
+}
+
+/// ♻️ Closes an evaluation owner through original caller turns until it is terminally empty.
+pub(crate) fn close_evaluation_owner(owner: &mut flow_extension_sdk::ExtensionEvaluationResources) {
+    use semio_plugin::ExtensionResourceOwner;
+    owner.begin_close();
+    let mut caller = evaluation_caller();
+    for _ in 0..65_536 {
+        if owner.terminal_is_empty() { return; }
+        caller.turn(EVALUATION_TURN_GRANT, |cx| owner.close_step(cx).map(|_| ())).unwrap();
+    }
+    panic!("evaluation owner failed to close");
+}
+
+/// 🧹️ One original close turn of the cancelled-evaluation map under an explicit item and copy-byte grant.
+pub(crate) fn retire_cancelled_turn(owner: &neural_engine::SharedRegistry, items: usize, copy: usize) -> semio_framework_value::retained_clone::RetainedCloneProgress {
+    let demand = flow_extension_sdk::evaluation_retirement_demands(owner, copy).unwrap();
+    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: items, maximum_copy_bytes: copy, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+    evaluation_caller().turn(grant, |cx| semio_framework_job::close_original_effect_step(cx, demand, |effect| flow_extension_sdk::retire_cancelled_evaluations_close_step(owner, copy, effect))).unwrap().progress()
+}
+
+/// 🧹️ Like [`retire_cancelled_turn`] with the copy grant raised to what the next retirement demands.
+pub(crate) fn retire_cancelled_funded(owner: &neural_engine::SharedRegistry, bytes: usize) -> semio_framework_value::retained_clone::RetainedCloneProgress {
+    retire_cancelled_turn(owner, 1, flow_extension_sdk::evaluation_retirement_demands(owner, bytes).unwrap().copy_bytes.max(bytes))
 }
 
 pub(crate) fn compact_evaluation_request(request:&str)->String {

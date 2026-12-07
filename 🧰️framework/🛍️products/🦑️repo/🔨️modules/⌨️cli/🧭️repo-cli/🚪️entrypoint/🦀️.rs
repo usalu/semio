@@ -97,6 +97,14 @@ pub fn port_arguments(argv: &[String]) -> Result<(Option<&'static str>, Vec<Stri
     Ok((selected.map(|value| super::help::domain_language(Some(value))).transpose()?, arguments))
 }
 
+/// 🗣️ Resolves only the language prefix owned by the workspace launcher.
+pub fn workspace_language_prefix(argv: &[String]) -> Result<(usize, Option<&'static str>), String> {
+    let mut width = 0;
+    while let Some((false, step)) = port_prefix_option(&argv[width..]) { width += step; }
+    let (language, _) = port_arguments(&argv[..width])?;
+    Ok((width, language))
+}
+
 /// 📍️ Reads a leading repository selector without converting filesystem arguments to Unicode.
 pub fn repository_prefix(argv: &[std::ffi::OsString]) -> Result<(Option<&std::path::Path>, &[std::ffi::OsString]), &'static str> {
     let Some(first) = argv.first() else { return Ok((None, argv)); };
@@ -213,11 +221,13 @@ fn plan_with(argv: &[String], is_build: impl Fn(&str) -> bool) -> NativeEntrypoi
     if argv.iter().map(String::as_str).take(4).eq(["dev", "mcp", "stdio", "os"]) {
         return preserve("workspace");
     }
-    if let Some((_, rest)) = argv.split_first().filter(|(word, _)| word.as_str() == "journeys") {
-        return NativeEntrypointPlan { kind: "build", arguments: JOURNEYS_ARGUMENTS.iter().map(|word| (*word).to_owned()).chain(rest.iter().cloned()).collect() };
-    }
     let mut prefix = 0;
     while let Some((_, width)) = port_prefix_option(&argv[prefix..]) { prefix += width; }
+    if let Some((_, rest)) = argv[prefix..].split_first().filter(|(word, _)| word.as_str() == "journeys") {
+        let arguments = argv[..prefix].iter().cloned().chain(JOURNEYS_ARGUMENTS.iter().map(|word| (*word).to_owned()))
+            .chain(rest.iter().cloned()).collect();
+        return NativeEntrypointPlan { kind: "build", arguments };
+    }
     if let Some(kind) = argv.get(prefix).and_then(|word| match word.as_str() {
         "mcp" => Some("mcp"), "dashboard" => Some("dashboard"), _ => None,
     }) {
@@ -234,9 +244,9 @@ fn plan_with(argv: &[String], is_build: impl Fn(&str) -> bool) -> NativeEntrypoi
     match first.as_str() {
         "--help" | "-h" | "--version" | "-V" | "--tool" => preserve("build"),
         _ if first.starts_with("--tool=") || first.starts_with("--service=") => preserve("build"),
-        _ if script_index(argv).is_some() => preserve("script"),
+        _ if script_index(&argv[prefix..]).is_some() => preserve("script"),
         _ if is_build(first) || first.starts_with("--") && prefixed_build_operation(argv, &is_build) => preserve("build"),
-        _ if is_workspace_command(first) => preserve("workspace"),
+        _ if argv.get(prefix).is_some_and(|word| is_workspace_command(word)) => preserve("workspace"),
         _ => preserve("domain"),
     }
 }
@@ -244,23 +254,13 @@ fn plan_with(argv: &[String], is_build: impl Fn(&str) -> bool) -> NativeEntrypoi
 /// 🧭️ `repo journeys <suite> …` runs the os-dev `journeys` target as a native-owner command (neutral vector `journeysArguments`).
 const JOURNEYS_ARGUMENTS: [&str; 4] = ["run", "@semio-tech/framework-os-dev:journeys", "--output=stream", "--"];
 
-/// 🗂️ The root commands of the workspace script router (neutral vector `workspaceCommands` lists those the native command tree does not own).
-const WORKSPACE_REGISTRY: &str = include_str!("../../../📚️library/🎛️commands/🗂️registry/🔣️.json");
-
-/// 🧭️ The workspace-script commands no native owner serves: registry ids that are neither build verbs nor children of the native command tree.
-pub fn workspace_commands() -> Vec<String> {
-    static IDS: std::sync::LazyLock<Vec<String>> = std::sync::LazyLock::new(|| {
-        let registry: serde_json::Value = serde_json::from_str(WORKSPACE_REGISTRY).expect("workspace command registry");
-        let root = super::root_command();
-        registry["commands"].as_array().expect("commands").iter().filter_map(|row| row["id"].as_str())
-            .filter(|id| !BUILD_VERBS.contains(id) && !matches!(*id, "mcp" | "dashboard") && root.child(id).is_none())
-            .map(str::to_owned).collect()
-    });
-    IDS.clone()
+/// 🧭️ Lists the workspace registry commands served by the script router.
+pub fn workspace_commands() -> &'static [&'static str] {
+    WORKSPACE_COMMANDS
 }
 
 fn is_workspace_command(word: &str) -> bool {
-    workspace_commands().iter().any(|id| id == word)
+    workspace_commands().contains(&word)
 }
 
 fn prefixed_build_operation(argv: &[String], is_build: &impl Fn(&str) -> bool) -> bool {
@@ -483,6 +483,33 @@ mod tests {
  fn workspace_commands_match_neutral_vectors() {
   let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/🔣️.json")).unwrap();
   assert_eq!(serde_json::json!(super::workspace_commands()), fixture["workspaceCommands"]);
+  for row in fixture["vectors"].as_array().unwrap().iter().filter(|row| row["workspaceHelp"].is_string()) {
+   let argv=row["argv"].as_array().unwrap();
+   let language=argv.last().unwrap().as_str().unwrap().strip_prefix("--lang=").unwrap();
+   assert_eq!(super::workspace_help_page(argv[0].as_str().unwrap(),language),row["workspaceHelp"].as_str());
+  }
+  for row in fixture["vectors"].as_array().unwrap().iter().filter(|row| row["native"]["kind"] == "script") {
+   let argv=row["argv"].as_array().unwrap().iter().map(|word| word.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+   assert_eq!(super::plan_native_entrypoint(&argv).kind, "script");
+   let (width, _) = super::workspace_language_prefix(&argv).unwrap();
+   assert!(super::script_index(&argv[width..]).is_some());
+  }
+  for row in fixture["vectors"].as_array().unwrap().iter().filter(|row| row.get("workspacePrefix").is_some()) {
+   let argv=row["argv"].as_array().unwrap().iter().map(|word| word.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+   let (width, language)=super::workspace_language_prefix(&argv).unwrap();
+   assert_eq!(serde_json::json!({"width":width,"language":language}), row["workspacePrefix"]);
+   assert_eq!(super::plan_native_entrypoint(&argv).kind, "workspace");
+  }
+  let registry: serde_json::Value = serde_json::from_str(include_str!("../../../📚️library/🎛️commands/🗂️registry/🔣️.json")).unwrap();
+  let root = super::super::root_command();
+  for row in registry["commands"].as_array().unwrap() {
+   let name = row["id"].as_str().unwrap();
+   for language in registry["languages"].as_array().unwrap() {
+    assert_eq!(super::workspace_help_page(name, language.as_str().unwrap()).is_some(), name != "repo", "{name}");
+   }
+   assert_eq!(super::is_workspace_command(name), !super::BUILD_VERBS.contains(&name)
+       && !matches!(name, "mcp" | "dashboard") && root.child(name).is_none(), "{name}");
+  }
  }
 
  #[test]
@@ -495,9 +522,9 @@ mod tests {
  fn every_listed_command_dispatches() {
   let root = super::super::root_command();
   for language in ["en", "de"] {
-   for word in super::super::help::known_command_words(language) {
-    let plan = super::plan_native_entrypoint(&[word.clone()]);
-    assert!(plan.kind != "domain" || root.child(&word).is_some(), "listed but unknown: {word}");
+   for word in super::super::help::known_command_words(language).split(", ") {
+    let plan = super::plan_native_entrypoint(&[word.to_owned()]);
+    assert!(plan.kind != "domain" || root.child(word).is_some(), "listed but unknown: {word}");
    }
   }
  }

@@ -18,12 +18,12 @@ const grant=(id:string,megabytes:number,admittedAtMs:number):HostGrantV1=>({id,o
 const sample=(now:number,foreign:number,used:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:16,totalMegabytes:fixture.totalMegabytes,availableMegabytes:fixture.totalMegabytes-foreign-used,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0}) as never;
 
 const play=(foreign:number,priority:"batch"|"interactive")=>{
- const{stream}=fixture;let ledger:HostGrantV1[]=[],queue:HostWaiterV1[]=[{request:request("head",fixture.head.megabytes,"batch"),arrivedAtMs:origin,pid:1}],arrivals=0,admitted=0,headAt:number|null=null,line="";
+ const{stream}=fixture;let ledger:HostGrantV1[]=[],queue:HostWaiterV1[]=[{request:request("head",fixture.head.megabytes,"batch"),arrivedAtMs:origin,pid:1,startMs:1}],arrivals=0,admitted=0,headAt:number|null=null,line="";
  const ends=new Map<string,number>();
  for(let second=0;second<fixture.horizonSeconds&&headAt===null;second+=fixture.stepSeconds){
   const now=origin+second*1000;
   ledger=ledger.filter(row=>(ends.get(row.id)??Infinity)>second);
-  if(second%stream.arrivalEverySeconds===0)queue.push({request:request(`stream${arrivals++}`,stream.megabytes,priority),arrivedAtMs:now,pid:1});
+  if(second%stream.arrivalEverySeconds===0)queue.push({request:request(`stream${arrivals++}`,stream.megabytes,priority),arrivedAtMs:now,pid:1,startMs:1});
   const host=sample(now,foreign,ledger.reduce((sum,row)=>sum+row.reservedMegabytes,0)),evaluation=evaluateHostCapacityV1(policy,host,ledger,queue,now);
   if(second===fixture.agingSeconds+60)line=hostWaitingLineV1("en",queue[0]!.request,host,evaluation,ledger.length,second,policy,ledger,queue,now);
   for(const row of evaluation.decisions.filter(decision=>decision.verdict==="admit")){

@@ -1,0 +1,13 @@
+{
+  "valid": [
+    "replace",
+    "add",
+    "subtract",
+    "intersect"
+  ],
+  "invalid": [
+    "",
+    "union",
+    "Replace"
+  ]
+}

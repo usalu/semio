@@ -167,7 +167,15 @@ impl WindowState {
         let engagements = semio_renderer_wgpu_program_bridge::window_engagements_from_section(&document);
         docs.retire_one_surface_document(Some(document))?;
         match engagements {
-            Ok(engagements) => self.window_engagements = engagements,
+            Ok(engagements) => {
+                let current = &self.window_engagements;
+                self.engagement_inputs.retain(|window_id, _| {
+                    let before = current.get(window_id).and_then(|row| row.input.as_ref());
+                    let after = engagements.get(window_id).and_then(|row| row.input.as_ref());
+                    matches!((before, after), (Some(before), Some(after)) if before.id == after.id)
+                });
+                self.window_engagements = engagements;
+            }
             Err(error) => faults.push((body_key.to_string(), body_key.to_string(), error.into())),
         }
         Ok(())

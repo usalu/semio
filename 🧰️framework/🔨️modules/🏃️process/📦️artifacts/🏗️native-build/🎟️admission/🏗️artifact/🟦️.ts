@@ -18,9 +18,9 @@ export function artifactCompilerEnvironmentV1(environment:Environment,scheduler:
 }
 
 /** 🎟️ Holds the admission broker throughout the compiler child lifetime. */
-export async function withArtifactCompilerAdmissionV1<T>(input:Readonly<{scheduler:string;environment:Environment;parallelism:number;profile:string;target:string;leaseDirectory:string;control:ResourceLeaseControl}>,body:(environment:Environment,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
+export async function withArtifactCompilerAdmissionV1<T>(input:Readonly<{scheduler:string;environment:Environment;parallelism:number;profile:string;target:string;leaseDirectory:string;control:ResourceLeaseControl;historyRoot?:string}>,body:(environment:Environment,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
  const physical=admissionMemoryBytesV1(),parallelism=availableParallelism(),parent=parentCompilerMemoryAllowanceBytesV1(input.environment),pass="artifact";
- const root=input.environment.SEMIO_UNIT_CACHE_ROOT,historyRoot=root?join(dirname(root),"components"):undefined;
+ const root=input.environment.SEMIO_UNIT_CACHE_ROOT,historyRoot=input.historyRoot??(root?join(dirname(root),"components"):undefined);
  const [history,localHistory]=historyRoot?await Promise.all([readUnitHistoryV1(unitHistoryPathV1(historyRoot)),readUnitHistoryV1(localUnitHistoryPathV1(historyRoot))]):[new Map(),new Map()];
  const revoked=new AbortController();
  let finishCompiler!:()=>void;

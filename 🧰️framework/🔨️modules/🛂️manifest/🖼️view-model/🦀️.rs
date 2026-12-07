@@ -25,9 +25,7 @@ pub struct ViewModel {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[value(skip_serializing_if = "Option::is_none")]
     pub active_mode_id: Option<String>,
-    /// 🛠️ The host-owned active tool of the active mode (never a document field, never a VCS operation) —
-    /// mutually exclusive with `active_utility_id`: activating one clears the other (see the React
-    /// shell's `onAction` interceptors).
+    /// 🛠️ The host-owned tool of the app's active mode, independent of each window's utility.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[value(skip_serializing_if = "Option::is_none")]
     pub active_tool_id: Option<String>,

@@ -1,5 +1,3 @@
-/// 🎟️ Unbounded retained grant: the pre-migration step budget carried no retained limit.
-const UNBOUNDED_STEP_GRANT: semio_framework_job::RetainedCloneGrant = semio_framework_job::RetainedCloneGrant { maximum_items: usize::MAX, maximum_copy_bytes: usize::MAX, maximum_capacity_bytes: usize::MAX, maximum_release_bytes: usize::MAX, maximum_depth: usize::MAX };
 /// 🧰️ Harness: the serial lock, the evaluation run, the parry oracle and the timing helpers.
 
 //#region 🔖️Harness
@@ -183,8 +181,7 @@ fn transfer_evaluation_geometry(host: &FlowHost, eval_json: &str) {
     }
     let mut handles = Vec::new();
     collect(&serde_json::from_str(eval_json).expect("evaluation json"), &mut handles);
-    host.geometry_port().expect("supplied geometry authority").retain(&handles);
-    geometry_session().retain_geometry_handles(&[]);
+    geometry_session().retain_geometry_handles(&handles);
 }
 
 /// 🚀️ Parses, evaluates and tessellates one example exactly as the editor's preview path does.
@@ -230,24 +227,24 @@ fn run_example(dsl: &str, fixture: &ExampleGeometryFixture) -> ExampleRun {
     ExampleRun { eval, handle, stats, oracle_volume, oracle_bounding_box_min, oracle_bounding_box_max, kernel_volume, evaluate_micros, tessellate_micros }
 }
 
-/// 🕰️ A frozen clock for the retirement budget — this lane grants the whole close in one page and
-/// never wants a deadline yield.
-fn frozen_now() -> Option<u64> {
-    Some(0)
-}
-
 /// 🧹️ Drains a `FlowHost` through its explicit retirement ladder. `FlowHostSnapshot`'s ordered maps
 /// panic on a bare drop ("ordered-map root must be explicitly retired before drop"), so a host is
 /// closed, never dropped.
 fn retire_host(host: FlowHost) {
-    let mut sequence = 0;
     let mut retirement = FlowHostRetirement::new(host);
     for _ in 0..1_000_000 {
-        let mut context_retained = semio_framework_job::RetainedCloneProgress::default();
-        let mut context = StepContext::new(allocate_operation_id(), Generation(0), StepBudget::new(u64::MAX, u64::MAX, UNBOUNDED_STEP_GRANT), CancelToken::root_now(), frozen_now, &mut sequence, &mut context_retained);
-        if retirement.close_step(&mut context) {
+        if retirement.terminal_is_empty() {
             return;
         }
+        let copy = retirement.next_close_copy_byte_demand().expect("the host quotes its next close copy");
+        let grant = semio_framework_job::RetainedCloneGrant {
+            maximum_items: 1,
+            maximum_copy_bytes: copy,
+            maximum_capacity_bytes: retirement.next_close_capacity_byte_demand(copy).expect("the host quotes its next close capacity"),
+            maximum_release_bytes: retirement.next_close_release_byte_demand().expect("the host quotes its next close release"),
+            maximum_depth: retirement.next_close_depth_demand().expect("the host quotes its next close depth"),
+        };
+        retirement.close_step_cold(grant).expect("the host closes within its quoted grant");
     }
     panic!("flow host retirement did not reach terminal-empty");
 }

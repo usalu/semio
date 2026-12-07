@@ -125,6 +125,12 @@ export function learnableHostRunV1(status:HostRunStatusV1,evidence:Readonly<{lim
  return evidence.pressured!==true&&(status==="ok"||evidence.limited===true);
 }
 
+/** 🪜️ Whether a finished Cargo run may teach a lineage of classes: a completed `cargo` run whose lineage starts at `cargo` and whose every class extends the one before it by `:<name>`, measured without phases or a declared need (the same rule as the Rust owner in `✍️outcome/🦀️.rs`).
+ * @see ../✍️outcome/🧪️tests/🔣️.json */
+export function learnableHostLineageV1(operation:string,status:HostRunStatusV1,lineage:readonly string[],declared:Readonly<{phases?:unknown;needMegabytes?:number}>={}):boolean{
+ return operation==="cargo"&&status==="ok"&&lineage[0]===operation&&declared.phases===undefined&&declared.needMegabytes===undefined&&lineage.every((name,index)=>index===0||(name.startsWith(lineage[index-1]!+":")&&name.length>lineage[index-1]!.length+1));
+}
+
 /** 📣️ The run a grant reports to the learned estimates once the run declared what it needs (`needMegabytes`, see `declareHostCapacityNeedV1`): whatever its end, it taught its class at least that need, so a run that failed or was refused for lack of memory can never leave the class sized below what it asked for (`limited`: the declared need is a fact the run itself established, like the breach of a limit, and the learn rule accepts it for a failed or cancelled run alike); a run without a declaration, or one that held at least its need, stays as measured; a pure function that every language ports as written.
  * @see ../🧪️tests/📣️need/🧫️fixtures/🔣️.json */
 export function hostRunAfterNeedV1<Run extends Readonly<{peakMegabytes:number;status:string}>>(run:Run,needMegabytes:number|undefined):Run&Readonly<{limited?:true}>{

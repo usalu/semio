@@ -1,0 +1,23 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/os/host-panel-state.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧬️schema/📌️panel-state/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/os/renderer/local-folder-bindings/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧬️schema/🔣️local-folder-bindings/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/os/renderer/node-graph/scene/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/📡️scene/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/os/renderer/wgpu/native-socket-probe/mutation/set-probe/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🔬️native-socket-probe/🧬️mutations/📝️set-probe/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/renderer/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/renderer/engine/flow-add-widget/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧬️schema/🔣️flow-add-widget/🔣️.json",
+    "https://semio.tech/schema/wgpu-boot-lifecycle": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧬️schema/⏳️boot-lifecycle/🔣️.json",
+    "https://semio.tech/schema/wgpu-plugin-modules": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧬️schema/🧩️plugin-modules/🔣️.json",
+    "https://semio.tech/schema/world3d/gumball-selection": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧬️schema/🧭️gesture-targets/🔣️.json",
+    "semio.framework.table.editable-text-cell.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📊️Table/🧬️schema/✏️editable-text/🔣️.json",
+    "semio.framework.text-editor.explicit-draft.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/✏️TextEditor/🧬️schema/📝️explicit-draft/🔣️.json",
+    "semio.renderer.input-window-ownership.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧬️schema/🪟️input-window/🔣️.json",
+    "semio.renderer.original-frame-output/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-worker/📤️output/🧬️schema/🔣️.json",
+    "semio.renderer.original-frame/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/🎟️original/🧬️schema/🔣️.json",
+    "semio://framework/os/renderer/canvas2d-host/gumball-meta": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧬️schema/🔣️gumball-meta/🔣️.json",
+    "urn:semio:native-launch-admission:v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/🎟️launch/📨️admission/🧬️schema/🔣️.json",
+    "urn:semio:native-launch-declaration:v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/🎟️launch/🧬️schema/🔣️.json"
+  }
+}

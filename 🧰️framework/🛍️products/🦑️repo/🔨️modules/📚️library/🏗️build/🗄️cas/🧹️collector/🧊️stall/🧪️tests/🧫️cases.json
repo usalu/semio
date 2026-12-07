@@ -1,0 +1,158 @@
+{
+ "holder": [
+  {
+   "known": true,
+   "alive": true,
+   "beatAgeMilliseconds": 0,
+   "staleMilliseconds": 300000
+  },
+  {
+   "known": true,
+   "alive": true,
+   "beatAgeMilliseconds": 299999,
+   "staleMilliseconds": 300000
+  },
+  {
+   "known": true,
+   "alive": true,
+   "beatAgeMilliseconds": 300000,
+   "staleMilliseconds": 300000
+  },
+  {
+   "known": true,
+   "alive": true,
+   "beatAgeMilliseconds": 3600000,
+   "staleMilliseconds": 300000
+  },
+  {
+   "known": true,
+   "alive": false,
+   "beatAgeMilliseconds": 0,
+   "staleMilliseconds": 300000
+  },
+  {
+   "known": true,
+   "alive": false,
+   "beatAgeMilliseconds": 299999,
+   "staleMilliseconds": 300000
+  },
+  {
+   "known": true,
+   "alive": false,
+   "beatAgeMilliseconds": 300000,
+   "staleMilliseconds": 300000
+  },
+  {
+   "known": true,
+   "alive": false,
+   "beatAgeMilliseconds": 3600000,
+   "staleMilliseconds": 300000
+  },
+  {
+   "known": false,
+   "alive": true,
+   "beatAgeMilliseconds": 0,
+   "staleMilliseconds": 300000
+  },
+  {
+   "known": false,
+   "alive": true,
+   "beatAgeMilliseconds": 299999,
+   "staleMilliseconds": 300000
+  },
+  {
+   "known": false,
+   "alive": true,
+   "beatAgeMilliseconds": 300000,
+   "staleMilliseconds": 300000
+  },
+  {
+   "known": false,
+   "alive": true,
+   "beatAgeMilliseconds": 3600000,
+   "staleMilliseconds": 300000
+  },
+  {
+   "known": false,
+   "alive": false,
+   "beatAgeMilliseconds": 0,
+   "staleMilliseconds": 300000
+  },
+  {
+   "known": false,
+   "alive": false,
+   "beatAgeMilliseconds": 299999,
+   "staleMilliseconds": 300000
+  },
+  {
+   "known": false,
+   "alive": false,
+   "beatAgeMilliseconds": 300000,
+   "staleMilliseconds": 300000
+  },
+  {
+   "known": false,
+   "alive": false,
+   "beatAgeMilliseconds": 3600000,
+   "staleMilliseconds": 300000
+  }
+ ],
+ "beat": [
+  {
+   "progress": 1,
+   "last": 1,
+   "atMilliseconds": 10,
+   "lastAtMilliseconds": 0,
+   "everyMilliseconds": 75000
+  },
+  {
+   "progress": 2,
+   "last": 1,
+   "atMilliseconds": 10,
+   "lastAtMilliseconds": 0,
+   "everyMilliseconds": 75000
+  },
+  {
+   "progress": 1,
+   "last": 1,
+   "atMilliseconds": 75000,
+   "lastAtMilliseconds": 0,
+   "everyMilliseconds": 75000
+  },
+  {
+   "progress": 1,
+   "last": 1,
+   "atMilliseconds": 74999,
+   "lastAtMilliseconds": 0,
+   "everyMilliseconds": 75000
+  },
+  {
+   "progress": 1,
+   "last": 1,
+   "atMilliseconds": 5,
+   "lastAtMilliseconds": 10,
+   "everyMilliseconds": 75000
+  },
+  {
+   "progress": 5,
+   "last": 5,
+   "atMilliseconds": 75000,
+   "lastAtMilliseconds": 0,
+   "everyMilliseconds": 75000
+  }
+ ],
+ "every": [
+  {
+   "stale": 300000,
+   "every": 75000
+  },
+  {
+   "stale": 3,
+   "every": 1
+  },
+  {
+   "stale": 1,
+   "every": 1
+  }
+ ]
+}

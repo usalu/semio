@@ -480,7 +480,7 @@ function cachedStoreTreePanelConfigV1(cache: PanelTreeConfigCacheV1 | undefined,
  * host's undo route (the remote inference history when one is mounted, else the actor), and the explicit check-in
  * (`framework.checkin`) is shell state no actor holds. */
 export function panelActionRoutesThroughHostV1(action: ActionDescriptor): boolean {
-  return action.action === "undo" || action.controllerId === FRAMEWORK_CHECKIN_CONTROLLER_ID;
+  return action.action === "undo" || action.action === "redo" || action.controllerId === FRAMEWORK_CHECKIN_CONTROLLER_ID;
 }
 
 /** 🗂️ A shell-rendered panel over its body store ({@link cachedStoreTreePanelConfigV1}); a tab whose body has no store yet

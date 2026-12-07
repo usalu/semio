@@ -76,7 +76,8 @@ pub fn diagram(input: &SceneInput, m: &RcMember, sec: &checks::Sec, kind: Entity
     g.series.push(Series::Polyline { id: "limit-max".into(), label: loc("Strut limit T_Rd,max, V_Rd,max", "Druckstrebengrenze T_Rd,max, V_Rd,max"), points: xy(&max_line), style: stroke(2.0, Dash::Solid, Tone::Info) });
     g.series.push(Series::Polyline { id: "limit-min".into(), label: loc("No reinforcement needed below T_Rd,c, V_Rd,c", "Keine Bewehrung erforderlich unter T_Rd,c, V_Rd,c"), points: xy(&min_line), style: stroke(1.5, Dash::Dashed, Tone::Warning) });
     g.series.push(Series::Scatter { id: "design-point".into(), label: loc("Design point", "Bemessungspunkt"), points: vec![ScatterPoint { at: Vec2::new(i.v_ed * kn, i.t_ed * knm), tone, label: Some(loc("VEd, TEd", "VEd, TEd")) }] });
-    g.markers.push(Marker { id: "design-marker".into(), at: Vec2::new(i.v_ed * kn, i.t_ed * knm), shape: MarkerShape::Diamond, tone, label: loc(&format!("TEd/TRd,max + VEd/VRd,max = {:.2}", i.util_max), &format!("TEd/TRd,max + VEd/VRd,max = {:.2}", i.util_max)), utilisation: Some(i.util_max), bound_check: binding.map(|b| b.check_id), binding: None });
+    let bound_check = binding.map(|b| b.check_id);
+    g.markers.push(Marker { id: super::marker_id("design-marker", &bound_check), at: Vec2::new(i.v_ed * kn, i.t_ed * knm), shape: MarkerShape::Diamond, tone, label: loc(&format!("TEd/TRd,max + VEd/VRd,max = {:.2}", i.util_max), &format!("TEd/TRd,max + VEd/VRd,max = {:.2}", i.util_max)), utilisation: Some(i.util_max), bound_check, binding: None });
     let one = |en: &str, de: &str, unit: &str, v: f64| column(en, de, unit, vec![v]);
     g.table_twin = DataTable { columns: vec![
         one("Torsion T_Ed", "Torsion T_Ed", "kN·m", i.t_ed * knm),

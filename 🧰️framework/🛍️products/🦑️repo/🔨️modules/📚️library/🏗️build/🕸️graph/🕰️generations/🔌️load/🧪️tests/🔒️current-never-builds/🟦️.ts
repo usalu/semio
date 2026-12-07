@@ -372,3 +372,26 @@ test("the sealed catalogue witness retains the original bytes and refuses corrup
   await expect(store.catalog({...current,manifest:older})).rejects.toMatchObject({code:"GENERATION_INCOMPLETE"});
  }finally{clean(dir);}
 });
+
+test("a whole current assembly with several missing closures names every leaf once and the repair in both languages as a typed refusal, and builds, settles and changes nothing",async()=>{
+ for(const language of ["en","de"] as const){
+  const dir=scratch();
+  try{
+   await seed(dir,ringFiles(6));
+   await loadGenerationGraphV1(createMockHost(dir).host);
+   const mock=createMockHost(dir,{language}),pointer=join(dir,".gen","current.json"),before=await Bun.file(pointer).text(),effects:string[]=[];
+   const rows=["p1","p2","p3"].map((name,at)=>({namespace:"build-input-closures",key:(at+1).toString(16).padStart(64,"0"),projects:[name]}));
+   mock.host.expand=async()=>{throw Object.assign(Error("closure-missing:"+rows[0]!.key+" build-input-closures leaf is not on this machine"),{code:"closure-missing",missingClosure:rows[0]!.key,missingNamespace:rows[0]!.namespace,missingProjects:rows[0]!.projects,missingClosures:rows});};
+   Object.assign(mock.host,{fleetRead:async()=>{effects.push("fleet");},settleClosure:async()=>{effects.push("settle");return"re-derived";},refetchClosure:async()=>{effects.push("refetch");return false;}});
+   const failure=await loadGenerationGraphV1(mock.host,{policy:"current"}).catch(error=>error);
+   expect(failure.code).toBe("closure-missing");expect(failure.missingClosures).toEqual(rows);
+   expect(failure.texts.en).toContain("names 3 build input closure leaves");expect(failure.texts.de).toContain("nennt 3 Quellabschluss-Blätter");
+   for(const text of [failure.texts.en,failure.texts.de]){expect(text).toContain("repo graph --graph-policy fresh");expect(text).toContain(rows[0]!.key.slice(0,12));}
+   const lines:string[]=[];let status=-1;
+   reportBoundaryErrorV1(failure,{environment:{SEMIO_LANGUAGE:language},osLanguages:()=>[],write:line=>lines.push(line),setExitCode:code=>{status=code;}});
+   expect(lines).toEqual([failure.texts[language]]);expect(status).toBe(1);expect(lines.join("\n")).not.toMatch(/Internal error|Interner Fehler/u);
+   expect(mock.events).toEqual(["shared"]);expect(effects).toEqual([]);expect(mock.log).toEqual([]);
+   expect(await Bun.file(pointer).text()).toBe(before);
+  }finally{clean(dir);}
+ }
+});

@@ -1,0 +1,169 @@
+{
+ "cases": {
+  "pins": [
+   {
+    "name": "a live consumer pins the generation of every row and every generation its links resolve into",
+    "observations": [
+     {
+      "id": "11111111111111111111",
+      "root": "present",
+      "rows": [
+       {
+        "scope": ".",
+        "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "targets": [
+         "bbbbbbbbbbbbbbbbbbbb",
+         null
+        ]
+       },
+       {
+        "scope": "x",
+        "generation": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "targets": [
+         "cccccccccccccccccccc"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "a consumer whose root is gone pins nothing and is dead",
+    "observations": [
+     {
+      "id": "11111111111111111111",
+      "root": "absent",
+      "rows": [
+       {
+        "scope": ".",
+        "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "targets": [
+         "aaaaaaaaaaaaaaaaaaaa"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "a consumer whose root cannot be told absent pins like a live one",
+    "observations": [
+     {
+      "id": "11111111111111111111",
+      "root": "unknown",
+      "rows": [
+       {
+        "scope": ".",
+        "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "targets": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "two consumers pin one generation independently and the dead one does not keep it",
+    "observations": [
+     {
+      "id": "11111111111111111111",
+      "root": "present",
+      "rows": [
+       {
+        "scope": ".",
+        "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "targets": [
+         "aaaaaaaaaaaaaaaaaaaa"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "22222222222222222222",
+      "root": "absent",
+      "rows": [
+       {
+        "scope": ".",
+        "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "targets": [
+         "aaaaaaaaaaaaaaaaaaaa"
+        ]
+       },
+       {
+        "scope": "y",
+        "generation": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "targets": [
+         "dddddddddddddddddddd"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "33333333333333333333",
+      "root": "present",
+      "rows": [
+       {
+        "scope": ".",
+        "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "targets": [
+         null
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "no consumer pins nothing",
+    "observations": []
+   }
+  ],
+  "ids": [
+   "/Users/ueli/.l/3f08/s/lane",
+   "/Users/ueli/Documents/semio",
+   "/var/lib/semio"
+  ],
+  "rebase": [
+   {
+    "storeRoot": "/store/m",
+    "scope": ".",
+    "workspace": "/ws/a",
+    "bindings": [
+     {
+      "sourceDirectory": "/ws/a/node_modules",
+      "targetDirectory": "/store/m/j/aaaaaaaaaaaaaaaaaaaa/node_modules"
+     },
+     {
+      "sourceDirectory": "/ws/a/packages/x/node_modules",
+      "targetDirectory": "/store/m/j/aaaaaaaaaaaaaaaaaaaa/w/0/node_modules"
+     }
+    ]
+   },
+   {
+    "storeRoot": "/store/m",
+    "scope": ".",
+    "workspace": "/other/lane",
+    "bindings": [
+     {
+      "sourceDirectory": "/other/lane/node_modules",
+      "targetDirectory": "/store/m/j/aaaaaaaaaaaaaaaaaaaa/node_modules"
+     },
+     {
+      "sourceDirectory": "/other/lane/packages/x/node_modules",
+      "targetDirectory": "/store/m/j/aaaaaaaaaaaaaaaaaaaa/w/0/node_modules"
+     }
+    ]
+   },
+   {
+    "storeRoot": "/store/m",
+    "scope": "hub",
+    "workspace": "/ws/a",
+    "bindings": [
+     {
+      "sourceDirectory": "/ws/a/hub/node_modules",
+      "targetDirectory": "/store/m/j/bbbbbbbbbbbbbbbbbbbb/node_modules"
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,8 @@
+{
+  "windowId": "left",
+  "otherWindowId": "right",
+  "activeToolId": "paintBrush",
+  "nextToolId": "selectEllipse",
+  "utilityId": "panCanvas",
+  "otherUtilityId": "inspect"
+}

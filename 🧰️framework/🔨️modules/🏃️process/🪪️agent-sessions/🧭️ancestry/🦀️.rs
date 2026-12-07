@@ -50,13 +50,13 @@ pub fn linux(read: impl Fn(&str) -> Option<String>, mut pid: u64, limit: u64) ->
 }
 
 #[cfg(unix)]
-pub(crate) fn parent() -> u64 {
+pub fn parent() -> u64 {
     unsafe extern "C" { fn getppid() -> i32; }
     unsafe { getppid() }.max(0) as u64
 }
 
 #[cfg(windows)]
-pub(crate) fn parent() -> u64 {
+pub fn parent() -> u64 {
     use std::ffi::c_void;
     #[repr(C)]
     struct Entry {
@@ -87,7 +87,7 @@ pub(crate) fn parent() -> u64 {
 }
 
 #[cfg(not(any(unix, windows)))]
-pub(crate) fn parent() -> u64 { 0 }
+pub fn parent() -> u64 { 0 }
 
 pub fn windows(listing: &Value, mut pid: u64, limit: u64) -> Vec<Value> {
     let records = listing.as_array().map(Vec::as_slice).unwrap_or_else(|| std::slice::from_ref(listing));
@@ -138,7 +138,7 @@ fn listing(command: &mut Command) -> Option<Vec<u8>> {
     (code == 0).then_some(output)
 }
 
-pub(crate) fn system() -> Vec<Value> {
+pub fn system(spawn_command: super::SpawnCommand) -> Vec<Value> {
     let limit = super::number(&super::policy()["identity"]["ancestryDepth"]);
     let parent = parent();
     if cfg!(target_os = "linux") {
@@ -147,10 +147,10 @@ pub(crate) fn system() -> Vec<Value> {
     if cfg!(windows) {
         let command = "Get-CimInstance Win32_Process | ForEach-Object { [pscustomobject]@{ pid=[int]$_.ProcessId; ppid=[int]$_.ParentProcessId; started=$_.CreationDate.ToUniversalTime().ToString('o'); command=([string]$_.CommandLine + ' ' + [string]$_.Name).Trim() } } | ConvertTo-Json -Compress";
         let powershell = std::env::var("SystemRoot").map(|root| format!("{root}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe")).unwrap_or_else(|_| "powershell.exe".into());
-        let value = listing(semio_framework_repo_workspace::spawn_command(&powershell).args(["-NoProfile", "-NonInteractive", "-Command", command]))
+        let value = listing(spawn_command(&powershell).args(["-NoProfile", "-NonInteractive", "-Command", command]))
             .and_then(|output| serde_json::from_slice::<Value>(&output).ok());
         return value.map_or_else(Vec::new, |value| windows(&value, parent, limit));
     }
-    listing(semio_framework_repo_workspace::spawn_command("ps").args(["-axo", "pid=,ppid=,lstart=,command="]))
+    listing(spawn_command("ps").args(["-axo", "pid=,ppid=,lstart=,command="]))
         .map_or_else(Vec::new, |output| ps(&String::from_utf8_lossy(&output), parent, limit))
 }

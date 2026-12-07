@@ -25,6 +25,10 @@ use serde_json::Value;
 
 //#region 🔖️Children
 
+/// 🦀 Cargo workspace selection and streamed harness evidence.
+#[path = "../📚️library/🏗️build/🦀️test-rust/🦀️.rs"]
+pub mod test_rust;
+
 #[path = "🧮️paths-and-identity/🦀️.rs"]
 mod paths_and_identity;
 pub use paths_and_identity::*;
@@ -50,6 +54,8 @@ mod real_world;
 pub use real_world::*;
 
 pub use semio_framework_repo_test_file_plan as direct_test_file;
+#[path = "../📚️library/🏗️build/🔬️test-file/🏃️run/🦀️cargo-phases/🦀️.rs"]
+pub mod cargo_execution;
 
 #[path = "../../../../🔨️modules/🏃️process/🧪️testing/🟨️bun/🧯️ceiling/🦀️.rs"]
 pub mod guarded_bun;

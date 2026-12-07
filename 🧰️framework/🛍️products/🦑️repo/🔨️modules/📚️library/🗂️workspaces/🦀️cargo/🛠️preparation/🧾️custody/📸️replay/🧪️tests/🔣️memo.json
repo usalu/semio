@@ -1,0 +1,14 @@
+{
+  "owner": "Cargo.toml",
+  "manifest": "pkg/Cargo.toml",
+  "cwd": "/overlay/pkg",
+  "script": "/overlay/pkg/generate.js",
+  "command": [
+    "generate"
+  ],
+  "operations": [
+    "current",
+    "current"
+  ],
+  "inventories": 1
+}

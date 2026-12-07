@@ -165,6 +165,54 @@ pub struct ResolvedFrame {
     pub inherited: bool,
 }
 
+
+pub struct ResolvedFrameRef<'a> {
+    pub parent: bool,
+    pub frame_index: usize,
+    /// 🧱 Original frame data before page or gesture overrides.
+    pub frame: &'a Frame,
+    pub inherited: bool,
+    page_override: Option<&'a PageOverride>,
+    planned: Option<&'a LayoutBounds>,
+}
+
+impl ResolvedFrameRef<'_> {
+    /// 📐 Effective bounds used for both viewport culling and drawing.
+    pub fn bounds(&self) -> &LayoutBounds {
+        self.planned.or_else(|| self.page_override.and_then(|row| row.bounds.as_ref())).unwrap_or_else(|| self.frame.bounds())
+    }
+
+    /// 👁️ Effective visibility of the original frame on this page.
+    pub fn visible(&self) -> bool {
+        self.page_override.and_then(|row| row.visible).unwrap_or_else(|| self.frame.visible())
+    }
+
+    /// 🔒 Effective lock state of the original frame on this page.
+    pub fn locked(&self) -> bool {
+        self.page_override.and_then(|row| row.locked).unwrap_or_else(|| self.frame.locked())
+    }
+
+    fn into_owned(self) -> ResolvedFrame {
+        let mut frame = self.frame.clone();
+        if let Some(row) = self.page_override {
+            apply_page_override(&mut frame, row);
+        }
+        if let Some(bounds) = self.planned {
+            match &mut frame {
+                Frame::Rect { bounds: target, .. } | Frame::Text { bounds: target, .. } | Frame::Image { bounds: target, .. } => *target = bounds.clone(),
+            }
+        }
+        ResolvedFrame { parent: self.parent, frame_index: self.frame_index, frame, inherited: self.inherited }
+    }
+}
+
+impl ResolvedFrame {
+    /// 🔖 Borrows a frame whose page overrides have already been applied.
+    pub fn as_resolved_ref(&self) -> ResolvedFrameRef<'_> {
+        ResolvedFrameRef { parent: self.parent, frame_index: self.frame_index, frame: &self.frame, inherited: self.inherited, page_override: None, planned: None }
+    }
+}
+
 pub fn apply_page_override(frame: &mut crate::Frame, page_override: &crate::PageOverride) {
     if let Some(bounds) = &page_override.bounds {
         match frame {
@@ -237,30 +285,24 @@ pub fn resolve_page_where(doc: &crate::snapshot::LayoutSnapshot, page: &Page, in
 
 /// 🎨️ Projects provisional local bounds before culling and copying accepted frames.
 pub fn resolve_page_with_preview(doc: &crate::snapshot::LayoutSnapshot, page: &Page, preview: Option<&FrameBoundsPreview>, include: impl Fn(&str, &LayoutBounds) -> bool) -> Vec<ResolvedFrame> {
+    resolve_page_sources(doc, page, preview, include).into_iter().map(ResolvedFrameRef::into_owned).collect()
+}
+
+/// 🧭 Borrows the accepted original frames in stable layer order with their effective page overrides.
+pub fn resolve_page_sources<'a>(doc: &'a crate::snapshot::LayoutSnapshot, page: &'a Page, preview: Option<&'a FrameBoundsPreview>, include: impl Fn(&str, &LayoutBounds) -> bool) -> Vec<ResolvedFrameRef<'a>> {
     let preview = preview.filter(|preview| preview.matches_page(doc, page));
     let mut result = Vec::new();
-    let mut append = |frames: &[Frame], layers: &[Layer], overrides: &[PageOverride], parent: bool| {
-        let ranks: std::collections::HashMap<_, _> = layers.iter().enumerate().map(|(i, layer)| (layer.id.as_str(), i)).collect();
+    let mut append = |frames: &'a [Frame], layers: &[Layer], overrides: &'a [PageOverride], parent: bool| {
+        let ranks: std::collections::HashMap<_, _> = layers.iter().enumerate().map(|(index, layer)| (layer.id.as_str(), index)).collect();
         let overrides: std::collections::HashMap<_, _> = overrides.iter().rev().map(|row| (row.object_id.as_str(), row)).collect();
-        let mut accepted: Vec<_> = frames.iter().enumerate().filter_map(|(index, frame)| {
+        let first = result.len();
+        result.extend(frames.iter().enumerate().filter_map(|(frame_index, frame)| {
             let page_override = overrides.get(frame.id()).copied();
-            let planned = if parent { None } else { preview.and_then(|preview| preview.bounds_at(index)) };
-            let bounds = planned.or_else(|| page_override.and_then(|row| row.bounds.as_ref())).unwrap_or_else(|| frame.bounds());
-            include(frame.id(), bounds).then_some((index, frame, page_override, planned))
-        }).collect();
-        accepted.sort_by_key(|(_, frame, _, _)| ranks.get(frame.layer_id()).copied().unwrap_or(layers.len()));
-        result.extend(accepted.into_iter().map(|(frame_index, frame, page_override, planned)| {
-            let mut frame = frame.clone();
-            if let Some(row) = page_override {
-                apply_page_override(&mut frame, row);
-            }
-            if let Some(bounds) = planned {
-                match &mut frame {
-                    Frame::Rect { bounds: target, .. } | Frame::Text { bounds: target, .. } | Frame::Image { bounds: target, .. } => *target = bounds.clone(),
-                }
-            }
-            ResolvedFrame { frame, frame_index, parent, inherited: parent && page_override.is_none() }
+            let planned = if parent { None } else { preview.and_then(|preview| preview.bounds_at(frame_index)) };
+            let source = ResolvedFrameRef { parent, frame_index, frame, inherited: parent && page_override.is_none(), page_override, planned };
+            include(frame.id(), source.bounds()).then_some(source)
         }));
+        result[first..].sort_by_key(|source| ranks.get(source.frame.layer_id()).copied().unwrap_or(layers.len()));
     };
     if let Some(parent) = page.parent_page_id.as_ref().and_then(|id| doc.parent_pages.iter().find(|parent| &parent.id == id)) {
         append(&parent.frames, &parent.layers, &page.overrides, true);
@@ -572,12 +614,42 @@ pub fn frame_edits_blocked(document: &LayoutSnapshot, page: &Page, frame: &Frame
     frame.locked() || layer_locked(document, page, frame.layer_id())
 }
 
+/// 🔒 One bounded lookup in the page and its parent layer roster.
+#[derive(Default, semio_framework_value::RetireOwned)]
+pub struct LayerLockScan { phase: u8, index: usize, parent: usize }
+
+/// 🪜️ Outcome of one page or parent layer lookup.
+pub enum LayerLockStep { Progress, Locked, Editable }
+
+impl LayerLockScan {
+    /// 🔎️ Examines at most one layer or parent page per call.
+    pub fn step(&mut self, document: &LayoutSnapshot, page: &Page, layer_id: &str) -> LayerLockStep {
+        match self.phase {
+            0 => {
+                let Some(layer) = page.layers.get(self.index) else { self.phase = 1; self.index = 0; return LayerLockStep::Progress };
+                self.index += 1;
+                if layer.id == layer_id && layer.locked { LayerLockStep::Locked } else { LayerLockStep::Progress }
+            },
+            1 => {
+                let Some(parent_id) = page.parent_page_id.as_deref() else { return LayerLockStep::Editable };
+                let Some(parent) = document.parent_pages.get(self.index) else { return LayerLockStep::Editable };
+                if parent.id.as_str() == parent_id { self.parent = self.index; self.phase = 2; self.index = 0; } else { self.index += 1; }
+                LayerLockStep::Progress
+            },
+            2 => {
+                let Some(layer) = document.parent_pages[self.parent].layers.get(self.index) else { return LayerLockStep::Editable };
+                self.index += 1;
+                if layer.id == layer_id && layer.locked { LayerLockStep::Locked } else { LayerLockStep::Progress }
+            },
+            _ => LayerLockStep::Editable,
+        }
+    }
+}
+
 /// 🔒 The layer is locked on this page, or on the page's parent when the frame is inherited.
 pub fn layer_locked(document: &LayoutSnapshot, page: &Page, layer_id: &str) -> bool {
-    if page.layers.iter().any(|layer| layer.id == layer_id && layer.locked) {
-        return true;
-    }
-    page.parent_page_id.as_ref().and_then(|id| document.parent_pages.iter().find(|parent| parent.id == *id)).is_some_and(|parent| parent.layers.iter().any(|layer| layer.id == layer_id && layer.locked))
+    let mut scan = LayerLockScan::default();
+    loop { match scan.step(document, page, layer_id) { LayerLockStep::Progress => {}, LayerLockStep::Locked => return true, LayerLockStep::Editable => return false } }
 }
 
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, ToValue, FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
@@ -667,6 +739,7 @@ pub struct ImageLink {
     #[dsl(defines = "link")]
     pub id: String,
     pub path: String,
+    /// 🔏️ A `blake3:` address identifies original stored bytes. Other digests describe the link.
     pub hash: String,
     pub width: u32,
     pub height: u32,

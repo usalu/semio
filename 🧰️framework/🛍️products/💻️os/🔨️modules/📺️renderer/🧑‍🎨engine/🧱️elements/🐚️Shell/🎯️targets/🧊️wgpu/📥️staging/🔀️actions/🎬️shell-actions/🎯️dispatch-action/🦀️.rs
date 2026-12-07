@@ -46,6 +46,24 @@ impl<'ctx> ActionsCtx<'ctx> {
      * [`Self::dispatch_action`] except for the provenance the chrome ledger records, which is what
      * separates a gesture stream from a control press on both renderers. */
 
+    /// 🪟️ Projects a declared command from its retained surface or panel onto the live owner view.
+    pub fn command_action_context(&mut self, session: &ActiveSession, action: &ActionDescriptor) -> Result<(LiveViewState, std::collections::BTreeMap<String, semio_framework_value::DslValue>), String> {
+        let mut view = LiveViewState(self.as_session().live_view_state(session));
+        let arguments = if let Some(window) = action.args.as_ref().and_then(|args| args.get("windowId")) {
+            window.as_str().ok_or("command.window-owner")?;
+            let scoped = self.prefs.session_action_invocation(session, action, &view)?;
+            view = LiveViewState(if scoped.arguments.contains_key("windowId") {
+                view.for_window_instance(&scoped.address.window_instance_id).ok_or("command.window-owner")?
+            } else {
+                view.for_panel()
+            });
+            scoped.arguments
+        } else {
+            action.args.as_ref().and_then(semio_framework_value::DslValue::as_object).map(|entries| entries.iter().cloned().collect()).unwrap_or_default()
+        };
+        Ok((view, arguments))
+    }
+
     /// 🎯️ Routes shell and app actions through the chrome ledger and shared effect funnel.
     /// Tutorial recording, window ownership, local chrome state and deferred effects are handled
     /// before the completed action advances the tour.
@@ -127,16 +145,16 @@ impl<'ctx> ActionsCtx<'ctx> {
             }
             if !record_tutorial_after_acceptance && action.controller_id != "framework" {
                 if let Some(session) = self.docs.action_session(&action, &self.plugins).cloned() {
-                    if let Some(address) = semio_framework::resolve_declared_command_address(&session.plugin_id, &session.app, session.view_state.active_mode_id.as_deref(), &action.action).filter(|_| !matches!(action.action.as_str(), semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID)) {
+                    if let Some(address) = semio_framework::resolve_declared_command_address(&session.plugin_id, &session.app, session.view_state.active_mode_id.as_deref().or(Some(session.app.default_mode_id.as_str())), &action.action).filter(|_| !matches!(action.action.as_str(), semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID)) {
                         if action.args.as_ref().and_then(|args| args.get("windowId")).and_then(semio_framework_value::DslValue::as_str) == Some("spawned") {
                             if let Some(id) = session.view_state.window_id.as_deref() { scope_action_to_window(&mut action, id); }
                         }
-                        let arguments = action.args.as_ref().and_then(semio_framework_value::DslValue::as_object).map(|entries| entries.iter().cloned().collect()).unwrap_or_default();
+                        let (view, arguments) = self.command_action_context(&session, &action)?;
                         return self
-                            .dispatch_session_command(semio_framework::manifest::CommandInvocation {
+                            .dispatch_session_command_with_view(semio_framework::manifest::CommandInvocation {
                                 address,
                                 arguments,
-                            }, session)
+                            }, session, Some(view))
                             .await;
                     }
                 }
@@ -244,26 +262,31 @@ impl<'ctx> ActionsCtx<'ctx> {
             if action.controller_id == "framework.checkin" {
                 return self.handle_checkin_action(action).await;
             }
-            if action.action == semio_framework::SET_ACTIVE_UTILITY_ACTION_ID {
-                if let Some(session) = self.docs.session.clone() {
-                    if action.controller_id == session.app.controller_id {
-                        if let Some(utility_id) = action.args.as_ref().and_then(|args| args.get("utilityId")).and_then(|value| value.as_str()) {
-                            let window_id = action
-                                .args
-                                .as_ref()
-                                .and_then(|args| args.get("windowId"))
-                                .and_then(|value| value.as_str())
-                                .map(String::from)
-                                .or_else(|| self.windows.active_window_id.clone())
-                                .unwrap_or_else(|| self.dock.active_utility_bar_window_kind(&session, &self.windows).id.clone());
-                            self.windows.toggle_active_utility(&window_id, utility_id, &mut self.chrome, &mut self.docs);
-                        }
-                    }
-                }
-            }
-            let Some(session) = self.docs.action_session(&action, &self.plugins).cloned() else {
+            let Some(mut session) = self.docs.action_session(&action, &self.plugins).cloned() else {
                 return Err("action has no mounted app owner".into());
             };
+            let mut activation_scope = UiDirtyScope::None;
+            if action.action == semio_framework::SET_ACTIVE_TOOL_ACTION_ID {
+                let requested = action.args.as_ref().and_then(|args| args.get("toolId")).and_then(|value| value.as_str()).unwrap_or_default();
+                let next = (!requested.is_empty() && session.view_state.active_tool_id.as_deref() != Some(requested)).then_some(requested);
+                if let Some(scope) = self.docs.write_active_tool(|owner| same_session(owner, &session), next) {
+                    session.view_state.active_tool_id = next.map(str::to_owned);
+                    activation_scope = scope;
+                }
+            } else if action.action == semio_framework::SET_ACTIVE_UTILITY_ACTION_ID {
+                if let Some(utility_id) = action.args.as_ref().and_then(|args| args.get("utilityId")).and_then(|value| value.as_str()) {
+                    let window_id = action.args.as_ref().and_then(|args| args.get("windowId")).and_then(|value| value.as_str()).map(String::from)
+                        .or_else(|| self.windows.active_window_id.clone())
+                        .unwrap_or_else(|| self.dock.active_utility_bar_window_kind(&session, &self.windows).id.clone());
+                    let kind = self.dock.dock.window_instances().into_iter()
+                        .find_map(|(id, kind)| (id == window_id).then_some(kind));
+                    let window_kind_id = kind.as_deref().or_else(|| {
+                        session.view_state.window_instances.iter().find(|window| window.id == window_id).map(|window| window.window_kind_id.as_str())
+                    });
+                    self.windows.toggle_active_utility(&window_id, utility_id, &mut self.chrome, &mut self.docs);
+                    activation_scope = DocumentState::activation_refresh_scope(&session, window_kind_id);
+                }
+            }
             let mut cancelled_handoff = None;
             if action.action == "cancelTypedOperation" {
                 if let Some((operation, generation)) = document_operation_cancel(action.args.as_ref()).filter(|_| self.docs.session.as_ref().is_some_and(|owner| owner.plugin_id == session.plugin_id && owner.instance_id == session.instance_id)) {
@@ -276,7 +299,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                     }
                     let matches_origin = |origin: &semio_framework::kernel::HostEffectOrigin| origin.receiver == session.instance_id && origin.operation == operation.to_string() && origin.generation == generation.to_string();
                     let queued = matches!(self.settle.deferred_document_load.as_ref(), Some(semio_renderer_wgpu_shell_surfaces::DeferredDocumentLoad::Queued { origin: Some(origin), following, .. }) if following.session.as_ref().is_some_and(|(plugin, instance)| plugin == &session.plugin_id && *instance == session.instance_id) && matches_origin(origin));
-                    let held = self.settle.held_host_effects.iter().filter(|batch| batch.session.as_ref().is_some_and(|(plugin, instance)| plugin == &session.plugin_id && *instance == session.instance_id)).flat_map(|batch| &batch.effects).any(|effect| matches!(effect, semio_framework::kernel::Effect::LoadOperationDocument { origin, .. } if matches_origin(origin)));
+                    let held = self.settle.held_host_continuation.iter().chain(self.settle.held_host_effects.iter()).filter(|batch| batch.session.as_ref().is_some_and(|(plugin, instance)| plugin == &session.plugin_id && *instance == session.instance_id)).flat_map(|batch| batch.effects.as_slice()).any(|effect| matches!(effect, semio_framework::kernel::Effect::LoadOperationDocument { origin, .. } if matches_origin(origin)));
                     let active = self.settle.document_load_operations.active.iter().any(|(operation, _)| operation == &key);
                     if queued || held || active {
                         let cancel = self.settle.document_load_operations.reserve(key.clone()).map_err(str::to_string)?;
@@ -288,7 +311,6 @@ impl<'ctx> ActionsCtx<'ctx> {
                     cancelled_handoff = Some(key);
                 }
             }
-            self.docs.bind_workspace_paste(&mut action);
             let live_view_state = LiveViewState(self.as_session().live_view_state(&session));
             let program = self.plugins.plugins.iter().find(|p| p.plugin_id == session.plugin_id).ok_or("action program missing")?;
             let invocation = self.prefs.session_action_invocation(&session, &action, &live_view_state)?;
@@ -317,7 +339,7 @@ impl<'ctx> ActionsCtx<'ctx> {
                     other => queued.push(other),
                 }
             }
-            let scope = result.ui_scope.clone().merged_with(self.docs.host_effect_earned_scope(&queued));
+            let scope = result.ui_scope.clone().merged_with(self.docs.host_effect_earned_scope(&queued)).merged_with(activation_scope);
             debug_log(&format!("[TRACE] wgpu-shell dispatch action={} scope={}", action.action, refresh_scope_label(&scope)));
             self.as_window_actions().queue_host_effects(&action.controller_id.clone(), queued);
             let operations: Vec<String> = result.mutations.iter().filter_map(|operation| serde_json::to_string(&operation.diff.payload).ok()).collect();

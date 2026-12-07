@@ -117,6 +117,7 @@ pub enum PixelKeyTool {
     Brush,
     Eraser,
     Bucket,
+    SampleColor,
     Wand,
     Rectangle,
     Ellipse,
@@ -130,6 +131,7 @@ impl PixelKeyTool {
             "paintBrush" => Self::Brush,
             "paintEraser" => Self::Eraser,
             "paintBucket" => Self::Bucket,
+            "sampleColor" => Self::SampleColor,
             "selectWand" => Self::Wand,
             "selectMarquee" => Self::Rectangle,
             "selectEllipse" => Self::Ellipse,
@@ -157,6 +159,7 @@ pub enum PixelKeyOutcome {
     Consumed,
     Camera([f64; 3]),
     Edit,
+    Sample([u8; 4]),
     Select { method: &'static str, path: Vec<[f64; 2]> },
 }
 
@@ -199,7 +202,8 @@ impl RasterHost {
             return PixelKeyOutcome::Ignored;
         }
         self.sync_keyboard();
-        let tool = PixelKeyTool::from_utility(&self.active_utility);
+        let mut tool = PixelKeyTool::from_utility(&self.active_utility);
+        if self.paint_target == PaintTarget::Mask && tool == PixelKeyTool::SampleColor { tool = PixelKeyTool::Layers; }
         let view = [self.camera.x, self.camera.y, self.camera.zoom];
         let zooming = matches!(input.key, "+" | "=" | "-" | "0");
         if zooming || tool == PixelKeyTool::Layers {
@@ -248,6 +252,7 @@ impl RasterHost {
                 }
                 _ => PixelKeyOutcome::Consumed,
             },
+            PixelKeyTool::SampleColor => self.sample_color_local(center[0], center[1]).map_or(PixelKeyOutcome::Consumed, PixelKeyOutcome::Sample),
             PixelKeyTool::Wand => PixelKeyOutcome::Select { method: "wand", path: vec![center] },
             PixelKeyTool::Rectangle | PixelKeyTool::Ellipse | PixelKeyTool::Lasso => {
                 let marquee = keyboard_marquee(self.keyboard.anchor.unwrap_or(at), at);

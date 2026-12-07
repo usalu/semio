@@ -43,7 +43,7 @@ fn grip(m: &RcMember, layer: &BarLayer) -> FieldBinding {
 fn marker(input: &SceneInput, m: &RcMember, layer: &BarLayer, key: &str, y: f64, en: String, de: String) -> Marker {
     let check = check_of(input.report, &format!("en1992.{key}.{}-{}", m.id, layer.id));
     let (tone, bound_check) = check.map_or((Tone::Info, None), |c| (tone_of(&Some(projection_kit::binding_of_check(c))), Some(c.id.clone())));
-    Marker { id: format!("layer-{}", layer.id), at: Vec2::new(layer.diameter * 1.0e3, y), shape: MarkerShape::Diamond, tone, label: loc(&en, &de), utilisation: check.map(|c| c.utilization).filter(|u| u.is_finite() && *u > 0.0), bound_check, binding: Some(grip(m, layer)) }
+    Marker { id: super::marker_id(&format!("layer-{}", layer.id), &bound_check), at: Vec2::new(layer.diameter * 1.0e3, y), shape: MarkerShape::Diamond, tone, label: loc(&en, &de), utilisation: check.map(|c| c.utilization).filter(|u| u.is_finite() && *u > 0.0), bound_check, binding: Some(grip(m, layer)) }
 }
 
 /// 📈️ Diagrams `<member>/bond-strength` (`f_bd` over the diameter, B-01, EN 1992-1-1 8.4.2) and `<member>/anchorage-length` (`l_b,rqd` over the diameter with the provided anchorage length of each layer, B-02, 8.4.3); one curve and one draggable diameter marker per bar layer.

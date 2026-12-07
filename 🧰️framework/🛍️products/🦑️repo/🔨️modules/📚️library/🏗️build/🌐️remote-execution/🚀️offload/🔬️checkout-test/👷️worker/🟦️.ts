@@ -1,3 +1,5 @@
+import {remoteExecutionAvailableMegabytesV1} from "../../../🌡️load/🟦️.ts";
+import {launcherFleetReaderV1} from "../../../../🚢️fleet-status/📥️readers/🦀️native/🟦️.ts";
 import {mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {constants,homedir,tmpdir} from "node:os";
 import {join,resolve} from "node:path";
@@ -146,11 +148,11 @@ export function createCheckoutTestChunkWriterV1(input:Readonly<{nonce:string;ori
 
 /** 🔭️ Finds out whether this machine can run checkout tests: it is a fleet member and its account has the `repo` binary. `undefined` when not, and the worker then offers and runs none. */
 export async function detectWorkerCheckoutTestsV1(root:string,environment:Environment=process.env):Promise<RemoteExecutionCheckoutTestsV1|undefined>{
- const replica=fleetCheckoutReplicaV1(root);
+ const replica=fleetCheckoutReplicaV1(root,undefined,launcherFleetReaderV1(environment));
  if(replica===undefined)return undefined;
  const ready=await import("../../../🛰️sidecar/🚦️ready/🟦️.ts"),home=homedir(),repo=ready.readyRepoBinaryV1(home,environment);
  if(repo===undefined)return undefined;
  const remote=await import("../../../../🚉️land/👷️remote-worker/🟦️.ts");
- const stage=ready.readyStageEnvironmentV1(environment,root,home),overlay=remote.landWorkerOverlayV1(root,environment),{freemem,totalmem}=await import("node:os"),operations=(await import("../../🛰️remote-operation/👷️worker/🟦️.ts")).createRemoteOperationsV1({root,replica,repo,environment:stage,overlay,capabilities:(await import("../../🛰️remote-operation/📐️policy/🟦️.ts")).REMOTE_OPERATION_POLICY_V1.capabilities.filter(name=>name!=="graph"||totalmem()/1048576>=15000),available:async()=>freemem()/1048576,publish:(await import("../../🛰️remote-operation/🧲️adopt/🟦️.ts")).publishedAdoptionOfV1(root,stage,replica.origin)});
+ const stage=ready.readyStageEnvironmentV1(environment,root,home),overlay=remote.landWorkerOverlayV1(root,environment),{totalmem}=await import("node:os"),operations=(await import("../../🛰️remote-operation/👷️worker/🟦️.ts")).createRemoteOperationsV1({root,replica,repo,environment:stage,overlay,capabilities:(await import("../../🛰️remote-operation/📐️policy/🟦️.ts")).REMOTE_OPERATION_POLICY_V1.capabilities.filter(name=>name!=="graph"||totalmem()/1048576>=15000),available:signal=>remoteExecutionAvailableMegabytesV1(environment,signal),publish:(await import("../../🛰️remote-operation/🧲️adopt/🟦️.ts")).publishedAdoptionOfV1(root,stage,replica.origin)});
  return createCheckoutTestsV1({root,replica,repo,environment:stage,overlay,operations});
 }

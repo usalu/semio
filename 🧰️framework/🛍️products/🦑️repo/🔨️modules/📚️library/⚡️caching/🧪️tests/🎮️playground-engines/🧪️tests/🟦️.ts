@@ -21,7 +21,7 @@ test("the engine fixture matches its schema",()=>{expect(new Ajv({strict:true}).
 test("the dev target of a playground row reaches the catalog, support, fonts, native transpile and every declared engine producer",async()=>{
  const root=mkdtempSync(join(artifactRoot(),"pe-"));
  try{
-  const location=new URL("../🟦️.ts",import.meta.url).href,{prepareEngineFixtureTargetsV1}=await import(location);
+  const location=new URL("../🟦️.ts",import.meta.url).href,{prepareEngineFixtureTargetsV1}:typeof import("../🟦️.ts")=await import(location);
   await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"cache-playground-engines",maximumElapsedMilliseconds:20000},{workspaceRoot:root},Date.now()),async invocation=>{
    const {preparation,session,component}=await prepareEngineFixtureTargetsV1(process.cwd(),root,invocation,createIssuedResourceControlV1(invocation,"cache:received-preparation",20000));
    const edges=new Map<string,readonly string[]>(),real=authored();

@@ -106,7 +106,7 @@ impl OriginalEscrowPublisherBirth{
   })();reply.complete(result)
  }
 }
-impl Drop for OriginalEscrowPublisherBirth{fn drop(&mut self){assert!(std::thread::panicking()||self.is_empty(),"original publisher birth requires paid completion or cancellation")}}
+impl Drop for OriginalEscrowPublisherBirth{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.is_empty(),"original publisher birth requires paid completion or cancellation")}}
 
 impl OriginalEscrowPublisher{
  fn matches_loan(&self,loan:&OriginalEscrowHeaderLoan)->bool{loan.owner==self as *const Self as usize&&loan.header==self.header.as_ptr()as usize&&loan.length==self.header_length&&loan.capsule==self.bytes.as_ptr()as usize&&loan.capsule_length==self.length&&loan.publication==self.publication}

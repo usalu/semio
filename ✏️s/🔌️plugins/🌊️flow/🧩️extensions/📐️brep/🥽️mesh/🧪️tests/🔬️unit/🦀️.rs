@@ -15,10 +15,10 @@ use semio_framework_mesh_engine::{HistoryFoldIndex,MeshAttribute, MeshTexture, P
 use semio_framework_mesh_engine::io::text::{PolygonSourcePreparation, parse_polygon_mesh_source};
 use semio_framework_value::serde_json;
 
-fn drain_cancelled_mesh_evaluation(registry:&TestGeometryRegistry,request:&str,operator:&str,node:u64) {
-    if flow_extension_sdk::evaluation_progress(&registry,operator,node).is_some() {let request=super::tests::compact_evaluation_request(request);let answer=semio_framework_pack_json::parse_bytes(&flow_extension_sdk::evaluate_invoke_json(registry,request.as_bytes()).unwrap(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();assert_eq!(answer.get("outputJson").and_then(|value|value.as_str()),Some(""));}
-    if flow_extension_sdk::evaluation_retirement_pending(&registry) {assert!(matches!(flow_extension_sdk::retire_cancelled_evaluations_close_step(&registry,0,8),neural_engine::ValueRetirementStep::Blocked));assert!(matches!(flow_extension_sdk::retire_cancelled_evaluations_close_step(&registry,1,0),neural_engine::ValueRetirementStep::Blocked));}
-    let mut turns=0;while flow_extension_sdk::evaluation_retirement_pending(&registry) {let remaining=flow_extension_sdk::retire_cancelled_evaluations_close_step(&registry,1,8);assert!(matches!(remaining,neural_engine::ValueRetirementStep::Pending {released_items:0..=1,released_bytes:0..=8}|neural_engine::ValueRetirementStep::Complete));turns+=1;assert!(turns<100000);}
+fn drain_cancelled_mesh_evaluation(registry:&mut TestGeometryRegistry,request:&str,operator:&str,node:u64) {
+    if flow_extension_sdk::evaluation_progress(&registry,operator,node).is_some() {let request=super::tests::compact_evaluation_request(request);let answer=super::tests::evaluate_round(registry.owner(),&request);assert_eq!(answer.get("outputJson").and_then(|value|value.as_str()),Some(""));}
+    if flow_extension_sdk::evaluation_retirement_pending(&registry) {assert_eq!(super::tests::retire_cancelled_turn(&registry,0,8),Default::default());assert_eq!(super::tests::retire_cancelled_turn(&registry,1,0),Default::default());}
+    let mut turns=0;while flow_extension_sdk::evaluation_retirement_pending(&registry) {let remaining=super::tests::retire_cancelled_funded(&registry,8);assert!(remaining.copied_items<=1);turns+=1;assert!(turns<100000);}
     assert!(flow_extension_sdk::evaluation_progress(&registry,operator,node).is_none());
 }
 
@@ -270,7 +270,7 @@ async fn mesh_generation_refuses_expansion_before_reconstruction() {
 #[semio_framework_async_macros::async_test]
 async fn mesh_expensive_routes_step_through_the_existing_operator_owner() {
     use neural_engine::OperatorJobStep;
-    let registry=TestGeometryRegistry::new();let source=encode_mesh(&HalfedgeMesh::box_prim(1.0,1.0,1.0).unwrap()).unwrap();
+    let mut registry=TestGeometryRegistry::new();let source=encode_mesh(&HalfedgeMesh::box_prim(1.0,1.0,1.0).unwrap()).unwrap();
     for operation in ["transform","mergeCoplanar","weld","translate","rotate","scale","loopCut","knifeCut","inset","extrude","orient","fillHoles","translateComponents","rotateComponents","scaleComponents","moveVertices","triangulate","snapVertices","moveProportional"] {
         let id=format!("brep.mesh.{operation}");let input=registry.operator_info(&id).unwrap().inputs.iter().fold(Dictionary::new(),|input,channel|match &channel.default {Some(value)=>input.insert(channel.name.clone(),value.clone()),None=>input});
         let input=neural_engine::ColdOwner::new(input.insert("mesh",Value::Dictionary(Dictionary::with_schema("mesh").insert("data",Value::Atom(Atom::String(source.clone()))))));
@@ -301,10 +301,10 @@ async fn mesh_from_brep_retains_tessellation_import_normals_and_output() {
                 ("operatorId".into(),semio_framework_pack_json::Value::from("brep.mesh.toBrep")),("retained".into(),super::tests::geometry_test_retained()),("inputJson".into(),semio_framework_pack_json::Value::from(semio_framework_pack_json::to_json_string(&*request))),
                 ("nodeHash".into(),semio_framework_pack_json::Value::from(node)),("budget".into(),semio_framework_pack_json::Value::from(1u64)),("roundUnits".into(),semio_framework_pack_json::Value::from(1u64))]));
             let compact_request=super::tests::compact_evaluation_request(&parked_request);let mut trips=0;
-            loop {let request=if trips==0 {&parked_request}else{&compact_request};let response=semio_framework_pack_json::parse_bytes(&flow_extension_sdk::evaluate_invoke_json(&registry,request.as_bytes()).unwrap(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();assert_eq!(response.get("done").and_then(|value|value.as_bool()),Some(false),"guest phase {phase}");trips+=1;assert!(trips<200000);if trips==1 {assert_eq!(response.get("phase").and_then(|value|value.as_str()),case["guestFirstPhase"].as_str());}if response.get("phase").and_then(|value|value.as_str())==Some(*phase) {break;}}
+            loop {let request=if trips==0 {&parked_request}else{&compact_request};let response=super::tests::evaluate_round(registry.owner(),request);assert_eq!(response.get("done").and_then(|value|value.as_bool()),Some(false),"guest phase {phase}");trips+=1;assert!(trips<200000);if trips==1 {assert_eq!(response.get("phase").and_then(|value|value.as_str()),case["guestFirstPhase"].as_str());}if response.get("phase").and_then(|value|value.as_str())==Some(*phase) {break;}}
             if all {assert_eq!(flow_extension_sdk::cancel_all_evaluations(&registry),1);}else {assert!(flow_extension_sdk::cancel_evaluation(&registry,"brep.mesh.toBrep",node));}
             let mut retired=0;
-            while flow_extension_sdk::evaluation_retirement_pending(&registry) {flow_extension_sdk::retire_cancelled_evaluations_close_step(&registry,1,case["retirementBytes"][1].as_u64().unwrap() as usize);retired+=1;assert!(retired<10000);}
+            while flow_extension_sdk::evaluation_retirement_pending(&registry) {super::tests::retire_cancelled_funded(&registry,case["retirementBytes"][1].as_u64().unwrap() as usize);retired+=1;assert!(retired<10000);}
             assert!(flow_extension_sdk::evaluation_progress(&registry,"brep.mesh.toBrep",node).is_none());assert_eq!(counts(),stable,"guest cancelled at {phase}");
         }
     }
@@ -321,7 +321,7 @@ async fn mesh_from_brep_retains_tessellation_import_normals_and_output() {
 #[semio_framework_async_macros::async_test]
 async fn mesh_output_encoding_cancels_through_the_existing_graph_owner() {
     let _serial = super::tests::test_serial().await;
-    let registry = TestGeometryRegistry::new();
+    let mut registry = TestGeometryRegistry::new();
     let fixture = semio_framework_pack_json::parse(fixture_text!("../../../../../../../../../🧰️framework/🔨️modules/🏗️mesh-engine/🥽️polygon/🧪️tests/🧫️fixtures/⏱️output-budget/🔣️.json"),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let input = neural_engine::ColdOwner::new(Dictionary::new().insert("data",Value::Dictionary(text_dictionary(semio_framework_pack_json::to_string(fixture.get("cases").unwrap().as_array().unwrap()[0].get("mesh").unwrap())))));
     let operator = "brep.mesh.construct"; let node_hash = 0x6D_04_00_i64;
@@ -336,7 +336,7 @@ async fn mesh_output_encoding_cancels_through_the_existing_graph_owner() {
     for phase in ["mesh-output-pack","mesh-output-base64"] {
         let mut trips = 0;
         loop {
-            let current=if trips==0 {&request}else{&compact_request};let result = semio_framework_pack_json::parse_bytes(&flow_extension_sdk::evaluate_invoke_json(&registry,current.as_bytes()).unwrap(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+            let current=if trips==0 {&request}else{&compact_request};let result = super::tests::evaluate_round(registry.owner(),current);
             assert_eq!(result.get("done").and_then(|value|value.as_bool()),Some(false),"compact output phase {phase}: {result:?}");
             assert_eq!(result.get("cancellable").and_then(|value|value.as_bool()),Some(true));
             assert_eq!(result.get("outputJson").and_then(|value|value.as_str()),Some(""));
@@ -344,7 +344,7 @@ async fn mesh_output_encoding_cancels_through_the_existing_graph_owner() {
             if result.get("phase").and_then(|value|value.as_str()) == Some(phase) { break; }
         }
         assert!(flow_extension_sdk::cancel_evaluation(&registry,operator,node_hash as u64));
-        drain_cancelled_mesh_evaluation(&registry,&request,operator,node_hash as u64);
+        drain_cancelled_mesh_evaluation(&mut registry,&request,operator,node_hash as u64);
     }
 }
 
@@ -420,19 +420,21 @@ struct TestGeometryRegistry {
 impl TestGeometryRegistry {
     fn new() -> Self {
         let session = Session::new();
-        let registry = flow_extension_sdk::ExtensionEvaluationResources::new(super::module_registry(&session));
+        let mut registry = flow_extension_sdk::ExtensionEvaluationResources::new(super::module_registry(&session));
+        super::tests::admit_evaluation_owner(&mut registry);
         Self { registry: Some(registry), session }
     }
+    fn owner(&mut self) -> &mut flow_extension_sdk::ExtensionEvaluationResources { self.registry.as_mut().expect("open fixture registry") }
 }
 
 impl std::ops::Deref for TestGeometryRegistry {
     type Target = neural_engine::SharedRegistry;
-    fn deref(&self) -> &Self::Target { self.registry.as_ref().expect("open fixture registry").registry() }
+    fn deref(&self) -> &Self::Target { self.registry.as_ref().expect("open fixture registry").registry().expect("admitted evaluation registry") }
 }
 
 impl Drop for TestGeometryRegistry {
     fn drop(&mut self) {
-        if let Some(mut registry)=self.registry.take(){use semio_plugin::ExtensionResourceOwner;registry.begin_close();while !registry.terminal_is_empty(){registry.close_step(4096,65536).unwrap();}}
+        if let Some(mut registry)=self.registry.take(){super::tests::close_evaluation_owner(&mut registry);}
         self.session.close();
     }
 }
@@ -787,7 +789,7 @@ async fn reflected_preview_edge_ids_inspect_the_serialized_mesh() {
 #[semio_framework_async_macros::async_test]
 async fn mesh_modeling_yields_and_cancels_through_graph_evaluation_handler() {
     let _serial = super::tests::test_serial().await;
-    let registry = TestGeometryRegistry::new();
+    let mut registry = TestGeometryRegistry::new();
     let fixture = semio_framework_pack_json::parse(fixture_text!("../../../../../../../../../🧰️framework/🔨️modules/🏗️mesh-engine/🥽️polygon/🧪️tests/🧫️fixtures/⏱️modeling-budget/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let mesh = decode_mesh(&semio_framework_pack_json::to_string(fixture.get("mesh").unwrap())).unwrap();
     let source = neural_engine::ColdOwner::new(mesh_output(&mesh).unwrap());
@@ -808,18 +810,18 @@ async fn mesh_modeling_yields_and_cancels_through_graph_evaluation_handler() {
             ("budget".into(), semio_framework_pack_json::Value::from(1_i64)),
             ("wallMicros".into(), semio_framework_pack_json::Value::from(1_i64)),
         ]));
-        let first = semio_framework_pack_json::parse_bytes(&flow_extension_sdk::evaluate_invoke_json(&registry, request.as_bytes()).unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let first = super::tests::evaluate_round(registry.owner(),&request);
         assert_eq!(first.get("done").and_then(|value| value.as_bool()), Some(false), "{operator} must yield");
         assert_eq!(first.get("cancellable").and_then(|value| value.as_bool()), Some(true));
         assert_eq!(first.get("outputJson").and_then(|value| value.as_str()), Some(""));
         assert!(flow_extension_sdk::evaluation_progress(&registry,operator, node_hash as u64).is_some());
         assert!(flow_extension_sdk::cancel_evaluation(&registry,operator, node_hash as u64));
         assert!(!flow_extension_sdk::cancel_evaluation(&registry,operator, node_hash as u64));
-        drain_cancelled_mesh_evaluation(&registry,&request,operator,node_hash as u64);
+        drain_cancelled_mesh_evaluation(&mut registry,&request,operator,node_hash as u64);
         let compact_request=super::tests::compact_evaluation_request(&request);let mut trips = 0; let mut previous = 0;
         let output = loop {
             trips += 1; assert!(trips < 200000, "{operator} did not terminate");
-            let current=if trips==1 {&request}else{&compact_request};let result = semio_framework_pack_json::parse_bytes(&flow_extension_sdk::evaluate_invoke_json(&registry, current.as_bytes()).unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+            let current=if trips==1 {&request}else{&compact_request};let result = super::tests::evaluate_round(registry.owner(),current);
             let done = result.get("unitsDone").unwrap().as_u64().unwrap(); let total = result.get("unitsTotal").unwrap().as_u64().unwrap();
             assert!(done >= previous && done <= total); previous = done;
             if result.get("done").unwrap().as_bool() == Some(true) { break semio_framework_pack_json::parse(result.get("outputJson").unwrap().as_str().unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap(); }

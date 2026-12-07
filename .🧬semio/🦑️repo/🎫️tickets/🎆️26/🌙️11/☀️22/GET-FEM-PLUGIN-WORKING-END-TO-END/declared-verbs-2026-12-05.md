@@ -30,3 +30,14 @@ Baseline 2D: 20 findings. The 3D law showed the same families plus `az`, `sy`, `
 - Ticket helper `dv-build.sh` (build helper for lanes `fn4`/`fn5`).
 
 Not touched: `🎛️play-app-editor/🦀️.rs`, `🖥️play-app/🦀️.rs`, gumball preview retirement.
+
+## Re-verification, 2026-12-06
+
+Goal: confirm the fixes above still hold on the current shared worktree (peers changed framework and 3D results files in between), without weakening the law.
+
+No new finding and no source change were needed. Both laws were rebuilt from the current tree and run natively (lane `C:\t\fn5`, debug, `-j 5`, helper `run-verbs-1206.sh`; one transient rustc crash `0xffffffff` in `semio-s-fem-static` on the first 3D attempt, retried clean):
+
+- `declared_verbs::every_declared_fem2d_verb_acts_or_refuses_by_name`: ok, 757.60 s.
+- `declared_verbs::every_declared_fem3d_verb_acts_or_refuses_by_name`: ok, 871.21 s.
+
+Verbs the browser matrix relies on (`setResultAnimation` loopMode/waveform/phase/speed, `setResultDisplay` mode/modeIndex, `translate/rotate/scaleSelection` with `ids`, `setCamera`, `patchElement`, `addSection`, `focusEntity`) are covered by the fixes and the window-config fingerprint recorded above.

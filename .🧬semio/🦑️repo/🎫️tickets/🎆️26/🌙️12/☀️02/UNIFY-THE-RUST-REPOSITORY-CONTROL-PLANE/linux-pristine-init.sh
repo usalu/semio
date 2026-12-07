@@ -17,7 +17,7 @@ prepare_overlay_writes() {
   mkdir -p /private/cache /oci-root/workspaces/semio/.cache
   chown 1000:1000 /private/cache /oci-root/workspaces/semio
   mount --bind /private/cache /oci-root/workspaces/semio/.cache
-  if test -n "$frozen"; then
+  if test -n "$frozen" || test -f /oci-root/cold-release; then
     ui=/oci-root/workspaces/semio/🧰️framework/🔨️modules/🖱️ui
     mkdir -p "$ui/🎚️axes/🤖️generated" "$ui/🎨️styling/🔤️tokens"
     chown 1000:1000 "$ui/🎚️axes/🤖️generated" "$ui/🎨️styling/🔤️tokens"
@@ -100,6 +100,10 @@ case " $bootline " in
       : > /private/ubuntu/.semio-guest-base-ready
     else
       /usr/bin/busybox cp -a /oci-root/cold-seed /oci-root/cold-isolate.mjs /oci-root/cold-host-checkout /private/ubuntu/
+      if test -f /oci-root/cold-release; then
+        /usr/bin/busybox cp -a /oci-root/cold-release /oci-root/cold-release-observation.mjs \
+          /oci-root/cold-release-install.sh /oci-root/cold-release-overlay /private/ubuntu/
+      fi
       if test -n "$frozen"; then
         /usr/bin/busybox cp -a /oci-root/cold-source.json /oci-root/cold-source-verify.mjs /private/ubuntu/
         if test -r /oci-root/cold-limits && test -r /oci-root/cold-limits-paths; then
@@ -148,6 +152,10 @@ if test -n "$frozen"; then
   chroot /oci-root /usr/local/bin/node /cold-source-verify.mjs /cold-view /cold-source.json "$frozen"
   /usr/bin/busybox umount /oci-root/cold-view
   suffix="-$(printf '%.16s' "$frozen")"
+elif test -r /oci-root/cold-release-overlay; then
+  release_overlay=$(/usr/bin/busybox cat /oci-root/cold-release-overlay)
+  printf '%s\n' "$release_overlay" | grep -Eq '^[a-f0-9]{16}$'
+  suffix="-release-$release_overlay"
 fi
 mkdir -p "/private/top$suffix" "/private/work$suffix" /private/home
 mkdir -p /oci-root/workspaces/semio /oci-root/home/vscode
@@ -189,5 +197,13 @@ case " $bootline " in
     esac
     case " $bootline " in *" semio.cold=install "*) operation=install ;; *) operation=seed ;; esac
     chroot /oci-root /usr/sbin/runuser -u vscode -- /bin/bash -ec 'cd /workspaces/semio; exec /bin/bash /cold-seed "$@"' -- "$operation" "$resume" "$frozen" "$compiler_memory"
+    if test -f /oci-root/cold-release; then
+      mkdir -p /oci-root/cold-output
+      mount -t virtiofs release-output /oci-root/cold-output
+      chroot /oci-root /usr/local/bin/node /cold-release-observation.mjs /workspaces/semio /cold-output
+      chroot /oci-root /usr/sbin/runuser -u vscode -- /bin/bash -ec 'cd /workspaces/semio; exec /bin/bash /cold-release-install.sh' > /oci-root/cold-output/installation.log
+      sync
+      echo SEMIO_LINUX_PRISTINE_RELEASE_PASS
+    fi
     ;;
 esac

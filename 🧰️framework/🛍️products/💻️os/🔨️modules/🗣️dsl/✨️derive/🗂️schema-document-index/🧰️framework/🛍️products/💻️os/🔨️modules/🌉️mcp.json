@@ -1,0 +1,14 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/os/mcp/artifact/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🗿️artifact/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/mcp/capability-output.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧬️schema/🛡️untrusted-content-schemas/🧬️schema/capability-output.json",
+    "https://json.schemas.assets.semio-tech.com/os/mcp/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/mcp/host-operation-policy.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🎚️config/🧬️schema/💡️host-operation-policy.json",
+    "https://json.schemas.assets.semio-tech.com/os/mcp/inference/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/💡️inference/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/mcp/workspace/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/mcp/workspace/remote/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🔗️remote/🧬️schema/🔣️.json",
+    "schema://framework.os.mcp.agent-credential": "🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🤖️agent-credential/🧬️schema/🔣️.json"
+  }
+}

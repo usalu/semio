@@ -1,0 +1,25 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "✏️s/🔌️plugins/🎞️animate",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/app/animate/presentation/config/mutation/set-engagement-input/schema.json": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/⌨️set-engagement-input/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/app/animate/presentation/config/mutations.json": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/app/animate/presentation/config/schema.json": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/app/animate/presentation/presence/mutation/replace-presence/schema.json": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/📸️replace-presence/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/app/animate/presentation/presence/mutations.json": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/app/animate/presentation/presence/schema.json": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/animate/presentation/artifact.json": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/animate/presentation/diff.json": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/animate/presentation/inference.json": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/animate/presentation/mutation/create-tile/schema.json": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🆕create-tile/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/animate/presentation/mutation/delete-tile/schema.json": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗑️delete-tile/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/animate/presentation/mutation/delete-tiles/schema.json": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧹delete-tiles/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/animate/presentation/mutation/rename-tile/schema.json": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✏️rename-tile/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/animate/presentation/mutation/reorder-tiles/schema.json": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔀reorder-tiles/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/animate/presentation/mutation/replace-source/schema.json": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖼️replace-source/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/animate/presentation/mutation/resize-source-frame/schema.json": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔲resize-source-frame/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/animate/presentation/mutation/resize-tile-crop/schema.json": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✂️resize-tile-crop/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/animate/presentation/mutations.json": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/animate/presentation/snapshot.json": "✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json"
+  }
+}

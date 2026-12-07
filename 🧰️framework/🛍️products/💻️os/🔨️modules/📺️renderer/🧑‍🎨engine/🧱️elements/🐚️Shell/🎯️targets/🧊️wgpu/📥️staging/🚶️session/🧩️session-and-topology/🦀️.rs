@@ -274,7 +274,15 @@ impl<'ctx> SessionCtx<'ctx> {
         view_state.terminology = self.prefs.active_terminology();
         let spawned = self.docs.spawned_session.as_ref().is_some_and(|owner| same_session(owner, session));
         if !spawned {
-            view_state.window_instances = session_window_instances(session, &self.dock.dock);
+            view_state.window_instances = self.dock.dock.window_instances().into_iter()
+                .filter(|(_, window_kind_id)| session.app.window_kinds.iter().any(|kind| &kind.id == window_kind_id))
+                .map(|(id, window_kind_id)| semio_framework::ViewWindowInstance { id, window_kind_id })
+                .collect();
+        }
+        if view_state.window_id.as_ref().is_some_and(|id| !view_state.window_instances.iter().any(|instance| &instance.id == id)) {
+            view_state.window_id = None;
+            view_state.active_window_kind_id = None;
+            view_state.active_utility_id = None;
         }
         retire_view_roots(&mut view_state);
         view_state.active_utility_by_window_id = self.windows.active_utility_by_window.iter().map(|(id, utility)| (id.clone(), Some(utility.clone()))).collect();
@@ -283,7 +291,12 @@ impl<'ctx> SessionCtx<'ctx> {
             .chain(semio_renderer_wgpu_engine_attach::engine_surface_attach::board2d_tool_run_trace_cursors())
             .collect();
         if !spawned {
-            view_state.focused_window_id = self.windows.active_window_id.clone();
+            view_state.focused_window_id = self.windows.active_window_id.as_ref().and_then(|focused| {
+                view_state.window_instances.iter().find(|instance| &instance.id == focused)
+                    .or_else(|| self.dock.dock.active_window_id.as_ref().and_then(|active| view_state.window_instances.iter().find(|instance| &instance.id == active)))
+                    .or_else(|| view_state.window_instances.first())
+                    .map(|instance| instance.id.clone())
+            });
         }
         view_state.session_identity = self.directory.session_identity_view();
         (view_state.tree_windows, view_state.tree_viewport_rows) = self.dock.tree_windows.view_state_fields();
@@ -467,19 +480,7 @@ pub fn app_owns_command(app: &semio_framework::AppDefinition, command_id: &str) 
     app.commands.iter().any(|command| command.id == command_id)
 }
 
-/// 🪟️ The window roster a `ViewModel` carries — the Rust twin of React's `sessionWindowInstances`
-/// (`🛠️ShellHelpers/🟦️.tsx:4927`): EVERY window kind the open app declares, then the live dock
-/// instances that are not one of those kinds (a spawned or duplicated pane).
-///
-/// 🩸️ It used to be the dock alone. `focused_window_id` is seeded from `app.window_kinds.first()`
-/// and a mode layout need not place that kind at all, so in generate mode the roster held only
-/// `generation3d-{generations,generate-form,generate-preview}` while the focus named
-/// `procedural-main` — and `WindowConfigOwnerRegistry::capture` (`🔌️plugin/🪟️window/🎚️config/🦀️.rs:541`)
-/// answers a roster miss with `window-config.window-context`. That fault aborted the whole
-/// `setContributions` crossing, so the guest's flow-extension registry stayed EMPTY and every
-/// generate-mode preview faulted `flow.extension-not-contributed {"extensionId":"brep"}` with
-/// `meshesHead="[]"` forever — measured verbatim on 6118
-/// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END, `📓️wgpu-journey-probe-2026-09-13.md` §3).
+/// 🪟️ Declared kinds and live duplicates form the dock input identity, independent of the guest's mounted roster.
 pub fn session_window_instances(session: &ActiveSession, dock: &DockState) -> Vec<semio_framework::ViewWindowInstance> {
     let mut instances: Vec<semio_framework::ViewWindowInstance> = session.app.window_kinds.iter().map(|kind| semio_framework::ViewWindowInstance { id: kind.id.clone(), window_kind_id: kind.id.clone() }).collect();
     for (id, window_kind_id) in dock.window_instances() {

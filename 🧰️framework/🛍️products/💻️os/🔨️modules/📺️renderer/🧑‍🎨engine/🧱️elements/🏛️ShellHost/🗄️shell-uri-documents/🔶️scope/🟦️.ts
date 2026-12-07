@@ -240,6 +240,12 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterApplyHost
     requestSessionRoute(route);
   }, [applyShellUri, loadedPlugins.length, shellUri, hostMode, session?.pluginId, session?.instanceId, identityResolution, requestSessionRoute]);
 
-  const resolveSyncTargetSession = useCallback((): ActiveSession | null => resolveSyncTargetSessionV1({ session, panel, hostMode, loadedPlugins, retired: pluginInstanceWasRetiredV1 }), [loadedPlugins, panel, session, hostMode]);
+  const resolveSyncTargetSession = useCallback((): ActiveSession | null => {
+    const target = resolveSyncTargetSessionV1({ session, panel, hostMode, loadedPlugins, retired: pluginInstanceWasRetiredV1 });
+    const binding = target ? panel?.spawnedApps.find(entry => entry.pluginId === target.pluginId && entry.appId === target.app.id && entry.instanceId === target.instanceId) : undefined;
+    if (!binding || !target) return target;
+    const workspace = core.spawnedWorkspacesRef.current.read(binding);
+    return workspace ? { ...target, viewState: { ...target.viewState, activeModeId: workspace.activeModeId } } : null;
+  }, [loadedPlugins, panel, session, hostMode]);
   return { resolveSyncTargetSession, loadedPlugins, ensureBackboneWorker, identityRef, hubEnv, openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, retireBrowserActorUi, shellActorIdRef, socketActorReadyRef, postBrowserActorViewState, retireDocumentAttachment, spaceDirectoryHistoriesRef, directoryScopedOwnersRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, documentAttachmentLane, bindDocumentBackbone, dispatch, backboneWorkerRef, closeDocumentRef, openDocumentRef, sessionRef, activeToolId, activeUtilityByWindowId, extraWindowInstances, session, cancelSpaceArtifactCreationsForRuntime, backgroundSpaceIndexSessionsRef, inferencePortOpeningRef, inferencePortOwnerRef, inferencePortAuthorityRef, inferencePortEpochRef, localDocumentOwnerRegistry, liveDialogRef, closeOwnedDialog, tutorialDrivenRef, rebootstrapDiscardedSessionsRef, setInferenceHistoryByRuntimeKey, setPresencePeersByRuntimeKey, setBootstrapUiByDocument, setExecutionTargetUiByDocument, scope, showTransientNoticeRef, syncBackboneUri, uiLocaleRef, hostApp, updateSpacePanel, updateSpacePanelFrom, loadedPluginsRef };
 }

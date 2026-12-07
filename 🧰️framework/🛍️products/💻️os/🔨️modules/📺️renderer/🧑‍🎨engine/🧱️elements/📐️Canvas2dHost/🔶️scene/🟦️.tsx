@@ -10,7 +10,7 @@ import { type CanvasCamera, sameCanvasCamera, screenToWorldLogical } from "../�
 import type { CanvasLayerRecord } from "../🖍️layer-paint/🟦️.ts";
 import { JsonLayersCanvasSession } from "../🗂️layers-session/🟦️.ts";
 import { CAMERA_SYNC_DEBOUNCE_MS } from "../🟢️shared/🟦️.tsx";
-import { Canvas2dCameraSyncContext } from "../📷️camera-owner/🟦️.ts";
+import { Canvas2dCameraSyncContext, Canvas2dWindowInputContext } from "../📷️camera-owner/🟦️.ts";
 
 const MAXIMUM_PENDING_CAMERA_PUBLICATIONS = 32;
 
@@ -18,6 +18,10 @@ const MAXIMUM_PENDING_CAMERA_PUBLICATIONS = 32;
 export function useSceneState({ node, onAction }: { readonly node: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").UiComponentSceneNode; readonly onAction: (action: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDD28\uFE0Fmodules/\uD83D\uDEC2\uFE0Fmanifest/\uD83D\uDFE6\uFE0F").ActionDescriptor, lifecycle?: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").ActionDispatchLifecycleV1) => void | Promise<unknown> }) {
   const scene = node.canvas2d;
   const cameraSync = useContext(Canvas2dCameraSyncContext);
+  const pointerActions = useContext(Canvas2dWindowInputContext)?.pointerActions ?? null;
+  const pointerActionsRef = useRef(pointerActions);
+  pointerActionsRef.current = pointerActions;
+  const hasPointerActions = pointerActions === null || pointerActions.size > 0;
   const cameraSyncRef = useRef(cameraSync);
   cameraSyncRef.current = cameraSync;
   const windowInstanceId = useContext(WindowInstanceIdContext);
@@ -120,7 +124,10 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
             void dispatch("setCamera", { camera: next }, origin);
           }, CAMERA_SYNC_DEBOUNCE_MS);
         },
-        (action, args) => dispatch(action, args),
+        hasPointerActions ? (action, args) => {
+          const allowed = pointerActionsRef.current;
+          if (allowed === null || allowed.has(action)) return dispatch(action, args);
+        } : undefined,
         () => framingRef.current,
         () => shellScope?.selection.get(),
       );
@@ -128,7 +135,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
       demandingSessionRef.current = null;
       return session;
     };
-  }, [dispatch, publishCanvasPresenceView, shellScope]);
+  }, [dispatch, hasPointerActions, publishCanvasPresenceView, shellScope]);
 
   useEffect(() => {
     if (!hasScene) return;

@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Transform Image",
-  "description": "One grid change from the editing menu: the layer, the operation (a quarter turn, a resize or a crop), the crop origin, the resize or crop extent and the resize sampling — zero and false where the operation has none. The session must edit pixels.",
+  "description": "One grid change from the editing menu: the layer, the operation (a quarter turn, explicit resize or crop, or a resize or crop using the current image grid), the crop origin, the resize or crop extent and the resize sampling — zero and false where the operation has none. The session must edit pixels.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -25,7 +25,9 @@
         "rotateClockwise",
         "rotateCounterclockwise",
         "resize",
-        "crop"
+        "crop",
+        "resizeFromGrid",
+        "cropFromGrid"
       ]
     },
     "x": {

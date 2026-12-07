@@ -1,0 +1,9 @@
+# Layout Viewer Drawing custody
+
+`OriginalPageDrawingSource` lives at `semio_s_artifact_layout_layout_engine::scene::drawing_planning::source::OriginalPageDrawingSource`. Its paid parent/member read, qualification, custody, retirement and artboard metadata behavior is unchanged. Editor canvas, inspector and Page child command now consume that shared owner. The old command module no longer exports a source alias.
+
+`DRAWING_CHILD_VECTOR_READ` lives at `semio_s_artifact_draw_drawing_model::vector_source::DRAWING_CHILD_VECTOR_READ`; it uses the Drawing model dialect, canonical admittance and vector source. Editor child mutation registration `DRAWING_CHILD_SET_ARTBOARD` stays in the Drawing editor, so command authority remains separate from read capability. Layout engine depends on Drawing model rather than Drawing editor. Layout export test readers use the model registration.
+
+A native registration test checks the dialect and both canonical source pointers; existing fixture-backed vector source tests cover descriptors and paid reads, and Layout retained Page command tests exercise write authority. Compilation and native execution were not started here to avoid duplicating concurrent builds; verification is pending in the integrating build. The TypeScript independent Drawing fixture/oracles were unchanged by this Rust ownership move.
+
+Viewer already declares `LayoutDrawingMembers` and delegates restore projection to `layout_host::restore_drawing_children`, exactly as Editor does. The host `space_members!` uses the real Drawing snapshot, mutation and member store producer. Viewer unit fixture currently mounts `new_app_with_registry` without members; a genuine child rendering test must mount `new_app_with_registry_and_members::<ViewerApp<LayoutViewer>, LayoutDrawingMembers>` and install/register the Drawing child as the Editor fixture does. No member factory relocation is needed for Viewer composition.

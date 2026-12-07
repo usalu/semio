@@ -314,16 +314,16 @@ pub async fn test_typed_operation_slot_release_on_every_outcome<A: ArtifactApp +
         let mut qualified = false;
         let mut completed = false;
         for _ in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
-            let grant = app.mounted_policy.preparation;
+            let grant = artifact_app_laws::fixture_mounted_policy().preparation;
             let mut result = None;
             cx.with_retained_loan(grant, |same| { result = ::semio_framework_async::poll::resolve_ready(app.dispatch_ctx().drive_runtime_typed_command(&mut source, || command.take(), &mut tag, &mut metadata, identity, same))?; Ok(()) }).expect("original typed fixture ingress");
             qualified |= source.admission.as_ref().is_some_and(|admission| matches!(&admission.proof, QualifiedToolProof::AppOwned(_)));
-            if result.is_some() { retire_fixture_invocation(&mut result, app.mounted_policy.close, cx); completed = true; break; }
+            if result.is_some() { retire_fixture_invocation(&mut result, artifact_app_laws::fixture_mounted_policy().close, cx); completed = true; break; }
         }
         assert!(completed && qualified, "the actual declared application producer admits the typed operation");
         for _ in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
             if !source.pending() { return; }
-            cx.with_retained_loan(app.mounted_policy.close, |same| same.with_original_retirement(|same| source.close_step(same))).expect("same original typed fixture source closes");
+            cx.with_retained_loan(artifact_app_laws::fixture_mounted_policy().close, |same| same.with_original_retirement(|same| source.close_step(same))).expect("same original typed fixture source closes");
         }
         panic!("typed fixture ingress retains an unclosed original source");
     }

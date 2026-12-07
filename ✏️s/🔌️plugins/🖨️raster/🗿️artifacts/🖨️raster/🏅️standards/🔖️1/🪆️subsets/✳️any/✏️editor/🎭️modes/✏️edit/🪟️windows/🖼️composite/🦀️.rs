@@ -32,7 +32,11 @@ pub fn definition() -> WindowKindDefinition {
         surface_kind: SurfaceKind::Paint2d,
         icon_id: "image".into(),
         options: WindowOptions::default(),
-        actions: Vec::new(),
+        actions: [("setCamera", "Set Camera", "Kamera festlegen"), ("setCameraZoom", "Set Camera Zoom", "Kamerazoom festlegen"), ("setCompositeViewport", "Set Composite Viewport", "Komposit-Ansichtsfenster festlegen"), ("setSelectionMerge", "Set Selection Merge", "Auswahlverknüpfung festlegen")].into_iter().map(|(id, en, de)| {
+            let mut action = semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), semio_plugin::ActionKind::View) };
+            action.semantics.execution.interactive_job = semio_framework::InteractiveJobClassification::Migrated;
+            action
+        }).collect(),
         utilities: Vec::new(),
         params_schema: None,
         artifact_snapshot_schema: None,
@@ -43,23 +47,20 @@ pub fn definition() -> WindowKindDefinition {
     }
 }
 
-/// 🎚️ The live chrome measures for this window, collected from its `☑️options/*` components.
-pub fn window_measures(config: &RasterConfig, labels: &crate::terminology::RasterPlayLabels) -> Vec<WindowMeasure> {
-    let mut measures=vec![options::brush::measure(config,labels),options::eraser::measure(config,labels),options::bucket::measure(config,labels)];
-    for measure in &mut measures {if let WindowMeasure::Group{id,children,..}=measure{
-        children.push(WindowMeasure::Select{id:format!("{id}-target"),label:Some(labels.paint_target.as_str().into()),value:config.paint_target.clone(),items:[("pixels",labels.paint_pixels.as_str()),("mask",labels.paint_mask.as_str())].into_iter().map(|(value,label)|semio_plugin::MeasureSelectItem{id:value.into(),value:value.into(),label:label.into()}).collect(),on_change:semio_s_artifact_raster_raster_editor_session::raster_measure_action("setPaintTarget")});
-        children.push(WindowMeasure::Slider{id:format!("{id}-mask-value"),label:Some(labels.mask_value.as_str().into()),value:f64::from(config.mask_value),min:0.0,max:255.0,step:Some(1.0),ready:None,loading:None,waiting:None,disabled:Some(config.paint_target!="mask"),on_change:semio_s_artifact_raster_raster_editor_session::raster_measure_action("setMaskValue")});
-    }}
-    measures
+/// 🎚️ The selection merge applies only in the addressed Composite window.
+pub fn window_measures(selection_merge: &str, labels: &crate::terminology::RasterPlayLabels) -> Vec<WindowMeasure> {
+    vec![options::selection::measure(selection_merge, labels)]
 }
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
 /// 🎬️ Encodes the shared `Paint2dScene` behind the semantic surface contract — the app's controller is
 /// resolved by the host from the owning app instance now, so the surface node carries only the scene.
-pub fn render(document: &RasterDocument, config: &RasterConfig, active_utility: &str, selected_ids: &[String], hovered_id: Option<&str>, cancellation:Option<semio_plugin::Paint2dSelectionCancellation>, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
+pub fn render(document: &RasterDocument, config: &RasterConfig, window: Option<&super::composite::config::RasterCompositeWindowConfig>, active_utility: &str, selection_merge: &str, selected_ids: &[String], hovered_id: Option<&str>, cancellation:Option<semio_plugin::Paint2dSelectionCancellation>, locale: semio_plugin::Locale) -> UiAssemblyResult<BuiltNode> {
     let mut scene=raster_scene(document, config, active_utility, "composite", selected_ids, hovered_id);
+    scene.camera_json = window.map(|window| semio_framework_pack_json::to_json_string(&window.viewport)).unwrap_or_else(|| semio_framework_pack_json::to_json_string(&semio_s_artifact_raster_raster_model::RasterCamera::default()));
     scene.selection_cancellation=cancellation;
+    scene.selection_merge=Some(selection_merge.into());
     scene_surface(RASTER_PLAY_SURFACE_COMPOSITE, ContractSurfaceKind::Paint2d, &scene, semio_plugin::surface_name(locale, "Raster canvas", "Rasterfläche"), None)
 }
 //#endregion 🔖️Render
@@ -71,14 +72,12 @@ mod tests;
 //#endregion 🧪️Tests
 
 //#region 🪢️TaxonomyMounts
+#[path = "🎚️config/🦀️.rs"]
+pub mod config;
 #[path = "."]
 pub mod options {
-    #[path = "☑️options/🖌️brush/🦀️.rs"]
-    pub mod brush;
-    #[path = "☑️options/🪣️bucket/🦀️.rs"]
-    pub mod bucket;
-    #[path = "☑️options/🧽️eraser/🦀️.rs"]
-    pub mod eraser;
+    #[path = "☑️options/🎯️selection/🦀️.rs"]
+    pub mod selection;
 }
 #[path = "🫧️transient/🦀️.rs"]
 pub mod transient;

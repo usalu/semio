@@ -1,4 +1,5 @@
 {
+  "listingRebind": { "name": "items", "children": ["a","b"], "result": "conflict" },
   "directories": [
     "a",
     "a/b"

@@ -1,0 +1,6 @@
+{
+  "intervalMilliseconds": 30,
+  "blockedTouches": [0, 29, 30, 60, 90],
+  "afterRelease": [91, 119, 120],
+  "expected": ["retire", "prune", "retire", "prune"]
+}

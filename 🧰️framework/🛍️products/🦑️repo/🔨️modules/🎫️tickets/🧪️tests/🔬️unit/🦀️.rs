@@ -169,3 +169,34 @@ fn opened_child_tickets_are_visible_and_ticket_artifacts_stay_opaque() {
     assert_eq!(service.read_listed(&id(grandchild)).unwrap().parent, child);
     assert!(service.read_listed(&id("FAMILY/WORK")).is_err());
 }
+
+#[test]
+fn whole_ticket_inventory_keeps_order_and_parent_laws() {
+    struct Directory(std::path::PathBuf);
+    impl Drop for Directory {
+        fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
+    }
+    let artifacts = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let root = Directory(artifacts.join(format!("ticket-day-list-{}", std::process::id())));
+    std::fs::create_dir_all(&root.0).unwrap();
+    let layout = TicketLayout::new(root.0.to_str().unwrap());
+    let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/whole-ticket-list.json")).unwrap();
+    for doc in fixture["documents"].as_array().unwrap() {
+        let slug = doc["slug"].as_str().unwrap();
+        let id = TicketId::new(doc["year"].as_i64().unwrap(), doc["month"].as_i64().unwrap(), doc["day"].as_i64().unwrap(), slug);
+        let path = std::path::PathBuf::from(layout.document_path(&id));
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let title = doc["title"].as_str().unwrap();
+        let document = serde_json::json!({"title":title,"parent":doc["parent"],"status":"open"});
+        std::fs::write(path, if title == "invalid" { "wrong".into() } else { document.to_string() }).unwrap();
+    }
+    let store = FileTicketStore::new();
+    let service = TicketService::new(layout, &store, &NullIssueTracker, &SystemClock, &CoordinatorEventSink);
+    let parallel = service.list_whole_while(|| true).unwrap();
+    assert_eq!(parallel, service.list(None, None, None).unwrap());
+    assert_eq!(serde_json::json!(parallel.iter().map(|ticket| &ticket.slug).collect::<Vec<_>>()), fixture["ordered"]);
+    assert!(service.list_whole_while(|| false).is_none());
+    let checks = std::sync::atomic::AtomicUsize::new(0);
+    assert!(service.list_whole_while(|| checks.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 12).is_none());
+    assert!(checks.load(std::sync::atomic::Ordering::Relaxed) >= 13);
+}

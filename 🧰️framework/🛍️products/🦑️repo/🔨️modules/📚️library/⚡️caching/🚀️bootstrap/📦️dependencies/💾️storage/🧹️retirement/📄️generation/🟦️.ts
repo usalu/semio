@@ -6,6 +6,7 @@ import {observeJavascriptDependencySourceOwnerReferencesV1,readJavascriptDepende
 import {javascriptInstallSchemaV1 as installSchema} from "../../🧱️schemas/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {resolveDependencyBindingsV1} from "../../../🔗️consumers/🟦️.ts";
 
 /** 🗃️ Retains bounded historical wire metadata as DATA; current readiness, references and actual custody remain separate proofs. */
 export interface JavascriptDependencyRetainedGenerationDataV1{
@@ -36,9 +37,9 @@ function retainedDependencyGenerationPathV1(workspace:string,root:string){
 }
 
 function retainedDependencyGenerationDataV1(workspace:string,root:string,path:ReturnType<typeof retainedDependencyGenerationPathV1>,row:Omit<ReturnType<typeof observeJavascriptDependencySourceOwnerReferencesV1>,"authority">):JavascriptDependencyRetainedGenerationDataV1{
- const prefix=row.generation.slice(0,installSchema.$defs.ProducerStageProtocol.const.generationPrefixUnits),binding=row.bindings[0]!;
+ const prefix=row.generation.slice(0,installSchema.$defs.ProducerStageProtocol.const.generationPrefixUnits),bindings=resolveDependencyBindingsV1(row.bindings,workspace,root),binding=bindings[0]!;
  if(binding.sourceDirectory!==path.join(workspace,...(row.scope==="."?[]:row.scope.split("/")),"node_modules")||binding.targetDirectory!==path.join(root,installSchema.$defs.ProducerStageProtocol.const.rootRole,prefix,"node_modules"))throw Error("Exact retained generation workspace and store required");
- const data=Object.freeze({version:1 as const,purpose:"retained-dependency-generation-data"as const,authority:false as const,currentReady:false as const,generation:row.generation,prefix,scope:row.scope,recipeSha256:row.recipeSha256,receiptSha256:row.receiptSha256,members:row.members,sourceBindings:row.bindings,ownerReferences:row.ownerReferences});
+ const data=Object.freeze({version:1 as const,purpose:"retained-dependency-generation-data"as const,authority:false as const,currentReady:false as const,generation:row.generation,prefix,scope:row.scope,recipeSha256:row.recipeSha256,receiptSha256:row.receiptSha256,members:row.members,sourceBindings:bindings,ownerReferences:row.ownerReferences});
  if(validateJsonSchemaSubset(schema as never,data).length)throw Error("Closed retained generation DATA required");return data;
 }
 

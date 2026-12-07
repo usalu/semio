@@ -22,13 +22,18 @@ const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("he
 const pinEqual = (left: DescriptorEmitterPinV1 | undefined, right: DescriptorEmitterPinV1 | undefined) =>
   left === undefined ? right === undefined : right !== undefined && ["version", "mode", "platform", "binarySha256", "receiptSha256", "indexSha256"].every(key => left[key as keyof DescriptorEmitterPinV1] === right[key as keyof DescriptorEmitterPinV1]);
 
+/** 🧩️ Selects per-component completion for the authenticated Sourcing group or an independent singleton. */
+export function preparedBrowserCompletionEnabledV1(variant:string,passes:number,packages:number,jobs:number,dependencies:number):boolean{
+ return variant==="sourcing"||(passes===1&&packages===1&&jobs===0&&dependencies===0);
+}
+
 /** 🏁️ Publishes a completion only while the exact owned model, browser and receipt remain retained. */
 export async function publishPreparedBrowserCompletionV1(work: ComponentModuleWorkV1, model: PublishedComponentModelV1, expectedPin: DescriptorEmitterPinV1 | undefined): Promise<void> {
   requirePublishedComponentModelV1(model, work.control);
   if (!work.preparedCut || !work.target.directoryName) throw Error("Prepared browser component required");
   const cut = requirePreparedComponentCutV1(work.preparedCut, work.invocation, work.control);
   const plan = requirePreparedComponentCutPlanV1(work.preparedCut, work.invocation, work.control, new Set([work.target.pluginId]));
-  if (plan.passes.length !== 1 || plan.passes[0]?.packages.length !== 1 || plan.passes[0].packages[0]?.name !== work.target.packageName) throw Error("Exact prepared singleton declaration required");
+  if (plan.passes.length !== 1 || plan.passes[0]?.packages.length !== 1 || plan.passes[0].packages[0]?.name !== work.target.packageName || (plan.jobs?.length ?? 0) !== 0 || Object.values(plan.stageAfter ?? {}).some(rows => rows.length !== 0)) throw Error("Exact prepared singleton declaration required");
   if (!pinEqual(model.emitterPin, expectedPin)) throw Error("Actual descriptor emitter selection differs");
   const mode = model.receipt.profile;
   if (mode !== "prototype") throw Error("Prototype browser completion required");

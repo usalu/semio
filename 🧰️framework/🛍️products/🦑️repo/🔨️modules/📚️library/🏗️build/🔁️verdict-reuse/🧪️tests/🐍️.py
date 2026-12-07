@@ -26,7 +26,7 @@ def tree(path, root):
     return sorted(out, key=lambda e: e["path"])
 
 
-PATTERNS = [r"""\b(?:import|export)\s+(?:type\s+)?(?:[^"'`;]*?\sfrom\s*)?["']([^"'\n]+)["']""", r"""\bimport\s*\(\s*["']([^"'\n]+)["']\s*\)""", r"""\brequire\s*\(\s*["']([^"'\n]+)["']\s*\)"""]
+PATTERNS = [r"""\b(?:import|export)\b\s*(?:[^"'`;]*?\bfrom\s*)?["']([^"'\n]+)["']""", r"""\bimport\s*\(\s*["']([^"'\n]+)["']\s*\)""", r"""\brequire\s*\(\s*["']([^"'\n]+)["']\s*\)"""]
 
 
 def resolve(directory, spec):
@@ -55,7 +55,7 @@ else:
     root, file, extra = os.path.realpath(sys.argv[3]), os.path.realpath(sys.argv[4]), json.load(open(sys.argv[5], encoding="utf-8"))
     seen, queue, unresolved, externals = {file}, [file], set(), set()
     for current in queue:
-        if not os.path.isfile(current):
+        if current.endswith(".json") or not os.path.isfile(current):
             continue
         text = open(current, "rb").read().decode("utf-8")
         specs = set()

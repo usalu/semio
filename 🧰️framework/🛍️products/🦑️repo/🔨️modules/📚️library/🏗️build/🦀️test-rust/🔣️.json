@@ -4,14 +4,14 @@
   "prefix": ["cargo", "--store=shared", "--configuration=prototype", "--"],
   "verb": "test",
   "always": ["--no-fail-fast"],
+  "artifactFormat": "--message-format=json-render-diagnostics",
   "exact": "--exact"
  },
- "manifest": "Cargo.toml",
- "testsDirectory": "tests",
+ "discovery": ["tools", "exec", "--light", "cargo", "--", "metadata", "--format-version=1", "--no-deps", "--offline", "--locked"],
  "estimate": { "class": "test-rust", "floorMegabytes": 1024, "limitMegabytes": 1536 },
  "merged": { "directory": "test-rust", "retainMinutes": 120 },
  "patterns": {
-  "running": "^\\s*Running (?:unittests |tests/)?\\S+ \\((?:.*[/\\\\])?([A-Za-z0-9_]+)-[0-9a-f]+(?:\\.exe)?\\)\\s*$",
+  "running": "^\\s*Running .+ \\((?:.*[/\\\\])?(([^/\\\\]+)-[0-9a-fA-F]+)(?:\\.[eE][xX][eE])?\\)\\s*$",
   "test": "^test (\\S+) \\.\\.\\. (ok|FAILED|ignored)(?:, .*)?\\s*$"
  },
  "texts": {
@@ -19,6 +19,7 @@
    "en": "usage: repo test-rust [--no-merge] [--json] <crate>::<module>::<test>...",
    "de": "Aufruf: repo test-rust [--no-merge] [--json] <Crate>::<Modul>::<Test>..."
   },
+  "discoveryFailed": {"en":"Cargo could not describe the workspace test targets.","de":"Cargo konnte die Testziele des Workspace nicht ermitteln."},
   "unknownCrate": {
    "en": "No workspace crate is named {crate} (a crate name with _ or the package name with -)",
    "de": "Keine Workspace-Crate heißt {crate} (Crate-Name mit _ oder Paketname mit -)"

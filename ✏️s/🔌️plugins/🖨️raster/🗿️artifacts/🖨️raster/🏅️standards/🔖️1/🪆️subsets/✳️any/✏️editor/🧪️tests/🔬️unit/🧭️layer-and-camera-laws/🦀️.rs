@@ -53,39 +53,6 @@ async fn document_tree_binds_the_layers_interaction_domain() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn set_composite_viewport_feeds_navigator_scene() {
-    let mut app = app().await;
-    dispatch(&mut app, RasterCommand::SetCompositeViewport(semio_s_artifact_raster_raster_editor::commands::set_composite_viewport::SetCompositeViewport { width: 640.0, height: 480.0 })).await;
-    let text = packed_scene_text(&render(&mut app, semio_s_artifact_raster_raster_editor::modes::edit::windows::navigator::RASTER_PLAY_BODY_NAVIGATOR).await);
-    assert!(text.contains("compositeViewportJson"), "{text}");
-    assert!(text.contains(r#""width":640.0"#), "{text}");
-    assert!(text.contains(r#""height":480.0"#), "{text}");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn set_camera_mutates_runtime_and_emits_no_operations() {
-    let mut app = app().await;
-    let before = app.snapshot().expect("snapshot");
-    let result = dispatch(&mut app, RasterCommand::SetCamera(semio_s_artifact_raster_raster_editor::commands::camera::set_camera::SetCamera { camera: semio_s_artifact_raster_raster_model::RasterCamera { x: 4.0, y: 5.0, zoom: 2.0 } })).await;
-    assert!(result.mutations.is_empty(), "camera is a view action and emits no operations");
-    assert_eq!(app.snapshot().expect("snapshot"), before, "camera never mutates the document");
-    let text = packed_scene_text(&render(&mut app, semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_BODY_COMPOSITE).await);
-    assert!(text.contains(r#""zoom":2.0"#), "composite scene camera reflects runtime state: {text}");
-    assert!(text.contains(r#""x":4.0"#), "composite scene camera reflects runtime state: {text}");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn set_camera_zoom_updates_zoom_and_keeps_pan_via_runtime() {
-    let mut app = app().await;
-    dispatch(&mut app, RasterCommand::SetCamera(semio_s_artifact_raster_raster_editor::commands::camera::set_camera::SetCamera { camera: semio_s_artifact_raster_raster_model::RasterCamera { x: 4.0, y: 5.0, zoom: 1.0 } })).await;
-    let result = dispatch(&mut app, RasterCommand::SetCameraZoom(semio_s_artifact_raster_raster_editor::commands::camera::set_camera_zoom::SetCameraZoom { zoom: 3.0 })).await;
-    assert!(result.mutations.is_empty(), "camera zoom is a view action and emits no operations");
-    let text = packed_scene_text(&render(&mut app, semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_BODY_COMPOSITE).await);
-    assert!(text.contains(r#""zoom":3.0"#), "zoom updated: {text}");
-    assert!(text.contains(r#""x":4.0"#), "pan preserved across zoom-only update: {text}");
-}
-
-#[semio_framework_async_macros::async_test]
 async fn add_layer_action_appends_and_undo_removes() {
     let mut app = app().await;
     let before = app.snapshot().expect("snapshot").layers.len();

@@ -21,6 +21,7 @@ import { readFile as readFileAsync, stat as statAsync } from "node:fs/promises";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { setTimeout as settlementDelay } from "node:timers/promises";
 import { createHash } from "node:crypto";
+import { packRowListV1, sharedPackedRowStoreV1 } from "../🧠️memory/🗜️packed-rows/🟨️.mjs";
 import { createRowRebaserV1, rebaseRowV1, rebaseRowsV1 } from "./🏚️relocation/🟨️.mjs";
 import { sha256HexV1, utf8TextV1 } from "../🧂️text-bytes/🟨️.mjs";
 import { hollowDirectoryV1, machineLocalRowV1, sourceTreeFilterV1 } from "./📂️source-names/🟨️.mjs";
@@ -323,9 +324,68 @@ class LayeredScopeV1 extends DetachedScopeV1{
  * @see ./🧪️tests/🌀️settle-churn */
 class SettlementScopeV1 extends LayeredScopeV1{constructor(){super();this.units=new Set();}referenceSlots(){return super.referenceSlots()+this.units.size;}}
 
+/** 🗜️ The rows of a settle round held as numbers of the shared packed row store, four bytes per distinct row, so a round over thousands of owners keeps no row object while it runs: a row object exists only while a reader holds it (`values`, `distinct`). Equal rows are one entry, told apart by their number in the store (which never clears, unlike the row table); a row the store cannot pack stays a loose object at its position.
+ * @see ../🧠️memory/🗜️packed-rows/🟨️.mjs
+ * @see ./🧪️tests/🗜️️settle-packed */
+class PackedSettleScopeV1 extends SettlementScopeV1{
+ constructor(store=sharedPackedRowStoreV1()){super();this.store=store;this.ids=new Uint32Array(1024);this.count=0;this.loose=new Map();this.marks=new Uint8Array(OBSERVATION_LIMITS_V1.consistencyMarkSlots);this.seenLayers=new WeakSet();this.order={push(){},length:0};}
+ has(){return false;}
+ set(id,row){
+  let packed;
+  try{packed=this.store.put(row.kind,row.path,row.fact);}catch{this.loose.set(this.count,row);this.append(0);return this;}
+  const byte=packed>>>3,bit=1<<(packed&7);
+  if(byte>=this.marks.length){const next=new Uint8Array(Math.max(byte+1,this.marks.length*2));next.set(this.marks);this.marks=next;}
+  if(this.marks[byte]&bit)return this;
+  this.marks[byte]|=bit;this.append(packed);return this;
+ }
+ append(packed){
+  if(this.count===this.ids.length){const grown=new Uint32Array(this.count*2);grown.set(this.ids);this.ids=grown;}
+  this.ids[this.count++]=packed;
+ }
+ retainLayer(rows){
+  if(this.seenLayers.has(rows))return;
+  this.seenLayers.add(rows);
+  for(const row of rows)this.set(0,row);
+ }
+ *values(){for(let at=0;at<this.count;at++)yield this.loose.get(at)??this.store.row(this.ids[at]);}
+ distinct(){return new PackedRowsViewV1(this);}
+ packUnit(rows){
+  if(rows?.ids instanceof Uint32Array)return rows;
+  const list=Array.isArray(rows)?rows:[...rows],packed=packRowListV1(this.store,list);
+  return packed??list;
+ }
+ retainedRows(){return this.count;}
+ referenceSlots(){return Math.ceil(this.count/2)+this.units.size;}
+ get size(){return this.count;}
+ clear(){this.count=0;this.ids=new Uint32Array(1024);this.loose.clear();this.marks=new Uint8Array(OBSERVATION_LIMITS_V1.consistencyMarkSlots);this.units.clear();}
+}
+
+/** 🗜️ The distinct rows of a {@link PackedSettleScopeV1} as an iterable that reads them back one at a time; the array methods a caller needs on a conflict path build an array only then. */
+class PackedRowsViewV1{
+ constructor(scope){this.scope=scope;this.length=scope.count;}
+ [Symbol.iterator](){return this.scope.values();}
+ filter(test){return[...this].filter(test);}
+ reduce(step,initial){return[...this].reduce(step,initial);}
+}
+
+/** 🚫️ {@link firstObservationConflictV1} over a packed round: only a digest of each identity and meaning is kept (not the rows), the first contradiction found by digest is then named exactly from the rows themselves. */
+function firstConflictStreamV1(rows){
+ const seen=new Map(),digest=text=>createHash("sha1").update(text).digest("base64");
+ for(const row of rows){
+  const identity=observationIdentityV1(row,false),key=digest(identity),meaning=digest(observationMeaningV1(row,false)),known=seen.get(key);
+  if(known===undefined){seen.set(key,meaning);continue;}
+  if(known===meaning)continue;
+  for(const first of rows){
+   if(observationIdentityV1(first,false)!==identity)continue;
+   return{row,key:identity,previous:observationMeaningV1(first,false),meaning:observationMeaningV1(row,false)};
+  }
+ }
+}
+
 /** 🧲️ Merges what a finished scope observed into the scope around it: a layered child hands its row arrays over by reference. */
 function retainScopeV1(target,child){
  if(!target)return;
+ if(child instanceof PackedSettleScopeV1){retainObservationsV1(target,child.values());trackV1("scopes",target);return;}
  if(child instanceof LayeredScopeV1&&target instanceof DetachedScopeV1){for(const item of child.order){if(Array.isArray(item)){target.retainLayer(item);}else retainObservationsV1(target,[item]);}trackV1("scopes",target);return;}
  retainObservationsV1(target,child.values());
 }
@@ -426,6 +486,7 @@ function observationMeaningV1(row,remember=true){let value=observationMeanings.g
 
 /** 🚫️ Finds the first conflicting result for the same source consumer, keeping large batch keys transient. */
 function firstObservationConflictV1(rows){
+ if(rows instanceof PackedRowsViewV1)return firstConflictStreamV1(rows);
  const seen=new Map(),remember=rows.length<=OBSERVATION_LIMITS_V1.consistencyMemoRows;
  for(const row of rows){
   const key=observationIdentityV1(row,remember),first=seen.get(key);
@@ -460,7 +521,7 @@ function settlementConflictsV1(rows,units,pinned){
  if(!units.size){const paths=observationConflictPathsV1(rows);return{blocking:whole,paths:paths.size?[...paths]:[whole.row.path]};}
  const paths=new Set(),owned=new Set();let blocking;
  for(const shared of units){
-  const unit=keep?shared.filter(keep):shared;
+  const unit=keep?[...shared].filter(keep):shared;
   for(const row of unit)owned.add(observationKeyV1(row));
   const inner=firstObservationConflictV1(unit);
   if(inner!==undefined){blocking??=inner;for(const path of observationConflictPathsV1(unit))paths.add(path);}
@@ -504,7 +565,7 @@ export async function captureObservedSourceInputsV1(compute,onFailure,includeAut
  if(typeof includeAuthority!=="boolean")throw Error("Explicit Source authority capture required");const parent=sourceCaptures.getStore(),captured=spill===undefined?new LayeredScopeV1():new SpilledCaptureV1(spill.builder()),observations=()=>{if(includeAuthority)retainObservationsV1(captured,loadObservations.values());return spill===undefined?[...captured.values()]:captured.finish();};
  try{return {value:await sourceCaptures.run(captured,compute),observations:observations(),authorityObservations:[...loadObservations.values()]};}
  catch(error){onFailure?.(observations(),[...loadObservations.values()]);throw error;}
- finally{retainScopeV1(parent,captured);if(parent instanceof SettlementScopeV1&&spill===undefined)parent.units.add(captured.distinct());captured.clear();}
+ finally{retainScopeV1(parent,captured);if(parent instanceof SettlementScopeV1&&spill===undefined)parent.units.add(parent instanceof PackedSettleScopeV1?parent.packUnit(captured.distinct()):captured.distinct());captured.clear();}
 }
 
 /** 📝️ Records only the exact bytes read by the original live bounded Source batch. */
@@ -937,7 +998,7 @@ export function retainObservedRowsV1(rows){
   if(scope instanceof DetachedScopeV1){scope.retainLayer(rows);trackV1("scopes",scope);}
   else retainObservationsV1(scope,rows);
  }
- if(capture instanceof SettlementScopeV1&&rows.length)capture.units.add(rows);
+ if(capture instanceof SettlementScopeV1&&rows.length)capture.units.add(capture instanceof PackedSettleScopeV1?capture.packUnit(rows):rows);
 }
 export function observationRowsHoldV1(rows){return sharedObservationsHoldV1(rows,scopes.getStore());}
 /** 🔭️ The running validation round, if any; an entry validated once in a round stays valid for it. */
@@ -1469,7 +1530,7 @@ export async function settleObservedComputationV1(compute,{signal,limit=OBSERVAT
  let previousFailure,conflictRounds=0;
  for(let round=0;;round++){
   signal?.throwIfAborted();
-  const nested=new LayeredScopeV1(),captured=new SettlementScopeV1(),started=Date.now();let value,failure,failed=false;
+  const nested=new PackedSettleScopeV1(),captured=new PackedSettleScopeV1(),started=Date.now();let value,failure,failed=false;
   try{value=await sourceCaptures.run(captured,()=>inferenceValidationScopes.run(nested,()=>scopes.run(nested,compute)));}catch(error){failed=true;failure=error;}
   signal?.throwIfAborted();
   const rows=nested.distinct(),{blocking:conflict,paths:contested}=settlementConflictsV1(rows,captured.units,pinned),consistent=conflict===undefined;
@@ -1482,7 +1543,7 @@ export async function settleObservedComputationV1(compute,{signal,limit=OBSERVAT
    try{await settlementDelay(OBSERVATION_LIMITS_V1.conflictPauseMilliseconds*4**conflictRounds++,undefined,{signal});}
    catch(error){signal?.throwIfAborted();throw error;}
   }
-  if(consistent&&await observationsHold(rows,OBSERVATION_LIMITS_V1.holdNestingLimit,new Set(),new Set(),signal)){
+  if(consistent&&await observationsHold([...rows],OBSERVATION_LIMITS_V1.holdNestingLimit,new Set(),new Set(),signal)){
    signal?.throwIfAborted();
    const youngest=rows.reduce((most,{kind,fact})=>{const source=kind==="file"?fact:kind==="analysis"?fact.source:undefined;return source?Math.max(most,source.mtimeMs??0,source.ctimeMs??0):most;},0);
    if(youngest<started-RACY_MS&&!conflicting){accept(rows,captured);throw failure;}

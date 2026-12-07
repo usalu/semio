@@ -1,4 +1,5 @@
 import schema from"./🧬️schema/🔣️.json"with{type:"json"};
+import {withDeadline} from "../../../../⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🩻️ Which system daemons are watched, their runaway footprint, the read interval, the `top` command and the non-interactive restart.
  * @see ./🧬️schema/🔣️.json */
@@ -44,11 +45,12 @@ export type SystemDaemonReadV1=Readonly<{rows:readonly SystemDaemonV1[]}>|Readon
 /** 🔌️ How the warden reaches the daemons: one footprint read of every large process and one non-interactive restart (whether it succeeded). */
 export type SystemDaemonPortV1=Readonly<{read:(signal?:AbortSignal)=>Promise<SystemDaemonReadV1>;restart:(name:string,signal?:AbortSignal)=>Promise<boolean>}>;
 
-const run=async(command:readonly string[],signal?:AbortSignal):Promise<Readonly<{code:number;text:string;error:string}>>=>{
- const timeout=AbortSignal.timeout(P.timeoutMilliseconds),child=Bun.spawn([...command],{stdout:"pipe",stderr:"pipe",stdin:"ignore",signal:signal===undefined?timeout:AbortSignal.any([signal,timeout])});
+const run=(command:readonly string[],signal?:AbortSignal):Promise<Readonly<{code:number;text:string;error:string}>>=>withDeadline(P.timeoutMilliseconds,signal,async bounded=>{
+ bounded.throwIfAborted();
+ const child=Bun.spawn([...command],{stdout:"pipe",stderr:"pipe",stdin:"ignore",signal:bounded});
  const [text,error,code]=await Promise.all([new Response(child.stdout).text(),new Response(child.stderr).text(),child.exited]);
  return {code,text,error:error.split("\n").find(line=>line.trim()!=="")?.trim().slice(0,200)??""};
-};
+});
 
 /** 🏁️ The port of the running machine: on the platforms of the policy `top` and `sudo -n killall`; elsewhere `null`. */
 export function systemDaemonPortV1(platform:NodeJS.Platform=process.platform):SystemDaemonPortV1|null{

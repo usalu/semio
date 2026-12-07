@@ -1,7 +1,7 @@
 //! 🔗️ Executes the typed ticket operations through the original physical writer.
 use super::{io,optimistic,policy,queue,tick,transact,Path,Value};
 use semio_framework_repo_scheduler_ticket as ticket;
-use ticket::{Action,Error,Ledger,Notice,Reply,TicketOutcome,TicketPorts,TicketRequest,WorkContext,WorkDone};
+use ticket::{Action,Error,Ledger,MergedWorkDone,Notice,Reply,TicketOutcome,TicketPorts,TicketRequest,WorkContext,WorkDone};
 
 type Environment<'a>=&'a(dyn Fn(&str)->Option<String>+Sync);
 
@@ -18,6 +18,9 @@ impl Ledger for Transactions<'_>{
             let reply=action.apply(state,events,at,Some(&self.process),
                 &super::super::snapshot::ticket_position,&mut |state,events,event|tick::record(policy(),state,events,event)).ok()?;
             if matches!(reply,Reply::Submitted {attached:true,..}) {(self.notice)(Notice::Attached);}
+            if matches!(reply,Reply::Submitted {merged:true,..}) {
+                (self.notice)(Notice::Writer {key:"merged".into(),values:serde_json::json!({})});
+            }
             Some(reply)
         };
         if action.optimistic(){
@@ -31,6 +34,16 @@ impl Ledger for Transactions<'_>{
 /// ▶️ Runs a typed scheduler ticket using the caller's existing request, cancellation and work owner.
 pub fn run_ticket<T>(directory:&Path,environment:Environment<'_>,request:TicketRequest,ports:TicketPorts<'_>,
     work:impl FnOnce(WorkContext<'_>)->io::Result<WorkDone<T>>)->Result<TicketOutcome<T>,Error>{
+    ticket::run(&transactions(directory,environment,ports.notice)?,request,ports,work)
+}
+
+/// 🧩️ Runs the admitted group through the same physical ticket writer.
+pub fn run_merged_ticket<T>(directory:&Path,environment:Environment<'_>,request:TicketRequest,ports:TicketPorts<'_>,
+    work:impl FnMut(WorkContext<'_>)->io::Result<MergedWorkDone<T>>)->Result<TicketOutcome<T>,Error>{
+    ticket::run_merged(&transactions(directory,environment,ports.notice)?,request,ports,work)
+}
+
+fn transactions<'a>(directory:&'a Path,environment:Environment<'a>,notice:&'a(dyn Fn(Notice)+Sync))->io::Result<Transactions<'a>> {
     let start=queue::own_start().ok_or_else(||io::Error::other("scheduler ticket requires live owner identity"))?;
-    ticket::run(&Transactions{directory,environment,process:serde_json::json!({"pid":std::process::id(),"start":start}),notice:ports.notice},request,ports,work)
+    Ok(Transactions{directory,environment,process:serde_json::json!({"pid":std::process::id(),"start":start}),notice})
 }

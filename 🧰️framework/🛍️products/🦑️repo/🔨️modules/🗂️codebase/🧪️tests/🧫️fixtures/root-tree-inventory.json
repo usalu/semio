@@ -1,0 +1,30 @@
+{
+  "rules": ["private/", "!private/retained/keeper.ts", "units/"],
+  "paths": [
+    "domains/a/b/c/d/entry.rs",
+    "domains/a/b/e/f/two.ts",
+    "domains/a/g/h/i/entry.py",
+    "domains/j/k/l/m/test.tsx",
+    "domains/n/o/p/q/other.cs",
+    "domains/n/o/r/s/ignore.txt",
+    "private/retained/keeper.ts",
+    "private/retained/exclude.ts",
+    "units/a/b/c/d/exclude.ts"
+  ],
+  "files": [
+    "domains/a/b/c/d/entry.rs",
+    "domains/a/b/e/f/two.ts",
+    "domains/a/g/h/i/entry.py",
+    "domains/j/k/l/m/test.tsx",
+    "domains/n/o/p/q/other.cs",
+    "private/retained/keeper.ts"
+  ],
+  "folders": [
+    "domains/a/b/c/d",
+    "domains/a/b/e/f",
+    "domains/a/g/h/i",
+    "domains/j/k/l/m",
+    "domains/n/o/p/q",
+    "private/retained"
+  ]
+}

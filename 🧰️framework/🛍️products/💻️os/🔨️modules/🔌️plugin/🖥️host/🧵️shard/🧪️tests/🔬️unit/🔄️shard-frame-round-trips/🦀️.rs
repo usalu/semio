@@ -103,8 +103,9 @@ async fn grant_with_no_envelopes_does_not_issue_a_batch() {
 
     let mut shard = ShardLoop::new(Arc::new(GuestRuntimes::Mock(mock)), ShardTransports::Loopback(transport),semio_plugin_host_shard::test_identity_issuer()).await;
     shard.register(actor, instance);
-    let driven = pump(&mut shard).await.expect("pump");
-    assert_eq!(driven, 0, "no envelopes bundled — nothing to drive yet");
+    let error = shard.pump().await.expect_err("a grant admits exactly one input, so an empty one is refused");
+    assert!(error.to_string().contains("exactly one original export envelope"), "{error}");
+    assert!(shard.take_terminal_frame().is_some(), "the refused frame stays owned for its terminal close");
     assert!(shard.granted_budget(actor.0).is_none(), "an empty frame supplies no issued batch");
 }
 //#endregion 🔖️ShardFrameRoundTrips

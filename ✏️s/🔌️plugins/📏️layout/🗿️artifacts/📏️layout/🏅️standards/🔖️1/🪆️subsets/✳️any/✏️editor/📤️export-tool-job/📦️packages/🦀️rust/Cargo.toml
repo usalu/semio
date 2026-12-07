@@ -1,0 +1,35 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-layout-layout-export-sources"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Original metadata and member source custody for Layout export"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../📦️sources.rs"
+
+[dependencies]
+semio-framework-io-ports = { workspace = true }
+semio-framework-hash = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-job-payload = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-native-array-backing = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/📋️backing/📦️packages/🦀️rust" }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-draw-drawing-model = { workspace = true }
+semio-s-artifact-layout-layout-engine-export = { workspace = true }
+semio-s-artifact-layout-layout-engine-export-primitives = { workspace = true }
+semio-s-artifact-layout-layout-model = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+semio-framework-job = { workspace = true, features = ["testkit"] }
+semio-framework-value-clone-source-testing = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️source/🧪️testing/📦️packages/🦀️rust" }

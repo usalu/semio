@@ -65,3 +65,13 @@ Changes
 - Not done: reclaiming (terminating) a holder whose launcher chain was reparented to pid 1. That needs a launcher-ancestry probe in the holder and a warden action, and the earlier design note says a reparented run (`nohup`) is legitimate; with hysteresis the grant is charged for what it holds, which frees the queue without killing anything.
 
 Efficiency issue for the capacity estimator: `cargo check` of one small crate reserves the same 9651 MB as a full workspace test; the estimate should scale with the crate closure (number of units and their predicted peaks), otherwise a single serial compile slot is wasted on trivial checks. Rust verification is batched into one invocation (`test -p semio-framework-capacity-ledger -p semio-framework-host-capacity-tests`) queued after the composition test started.
+
+## Typecheck outcome (2026-12-06)
+
+- First scoped `repo typecheck`: 34 errors, nearly all from `startMs` becoming required on `HostGrantV1`/`HostWaiterV1`. Fixed at the root in every fixture, plus `WaitProgress` in `HostDefinitionV1`, the third `scheduledInvocationEstimateV1` parameter (sized megabytes), the warden ceilings test class, and `revoked`/`onGrowthRevoked` in the admission broker.
+- Second run: no `error TS` lines, but the compiler did not run ("Original resource loan deadline exhausted", exit 2; 58 files changed on the live tree meanwhile). The result is inconclusive and needs one rerun once the gate admits it.
+- The LTO test-argument errors were not located separately; they should disappear or surface in the rerun.
+
+## Rust and parity (pending)
+
+The batched run (`-p semio-framework-capacity-ledger -p semio-framework-host-capacity-tests`) was still queued at position 2 of the scheduler. The `host-capacity-evaluator` bin and `SEMIO_NATIVE_CAPACITY_EVALUATOR` parity run follow once it is admitted.

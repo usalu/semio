@@ -93,7 +93,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// 🛑️ The run stops on exactly the protocol's own bounds and on nothing else: a queued result page
     /// the host must acknowledge before the operation may continue (`stage` leaves `Publishing`), a
     /// completion that is not ready yet so nothing is staged to advance, [`TYPED_OPERATION_PUBLICATION_PUMPS`],
-    /// and [`INTERACTIVE_TURN_WORKER_WALL_US`]. Ticket 26/09/02/PUZZLE-3D-END-TO-END wave B54.
+    /// and [`interactive_turn_worker_wall_reached`]. Ticket 26/09/02/PUZZLE-3D-END-TO-END wave B54.
     pub async fn publish_mounted_typed_operation_run(&mut self, mounted: &mut MountedTypedCommandFullOperation<A>,cx:&mut semio_framework_job::StepContext<'_>, retained:RetainedCloneGrant) -> Result<bool,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
         if mounted.identity.is_none() {
             let completion = mounted.completion.as_ref().ok_or_else(|| plugin_sdk_fault("mounted publication lacks its original effect completion"))?;
@@ -223,7 +223,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 staged = true;
                 let before = (mounted.publication_progress, mounted.publication.is_some(), mounted.pending_artifact_publication.is_some(), mounted.stage);
                 let remaining = semio_plugin_reactor_app::remaining_plugin_turn_grant(turn, *spent);
-                let (receipt, unit) = cx.with_retained_loan(remaining, |cx| {
+                let (diag_res, diag_heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(||cx.with_retained_loan(remaining, |cx| {
                     let original_before = cx.retained_progress();
                     let grant = cx.retained_grant();
                     self.publish_mounted_typed_operation_unit(mounted, grant, cx).map_err(semio_framework_job::OriginalTurnFailure::from)?;
@@ -240,7 +240,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                         semio_plugin_ownership::bounded_ownership::original_lifecycle_delta(original_before, after)?
                     };
                     Ok((receipt, unit))
-                })?;
+                }));let (receipt, unit) = diag_res?;eprintln!("[DIAG-UNIT] heap=({},{}) unit=({},{}) receipt_some={} stage={:?}",diag_heap.requested_bytes,diag_heap.released_bytes,unit.retained_capacity_bytes,unit.released_bytes,receipt.is_some(),mounted.stage);
                 *spent=spent.checked_add(unit)?;
                 if self.stores.store.backbone_ref().is_some() {
                     self.stores.store.flush_announcements().await.map_err(|error| plugin_sdk_fault(error.to_string()))?;
@@ -267,7 +267,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 return Ok(attempted);
             }
             let Some(started_us) = started_us else { return Ok(attempted) };
-            if cx.now_us().is_some_and(|now_us| now_us.saturating_sub(started_us) >= INTERACTIVE_TURN_WORKER_WALL_US) {
+            if cx.now_us().is_some_and(|now_us| interactive_turn_worker_wall_reached(cx.deadline_us(), started_us, now_us)) {
                 return Ok(attempted);
             }
         }

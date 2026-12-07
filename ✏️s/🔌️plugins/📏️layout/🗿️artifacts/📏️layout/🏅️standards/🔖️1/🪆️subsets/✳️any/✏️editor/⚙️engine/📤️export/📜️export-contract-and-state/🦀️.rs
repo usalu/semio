@@ -273,11 +273,36 @@ pub(super) enum PngRowSection {
     Data,
 }
 
+/// 📦️ The retained provider for original asset members of one package.
+pub trait LayoutPackageAssets {
+    /// 🪪️ Identifies the retained owner across temporary per-turn adapters.
+    fn owner_identity(&self) -> usize;
+    /// 📏️ Quotes the provider's next original source and output step.
+    fn demand(&self, output: &ChunkRope) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError>;
+
+    /// 🛶️ Advances one original asset step and reports when all local members are finished.
+    fn advance(
+        &mut self,
+        metadata: &ZipState,
+        archive: &mut semio_s_artifact_layout_layout_engine_export_primitives::zip::ZipAssetState,
+        output: &mut ChunkRope,
+        cx: &mut StepContext<'_>,
+    ) -> Result<bool, semio_framework_job::OriginalTurnFailure>;
+
+    /// 🔗️ Finds the finished member for one document link, including shared members.
+    fn member_for_link(&self, link_index: usize) -> Option<semio_s_artifact_layout_layout_engine_export_primitives::zip::AssetEntry>;
+
+    /// 🗂️ Lends the finished member at its original local-record ordinal.
+    fn member_at(&self, ordinal: usize) -> Option<semio_s_artifact_layout_layout_engine_export_primitives::zip::AssetEntry>;
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum PackageSection {
     Begin,
     Scalars,
     Preflight,
+    Assets,
+    ManifestStart,
     Manifest,
     CentralDirectory,
     Complete,

@@ -1,0 +1,11 @@
+# Paste Original Recovery Audit
+
+The Chromium run reported `UnsupportedOwner: original receiving frame requires its original recovery loan` after a valid Copy and attempted Paste. The message originates in Store paged-one-item mutation-apply `owner_close_demands`, which rejects any nonempty birth, semantic, or original-close receiving frame. The browser receipt does not identify which frame was resident.
+
+A source-proven missed routing path existed after normal successful edit completion: `finish_edit` starts edit closure and sets `Phase::CloseEdit`, without setting the outer preparation `closing` flag. The original plan-close receiver may become pending in that phase without `commit_post`; the former recovery predicate only selected that plan-close demand when outer `closing` was true. An ordinary close-demand query could therefore reach the rejecting quote before the real original frame was routed. The parent patched the phase routing concurrently; this report does not claim that the specific browser run instrumented the frame identity.
+
+The batch lifted publication `retirement_demands` can also ask `next_close_*` directly; its `requires_receiving_close` and `receiving_close_demand` are separate routes. The private group owner checks `requires_receiving_close` before the ordinary quote, while Store bundle `spend_item_close_grant` likewise checks pending recovery first. Any caller bypassing those checks can still ask an invalid ordinary quote.
+
+A regression now extends the existing real Store `prepare_until` native receiver fixture. Its test plan requests original close control, yields once with a retained original callback, and requires that the preparation expose the exact pending frame and quote before it resumes via `finish_receiving_recovery`. It checks one recovery and compares the completed post and inverse against an unstalled baseline. No source production files were changed by this audit. The three changed Rust test files passed managed Rust 2024 syntax parsing; no Cargo compile or behavior run was started, so type correctness and the test outcome are not yet established.
+
+The managed Cargo validation target is `semio-os-store-one-item-batch` integration test `mutation_apply`, filtered to `mutation_apply_recovers_original_plan_close_after_success`.

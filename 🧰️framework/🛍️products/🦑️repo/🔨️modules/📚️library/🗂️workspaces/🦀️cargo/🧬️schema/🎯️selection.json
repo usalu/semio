@@ -13,8 +13,8 @@
     },
     "Texts": {
       "const": {
-        "en": "Cargo workspace Source {path} changed after capture; the build keeps the captured snapshot because the workspace selection, profiles and metadata are unchanged ({attempts} check(s)).",
-        "de": "Cargo-Workspace-Quelle {path} hat sich nach der Erfassung geändert; der Build behält den erfassten Schnappschuss, weil Workspace-Auswahl, Profile und Metadaten unverändert sind ({attempts} Prüfung(en))."
+        "en": "Cargo workspace Source {path} changed after capture; the build keeps the captured snapshot because the workspace selection of the built package, profiles and metadata are unchanged ({attempts} check(s)).",
+        "de": "Cargo-Workspace-Quelle {path} hat sich nach der Erfassung geändert; der Build behält den erfassten Schnappschuss, weil die Workspace-Auswahl des gebauten Pakets, Profile und Metadaten unverändert sind ({attempts} Prüfung(en))."
       }
     }
   }

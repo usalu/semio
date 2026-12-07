@@ -10,11 +10,12 @@ use std::sync::{Mutex,MutexGuard};
 thread_local!{static OWNED:Cell<bool>=const{Cell::new(false)}}
 
 static SERIAL:Mutex<()>=Mutex::new(());
+/// 🧮️ The logical clock of every scope: a frozen tick that the fixture caller also gives the Source clock, so no host load or wall time can expire a scope.
 fn clock()->Option<u64>{Some(1)}
 fn grant()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1_000_000,maximum_copy_bytes:67_108_864,maximum_capacity_bytes:67_108_864,maximum_release_bytes:67_108_864,maximum_depth:64}}
 fn stock()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:usize::MAX>>2,maximum_copy_bytes:usize::MAX>>2,maximum_capacity_bytes:usize::MAX>>2,maximum_release_bytes:usize::MAX>>2,maximum_depth:64}}
-/// ⏳️ The real monotonic ceiling of one test scope: its Source clock declines construction past it, so it must outlast the slowest law on a loaded host while staying finite.
-const SCOPE_DEADLINE_MICROS:u64=600_000_000;
+/// ⏳️ The deadline of one test scope in ticks of its frozen logical clock, which never advances: a scope's finite ceiling is its fuel and retained stock, never wall time.
+const SCOPE_DEADLINE_TICKS:u64=u32::MAX as u64;
 /// 🔐️ Serializes every law of this process that touches the process-wide arena registry or its handbacks.
 pub fn ui_arena_serial()->MutexGuard<'static,()>{SERIAL.lock().unwrap_or_else(|error|error.into_inner())}
 /// 🏟️ One test owns this arena until every registered value and its actual Source is returned; a test that panics, or whose close is refused, still frees the process-wide registry for the next test, leaking only the unclosable Source.
@@ -23,7 +24,7 @@ impl UiArenaFixture{
  /// 🪆️ A scope opened while this thread's test already owns the arena is a handle onto that owner, so fixtures and a law's own scope compose without deadlocking on the serial lock; only the owner drives turns.
  pub fn new()->Self{
   if OWNED.with(Cell::get){return Self{caller:None,lease:None,_serial:None}}
-  let serial=ui_arena_serial();let stock=stock();let mut caller=OriginalJobFixtureCaller::admit(OperationId(991),Generation(1),stock,clock,SCOPE_DEADLINE_MICROS,1_000_000_000);let mut input=Some(UiArenaLifetime::new(ui_value_arena_registry()));let mut lease=None;
+  let serial=ui_arena_serial();let stock=stock();let mut caller=OriginalJobFixtureCaller::admit(OperationId(991),Generation(1),stock,clock,SCOPE_DEADLINE_TICKS,1_000_000_000);let mut input=Some(UiArenaLifetime::new(ui_value_arena_registry()));let mut lease=None;
   for _ in 0..100{if caller.turn(stock,|cx|UiArenaLifetime::admit_source(&mut input,&mut lease,cx)).unwrap(){break}}assert!(input.is_none()&&lease.is_some());
   for _ in 0..100_000{if caller.turn(stock,|cx|UiArenaLifetime::advance_on_source(lease.as_mut().unwrap(),cx)).unwrap(){break}}assert!(ui_value_arena_registry().borrow().unwrap().is_some());OWNED.with(|owned|owned.set(true));Self{caller:Some(caller),lease,_serial:Some(serial)}
  }

@@ -66,8 +66,8 @@ fn a_stream_publishes_nothing_until_its_commit_publishes_one_transaction() {
     let second = opened(step(LayoutTransformPhase::Stream, Some(drag(15.0, 5.0)), Some(&open), "rev-1"));
     assert_eq!(second.transaction, open.transaction, "every tick rides the one open transaction");
     assert_eq!(second.entries.len(), 1, "the open transaction holds ONE net leaf");
-    let commit = step(LayoutTransformPhase::Commit, Some(drag(0.0, 0.0)), Some(&second), "rev-1");
-    assert_eq!(commit.emit.artifact_mutations, vec![drag(25.0, 5.0).mutation()], "the commit publishes the net leaf");
+    let commit = step(LayoutTransformPhase::Commit, Some(drag(15.0, 5.0)), Some(&second), "rev-1");
+    assert_eq!(commit.emit.artifact_mutations, vec![drag(15.0, 5.0).mutation()], "the commit publishes the net leaf");
     assert_eq!(commit.emit.transaction, Some(open.transaction), "under the ref minted when the gesture opened");
     assert_eq!(commit.tool, Some(None), "the commit clears the persisted gesture");
 }

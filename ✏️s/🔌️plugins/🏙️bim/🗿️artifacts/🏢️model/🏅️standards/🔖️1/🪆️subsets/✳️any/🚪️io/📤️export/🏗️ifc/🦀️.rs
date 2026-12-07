@@ -129,7 +129,11 @@ pub fn export_ifc4(model: &ModelSnapshot) -> Result<(Vec<u8>, Vec<String>), Stri
 /// 📤️ The file bytes of an already written document in `schema`.
 pub fn encode(schema: Schema, document: Part21Document) -> Result<Vec<u8>, String> {
     match schema {
-        Schema::Ifc2x3 => semio_s_artifact_bim_model_schema::standards::v1::subsets::any::io::export::ifc::codec::encode_document(document),
+        Schema::Ifc2x3 => {
+            #[cfg(any(test, feature = "testkit"))]
+            semio_s_artifact_bim_model_ifc_2x3_stdio::compose();
+            semio_s_artifact_bim_model_schema::standards::v1::subsets::any::io::export::ifc::codec::encode_document(document)
+        }
         Schema::Ifc4 => semio_s_artifact_bim_model_schema::standards::v1::subsets::any::io::export::ifc::codec::encode_ifc4(&document),
     }
 }

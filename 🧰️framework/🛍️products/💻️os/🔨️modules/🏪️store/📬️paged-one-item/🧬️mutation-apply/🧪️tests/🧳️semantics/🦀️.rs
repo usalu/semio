@@ -13,6 +13,9 @@ thread_local!{
  pub(crate) static STALL:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};
  pub(crate) static STALL_INVERSE:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};
  pub(crate) static STALL_PREFLIGHT:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};
+ pub(crate) static ORIGINAL_CLOSE:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};
+ pub(crate) static STALL_ORIGINAL_CLOSE:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};
+ pub(crate) static ORIGINAL_CLOSE_RECOVERS:std::cell::Cell<usize>=const{std::cell::Cell::new(0)};
  pub(crate) static RECOVERS:std::cell::Cell<usize>=const{std::cell::Cell::new(0)};
 }
 fn native<T,E>(eff:&mut RetainedAllocationEffect<'_>,work:&mut u128,call:impl for<'r> FnOnce(&mut RetainedAllocationEffect<'_>,OriginalEffectReply<'r,T,E>)->Result<OriginalEffectReplyComplete<'r,T,E>,ValueError>)->Result<Result<T,E>,ValueError>{

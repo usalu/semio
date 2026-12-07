@@ -1,0 +1,27 @@
+[
+  {
+    "id": "attached-owned-endpoint",
+    "case": "owned",
+    "drifted": true
+  },
+  {
+    "id": "detached-owned-endpoint",
+    "case": "detached",
+    "drifted": false
+  },
+  {
+    "id": "foreign-store",
+    "case": "foreign",
+    "drifted": false
+  },
+  {
+    "id": "wrong-endpoint",
+    "case": "wrong-name",
+    "drifted": false
+  },
+  {
+    "id": "wrong-generation",
+    "case": "wrong-generation",
+    "drifted": false
+  }
+]

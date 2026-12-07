@@ -1,0 +1,10 @@
+{"cases":[
+{"name":"empty","savedAt":1800000000000,"rows":[]},
+{"name":"plain rows","savedAt":1800000000000,"rows":[["main/cas/ab/abcdef",12,1800000000001],["main/nx/cd/cdef",4096,1800000000002]]},
+{"name":"rows with sidecars","savedAt":1800000000500,"rows":[["main/ac/ab/ab12",300,1800000000001,{"version":1,"slot":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","storedAt":1800000000000,"refs":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}],["main/cas/zz/zz",7,5]]},
+{"name":"unicode keys","savedAt":1,"rows":[["main/cas/ab/ä✓😀",1,2]]},
+{"name":"truncated","savedAt":10,"damage":"truncate","rows":[["main/cas/ab/x",1,2],["main/cas/ab/y",3,4]]},
+{"name":"wrong count","savedAt":10,"damage":"count","rows":[["main/cas/ab/x",1,2]]},
+{"name":"other version","savedAt":10,"damage":"version","rows":[["main/cas/ab/x",1,2]]},
+{"name":"garbage line","savedAt":10,"damage":"garbage","rows":[["main/cas/ab/x",1,2]]}
+]}

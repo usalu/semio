@@ -25,6 +25,8 @@ import { admitCargoSelectionV1, type AdmittedCargoSourceRosterV1, type CargoSour
 import {RetainedCargoSourcesV1,type CargoSourceProvenanceV1} from "../🏗️native-build/📥️source/📎️retained/🟦️.ts";
 import {publishCargoSourceDriftV1,watchCargoSourceDriftV1} from "../🏗️native-build/📥️source/👁️drift/🟦️.ts";
 import{withCargoCompilerInputsV1,type CargoCompilerInputsPortV1}from"../🏗️native-build/📥️inputs/🟦️.ts";
+import {withArtifactCompilerAdmissionV1} from "../🏗️native-build/🎟️admission/🏗️artifact/🟦️.ts";
+import {postLinkShimEnvironmentV1} from "../🏗️native-build/🎟️admission/🛠️post-link/🟦️.ts";
 
 export type WasmPackWebPkg = {
   name: string;
@@ -43,7 +45,10 @@ export type WasmPackageOwnerV1=Readonly<{version:1;sourceOwner:string;mode:Build
 export type WasmBuildPolicyV1 = Readonly<{ version: 1; cwd: string; workspaceRoot: string; sourceBoundary: CargoSourceBoundaryPolicyV1; compilerConfiguration?: string; sourceOwner: string; mode: BuildMode; artifactDirectory: string; buildDirectory: string; leaseDirectory: string; budgetMs: number; packageName: string; searchPath: string; bindgen: Readonly<{ command: string; args: readonly string[] }>; wasmPack: Readonly<{ command: string; args: readonly string[] }> }>;
 /** 📦️ Selects one owned browser package publication without discovering repository policy: `rsDir` owns the published package,
  * `componentDir` is the `🧩️component` cdylib crate wasm-bindgen links (a library crate is never a cdylib). */
-export type WasmPackWebBuildOptions = Readonly<{ storage:NativeStorageReservationV1;consume:(capture:ProducedWasmPackageV1)=>Promise<void>;environment:Readonly<Record<string,string|undefined>>; control: CompilerAdmissionControl;withCargoInputs?:CargoCompilerInputsPortV1; rsDir: string; componentDir: string; logPrefix: string; pkg: WasmPackWebPkg; wasmBaseName: string; threads?: boolean; cargoFeatures?: readonly string[]; noDefaultFeatures?: boolean; cargoConfigurationSelectors: readonly string[]; report?: (line: string) => void }>;
+/** 🛠️ Where the post-link wasm tools (`wasm-bindgen`, `wasm-opt`, `wasm-tools`) take their capacity admission: the memory-admitting `scheduler`, the `historyRoot` that records their measured peaks, the `shimDirectory` that holds the scheduler copies named like the tools and the real executable of every tool the build uses.
+ * @see ../🏗️native-build/🎟️admission/🛠️post-link/🟦️.ts */
+export type WasmPostLinkAdmissionV1 = Readonly<{ scheduler: string; historyRoot: string; shimDirectory: string; tools: Readonly<Record<string, string>> }>;
+export type WasmPackWebBuildOptions = Readonly<{ postLink?: WasmPostLinkAdmissionV1; storage:NativeStorageReservationV1;consume:(capture:ProducedWasmPackageV1)=>Promise<void>;environment:Readonly<Record<string,string|undefined>>; control: CompilerAdmissionControl;withCargoInputs?:CargoCompilerInputsPortV1; rsDir: string; componentDir: string; logPrefix: string; pkg: WasmPackWebPkg; wasmBaseName: string; threads?: boolean; cargoFeatures?: readonly string[]; noDefaultFeatures?: boolean; cargoConfigurationSelectors: readonly string[]; report?: (line: string) => void }>;
 /** 🔌️ Executes an explicitly selected compiler with bounded cancellation; `admit` refuses the exact Cargo selection before it compiles. */
 export type WasmBuildExecutionPortV1 = Readonly<{ run: (command: string, args: readonly string[], options: Readonly<{ cwd: string; environment: Readonly<Record<string,string|undefined>>; label: string; signal: AbortSignal;control:CompilerAdmissionControl;compilerBuildDirectory?:string }>) => Promise<void>; admit: (args: readonly string[], options: Readonly<{ cwd: string; environment: Readonly<Record<string,string|undefined>>; policy: WasmBuildPolicyV1; storage:NativeStorageReservationV1;control: CompilerAdmissionControl }>) => Promise<AdmittedCargoSourceRosterV1&Readonly<{cargoWorkspace?:string}>> }>;
 
@@ -203,7 +208,7 @@ export async function buildWasmWebV1(opts: WasmPackWebBuildOptions, policy: Wasm
     const environment:Record<string,string|undefined>={...actual.environment,SEMIO_COMPILER_CAPACITY_HELD:"true",SEMIO_COMPILER_PARALLELISM:String(capacity.parallelism)};if(!environment.MAKEFLAGS&&!environment.CARGO_MAKEFLAGS)environment.CARGO_BUILD_JOBS=String(wasmCargoParallelismV1(cargoJobsV1(capacity.parallelism,environment),environment));
     const sources=await port.admit(actual.arguments,{cwd:componentDir,environment,policy,storage:opts.storage,control});
     retained=await RetainedCargoSourcesV1.admit(sources,{workspace:policy.workspaceRoot,directory:`${cargoOutput}-sources`,storage:opts.storage,control,maxSourceBytes:policy.sourceBoundary.maxSourceBytes});
-    const held=retained,invoke=async(command:string,args:readonly string[],monitor?:AdmittedCargoSourceRosterV1)=>{
+    const post=opts.postLink,held=retained,withPostLinkAdmission=<T>(body:(environment:Readonly<Record<string,string|undefined>>,control:CompilerAdmissionControl)=>Promise<T>):Promise<T>=>withArtifactCompilerAdmissionV1({scheduler:post!.scheduler,environment,parallelism:capacity!.parallelism,profile:policy.mode,target:"wasm32-unknown-unknown",leaseDirectory:policy.leaseDirectory,control,historyRoot:post!.historyRoot},(admitted,admittedControl)=>body({...admitted,...postLinkShimEnvironmentV1(post!.shimDirectory,post!.scheduler,post!.tools,admitted)},admittedControl)),invoke=async(command:string,args:readonly string[],monitor?:AdmittedCargoSourceRosterV1)=>{
       checkResourceLeaseControl(control);
       const options={cwd:componentDir,environment,label:logPrefix,signal,control,...monitor?{compilerBuildDirectory:policy.buildDirectory}:{}};
       if(monitor){const full=await runWasmCargoCommandV1(port.run,command,args,options,monitor,held);if(full)return full;}
@@ -219,10 +224,15 @@ export async function buildWasmWebV1(opts: WasmPackWebBuildOptions, policy: Wasm
       const threadedCargoArgs = actual.arguments;
       const full=await invoke("cargo", threadedCargoArgs,sources);if(full)return {laneFull:full};
       if (!existsSync(pkgDir)) mkdirSync(pkgDir, { recursive: true });
-      await invoke(policy.bindgen.command, [...policy.bindgen.args, cargoWasm, "--out-dir", pkgDir, "--typescript", "--target", "web", "--out-name", wasmBaseName]);
+      const bindgenArguments=[...policy.bindgen.args, cargoWasm, "--out-dir", pkgDir, "--typescript", "--target", "web", "--out-name", wasmBaseName];
+      if(post)await withPostLinkAdmission(async(admitted,admittedControl)=>{await port.run(post.scheduler,[policy.bindgen.command,...bindgenArguments],{cwd:componentDir,environment:admitted,label:logPrefix,signal:admittedControl.signal,control:admittedControl});checkResourceLeaseControl(admittedControl);});
+      else await invoke(policy.bindgen.command, bindgenArguments);
     } else {
       const buildArgs=wasmPackBuildArgumentsV1(actual.arguments,profile,pkgDir,wasmBaseName);
-      const full=await invoke(policy.wasmPack.command,[...policy.wasmPack.args,...buildArgs],sources);if(full)return {laneFull:full};
+      const full=post?await withPostLinkAdmission(async(admitted,admittedControl)=>{
+        const monitor={cwd:componentDir,environment:admitted,label:logPrefix,signal:admittedControl.signal,control:admittedControl,compilerBuildDirectory:policy.buildDirectory};
+        const failure=await runWasmCargoCommandV1(port.run,policy.wasmPack.command,[...policy.wasmPack.args,...buildArgs],monitor,sources,held);checkResourceLeaseControl(admittedControl);return failure;
+      }):await invoke(policy.wasmPack.command,[...policy.wasmPack.args,...buildArgs],sources);if(full)return {laneFull:full};
     }
     report?.(`[${logPrefix}] wasm build done in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
     let provenance:CargoSourceProvenanceV1;

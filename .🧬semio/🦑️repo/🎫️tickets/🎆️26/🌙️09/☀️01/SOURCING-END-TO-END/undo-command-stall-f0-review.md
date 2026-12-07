@@ -1,0 +1,13 @@
+# Undo Command Stall: Current Ingress Review
+
+The earlier browser probe observed `plugin.command-stalled` after 16,384 quiet turns on command 279, following add, undo, minimum 25, and clear. The clear showed two rows where twelve were expected. The count-only control passed. This establishes the observed sequence, not which retained stage or maintenance condition caused the stall.
+
+The current command ingress SHA-256 is `f0f18862bc6bcc6c23d5445e7959b0d8b94ae0c2fb8f946cb74480bceb8d1ae0`. Its retained command path counts pending turns and requests maintenance after eight; entry lifecycle then gives live cleanup a burst while that hint and cleanup work remain. The quiet-turn failure is checked after the exchange reports decoded. This change targets a plausible maintenance-starvation mechanism, but the historical browser trace does not establish that mechanism or prove the current change fixes it.
+
+The ingress-neutral Rust test exercises the hint threshold, repeated waiting, success reset, and command replacement. Existing Sourcing undo/set/clear tests exercise the sequence with direct fixture maintenance; the retained invocation failure tests exercise retirement and faults. None establishes the full browser pump sequence with the current source and artifact. The generic failure and close paths also merit a future lifecycle test for the hint, but an actual leak or causal connection to this stall is not established by the available evidence.
+
+The earlier terminal proof matched the ingress hash but reported stale source for four components, so it is not an authoritative current-artifact result. The subsequent settled-3 acceptance timed out before a browser outcome. Settled-4 was launched with source cut `2f8dff7f06e759cf88e80a93013d76e4aedc9320c6ef815e495c4fa08d71528a`; its undo and acceptance watchers exited before browser work because `memoizedPhysicalFilesV1` was not exported. At the latest inspection its dev log had progressed into source admission. Neither watcher supplies an undo result.
+
+The existing armed probe is designed to bind its result to a verified source cut, ingress hash, serving lease, process births, activation receipt, artifact identity, and stable serving origin. A conclusive next observation requires a successfully serving corrected build and that probe completing add/count/undo/set/clear on the same instance, including row counts and console faults. If the matching stall recurs, a bounded witness of the retained exchange stage, grant, and cleanup backlog is needed to distinguish starvation from another quiet stage. A timeout alone does not establish the old cause; a passing run establishes that run only.
+
+No source change or compiler job was started for this review.

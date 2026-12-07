@@ -22,7 +22,7 @@ import {buildInvocationRequestsHelpV1,parseBuildInvocationV1} from "../../🧭�
 const scratch=mkdtempSync(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir()),"door-"));
 afterAll(()=>rmSync(scratch,{recursive:true,force:true}));
 const operations=catalogue.operations.map(operation=>operation.name).join(", "),subcommandsOf=(name:string)=>(catalogue.operations.find(operation=>operation.name===name)?.subcommands??[]).map(row=>row.name).join(", "),rules=policy as unknown as BuildDoorPolicyV1;
-const entry=resolve(import.meta.dir,"../📜️script.ts"),script=resolve(import.meta.dir,"../../📜️script.ts"),cleanEnvironment={...Object.fromEntries(Object.entries(process.env).filter(([key])=>!key.startsWith("SEMIO_SCRIPT")&&!key.startsWith("SEMIO_BUILD_")&&key!=="SEMIO_LANGUAGE")),SEMIO_REPO_SEAL:"live"};
+const entry=resolve(import.meta.dir,"🏃️direct/📜️driver.ts"),script=resolve(import.meta.dir,"../../📜️script.ts"),cleanEnvironment={...Object.fromEntries(Object.entries(process.env).filter(([key])=>!key.startsWith("SEMIO_SCRIPT")&&!key.startsWith("SEMIO_BUILD_")&&key!=="SEMIO_LANGUAGE"&&key!=="SEMIO_REPO_SEAL"))};
 const run=(program:string,args:readonly string[],language:string,extra:Record<string,string>={})=>spawnSync(process.execPath,[program,...args],{encoding:"utf8",timeout:60_000,env:{...cleanEnvironment,SEMIO_LANGUAGE:language,...extra}});
 
 test("the public child command preserves checkout paths and opaque arguments against SQLite",()=>{
@@ -246,7 +246,7 @@ test("capacity scheduling hands stale implementation to the outer restart owner"
 
 test("capacity stale before child reexecutes once and starts its child once",()=>{
  const marker=join(scratch,"capacity-restart"),fixturePath=join(import.meta.dir,"🧫️fixtures/capacity-restart.ts");
- const child=spawnSync("repo",["tools","exec","--light","bun","--",fixturePath,marker],{encoding:"utf8",timeout:30000,env:cleanEnvironment});
+ const child=spawnSync(process.execPath,[entry,"repo","tools","exec","--light","bun","--",fixturePath,marker],{encoding:"utf8",timeout:30000,env:cleanEnvironment});
  expect(child.status,child.stderr).toBe(0);
  expect(readFileSync(marker,"utf8").split("\n").filter(Boolean)).toEqual(["before-child","child-started"]);
  expect(child.stderr).toContain("Stale loaded exact Source reader");
@@ -255,7 +255,7 @@ test("capacity stale before child reexecutes once and starts its child once",()=
 
 test("capacity stale after child never reexecutes",()=>{
  const marker=join(scratch,"capacity-postspawn"),fixturePath=join(import.meta.dir,"🧫️fixtures/capacity-restart.ts");
- const child=spawnSync("repo",["tools","exec","--light","bun","--",fixturePath,marker,"postspawn"],{encoding:"utf8",timeout:30000,env:cleanEnvironment});
+ const child=spawnSync(process.execPath,[entry,"repo","tools","exec","--light","bun","--",fixturePath,marker,"postspawn"],{encoding:"utf8",timeout:30000,env:cleanEnvironment});
  expect(child.status).not.toBe(0);
  expect(readFileSync(marker,"utf8").split("\n").filter(Boolean)).toEqual(["child-started"]);
  expect(child.stderr).toContain("SEMIO_STALE_IMPLEMENTATION");expect(child.stderr).toContain("publication changed after child");

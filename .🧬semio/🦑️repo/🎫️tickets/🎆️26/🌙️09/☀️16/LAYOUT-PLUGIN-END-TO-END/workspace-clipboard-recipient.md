@@ -1,0 +1,7 @@
+# Workspace Clipboard Recipient
+
+The WGPU input state owns one generation- and source-tagged workspace clipboard read. `begin_workspace_clipboard_read` binds and queues the existing original worker intent; `take_workspace_clipboard_result` moves the exact owned text, absent value, or fault; and `close_workspace_clipboard_read` retires the slot with a retained release receipt. Both queued and mounted worker cancellation deliver a funded structure fault before the slot can close. The caller must drain the worker before closing and preserve the original source for all turns.
+
+The retained document consumer exposes `workspace_paste_surface_token`, re-exports `UiSurfaceToken`, and exposes `workspace_clipboard_read_available`; the latter returns false outside production macOS or when the helper executable was not registered.
+
+The language-neutral `cases.json` is read by the Input package's serde_json fixture test. It exercises absent, empty, Unicode, and fault outcomes, token succession and stale rejection, one-time take, and pending close. Its worker completion is simulated directly; it does not verify operating-system clipboard access, Shell resumption, or cancellation through the native worker. No build or test was run while the concurrent browser gate was active; run the Input Cargo test through the repository test runner and then the native workspace integration gate after it clears.

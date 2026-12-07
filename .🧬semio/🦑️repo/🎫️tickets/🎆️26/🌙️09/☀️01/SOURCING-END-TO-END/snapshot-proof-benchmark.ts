@@ -1,0 +1,13 @@
+import { strict as assert } from "node:assert";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+const capturePath = join(import.meta.dir,"🗑️generated","sourcing-current-ingress-capture.log");
+const observed = JSON.parse((await readFile(capturePath,"utf8")).trim().split("\n").at(-1)!);
+const { readCheckoutSnapshotRowsV1 } = await import(join(process.argv.includes("--control") ? observed.root : process.cwd(),"🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts"));
+const start = performance.now(), cpu = process.cpuUsage();
+const rows = await readCheckoutSnapshotRowsV1(observed.root);
+const usage = process.cpuUsage(cpu);
+assert.equal(rows.size, observed.files);
+const ingress = "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/⌨️command-ingress-turn/🦀️.rs";
+assert.equal(rows.get(ingress), observed.commandIngress);
+console.log(JSON.stringify({ ms:performance.now()-start, cpuMs:(usage.user+usage.system)/1000, peakRss:process.resourceUsage().maxRSS, rows:rows.size, digest:observed.digest }));

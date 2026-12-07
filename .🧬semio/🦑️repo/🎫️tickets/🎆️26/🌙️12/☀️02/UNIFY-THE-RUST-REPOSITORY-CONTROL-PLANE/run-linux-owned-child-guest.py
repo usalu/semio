@@ -76,6 +76,7 @@ def main():
     cases = {
         "custody": ("admitted-child-disconnected-linux", PACKAGE, "admitted::tests", 3, ["interrupt", "preempt", "exit-7"]),
         "supplemental": ("supplemental-paid-linux", "semio-framework-capacity-run-admission", "supplemental_booking_charges", 1, ["supplemental-booking"]),
+        "package-lookup": ("package-lookup-linux", "semio-framework-tool-registry", "wide_package_lookup_preserves_command_and_search_order", 1, ["early-hit", "last-hit", "missing", "missing-interpreter"]),
         "held-pins": ("held-pins-linux", "semio-framework-tool-registry", "a_pin_inventory_reads_distinct_files", 1, ["held-checkout", "inside-alias", "outside-alias", "new-inventory"]),
         "record-length": ("opened-record-linux", "semio-framework-filesystem-workspace", "opened_record_length_matches", 1, ["unchanged", "empty-growth", "chunk-boundary-growth"]),
         "base-credit": ("nested-credit-linux", "semio-framework-capacity-ledger", "nested_holders_share_one_physical_credit", 1, ["nested-holder-credit", "concurrent-roster-change", "credit-after-retirement"]),
@@ -115,6 +116,12 @@ def main():
             owners.extend(tools / entry for entry in ["📖️registry/📦️packages/🦀️rust/Cargo.toml", "📖️registry/🦀️.rs", "📌️pin/🦀️.rs", "📌️pin/🧪️tests/checkout.json", "📌️pin/🧪️tests/🦀️.rs"])
         else:
             owners.extend([filesystem / "🧪️tests/🦀️.rs", filesystem / "🧪️tests/physical-read.json", WORKSPACE / "🧰️framework/Cargo.toml", WORKSPACE / "🧰️framework/Cargo.lock"])
+    if mode == "package-lookup":
+        tools = PROCESS / "🧰️tools"
+        owners = [tools / entry for entry in [
+            "📖️registry/📦️packages/🦀️rust/Cargo.toml", "📖️registry/🦀️.rs", "🔣️.json", "📌️pin/🦀️.rs",
+            "🔎️resolve/🦀️.rs", "🔎️resolve/package-roots.rs", "🧪️tests/🔎️resolve/🦀️.rs", "🧪️tests/🔎️resolve/package-roots.json",
+        ]]
     materials = witness([
         WORKSPACE / "Cargo.toml", WORKSPACE / "Cargo.lock", WORKSPACE / ".cargo/config.toml", *owners,
         cargo, cargo.with_name("rustc"), linker, TICKET / "verify-native.py", Path(__file__),
@@ -123,7 +130,7 @@ def main():
     build = name + "-witnessed"
     subprocess.run([sys.executable, TICKET / "verify-native.py", build, "test", "--locked",
                     "--target=" + TARGET, "--no-run", "--message-format=json", "-p", package, "--lib",
-                    *(["--features=pins"] if mode == "held-pins" else [])],
+                    *(["--features=pins"] if mode == "held-pins" else ["--features=resolve"] if mode == "package-lookup" else [])],
                    env=dict(os.environ, SEMIO_TICKET_MANIFEST="🧰️framework/Cargo.toml") if mode == "record-length" else None, check=True)
     log = GENERATED / (build + ".log")
     rows = [json.loads(line) for line in log.read_text().splitlines() if line.startswith("{")]

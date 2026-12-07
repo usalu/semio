@@ -33,7 +33,7 @@ impl PluginArtifactChannel {
 
     pub(super) fn exchange_sequenced_scoped(&mut self, instance: u32, real_command: &store::AppCommand, seq: u64, scope: &ActivationScope) -> Result<store::AppFrame, Fault> {
         scope.checkpoint()?;
-        let deadline = std::time::Instant::now() + COMMAND_RESUME_WALL_BUDGET;
+        let deadline = scope.clamp_before(std::time::Instant::now() + COMMAND_RESUME_WALL_BUDGET, std::time::Duration::ZERO);
         loop {
             let turn = self.exchange_one_turn(instance, real_command, seq, scope);
             if std::env::var_os("SEMIO_LOAD_TRACE").is_some() { eprintln!("[load-trace] turn t={}ms seq={seq} {}: {}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis()), match &turn { Ok(CommandTurn::Settled(_)) => "settled", Ok(CommandTurn::MoreWork) => "more-work", Err(_) => "error" }, self.instances.get(&instance).map_or_else(String::new, |poll| poll.pending_diagnostic())); }
@@ -201,7 +201,7 @@ impl PluginArtifactChannel {
 
     /// 📮️ Wakes the guest until it publishes the frame answering `seq`, once its command ingress has [Design notes](README.md#source-notes-234).
     fn await_response(&mut self, instance: u32, seq: u64, response: &mut PendingResponsePage, scope: &ActivationScope, media: bool) -> Result<(), Fault> {
-        let deadline = std::time::Instant::now() + COMMAND_RESUME_WALL_BUDGET;
+        let deadline = scope.clamp_before(std::time::Instant::now() + COMMAND_RESUME_WALL_BUDGET, std::time::Duration::ZERO);
         let mut foreign: Vec<u64> = Vec::new();
         let mut next_events = vec![semio_framework::kernel::Event::Wake];
         while matches!(response, PendingResponsePage::Empty) {

@@ -1,0 +1,18 @@
+{
+  "notice": "Daemon updates are delayed while the terminal retains its task output.",
+  "variants": [
+    { "language": "en", "binding": "c", "label": "stop" },
+    { "language": "de", "binding": "7", "label": "anhalten" }
+  ],
+  "states": [
+    { "state": "pending", "visible": true },
+    { "state": "running", "visible": true },
+    { "state": "stopping", "visible": false },
+    { "state": "exited", "visible": false }
+  ],
+  "modes": [
+    { "mode": "input", "keyPattern": "Ctrl+B {binding}" },
+    { "mode": "view", "keyPattern": "Ctrl+B {binding}" },
+    { "mode": "armed", "keyPattern": "{binding}" }
+  ]
+}

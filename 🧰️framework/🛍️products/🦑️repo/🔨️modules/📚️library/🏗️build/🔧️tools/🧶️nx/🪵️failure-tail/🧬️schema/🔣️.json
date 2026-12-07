@@ -27,6 +27,7 @@
         "footerHeadingPattern": "^(?:Failed tasks|Tasks not run because their dependencies failed.*|Tasks stopped before they finished):\\s*$",
         "maximumInterruptionReruns": 1,
         "exitSignals": {"129": "SIGHUP", "130": "SIGINT", "143": "SIGTERM"},
+        "taskExitPattern": "\\(exit status: (\\d+)\\)",
         "reasonPattern": "(Error|error|failed|refused|stale|unserved|cannot|not found|differs)",
         "texts": {
           "en": {
@@ -41,9 +42,9 @@
             "silent": "the task printed no output at all; its exit status and signal are in the stage log",
             "lateSignal": "[nx] {signal} reached this run after Nx had already ended with exit status {code} (failed: {tasks}); the failure is the cause and keeps its status, the signal is only reported and its sender is unknown (this run sends only SIGTERM and SIGKILL)",
             "signal": "[nx] {signal} reached this run while Nx was still running; exit status {status}; the sender is unknown (this run sends only SIGTERM and SIGKILL)",
-            "unsignalled": "[nx] Nx ended with exit status {code}, the status of {signal}, although no signal reached this run (failed: {tasks}); Nx reports it for a run it did not complete (it received a signal itself, a task was stopped or a task has no result); sender: {sender}",
+            "unsignalled": "[nx] Nx ended with exit status {code}: {signal} ended the run or one of its tasks (a shell reports a signal death as 128 plus its number: 130 is SIGINT, 143 is SIGTERM; failed: {tasks}); sender: {sender}",
             "skippedDependents": "[nx] Nx ended with exit status {code}, the status of {signal}, only because dependents of the failed task(s) {tasks} were not run and Nx counts a task without result as an incomplete run; no signal and no stopped task is involved, the failure itself stands; sender: {sender}",
-            "senderUnknown": "unknown, no host warden cancel record names this run",
+            "senderUnknown": "unknown, no kill record of the repo tooling and no host warden cancel record names this run",
             "interruptedRerun": "[nx] none of its failed tasks printed anything of its own, so the cause is not in this output: the run starts again once, the tasks that finished come from the Nx cache"
           },
           "de": {
@@ -58,9 +59,9 @@
             "silent": "die Aufgabe gab gar nichts aus; Exit-Status und Signal stehen im Stufenprotokoll",
             "lateSignal": "[nx] {signal} erreichte diesen Lauf, nachdem Nx schon mit Exit-Status {code} geendet hatte (fehlgeschlagen: {tasks}); der Fehlschlag ist die Ursache und behält seinen Status, das Signal wird nur gemeldet und sein Absender ist unbekannt (dieser Lauf sendet nur SIGTERM und SIGKILL)",
             "signal": "[nx] {signal} erreichte diesen Lauf, während Nx noch lief; Exit-Status {status}; der Absender ist unbekannt (dieser Lauf sendet nur SIGTERM und SIGKILL)",
-            "unsignalled": "[nx] Nx endete mit Exit-Status {code}, dem Status von {signal}, obwohl kein Signal diesen Lauf erreichte (fehlgeschlagen: {tasks}); Nx meldet ihn für einen Lauf, den es nicht abschloss (es erhielt selbst ein Signal, eine Aufgabe wurde gestoppt oder eine Aufgabe hat kein Ergebnis); Absender: {sender}",
+            "unsignalled": "[nx] Nx endete mit Exit-Status {code}: {signal} beendete den Lauf oder eine seiner Aufgaben (eine Shell meldet einen Signaltod als 128 plus Signalnummer: 130 ist SIGINT, 143 ist SIGTERM; fehlgeschlagen: {tasks}); Absender: {sender}",
             "skippedDependents": "[nx] Nx endete mit Exit-Status {code}, dem Status von {signal}, nur weil Abhängige der fehlgeschlagenen Aufgabe(n) {tasks} nicht liefen und Nx eine Aufgabe ohne Ergebnis als unvollständigen Lauf zählt; kein Signal und keine gestoppte Aufgabe sind beteiligt, der Fehlschlag selbst besteht; Absender: {sender}",
-            "senderUnknown": "unbekannt, kein Abbruchprotokoll des Wächters nennt diesen Lauf",
+            "senderUnknown": "unbekannt, weder ein Beendigungsprotokoll der Repo-Werkzeuge noch ein Abbruchprotokoll des Wächters nennt diesen Lauf",
             "interruptedRerun": "[nx] keine seiner fehlgeschlagenen Aufgaben gab etwas Eigenes aus, die Ursache steht nicht in dieser Ausgabe: der Lauf startet einmal neu, die fertigen Aufgaben kommen aus dem Nx-Cache"
           }
         }

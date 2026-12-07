@@ -4,13 +4,13 @@ use super::rust_syntax::tokens::{Kind,Token};
 use std::collections::{BTreeMap,BTreeSet,HashSet};
 
 #[derive(Default)]
-pub(super) struct Aggregate {
+pub struct Aggregate {
     pub name:String,pub kind:String,pub line:usize,pub keys:BTreeSet<String>,pub variants:usize,
 }
 
-pub(super) fn token<'a>(tokens:&[Token<'a>],at:usize)->&'a str {tokens.get(at).map_or("",|token|token.text)}
+pub fn token<'a>(tokens:&[Token<'a>],at:usize)->&'a str {tokens.get(at).map_or("",|token|token.text)}
 
-pub(super) fn close(tokens:&[Token<'_>],open:usize)->usize {
+pub fn close(tokens:&[Token<'_>],open:usize)->usize {
     let mut depth=0isize;
     for (at,value) in tokens.iter().enumerate().skip(open){
         match value.text{"("|"["|"{"=>depth+=1,")"|"]"|"}"=>{depth-=1;if depth==0{return at;}},_=>{}}
@@ -39,12 +39,12 @@ pub(super) fn attributes(tokens:&[Token<'_>],mut at:usize)->(usize,Vec<(usize,us
     (at,result)
 }
 
-pub(super) fn visible(tokens:&[Token<'_>],at:usize)->usize {
+pub fn visible(tokens:&[Token<'_>],at:usize)->usize {
     if token(tokens,at)!="pub"{return at;}
     if token(tokens,at+1)=="("{close(tokens,at+1)+1}else{at+1}
 }
 
-pub(super) fn aggregates(tokens:&[Token<'_>],derive:&str,attribute:&str)->Vec<Aggregate> {
+pub fn aggregates(tokens:&[Token<'_>],derive:&str,attribute:&str)->Vec<Aggregate> {
     let mut found=Vec::new();let mut index=0;
     while index<tokens.len(){
         let (next,attrs)=attributes(tokens,index);
@@ -72,7 +72,7 @@ pub(super) fn aggregates(tokens:&[Token<'_>],derive:&str,attribute:&str)->Vec<Ag
     found
 }
 
-pub(super) fn hot_types<'a>(tokens:&[Token<'a>],hot:&HashSet<&str>,keywords:&[&str])->BTreeSet<&'a str> {
+pub fn hot_types<'a>(tokens:&[Token<'a>],hot:&HashSet<&str>,keywords:&[&str])->BTreeSet<&'a str> {
     let mut found=BTreeSet::new();let mut index=0;
     let mut collect=|from:usize,to:usize|{
         for value in tokens.iter().skip(from).take(to.saturating_sub(from)+1){
@@ -100,4 +100,4 @@ pub(super) fn hot_types<'a>(tokens:&[Token<'a>],hot:&HashSet<&str>,keywords:&[&s
     found
 }
 
-pub(super) type Leaves=BTreeMap<String,BTreeSet<String>>;
+pub type Leaves=BTreeMap<String,BTreeSet<String>>;

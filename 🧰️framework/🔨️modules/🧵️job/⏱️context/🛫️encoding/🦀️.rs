@@ -46,7 +46,7 @@ impl OriginalSourceEncodingOwner{
  fn admitted(&self)->bool{self.allocation.admitted()&&self.span.admitted()&&self.checkpoint.admitted()&&self.work.admitted()&&self.construction.admitted()}
  fn allocation_pending(&self)->bool{self.allocation.authority.as_ref().is_some_and(|authority|!authority.quiet())}
 }
-impl Drop for OriginalSourceEncodingOwner{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"Source encoding owner retains unsettled original custody")}}
+impl Drop for OriginalSourceEncodingOwner{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"Source encoding owner retains unsettled original custody")}}
 fn charge(cx:&mut StepContext<'_>,progress:RetainedCloneProgress)->Result<(),ValueError>{let receipt=cx.consume_retained(progress);cx.consume_fuel(1);receipt}
 /// 🔐️ One durable original authority and the Source loan it returns to.
 trait EncodingAuthority:Sized{

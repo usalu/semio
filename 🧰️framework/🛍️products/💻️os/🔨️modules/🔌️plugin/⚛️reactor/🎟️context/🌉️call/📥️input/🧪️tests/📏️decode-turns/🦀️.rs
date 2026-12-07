@@ -153,3 +153,25 @@ fn first_note_input_keeps_its_work_and_receipts_while_control_turns_stay_under_t
     }).unwrap().join();
     if let Err(failure)=checked{std::panic::resume_unwind(failure)}
 }
+
+/// 🧬️ Every grant count decodes through the generic JSON route only, under every grant profile, and equals the wire's own JSON.
+#[test]
+fn generic_open_decodes_every_grant_count_under_every_profile() {
+    std::thread::Builder::new().stack_size(64*1024*1024).spawn(|| {
+        let rows: serde_json::Value = serde_json::from_str(include_str!("../generic-open.json")).unwrap();
+        let profile: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+        for setting in profile["grants"].as_array().unwrap() {
+            let grant = grant_of(setting);
+            for row in rows.as_array().unwrap() {
+                let name = format!("{} under {}", row["name"].as_str().unwrap(), setting["name"].as_str().unwrap());
+                let wire = row["wire"].as_str().unwrap();
+                let (tally, _, event, closed) = measure(format!(" {wire}").as_bytes(), grant);
+                let expected: serde_json::Value = serde_json::from_str(wire).unwrap();
+                assert_eq!(event, expected, "{name}");
+                assert_eq!(event["Poll"]["events"][0]["instanceOpen"]["capabilities"].as_array().unwrap().len() as u64, row["grants"].as_u64().unwrap(), "{name}");
+                let total = tally.receipt.checked_add(closed).unwrap();
+                assert_eq!(total.retained_capacity_bytes, total.released_bytes, "{name}");
+            }
+        }
+    }).unwrap().join().unwrap();
+}

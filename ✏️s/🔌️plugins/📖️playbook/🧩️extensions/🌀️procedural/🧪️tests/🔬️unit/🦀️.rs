@@ -53,7 +53,12 @@ async fn procedural_actor_descriptor_matches_the_json_oracle() {
     let manifest = __SEMIO_PLUGIN_RUNTIME.with(|runtime| ::semio_framework_async::poll::resolve_ready(semio_plugin::plugin_runtime::plugin_manifest(runtime)));
     assert_eq!(manifest.plugin_id, MODULE_PLUGIN_ID, "bundle assembly: {:?}", manifest.label);
     let bytes = __SEMIO_PLUGIN_RUNTIME.with(|runtime| ::semio_framework_async::poll::resolve_ready(semio_plugin::describe::describe_extension_with_apps(runtime)));
-    semio_plugin::plugin_runtime::extension_dispose_cold().expect("cold actor inspection retires its installed extension");
+    let mut original_caller = semio_plugin::app::OriginalFixtureCaller::admit().expect("original extension fixture caller");
+    let mut cx = original_caller.context();
+    semio_plugin::plugin_runtime::extension_dispose_cold(&mut cx).expect("cold actor inspection retires its installed extension");
+    let fuel = cx.fuel_remaining();
+    drop(cx);
+    original_caller.retire(fuel).expect("original extension fixture source close");
     assert!(semio_plugin::plugin_runtime::extension_terminal_is_empty());
     let value = store::pack_rt::decode_wire_value(&bytes).expect("first-party wire decoder");
     let descriptor: serde_json::Value = value.into();

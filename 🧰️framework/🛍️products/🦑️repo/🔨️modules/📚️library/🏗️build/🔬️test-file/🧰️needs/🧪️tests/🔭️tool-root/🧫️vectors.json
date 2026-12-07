@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "tools": ["rust"],
+  "cases": [
+    {"name": "present", "verify": 0, "setup": 0, "heals": false},
+    {"name": "missing-then-provisioned", "verify": 1, "setup": 0, "heals": true},
+    {"name": "missing-and-not-provisionable", "verify": 1, "setup": 0, "heals": false},
+    {"name": "missing-and-setup-fails", "verify": 1, "setup": 2, "heals": false},
+    {"name": "cli-cannot-boot-restart-code", "verify": 75, "setup": 0, "heals": true},
+    {"name": "cli-crashes", "verify": 2, "setup": 0, "heals": true},
+    {"name": "cli-killed", "verify": 137, "setup": 0, "heals": true}
+  ]
+}

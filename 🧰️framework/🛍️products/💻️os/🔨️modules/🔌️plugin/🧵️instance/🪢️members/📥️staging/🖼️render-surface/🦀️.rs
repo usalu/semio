@@ -79,12 +79,14 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         let interaction_hover_owners = self.interaction.interaction_hover_owners.clone();
         let interaction = InteractionView::new(&interaction_state, &interaction_hover, interaction_peers.as_ref(), &draft_references).with_hover_owners(&interaction_hover_owners);
         let window_config = self.stores.window_config_store.capture(Some(view_state)).await?;
+        let linked_view = A::linked_render_window(body_key, view_state).and_then(|id| view_state.scope_window_instance(id));
+        let linked_window_config = if let Some(view) = linked_view.as_ref() { self.stores.window_config_store.capture(Some(view)).await? } else { None };
         let window_transient = self.stores.window_transient_store.capture(Some(view_state))?;
         if let Some(json) = snapshot_override_json {
             if A::uses_render_work(body_key){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"retained render queries require an original canonical document source").into())}
             let snapshot: A::Snapshot = semio_framework_pack_json::from_json_str(json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error|plugin_sdk_fault(error.to_string()))?;
             let history = std::sync::Arc::clone(&self.history.cache.as_ref().ok_or_else(|| plugin_sdk_fault("render cache unavailable after refresh"))?.3);
-            let doc = ArtifactView::new(&snapshot, history.as_ref()).with_instance(self.tools.instance_operation_owner.clone());
+            let doc = ArtifactView::new(&snapshot, history.as_ref()).with_instance(self.tools.instance_operation_owner.clone()).with_linked_window_config(linked_window_config.as_ref().map(|authority| self.stores.window_config_store.preview_or(&authority.snapshot)));
             let config = self.stores.config_store.snapshot().unwrap_or_else(|_| A::Config::default());
             let cfg = ConfigView { snapshot: &config, window: window_config.as_ref().map(|authority| &authority.snapshot) };
             let transient = self.stores.transient_store.current_root();
@@ -142,7 +144,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
             .with_original_tool_run(tool_runs.original_view_for(view_state.window_id.as_deref()))
             .with_tool_run_poll(tool_runs.poll_view_for(view_state.window_id.as_deref()))
             .with_instance(self.tools.instance_operation_owner.clone())
-            .with_operations(&operation_progress);
+            .with_operations(&operation_progress)
+            .with_linked_window_config(linked_window_config.as_ref().map(|authority| self.stores.window_config_store.preview_or(&authority.snapshot)));
             let cfg = ConfigView { snapshot: tool_machines.config_overlay_or(config).as_ref(), window: window_config.as_ref().map(|authority| self.stores.window_config_store.preview_or(&authority.snapshot)) };
             let transient = self.stores.transient_store.current_root();
             let transient = TransientView { snapshot: transient.as_ref(), window: window_transient.as_ref().map(|authority| &authority.snapshot) };

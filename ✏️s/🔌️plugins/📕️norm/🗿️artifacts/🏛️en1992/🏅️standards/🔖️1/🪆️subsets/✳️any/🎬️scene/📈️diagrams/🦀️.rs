@@ -142,7 +142,8 @@ fn interaction(input: &SceneInput, m: &RcMember, sec: &checks::Sec, kind: Entity
     if demand[0].hypot(demand[1]) > 1e-9 {
         g.series.push(Series::Ray { id: "ray".into(), label: loc("Utilisation ray", "Ausnutzungsstrahl"), origin: Vec2::ZERO, through: Vec2::new(demand[0], demand[1]), to_boundary: true, style: stroke(1.5, Dash::Dashed, tone) });
     }
-    g.markers.push(Marker { id: "design-marker".into(), at: Vec2::new(demand[0], demand[1]), shape: MarkerShape::Diamond, tone, label: hit.map_or_else(|| loc("Design point", "Bemessungspunkt"), |h| loc(&format!("Design point, geometric ηu = {:.2}", h.utilisation), &format!("Bemessungspunkt, geometrisch ηu = {:.2}", h.utilisation))), utilisation: hit.map(|h| h.utilisation), bound_check: binding.map(|b| b.check_id), binding: None });
+    let bound_check = binding.map(|b| b.check_id);
+    g.markers.push(Marker { id: marker_id("design-marker", &bound_check), at: Vec2::new(demand[0], demand[1]), shape: MarkerShape::Diamond, tone, label: hit.map_or_else(|| loc("Design point", "Bemessungspunkt"), |h| loc(&format!("Design point, geometric ηu = {:.2}", h.utilisation), &format!("Bemessungspunkt, geometrisch ηu = {:.2}", h.utilisation))), utilisation: hit.map(|h| h.utilisation), bound_check, binding: None });
     g.table_twin = DataTable { columns: vec![column("MRd", "MRd", "kN·m", hull.iter().map(|p| p[0]).collect()), column("NRd", "NRd", "kN", hull.iter().map(|p| p[1]).collect())] };
     Some(g)
 }

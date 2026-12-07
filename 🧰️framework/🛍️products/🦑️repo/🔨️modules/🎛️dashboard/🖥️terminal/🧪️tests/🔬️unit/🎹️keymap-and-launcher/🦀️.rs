@@ -231,6 +231,59 @@ fn the_footer_hints_are_generated_from_the_keymap_in_the_chosen_language() {
 }
 
 #[test]
+fn the_launched_task_advertises_stop_through_pending_and_running() {
+    let vector: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../🧪️tests/🧫️fixtures/⌨️controls/🛑️stop-hint.json")).unwrap();
+    for variant in vector["variants"].as_array().unwrap() {
+        let language = variant["language"].as_str().unwrap();
+        let binding = variant["binding"].as_str().unwrap();
+        let label = variant["label"].as_str().unwrap();
+        let mut preferences = Preferences { language: Some(language.into()), ..Default::default() };
+        if binding != "c" {
+            preferences.apply(&Change::parse(&serde_json::json!({"bindings":{"prefix.stop-task":[binding]}}).to_string()).unwrap());
+        }
+        let (mut dashboard, mut tui) = dashboard_with(preferences);
+        tui.resize(Size { width: 80, height: 24 });
+        dashboard.link.online_for_test = true;
+        start_through_the_launcher(&mut dashboard, &mut tui, "@fx/quiz:test");
+        assert!(dashboard.terminal_has_keyboard(&tui));
+        assert!(dashboard.notice.is_none());
+        let index = dashboard.focused_index(&tui);
+        let id = dashboard.selected_session_id(index).unwrap().to_string();
+        let mut session = dashboard.sessions[&id].clone();
+        assert_eq!(session.status, SessionStatus::Pending);
+        for state in vector["states"].as_array().unwrap() {
+            session.status = serde_json::from_value(state["state"].clone()).unwrap();
+            if session.status == SessionStatus::Running {
+                session.started_ms = 1;
+                session.pid = Some(42);
+            }
+            dashboard.apply(&mut tui, Message::Control(ServerMsg::SessionChanged { session: Box::new(session.clone()) }));
+            dashboard.notice = Some(vector["notice"].as_str().unwrap().into());
+            for mode in vector["modes"].as_array().unwrap() {
+                dashboard.input_mode = mode["mode"] == "input";
+                dashboard.armed = mode["mode"] == "armed";
+                let hints = dashboard.footer_hints(&tui);
+                let keys = mode["keyPattern"].as_str().unwrap().replace("{binding}", binding);
+                let stop = hints.iter().find(|hint| hint.label == label);
+                assert_eq!(
+                    stop.map(|hint| hint.key.as_str()),
+                    state["visible"].as_bool().unwrap().then_some(keys.as_str()),
+                    "{language} {state} {mode}"
+                );
+            }
+            if session.status == SessionStatus::Running {
+                dashboard.armed = false;
+                dashboard.input_mode = true;
+                press(&mut dashboard, &mut tui, &[ctrl('b'), key(binding.chars().next().unwrap())]);
+                assert!(dashboard.link.outbox.iter().any(|message| {
+                    matches!(message, ClientMsg::StopRun { session_id, pid: 42, started_ms: 1 } if session_id == &id)
+                }));
+            }
+        }
+    }
+}
+
+#[test]
 fn a_customized_keymap_changes_behavior_and_what_the_footer_says() {
     let mut preferences = Preferences { language: Some("en".into()), ..Default::default() };
     preferences.apply(&Change::parse(r#"{"prefix":"ctrl+a","bindings":{"prefix.split-right":["w"]}}"#).unwrap());

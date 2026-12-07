@@ -50,11 +50,25 @@ Fix (framework Rust, so a wasm rebuild is needed):
 1. `ActionIngress::stage_action_source` (`🧵️instance/🏪️stores/📥️staging/📮️action-ingress/🦀️.rs`): when no slot is vacant it now pays the retirement of the oldest ready record itself (`reclaim_ready_slot`, at most 16 units per turn, under the command turn's own grant) instead of waiting for the maintenance ladder. A command needs one vacant slot, so its cost no longer depends on how many commands came before it.
 2. Quiet-turn guard (`⏱️command-stall/🦀️.rs` and `⌨️command-ingress-turn/🦀️.rs`): new `command_turn_is_quiet(instance, seq, silent, cost)`. A turn is quiet when it produced no frame, effect or event and either cost nothing or cost exactly what the previous silent turn of the same command cost (fuel plus the four retained counters). A fixed price paid for re-examining an unmoved state now counts toward `plugin.command-stalled`; a turn that moves the command changes its cost and restarts the count.
 
+3. Refused commands (second stall, found by the refusal law): a command that fails keeps instance-owned sources (typed command, tool tags, reservations, command-scope lease) until the background maintenance source close returns them (`maintenance_source_close_step`, driven only by the slow cleanup pump or by cancellation). The next command then claims the shared command scope with `shared_command_source_pending=true`, queues behind the refused lane and waits for the pump. `exchange_generic` (`⌨️command-ingress-turn/🦀️.rs`) now drains those sources inline (`drain_failed_command_sources`: `runtime_drain_maintenance_source` under the failed command's own grant, at most 16 units per turn) before it retires the failed command, so the next command never queues behind it. Successful commands are unchanged.
+
+Observation: the first refusal-law runs failed in round 0 and a later run with identical code passed, so the unfixed refusal path is timing dependent (the pump competes with wall-clock deadlines); the inline drain removes the dependency. The note and refusal turns still show occasional spikes of about 90 turns every second round (95, 89, 89); they are bounded and do not grow with the history.
+
 Tests:
 
-- `mounted_pdf_shell_commands_settle_in_bounded_turns_however_many_precede_them`: now 13 rounds (52 `noteShellCommand` + `set-info-field` pairs, 104 commands) under the armed host turn fuel, each command within the 256-turn bound.
-- `mounted_pdf_refused_commands_leave_no_spinning_lane_for_the_next_command`: unchanged shape, armed fuel and settle before close.
+- `mounted_pdf_shell_commands_settle_in_bounded_turns_however_many_precede_them`: now 13 rounds (52 `noteShellCommand` + `set-info-field` pairs, 104 commands) under the armed host turn fuel, each command within the 256-turn bound, plus an assertion that the slowest of the last quarter is not slower than the slowest of the first quarter. Measured: 4 to 135 turns for the first notes, then a steady 66 to 72 turns for every one of the remaining commands; passes. The laws also drop the extra strong `cell` handle before closing (it kept the instance from retiring: `strong=2` in the close census) and settle the shell and the armed fuel before hiding and closing.
+- `mounted_pdf_refused_commands_leave_no_spinning_lane_for_the_next_command`: unchanged shape, armed fuel and settle before close; passes (8 rounds, 24 commands).
 - `the_quiet_turn_verdict_of_a_retained_command_matches_the_language_agnostic_cases` with the language-agnostic fixture `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📝️registered-edit/🧫️cases/🔇️quiet-turns.json` (cost sequences with their expected verdicts, replayable in any language).
 - Harness fixes needed for the laws to run: `drive_framework_reserved_registry_job` now takes a `renew` closure and returns the step count (another agent's change); the registered-edit law passes a no-op renew. `settle_framework_reserved_admission` wrappers in `semio-plugin-testing-laws` / `semio-plugin-testing-instance-laws` pointed at themselves (E0061, E0433); they now call the `semio_plugin_instance_app` implementation / the `semio_plugin_testing_laws` re-export.
 
 Open: the live-cleanup pump advancing only one unit per five to six turns, with silent unfunded quotes, remains slow background maintenance; it is no longer on any command's critical path for action-ingress records.
+
+## Verification (2026-12-06)
+
+Run separately (`repo cargo ... -p semio-s-artifact-stdio-pdf-pdf17-registered-edit-tests`):
+
+- `mounted_pdf_shell_commands_settle_in_bounded_turns_however_many_precede_them` together with `the_quiet_turn_verdict_of_a_retained_command_matches_the_language_agnostic_cases`: 2 passed.
+- `mounted_pdf_refused_commands_leave_no_spinning_lane_for_the_next_command`: 1 passed.
+- `semio-s-artifact-stdio-pdf-pdf17-media-in-tests`: `a_quiet_retained_command_is_faulted_as_stalled_by_the_reactor`, `a_progressing_media_in_is_never_faulted_as_stalled` and `media_in_of_a_small_pdf_reaches_its_mount_through_the_real_runtime_under_the_interactive_grant` pass with the new quiet-turn guard.
+
+Wasm: the framework Rust under `🧰️framework/.../🔌️plugin` changed (action ingress reclaim, quiet-turn guard, failed-command drain), so every PDF wasm component must be rebuilt before the browser shows the fix.

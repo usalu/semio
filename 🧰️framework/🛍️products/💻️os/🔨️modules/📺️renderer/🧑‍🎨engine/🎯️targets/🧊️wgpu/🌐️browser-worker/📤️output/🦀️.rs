@@ -1,4 +1,6 @@
 //! 📤️ The original browser tick body remains in paid canonical encoding and wire custody until acknowledgement.
+extern crate semio_renderer_wgpu_media_slots as media_slots;
+extern crate semio_renderer_wgpu_render_snapshot as render_snapshot;
 #[derive(semio_framework_value::RetireOwned,semio_framework_value::CanonicalJsonTree)]
 #[value(rename_all="camelCase")]
 #[canonical_json(owner=semio_framework_pack_json)]

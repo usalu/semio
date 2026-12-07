@@ -299,6 +299,34 @@ fn a_bundle_kind_is_read_from_the_manifest_case_insensitively_and_defaults_to_li
 
 //#region 🪪️ArtifactIds
 #[test]
+fn warmed_artifact_prefixes_preserve_bundle_and_folder_boundaries() {
+    let repository = Repository::new("id-prefix");
+    let contract = fixture("artifact-parent-prefix.json");
+    for row in rows(&contract, "files") {
+        let path = repository.0.join(text(row, "path"));
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text(row, "content")).unwrap();
+    }
+    let warm = repository.codebase();
+    for row in rows(&contract, "cases") {
+        for path in strings(row, "warm") {
+            warm.build_file_id(&path);
+        }
+        let mut folder = row["bundle"].as_str().unwrap_or_default().to_owned();
+        for part in rows(row, "folders") {
+            folder.push_str(&entity(part[0].as_str().unwrap()));
+            folder.push_str(part[1].as_str().unwrap());
+        }
+        assert_eq!(warm.build_folder_id(text(row, "folder")), folder, "{row}");
+        let path = text(row, "file");
+        let file = format!("{folder}{}probe", entity("file-code"));
+        assert_eq!(warm.build_file_id(path), file, "{row}");
+        assert_eq!(warm.file_uri(path), format!("repo://file/{file}"), "{row}");
+        assert_eq!(repository.codebase().build_file_id(path), file, "{row}");
+    }
+}
+
+#[test]
 fn folder_and_file_ids_compose_technology_bundle_folder_and_file_emojis() {
     let repository = Repository::new("ids");
     let codebase = repository.codebase();
@@ -744,4 +772,66 @@ fn repository_relative_paths_preserve_root_boundaries_and_spelling() {
         let path = row["path"].as_str().unwrap();
         assert_eq!(codebase.normalize_repo_path(path), row["relative"].as_str().unwrap(), "{row}");
     }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn inventory_preserves_distinct_native_names() {
+    use std::ffi::OsString;
+    use std::os::unix::ffi::OsStringExt;
+
+    let cases: Value = serde_json::from_str(include_str!("../🧫️fixtures/native-path-inventory.json")).unwrap();
+    let root = std::env::temp_dir().join(format!("inventory-native-names-{}", std::process::id()));
+    std::fs::create_dir(&root).unwrap();
+    let repo = Repository(root);
+    for path in strings(&cases, "filePathsHex") {
+        let bytes = (0..path.len()).step_by(2).map(|i| u8::from_str_radix(&path[i..i+2], 16).unwrap()).collect();
+        let file = repo.0.join(OsString::from_vec(bytes));
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, []).unwrap();
+    }
+    assert_eq!(read_dir_names(&repo.0, false), strings(&cases, "directoryNames"));
+    assert_eq!(read_dir_names(&repo.0, true), strings(&cases, "folderNames"));
+    let codebase = Codebase::new(&repo.0);
+    for query in rows(&cases, "queries") {
+        let mut files = Vec::new();
+        let scope = text(query, "scope");
+        assert!(codebase.visit_tree_paths(scope, true, &mut || true, &mut |path, directory| {
+            if !directory { files.push(path.to_owned()); }
+            true
+        }));
+        assert_eq!(files, strings(query, "files"), "scope {scope:?}");
+    }
+}
+
+#[test]
+fn whole_tree_inventory_preserves_considered_paths_scope_and_cancellation() {
+    let contract = fixture("root-tree-inventory.json");
+    let repository = Repository::new("root-tree-inventory");
+    let root = repository.0.join("parallel");
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join(".gitignore"), strings(&contract, "rules").join("\n")).unwrap();
+    for file in strings(&contract, "paths") {
+        let path = root.join(file);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, []).unwrap();
+    }
+    let codebase = Codebase::new(&root);
+    let mut files = Vec::new();
+    let mut folders = Vec::new();
+    assert!(codebase.visit_whole_tree_paths(true, &mut || true, &mut |path, directory| {
+        if directory { folders.push(path.to_owned()); } else { files.push(path.to_owned()); }
+        true
+    }));
+    files.sort_unstable();
+    folders.sort_unstable();
+    assert_eq!(files, strings(&contract, "files"));
+    assert_eq!(folders, strings(&contract, "folders"));
+
+    let mut visitor_calls = 0;
+    assert!(!codebase.visit_whole_tree_paths(true, &mut || true, &mut |_, _| { visitor_calls += 1; false }));
+    assert_eq!(visitor_calls, 1);
+    let mut scoped = Vec::new();
+    assert!(codebase.visit_tree_paths("private", true, &mut || true, &mut |path, _| { scoped.push(path.to_owned()); true }));
+    assert_eq!(scoped, ["private/retained", "private/retained/keeper.ts"]);
 }

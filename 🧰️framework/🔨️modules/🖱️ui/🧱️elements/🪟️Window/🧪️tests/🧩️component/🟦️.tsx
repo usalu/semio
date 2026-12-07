@@ -23,7 +23,22 @@ import { Pane } from "../../../📌️WindowPane/🟦️.tsx";
 import { type Anchor } from "../../../../🔨️modules/⚓️panel-anchor/🟦️.ts";
 import Decimal from "decimal.js";
 import { WindowChrome } from "../../../🗂️WindowChrome/🟦️.tsx";
+import windowActionsSearchPanes from "../../../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧫️fixtures/🎬️window-actions-search-panes/🔣️.json";
 // #endregion 🔌️Adapters
+
+it("retains the Search draft only for the same engagement input identity", () => {
+  for (const entry of windowActionsSearchPanes.draftIdentity) {
+    const window = (id: string | null) => <Window id="draft-window" active search={{ input: { id: id ?? undefined, placeholder: uiDataLabel("Search") } }}>Body</Window>;
+    const view = render(window(entry.before));
+    try {
+      fireEvent.click(view.container.querySelector('[id="framework.window.draftWindow.search.toggle"]')!);
+      fireEvent.change(view.getByPlaceholderText("Search"), { target: { value: "draft" } });
+      expect((view.getByPlaceholderText("Search") as HTMLInputElement).value).toBe("draft");
+      view.rerender(window(entry.after));
+      expect((view.getByPlaceholderText("Search") as HTMLInputElement).value, `${entry.before}:${entry.after}`).toBe(entry.keepsDraft ? "draft" : "");
+    } finally { view.unmount(); }
+  }
+});
 
 it("attaches actual Window pane chrome to its host edges in either direction and fold state", () => {
   for (const direction of paneEdges.directions) for (const folded of paneEdges.folds) {

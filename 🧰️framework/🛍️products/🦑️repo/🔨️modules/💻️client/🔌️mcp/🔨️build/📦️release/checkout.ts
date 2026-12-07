@@ -5,6 +5,14 @@ import {selectNativeSourceFileReaderV1,SOURCE_DIGEST_WORKER_V1} from "../../../.
 import {profileMarkV1} from "../../../../📚️library/🏗️build/⏱️profile/🟨️.mjs";
 import {verifiedInstalledNativeReleaseV1} from "../../📥️installation/✅️verification/🟨️.mjs";
 
+import {scopedSnapshotLockSettlerV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔒️lock-settle/🟦️.ts";
+import {cargoWorkspaceForManifest} from "../../../../📚️library/🗂️workspaces/🦀️cargo/🟦️.ts";
+
+/** 🔒️ Resolves the compiler's manifest against the staged checkout for lock settlement. */
+export function releaseSnapshotLockScopeV1(manifest:string) {
+ return {manifests:[manifest],workspaceManifest:(stage:string,path:string)=>cargoWorkspaceForManifest(stage,path).manifest};
+}
+
 type PriorRelease=NonNullable<ReturnType<typeof verifiedInstalledNativeReleaseV1>>;
 
 /** 🔏️ Selects only a verified installed release as a source observation worker. */
@@ -13,11 +21,11 @@ export function priorRepoReleaseForSourceVerificationV1():PriorRelease|undefined
 }
 
 /** 📸️ Holds one verified checkout cut before the registered compiler reads its manifest. */
-export async function captureFrozenRepoReleaseSourceV1(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,prior:PriorRelease|undefined){
+export async function captureFrozenRepoReleaseSourceV1(workspace:string,manifest:string,invocation:ScriptInvocation,control:ResourceLeaseControl,prior:PriorRelease|undefined){
  const start=performance.now();
  const observe=prior?await selectNativeSourceFileReaderV1(prior.executable,invocation,control,workspace,control.signal):undefined;
  const announce=(line:string)=>{checkResourceLeaseControl(control);process.stderr.write(line+"\n");};
- const cut=await captureCheckoutSnapshotV1({workspace,omitGeneratedOutputLinks:true,signal:control.signal,
+ const cut=await captureCheckoutSnapshotV1({workspace,settle:scopedSnapshotLockSettlerV1(releaseSnapshotLockScopeV1(manifest)),omitGeneratedOutputLinks:true,signal:control.signal,
   ...(observe?{fileObserver:(root:string)=>({maximumFiles:SOURCE_DIGEST_WORKER_V1.maximumFiles,read:(paths:readonly string[],signal:AbortSignal)=>observe(root,paths,signal)})}:{}),
   onProgress:event=>announce(event.text),onEvent:announce,
   onReuseTiming:(phase,milliseconds)=>profileMarkV1("repo.release-source.reuse."+phase,JSON.stringify({elapsedMs:Math.round(milliseconds)}))});

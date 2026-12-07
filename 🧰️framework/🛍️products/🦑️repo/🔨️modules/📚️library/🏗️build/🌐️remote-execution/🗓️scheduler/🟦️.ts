@@ -7,13 +7,15 @@ import {remoteExecutionWorkerWhyV1} from "../🌡️load/🔎️why/🟦️.ts";
 import {remoteExecutionNeedGateOfV1,remoteExecutionNeedMegabytesV1,remoteExecutionNeedMomentaryV1,REMOTE_EXECUTION_NEED_POLICY_V1} from "../🌡️load/🧮️need/🟦️.ts";
 import {REMOTE_EXECUTION_ADMISSION_POLICY_V1} from "../🌡️load/🟦️.ts";
 import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../🌡️host-capacity/🎛️control/🟦️.ts";
-import {OFFLOAD_REFUSAL_PREFIX_V1} from "../🚀️offload/🩺️failure/🟦️.ts";
+import {OFFLOAD_REFUSAL_PREFIX_V1,schedulerPreparationFailureV1,type OffloadFailurePhaseV1} from "../🚀️offload/🩺️failure/🟦️.ts";
 import {OFFLOAD_POLICY_V1} from "../🚀️offload/📐️policy/🟦️.ts";
 import type {SchedulerJournalRowV1} from "./📓️journal/🟦️.ts";
 import type {CounterGroupsV1,CounterLedgerV1} from "../../📈️counter-ledger/🟦️.ts";
 import {OperationInputLeasesV1} from "./🔐️input-leases/🟦️.ts";
 import {placementStandingTextV1,placementStandingV1,type PlacementStandingV1} from "./⚖️placement/🗣️standing/🟦️.ts";
 import {RefusalCooldownsV1,type RefusalCooldownPolicyV1} from "./🧊️cooldown/🟦️.ts";
+import type {RemoteExecutionPolicyV1} from "../🟦️.ts";
+import {sleepUnlessAborted,withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 const withoutWhyV1=(state:RemoteExecutionWorkerStateV1):Omit<RemoteExecutionWorkerStateV1,"why">=>{const {why:_why,...rest}=state;return rest;};
 import {readRemoteExecutionPolicyV1,remoteExecutionControlV1,remoteExecutionPeakMegabytesV1,remoteExecutionDigestV1,remoteExecutionMatchPropertiesV1,remoteExecutionPlatformKeyV1,remoteExecutionPlatformMatchesV1,type RemoteExecutionDigestV1,type RemoteExecutionRefusalV1,type RemoteExecutionHeartbeatAnswerV1,type RemoteExecutionLinkedFinalV1,type RemoteExecutionPollAnswerV1,type RemoteExecutionPropertyV1,type RemoteExecutionTaskResultV1,type RemoteExecutionTaskStatusV1,type RemoteExecutionTaskV1,type RemoteExecutionWorkerRegisteredV1,type RemoteExecutionWorkerRegistrationV1} from "../🟦️.ts";
@@ -22,7 +24,7 @@ import {readRemoteExecutionPolicyV1,remoteExecutionControlV1,remoteExecutionPeak
 export type RemoteExecutionStageV1="CACHE_CHECK"|"QUEUED"|"EXECUTING"|"COMPLETED";
 
 /** 🧾️ What a finished operation carries: the status, the serialized ActionResult when there is one, and whether it came from the action cache. */
-export type RemoteExecutionOutcomeV1=Readonly<{status:RemoteExecutionTaskStatusV1;actionResult:Uint8Array|null;cached:boolean;worker:string;retryAfterMs?:number}>;
+export type RemoteExecutionOutcomeV1=Readonly<{status:RemoteExecutionTaskStatusV1;actionResult:Uint8Array|null;cached:boolean;worker:string;retryAfterMs?:number;failurePhase?:OffloadFailurePhaseV1}>;
 
 /** 📸️ An immutable view of one operation. */
 export type RemoteExecutionSnapshotV1=Readonly<{name:string;instance:string;action:RemoteExecutionDigestV1;stage:RemoteExecutionStageV1;outcome?:RemoteExecutionOutcomeV1}>;
@@ -31,7 +33,11 @@ export type RemoteExecutionSnapshotV1=Readonly<{name:string;instance:string;acti
 export type RemoteExecutionSchedulerEventV1=Readonly<{stage:"submitted"|"cached"|"assigned"|"completed"|"retried"|"worker-joined"|"worker-left"|"worker-lost"|"worker-replaced"|"unmatched"|"refused"|"declined"|"restored";detail:string}>;
 
 /** ⚙️ Bounds of the scheduler; all durations are seconds. */
-export type RemoteExecutionSchedulerOptionsV1=Readonly<{content:RemoteExecutionContentV1;unmatchedSeconds:number;lingerSeconds:number;leaseSeconds:number;maximumAttempts:number;defaultActionSeconds:number;maximumActionSeconds:number;maximumQueued:number;heartbeatSeconds:number;pollSeconds:number;loadExpireSeconds:number;refusalCooldownSeconds:number;refusalMaximumSeconds?:number;refusalRevalidateSeconds?:number;refusalFactor?:number;replicaWaitSeconds?:number;refusalScopes?:RefusalCooldownPolicyV1["scopes"];keepAliveSeconds?:number;cancelGraceSeconds?:number;stuckSeconds?:number;chargeRampSeconds?:number;resumeGraceSeconds?:number;inputLeaseRenewSeconds?:number;restore?:readonly SchedulerJournalRowV1[];ledger?:CounterLedgerV1;onChange?:()=>void;cache:Readonly<{url:string;relative:boolean}>;language:"en"|"de"|"none";sweepMilliseconds?:number;now?:()=>number;onEvent?:(event:RemoteExecutionSchedulerEventV1)=>void}>;
+export type RemoteExecutionSchedulerOptionsV1=Readonly<{content:RemoteExecutionContentV1;unmatchedSeconds:number;lingerSeconds:number;leaseSeconds:number;maximumAttempts:number;defaultActionSeconds:number;maximumActionSeconds:number;maximumPreparing?:number;maximumQueued:number;completedReplay?:CompletedReplayPolicyV1;resultPublication?:ResultPublicationPolicyV1;heartbeatSeconds:number;pollSeconds:number;loadExpireSeconds:number;refusalCooldownSeconds:number;refusalMaximumSeconds?:number;refusalRevalidateSeconds?:number;refusalFactor?:number;replicaWaitSeconds?:number;refusalScopes?:RefusalCooldownPolicyV1["scopes"];keepAliveSeconds?:number;cancelGraceSeconds?:number;stuckSeconds?:number;chargeRampSeconds?:number;resumeGraceSeconds?:number;inputLeaseRenewSeconds?:number;restore?:readonly SchedulerJournalRowV1[];ledger?:CounterLedgerV1;onChange?:()=>void;cache:Readonly<{url:string;relative:boolean}>;language:"en"|"de"|"none";sweepMilliseconds?:number;now?:()=>number;onEvent?:(event:RemoteExecutionSchedulerEventV1)=>void}>;
+
+type CompletedReplayPolicyV1=RemoteExecutionPolicyV1["server"]["completedReplay"];
+type CompletedReplayEntryV1=Readonly<{snapshot:RemoteExecutionSnapshotV1;expiresAt:number;bytes:number}>;
+type ResultPublicationPolicyV1=RemoteExecutionPolicyV1["server"]["resultPublication"];
 
 const gateOf=(operation:Readonly<{platform:readonly Readonly<{name:string;value:string}>[]}>)=>remoteExecutionNeedGateOfV1(operation.platform);
 
@@ -54,12 +60,20 @@ const OK:RemoteExecutionTaskStatusV1={code:0,message:""},DECLINED:RemoteExecutio
 /** 🗓️ The scheduler: deduplicates identical actions, answers from the action cache, queues actions, hands each to the least loaded compatible long-polling worker that has headroom (see `⚖️placement`), tracks leases and heartbeats, reschedules lost work once on another worker and then fails it back to the requester (a worker that no longer holds an action, left, was lost or misses its heartbeats), repeats every waiting operation to its clients as a keep-alive, cancels abandoned work (a cancellation the worker does not acknowledge in time frees the operation, a client that joins an operation under cancellation revokes it), ends operations on an operator's word, keeps the live load table of the fleet and counters. Pure logic over a content store; transports are separate. */
 export class RemoteExecutionSchedulerV1{
  private readonly operations=new Map<string,Operation>();
+ private readonly completed=new Map<string,CompletedReplayEntryV1>();
+ private readonly completedReplay:CompletedReplayPolicyV1;
+ private completedBytes=0;
+ private readonly publishing=new Map<string,Readonly<{data:Uint8Array;cancel:AbortController;done:Promise<void>}>>();
+ private readonly resultPublication:ResultPublicationPolicyV1;
+ private publishingBytes=0;
  private readonly byKey=new Map<string,Operation>();
  private readonly queue:Operation[]=[];
  private readonly workers=new Map<string,Worker>();
  private readonly reserved=new Map<string,number>();
  private readonly counters={queued:0,executing:0,completed:0,cached:0,failed:0,cancelled:0,retried:0,deduplicated:0,refused:0,offloadRejected:0,cancelledQueued:0,cancelledExecuting:0,workersReused:0,sweepStalls:0,restored:0,resumed:0};
  private readonly pendingRestore=new Set<Operation>();
+ private readonly preparing=new Map<Operation,AbortController>();
+ private readonly maximumPreparing:number;
  private readonly inputs:OperationInputLeasesV1;
  private renewing=false;
  private closed=false;
@@ -75,6 +89,9 @@ export class RemoteExecutionSchedulerV1{
  readonly options:RemoteExecutionSchedulerOptionsV1;private readonly cooldowns:RefusalCooldownsV1;private readonly keepAliveMilliseconds:number;private readonly cancelGraceMilliseconds:number;private readonly stuckMilliseconds:number;private readonly chargeRampMilliseconds:number;private readonly resumeGraceMilliseconds:number; constructor(options:RemoteExecutionSchedulerOptionsV1){this.options=options;
   const server=readRemoteExecutionPolicyV1().server;this.keepAliveMilliseconds=(options.keepAliveSeconds??server.keepAliveSeconds)*1000;this.cancelGraceMilliseconds=(options.cancelGraceSeconds??server.cancelGraceSeconds)*1000;this.stuckMilliseconds=(options.stuckSeconds??server.stuckSeconds)*1000;this.chargeRampMilliseconds=(options.chargeRampSeconds??server.chargeRampSeconds)*1000;this.resumeGraceMilliseconds=(options.resumeGraceSeconds??server.resumeGraceSeconds)*1000;
   this.clock=options.now??Date.now;this.cooldowns=new RefusalCooldownsV1({baseSeconds:options.refusalCooldownSeconds,maximumSeconds:options.refusalMaximumSeconds??server.refusalMaximumSeconds,factor:options.refusalFactor??server.refusalFactor,replicaWaitSeconds:options.replicaWaitSeconds??server.replicaWaitSeconds,revalidateSeconds:options.refusalRevalidateSeconds??server.refusalRevalidateSeconds,scopes:options.refusalScopes??server.refusalScopes as RefusalCooldownPolicyV1["scopes"]},this.clock);this.startedAt=new Date(this.clock()).toISOString();this.load=new RemoteExecutionLoadTableV1(options.loadExpireSeconds*1000,this.clock);this.inputs=new OperationInputLeasesV1(options.content,(options.inputLeaseRenewSeconds??server.inputLeaseRenewSeconds)*1000,this.clock);
+  this.maximumPreparing=options.maximumPreparing??server.maximumPreparing;
+  this.completedReplay=options.completedReplay??server.completedReplay;
+  this.resultPublication=options.resultPublication??server.resultPublication;
   const every=options.sweepMilliseconds??1000;
   this.lastTick=this.clock();
   options.ledger?.bind(()=>this.persistent());
@@ -90,14 +107,64 @@ export class RemoteExecutionSchedulerV1{
  private snapshot(operation:Operation):RemoteExecutionSnapshotV1{return Object.freeze({name:`operations/${operation.id}`,instance:operation.instance,action:operation.action,stage:operation.stage,...(operation.outcome?{outcome:operation.outcome}:{})});}
  private label(operation:Operation):string{return `${operation.action.hash.slice(0,12)}/${operation.action.size}`;}
 
+ private evictCompleted(id:string,entry:CompletedReplayEntryV1):void{
+  this.completed.delete(id);
+  this.completedBytes-=entry.bytes;
+ }
+
+ private completedSnapshot(id:string):RemoteExecutionSnapshotV1|undefined{
+  const entry=this.completed.get(id);
+  if(entry===undefined)return undefined;
+  if(entry.expiresAt>this.clock())return entry.snapshot;
+  this.evictCompleted(id,entry);
+ }
+
+ private retainCompleted(operation:Operation,outcome:RemoteExecutionOutcomeV1):void{
+  const {status,actionResult,worker}=outcome;
+  const bytes=128+2*(operation.id.length+operation.instance.length+operation.action.hash.length+status.message.length+worker.length)
+   +(status.missing?.reduce((total,digest)=>total+64+2*digest.hash.length,0)??0)+(actionResult?.byteLength??0);
+  const {maximumEntries,maximumBytes,seconds}=this.completedReplay;
+  if(bytes>maximumBytes)return;
+  for(const [id,entry] of this.completed){
+   if(this.completed.size<maximumEntries&&this.completedBytes+bytes<=maximumBytes)break;
+   this.evictCompleted(id,entry);
+  }
+  const snapshot=this.snapshot(operation);
+  const compact=actionResult!==null&&actionResult.buffer.byteLength!==actionResult.byteLength
+   ?Object.freeze({...snapshot,outcome:{...outcome,actionResult:new Uint8Array(actionResult)}}):snapshot;
+  this.completed.set(operation.id,{snapshot:compact,expiresAt:this.clock()+seconds*1000,bytes});
+  this.completedBytes+=bytes;
+ }
+
+ private publishResult(operation:Operation,data:Uint8Array):void{
+  const {key,instance,action:{hash}}=operation,{maximumConcurrent,maximumBytes,seconds}=this.resultPublication;
+  const bytes=data.buffer.byteLength;
+  if(this.closed||this.publishing.has(key)||this.publishing.size>=maximumConcurrent||this.publishingBytes+bytes>maximumBytes)return;
+  const cancel=new AbortController();
+  const done=Promise.resolve().then(()=>withDeadline(seconds*1000,cancel.signal,signal=>{
+   signal.throwIfAborted();
+   return this.options.content.writeActionResult(instance,hash,data,signal);
+  })).catch(()=>undefined).finally(()=>{this.publishing.delete(key);this.publishingBytes-=bytes;});
+  this.publishing.set(key,{data,cancel,done});
+  this.publishingBytes+=bytes;
+ }
+
+ /** 📥️ Reads the action cache, including a result whose write has been admitted and is still in progress. */
+ async readActionResult(instance:string,hash:string,signal:AbortSignal):Promise<Uint8Array|undefined>{
+  signal.throwIfAborted();
+  return this.publishing.get(`${instance}|${hash}`)?.data??this.options.content.readActionResult(instance,hash,signal);
+ }
+
  private finish(operation:Operation,outcome:RemoteExecutionOutcomeV1):void{
   if(operation.stage==="COMPLETED")return;
-  operation.stage="COMPLETED";operation.outcome=outcome;this.inputs.release(operation.id);
+  operation.stage="COMPLETED";operation.outcome=outcome;this.preparing.get(operation)?.abort();this.inputs.release(operation.id);
   const index=this.queue.indexOf(operation);if(index>=0)this.queue.splice(index,1);
   if(operation.worker){this.workers.get(operation.worker)?.running.delete(`${operation.id}.${operation.attempt}`);}
-  if(operation.lingerTimer)clearTimeout(operation.lingerTimer);
+  if(operation.lingerTimer){clearTimeout(operation.lingerTimer);delete operation.lingerTimer;}
   this.pendingRestore.delete(operation);
   this.byKey.delete(operation.key);
+  this.operations.delete(operation.id);
+  if(!this.closed)this.retainCompleted(operation,outcome);
   if(outcome.cached)this.counters.cached++;
   else if(outcome.status.code===0)this.counters.completed++;
   else if(outcome.status.code===1)this.counters.cancelled++;
@@ -105,18 +172,19 @@ export class RemoteExecutionSchedulerV1{
   if(operation.startedAt!==undefined&&!outcome.cached&&outcome.status.code===0){const key=gateOf(operation)??"action",rows=this.durations.get(key)??[];rows.push(Math.max(0,this.clock()-operation.startedAt));if(rows.length>DURATION_SAMPLES)rows.shift();this.durations.set(key,rows);}
   this.emit("completed",`${this.label(operation)} code ${outcome.status.code}${outcome.cached?" cached":""}`);
   this.touch(operation);
-  setTimeout(()=>{this.operations.delete(operation.id);},60000).unref();
   this.dispatch();
  }
 
- private async prepare(operation:Operation,skipCache:boolean):Promise<void>{
+ private async prepare(operation:Operation,skipCache:boolean,signal:AbortSignal):Promise<void>{
   try{
-   const bytes=await this.options.content.read(operation.instance,operation.action);
+   const bytes=await this.options.content.read(operation.instance,operation.action,signal);
+   signal.throwIfAborted();
    if(!bytes)return this.finish(operation,{status:MISSING(operation.action),actionResult:null,cached:false,worker:""});
    const action=decodeProtobufV1(REAPI_V1.action,bytes);
    let platform:{name:string;value:string}[]=action.platform?.properties??[];
    if(platform.length===0&&action.command_digest){
-    const commandDigest=remoteExecutionDigestV1(action.command_digest.hash,action.command_digest.size_bytes),command=await this.options.content.read(operation.instance,commandDigest);
+    const commandDigest=remoteExecutionDigestV1(action.command_digest.hash,action.command_digest.size_bytes),command=await this.options.content.read(operation.instance,commandDigest,signal);
+    signal.throwIfAborted();
     if(!command)return this.finish(operation,{status:MISSING(commandDigest),actionResult:null,cached:false,worker:""});
     platform=decodeProtobufV1(REAPI_V1.command,command).platform?.properties??[];
    }
@@ -129,7 +197,8 @@ export class RemoteExecutionSchedulerV1{
    const seconds=action.timeout?Math.ceil(Number(action.timeout.seconds)+Number(action.timeout.nanos)/1e9):0;
    operation.timeoutSeconds=seconds>0?Math.min(seconds,this.options.maximumActionSeconds):Math.min(this.options.defaultActionSeconds,this.options.maximumActionSeconds);
    if(!skipCache){
-    const cached=await this.options.content.readActionResult(operation.instance,operation.action.hash).catch(()=>undefined);
+    const cached=await this.readActionResult(operation.instance,operation.action.hash,signal).catch(()=>undefined);
+    signal.throwIfAborted();
     if(cached){
      try{decodeProtobufV1(REAPI_V1.actionResult,cached);this.emit("cached",this.label(operation));return this.finish(operation,{status:OK,actionResult:cached,cached:true,worker:""});}catch{}
     }
@@ -149,13 +218,15 @@ export class RemoteExecutionSchedulerV1{
    }
    if(operation.requester!==undefined&&!placementAnyCandidateV1(this.view(operation,false),this.views(),this.load))return this.finish(operation,{status:FAILED_BACK("No other machine can take the action"),actionResult:null,cached:false,worker:""});
    if(operation.requester!==undefined)this.load.count(operation.requester,"offloadedOut");
-   const absent=await this.inputs.hold(operation.id,operation.instance,operation.action,bytes);
-   if(operation.stage!=="CACHE_CHECK"){this.inputs.release(operation.id);return;}
+   const inputOwner=operation.id;
+   const absent=await this.inputs.hold(inputOwner,operation.instance,operation.action,bytes,signal);
+   if(signal.aborted||operation.stage!=="CACHE_CHECK"){this.inputs.release(inputOwner);return;}
    if(absent.length>0){this.emit("refused",`${this.label(operation)}: ${absent.length} input blobs missing`);return this.finish(operation,{status:MISSING(...absent),actionResult:null,cached:false,worker:""});}
    if(this.queue.length>=this.options.maximumQueued)return this.finish(operation,{status:{code:8,message:"Execution queue is full"},actionResult:null,cached:false,worker:""});
    operation.stage="QUEUED";operation.queuedAt=this.clock();this.queue.push(operation);this.counters.queued++;this.touch(operation);this.dispatch();
   }catch(error){
-   this.finish(operation,{status:{code:14,message:`Preparing the action failed: ${error instanceof Error?error.message:String(error)}`},actionResult:null,cached:false,worker:""});
+   if(signal.aborted)return;
+   const failure=schedulerPreparationFailureV1(error);this.finish(operation,{status:{code:14,message:failure.message},actionResult:null,cached:false,worker:"",failurePhase:failure.phase});
   }
  }
 
@@ -203,19 +274,34 @@ export class RemoteExecutionSchedulerV1{
 
  /** 🚀️ Submits an action (or joins the identical one already in flight) and streams its operation snapshots until it completes or the caller goes away. */
  execute(request:Readonly<{instance:string;action:RemoteExecutionDigestV1;skipCacheLookup:boolean;submittedBy?:string}>,signal:AbortSignal):AsyncGenerator<RemoteExecutionSnapshotV1>{
+  if(this.closed)return this.rejected(request,FAILED_BACK("Execution scheduler is closed"));
   const key=`${request.instance}|${request.action.hash}`,existing=this.byKey.get(key);
   if(existing&&existing.stage!=="COMPLETED"){this.counters.deduplicated++;return this.watch(existing,signal);}
+  if(this.preparing.size>=this.maximumPreparing){
+   this.counters.failed++;
+   return this.rejected(request,{code:8,message:"Execution preparation is full"});
+  }
   const operation:Operation={id:randomUUID(),instance:request.instance,action:request.action,key,platform:[],timeoutSeconds:this.options.defaultActionSeconds,stage:"CACHE_CHECK",version:0,createdAt:this.clock(),queuedAt:this.clock(),attempt:1,failures:0,tried:new Set(),offload:false,subscribers:new Set(),cancelRequested:false,...(request.submittedBy===undefined?{}:{submittedBy:request.submittedBy})};
+  const preparation=new AbortController();
+  this.preparing.set(operation,preparation);
   this.operations.set(operation.id,operation);this.byKey.set(key,operation);this.emit("submitted",this.label(operation));
   const watching=this.watch(operation,signal);
-  void this.prepare(operation,request.skipCacheLookup);
+  void this.prepare(operation,request.skipCacheLookup,preparation.signal).finally(()=>{this.preparing.delete(operation);});
   return watching;
  }
 
+ private rejected(request:Readonly<{instance:string;action:RemoteExecutionDigestV1}>,status:RemoteExecutionTaskStatusV1):AsyncGenerator<RemoteExecutionSnapshotV1>{
+  return this.one({name:`operations/${randomUUID()}`,instance:request.instance,action:request.action,stage:"COMPLETED",outcome:{status,actionResult:null,cached:false,worker:""}});
+ }
+
+ private async *one(snapshot:RemoteExecutionSnapshotV1):AsyncGenerator<RemoteExecutionSnapshotV1>{yield snapshot;}
+
  /** 🔁️ Re-attaches to a known operation (`WaitExecution`). */
  wait(name:string,signal:AbortSignal):AsyncGenerator<RemoteExecutionSnapshotV1>|undefined{
-  const operation=this.operations.get(name.replace(/^operations\//u,""));
-  return operation?this.watch(operation,signal):undefined;
+  const id=name.replace(/^operations\//u,""),operation=this.operations.get(id);
+  if(operation!==undefined)return this.watch(operation,signal);
+  const completed=this.completedSnapshot(id);
+  return completed===undefined?undefined:this.one(completed);
  }
 
  /** 📓️ The operations that are not finished, as the journal keeps them (see `📓️journal`): queued ones and executing ones with the machine that runs them. An operation still being prepared (cache check) is not kept: its requester submits it again. */
@@ -234,7 +320,7 @@ export class RemoteExecutionSchedulerV1{
   const now=this.clock();let count=0;
   for(const row of rows){
    const key=`${row.instance}|${row.action.hash}`;
-   if(this.byKey.has(key)||this.operations.has(row.id))continue;
+   if(this.byKey.has(key)||this.operations.has(row.id)||this.completedSnapshot(row.id)!==undefined)continue;
    const operation:Operation={id:row.id,instance:row.instance,action:row.action,key,platform:row.platform.map(property=>({name:property.name,value:property.value})),timeoutSeconds:row.timeoutSeconds,stage:row.stage,version:0,createdAt:now,queuedAt:now,attempt:row.attempt,failures:row.failures,tried:new Set(),offload:row.offload,subscribers:new Set(),cancelRequested:false,...row.requester===undefined?{}:{requester:row.requester},...row.submittedBy===undefined?{}:{submittedBy:row.submittedBy},...row.peakMegabytes===undefined?{}:{peakMegabytes:row.peakMegabytes}};
    if(row.stage==="EXECUTING"){operation.restored=true;operation.startedAt=now-(row.runningMilliseconds??0);if(row.worker!==undefined)operation.restoredWorker=row.worker;this.pendingRestore.add(operation);}
    else this.queue.push(operation);
@@ -258,9 +344,11 @@ export class RemoteExecutionSchedulerV1{
    const dot=row.task.lastIndexOf("."),oldId=row.task.slice(0,dot),attempt=Number(row.task.slice(dot+1)),key=`${row.instance}|${row.action.hash}`,existing=this.byKey.get(key);
    const restored=this.operations.get(oldId);
    if(restored?.restored===true&&restored.stage==="EXECUTING"){delete restored.restored;delete restored.restoredWorker;this.pendingRestore.delete(restored);restored.worker=id;restored.attempt=attempt;this.workers.get(id)!.running.add(row.task);this.counters.resumed++;this.emit("assigned",`${this.label(restored)} resumed on ${registration.name}`);this.touch(restored);continue;}
-   if(existing?.stage==="EXECUTING"||this.operations.has(oldId))continue;
+   if(existing?.stage==="EXECUTING"||this.operations.has(oldId)||this.completedSnapshot(oldId)!==undefined)continue;
    if(existing){
     const index=this.queue.indexOf(existing);if(index>=0)this.queue.splice(index,1);
+    this.preparing.get(existing)?.abort();
+    this.inputs.move(existing.id,oldId);
     this.operations.delete(existing.id);existing.id=oldId;existing.attempt=attempt;existing.stage="EXECUTING";existing.worker=id;existing.startedAt=this.clock();if(existing.platform.length===0)existing.adopted=true;
     this.operations.set(oldId,existing);this.workers.get(id)!.running.add(row.task);this.touch(existing);
     this.emit("assigned",`${this.label(existing)} adopted from ${registration.name}`);continue;
@@ -441,14 +529,16 @@ export class RemoteExecutionSchedulerV1{
   if(bytes===null){this.finish(operation,{status:{code:13,message:"Worker reported success without a result"},actionResult:null,cached:false,worker:name});return true;}
   let cacheable=false;
   try{cacheable=decodeProtobufV1(REAPI_V1.actionResult,bytes).exit_code===0;}catch{this.finish(operation,{status:{code:13,message:"Worker returned a malformed result"},actionResult:null,cached:false,worker:name});return true;}
-  const finish=():void=>{this.finish(operation,{status:OK,actionResult:bytes,cached:false,worker:name});};
-  if(cacheable)void this.options.content.writeActionResult(operation.instance,operation.action.hash,bytes).catch(()=>{}).finally(finish);else finish();
+  if(cacheable)this.publishResult(operation,bytes);
+  this.finish(operation,{status:OK,actionResult:bytes,cached:false,worker:name});
   return true;
  }
 
  /** 🧹️ Applies timeouts: dead workers, tasks beyond their deadline, actions no worker can ever run. */
  sweep(grace=false):void{
   const now=this.clock(),lease=this.options.leaseSeconds*1000;
+  for(const [id,entry] of this.completed)if(entry.expiresAt<=now)this.evictCompleted(id,entry);
+  for(const [requester,until] of this.reserved)if(until<=now)this.reserved.delete(requester);
   for(const worker of grace?[]:[...this.workers.values()])if(!worker.waiter&&now-worker.lastSeen>lease||worker.waiter&&now-worker.lastSeen>lease*3)this.drop(worker,"worker-lost");
   if(this.pendingRestore.size>0&&now>=this.holdUntil)for(const operation of [...this.pendingRestore]){this.pendingRestore.delete(operation);delete operation.restored;delete operation.restoredWorker;this.requeue(operation,"Its worker did not return after the scheduler restarted",false);}
   for(const operation of this.operations.values()){
@@ -566,11 +656,30 @@ export class RemoteExecutionSchedulerV1{
   return {version:1,service:"semio-remote-execution",wallMs:now,expireSeconds:this.options.loadExpireSeconds,machines,refusals:this.refusalRows(),tasks,queued:view.queued,executing:view.running,counters:view.counters};
  }
 
- /** 🛑️ Stops timers, releases every waiting worker and ends every open operation stream (its client re-attaches by name to the scheduler that takes over), so nothing of this scheduler keeps a shutdown waiting. */
- close():void{
+ private stopAccepting():void{
+  if(this.closed)return;
   if(this.timer)clearInterval(this.timer);
   this.closed=true;
+  this.completed.clear();this.completedBytes=0;this.reserved.clear();
+  for(const preparation of this.preparing.values())preparation.abort();
   for(const operation of this.operations.values()){if(operation.lingerTimer)clearTimeout(operation.lingerTimer);for(const wake of operation.subscribers)wake();}
   for(const worker of this.workers.values()){worker.waiter?.({version:1,task:null,cancel:[],known:false});delete worker.waiter;}
+ }
+
+ /** 🛑️ Ends operation streams and cancels outstanding cache publications. */
+ close():void{
+  this.stopAccepting();
+  for(const publication of this.publishing.values())publication.cancel.abort();
+ }
+
+ /** 🚪️ Stops accepting work and drains admitted cache publications before the serving process closes its backing store. */
+ async shutdown():Promise<void>{
+  this.stopAccepting();
+  if(this.publishing.size===0)return;
+  const drained=new AbortController();
+  try{
+   const writes=Promise.all([...this.publishing.values()].map(row=>row.done));
+   await Promise.race([writes,sleepUnlessAborted(this.resultPublication.seconds*1000,drained.signal)]);
+  }finally{drained.abort();this.close();}
  }
 }

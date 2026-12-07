@@ -27,8 +27,8 @@ export function readComponentModelHeadV1(value:unknown):ComponentModelHeadV1{
 /** 🖋️ Encodes the head canonically. */
 export function encodeComponentModelHeadV1(head:ComponentModelHeadV1):string{return JSON.stringify(readComponentModelHeadV1(head))+"\n";}
 /** 🪪️ Names a generation by the digest of the receipt, source evidence, emitter binding and actor image that bind its bytes; the same bytes always land on the same directory. */
-export function componentModelGenerationV1(parts:Readonly<{receipt:Uint8Array;sources:Uint8Array;binding?:Uint8Array;actorImageSha256?:string}>):string{
- const sha=(bytes:Uint8Array)=>createHash("sha256").update(bytes).digest("hex");return createHash("sha256").update(JSON.stringify([sha(parts.receipt),sha(parts.sources),parts.binding?sha(parts.binding):null,parts.actorImageSha256??null])).digest("hex").slice(0,layoutPolicy.generationLength);
+export function componentModelGenerationV1(parts:Readonly<{receipt:Uint8Array;sources:Uint8Array;contract:Uint8Array;binding?:Uint8Array;actorImageSha256?:string}>):string{
+ const sha=(bytes:Uint8Array)=>createHash("sha256").update(bytes).digest("hex");return createHash("sha256").update(JSON.stringify([sha(parts.receipt),sha(parts.sources),sha(parts.contract),parts.binding?sha(parts.binding):null,parts.actorImageSha256??null])).digest("hex").slice(0,layoutPolicy.generationLength);
 }
 /** 📍️ Places one immutable generation below its plugin directory. */
 export function componentModelGenerationPathV1(layout:ComponentModelLayoutV1,generation:string):string{

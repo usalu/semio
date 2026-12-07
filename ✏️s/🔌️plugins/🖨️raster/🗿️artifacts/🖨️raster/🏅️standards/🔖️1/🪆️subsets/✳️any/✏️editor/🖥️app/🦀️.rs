@@ -8,7 +8,7 @@ use semio_plugin::ArtifactEditor;
 use semio_s_artifact_raster_raster_editor_commands::RasterCommand;
 use semio_s_artifact_raster_raster_editor_panels::panels;
 use crate::config::{RasterConfig, RasterConfigMutation};
-use crate::modes::edit::windows::{composite, navigator};
+use crate::modes::edit::{self, windows::{composite, navigator}};
 use crate::presence::{RasterPresence, RasterPresenceMutation};
 use crate::terminology::raster_play_labels;
 use semio_s_artifact_raster_raster_mutations::RasterMutation;
@@ -59,7 +59,7 @@ impl RasterCommandProofs {
         contract: ToolExecutionContract::bounded_first_step(65_536, 4_096, 1, 262_144, 7_500),
         tools: [
             "addLayer", "dropLayerKind", "setLayerVisible", "toggleLayerVisible", "deleteLayer", "duplicateLayer", "patchLayer", "patchLayers", "moveLayer",
-            "setBrushSize", "setBrushOpacity", "setCompositeViewport", "setCamera", "setCameraZoom", "setActiveExample", "setBrushColor", "setBrushHardness", "setPaintTarget", "setMaskValue", "setFillTolerance", "setFilterKind", "setFilterAmount", "setImageGrid", "importPng"
+            "setBrushSize", "setBrushOpacity", "setCompositeViewport", "setCamera", "setCameraZoom", "setActiveExample", "setBrushColor", "setBrushHardness", "setPaintTarget", "setMaskValue", "setFillTolerance", "setFilterKind", "setFilterAmount", "setImageGrid", "setSelectionMerge", "recenterComposite", "importPng"
         ]
     }
 
@@ -297,7 +297,27 @@ impl ArtifactEditor for RasterPlayApp {
         Some(semio_plugin::no_transient_local_root_retirement_factory())
     }
 
-    /// 🫧️ The Composite window's transient partition — where a streamed stroke lives between its dispatches.
+    /// 🎯️ Captures the addressed origin or the Composite named by a Navigator gesture.
+    fn retained_typed_window_config_target<'a>(_verb: &str, command: &'a RasterCommand, view: Option<&'a semio_plugin::ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+        if !matches!(command, RasterCommand::RecenterComposite(_) | RasterCommand::SetCompositeViewport(_) | RasterCommand::SetSelectionMerge(_) | RasterCommand::SetCamera(_) | RasterCommand::SetCameraZoom(_)) { return Ok(None); }
+        let view = view.ok_or_else(|| Fault::from("raster-window-view-required"))?;
+        let origin = view.window_id.as_deref().and_then(|id| view.window_instances.iter().find(|window| window.id == id)).ok_or_else(|| Fault::from("raster-window-origin-required"))?;
+        if let RasterCommand::RecenterComposite(payload) = command {
+            if origin.window_kind_id != navigator::RASTER_PLAY_WINDOW_NAVIGATOR { return Err(Fault::from("raster-navigator-window-required")); }
+            return Ok(Some((payload.target_window_id.as_str(), composite::RASTER_PLAY_WINDOW_COMPOSITE)));
+        }
+        let kind = match origin.window_kind_id.as_str() {
+            composite::RASTER_PLAY_WINDOW_COMPOSITE => composite::RASTER_PLAY_WINDOW_COMPOSITE,
+            navigator::RASTER_PLAY_WINDOW_NAVIGATOR if matches!(command, RasterCommand::SetCamera(_) | RasterCommand::SetCameraZoom(_)) => navigator::RASTER_PLAY_WINDOW_NAVIGATOR,
+            _ => return Err(Fault::from("raster-window-kind-invalid")),
+        };
+        Ok(Some((origin.id.as_str(), kind)))
+    }
+
+    fn register_window_config_owners(registry: &mut semio_plugin::WindowConfigOwnerRegistry) -> Result<(), Fault> {
+        composite::config::register(registry)
+    }
+
     fn register_window_transient_owners(registry: &mut semio_plugin::WindowTransientOwnerRegistry) -> Result<(), Fault> {
         composite::transient::register(registry)
     }
@@ -429,8 +449,32 @@ impl ArtifactEditor for RasterPlayApp {
         command.dispatch(doc, cfg)
     }
 
+    fn tool_measures(_doc: &ArtifactView<'_, RasterSnapshot>, cfg: &ConfigView<'_, RasterConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, Vec<WindowMeasure>> {
+        let labels = raster_play_labels(view_state);
+        edit::RASTER_TOOLS.into_iter().filter_map(|tool| {
+            let options = edit::tools::measures(tool, cfg.snapshot, labels);
+            (!options.is_empty()).then(|| (tool.to_owned(), options))
+        }).collect()
+    }
+
     fn window_measures(_doc: &ArtifactView<'_, RasterSnapshot>, cfg: &ConfigView<'_, RasterConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, Vec<WindowMeasure>> {
-        HashMap::from([(composite::RASTER_PLAY_WINDOW_COMPOSITE.into(), composite::window_measures(cfg.snapshot, raster_play_labels(view_state)))])
+        let Some(window_id) = view_state.window_id.as_deref() else { return HashMap::new() };
+        let Some(window) = composite::config::current_for_window(cfg) else { return HashMap::new() };
+        let labels = raster_play_labels(view_state);
+        let mut measures = match view_state.active_window_kind_id.as_deref() {
+            Some(composite::RASTER_PLAY_WINDOW_COMPOSITE) => composite::window_measures(&window.selection_merge, labels),
+            Some(navigator::RASTER_PLAY_WINDOW_NAVIGATOR) => Vec::new(),
+            _ => return HashMap::new(),
+        };
+        if window.camera_initialized || view_state.active_window_kind_id.as_deref() == Some(composite::RASTER_PLAY_WINDOW_COMPOSITE) {
+            measures.push(edit::windows::zoom::measure(window.viewport.zoom, labels));
+        }
+        HashMap::from([(window_id.to_owned(), measures)])
+    }
+
+    fn linked_render_window<'a>(body_key: &str, view_state: &'a semio_plugin::ViewModel) -> Option<&'a str> {
+        if body_key != navigator::RASTER_PLAY_BODY_NAVIGATOR { return None; }
+        navigator::linked_composite(view_state)
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, RasterSnapshot>, cfg: &ConfigView<'_, RasterConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
@@ -457,12 +501,15 @@ impl ArtifactEditor for RasterPlayApp {
 pub(super) fn render_raster_body(body_key: &str, doc: &ArtifactView<'_, RasterSnapshot>, preview: Option<&RasterSnapshot>, cfg: &ConfigView<'_, RasterConfig>, view_state: &semio_plugin::ViewModel, selected_ids: &[String], hovered_id: Option<&str>) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         let document = preview.unwrap_or(doc.snapshot);
         let config = cfg.snapshot;
-        let active_utility = view_state.active_utility_id.as_deref().unwrap_or("selectMarquee");
+        let active_utility = view_state.active_utility_id.as_deref().or(view_state.active_tool_id.as_deref()).unwrap_or("selectLayers");
         let labels = raster_play_labels(view_state);
         let windows = semio_plugin::TreeWindows::for_body(view_state, body_key);
         let node = match body_key {
-            composite::RASTER_PLAY_BODY_COMPOSITE => composite::render(document, config, active_utility, selected_ids, hovered_id, selection_cancellation(doc.operations(),view_state.window_id.as_deref()), view_state.locale)?,
-            navigator::RASTER_PLAY_BODY_NAVIGATOR => navigator::render(document, config, active_utility, selected_ids, hovered_id, view_state.locale)?,
+            composite::RASTER_PLAY_BODY_COMPOSITE => {
+                 let merge = composite::config::current_for_window(cfg).map_or("replace", |window| window.selection_merge.as_str());
+                 composite::render(document, config, composite::config::current_for_window(cfg), active_utility, merge, selected_ids, hovered_id, selection_cancellation(doc.operations(),view_state.window_id.as_deref()), view_state.locale)?
+             },
+            navigator::RASTER_PLAY_BODY_NAVIGATOR => navigator::render(document, config, composite::config::current_for_window(cfg), doc.linked_window_config(), active_utility, selected_ids, hovered_id, view_state.locale)?,
             crate::panels::document::RASTER_PLAY_BODY_LAYERS => crate::panels::document::render(document, config, labels, &windows)?,
             crate::panels::masks::RASTER_PLAY_BODY_MASKS => crate::panels::masks::render(document, config, labels, &windows)?,
             crate::panels::catalogue::RASTER_PLAY_BODY_CATALOGUE => crate::panels::catalogue::render(labels, &windows)?,

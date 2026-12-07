@@ -1,0 +1,18 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "✏️s/🔌️plugins/🕸️dag",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/app/dag/dag/config/mutation/change-camera/schema.json": "✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🎥️change-camera/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/app/dag/dag/config/mutation/replace-config/schema.json": "✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🔄️replace-config/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/app/dag/dag/config/mutations.json": "✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/app/dag/dag/config/schema.json": "✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/app/dag/dag/presence/mutation/replace-presence/schema.json": "✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/🔄️replace-presence/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/app/dag/dag/presence/mutations.json": "✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/app/dag/dag/presence/schema.json": "✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/dag/dag/artifact.json": "✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/dag/dag/diff.json": "✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/dag/dag/inference.json": "✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/dag/dag/mutations.json": "✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/dag/dag/snapshot.json": "✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json"
+  }
+}

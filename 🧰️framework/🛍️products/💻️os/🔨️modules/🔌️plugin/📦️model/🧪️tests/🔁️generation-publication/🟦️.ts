@@ -24,7 +24,7 @@ afterEach(async()=>{while(boxes.length)await boxes.pop()!();});
 function sandbox(){
  const root=realpathSync(mkdtempSync(join(tmpdir(),"cg-"))),leases=join(root,"l"),products=join(root,"p"),source=join(root,"s"),program=join(root,"holder.ts"),holders:Bun.Subprocess<"pipe","pipe","inherit">[]=[];
  for(const directory of[leases,products,source])mkdirSync(directory);writeFileSync(program,holderProgram);
- const layout=componentModelLayoutV1(products,fixture.intent),name=(id:Id)=>componentModelGenerationV1({receipt:Buffer.from(fixture.generations[id].receipt),sources:Buffer.from(fixture.generations[id].receipt)}),path=(id:Id)=>componentModelGenerationPathV1(layout,name(id));
+ const layout=componentModelLayoutV1(products,fixture.intent),name=(id:Id)=>componentModelGenerationV1({receipt:Buffer.from(fixture.generations[id].receipt),sources:Buffer.from(fixture.generations[id].receipt),contract:Buffer.from(fixture.generations[id].receipt)}),path=(id:Id)=>componentModelGenerationPathV1(layout,name(id));
  const options=()=>({leaseDirectory:leases,signal:AbortSignal.timeout(fixture.publicationMilliseconds)});
  const stage=(id:Id,immutable=true)=>{const files=new Map<string,string>();for(const[file,text]of Object.entries(fixture.generations[id].files)){const target=join(source,id+"-"+files.size);writeFileSync(target,text);files.set(file,target);}return stageArtifacts(path(id),fixture.owner,files,{...options(),...immutable?{immutable:true,timeoutMs:fixture.publicationMilliseconds}:{}});};
  const publish=async(id:Id)=>{await stage(id);return promoteComponentModelGenerationV1(layout,name(id),options());};
@@ -67,12 +67,17 @@ test("republishing the held generation reuses it in place and the exclusive path
 /** 🧮️ Generation names equal the digest of an independent implementation. */
 test("generation names equal the independent SHA-256 of their receipt",async()=>{
  const box=sandbox();
- for(const id of Object.keys(fixture.generations)as Id[]){const independent=Buffer.from(await webcrypto.subtle.digest("SHA-256",Buffer.from(JSON.stringify([Buffer.from(await webcrypto.subtle.digest("SHA-256",Buffer.from(fixture.generations[id].receipt))).toString("hex"),Buffer.from(await webcrypto.subtle.digest("SHA-256",Buffer.from(fixture.generations[id].receipt))).toString("hex"),null,null])))).toString("hex").slice(0,24);expect(box.name(id)).toBe(independent);}
+ for(const id of Object.keys(fixture.generations)as Id[]){const independent=Buffer.from(await webcrypto.subtle.digest("SHA-256",Buffer.from(JSON.stringify([Buffer.from(await webcrypto.subtle.digest("SHA-256",Buffer.from(fixture.generations[id].receipt))).toString("hex"),Buffer.from(await webcrypto.subtle.digest("SHA-256",Buffer.from(fixture.generations[id].receipt))).toString("hex"),Buffer.from(await webcrypto.subtle.digest("SHA-256",Buffer.from(fixture.generations[id].receipt))).toString("hex"),null,null])))).toString("hex").slice(0,24);expect(box.name(id)).toBe(independent);}
 });
 
 test("generation binds its exact source evidence",async()=>{
- const receipt=Buffer.from(fixture.sourceBinding.receipt),sources=Buffer.from(fixture.sourceBinding.sources),changed=Buffer.from(fixture.sourceBinding.changedSources),actual=componentModelGenerationV1({receipt,sources});
- expect(actual).not.toBe(componentModelGenerationV1({receipt,sources:changed}));
+ const receipt=Buffer.from(fixture.sourceBinding.receipt),sources=Buffer.from(fixture.sourceBinding.sources),changed=Buffer.from(fixture.sourceBinding.changedSources),actual=componentModelGenerationV1({receipt,sources,contract:sources});
+ expect(actual).not.toBe(componentModelGenerationV1({receipt,sources:changed,contract:sources}));
  const sha=async(bytes:Uint8Array)=>Buffer.from(await webcrypto.subtle.digest("SHA-256",bytes)).toString("hex");
- const oracle=(await sha(Buffer.from(JSON.stringify([await sha(receipt),await sha(sources),null,null])))).slice(0,24);expect(actual).toBe(oracle);
+ const oracle=(await sha(Buffer.from(JSON.stringify([await sha(receipt),await sha(sources),await sha(sources),null,null])))).slice(0,24);expect(actual).toBe(oracle);
+});
+
+test("generation binds its host-guest contract identity",async()=>{
+ const receipt=Buffer.from(fixture.sourceBinding.receipt),sources=Buffer.from(fixture.sourceBinding.sources),contract=Buffer.from("{\"schema\":\"semio.host-guest-contract-identity/v1\",\"digest\":\""+"a".repeat(64)+"\"}\n");
+ expect(componentModelGenerationV1({receipt,sources,contract})).not.toBe(componentModelGenerationV1({receipt,sources,contract:Buffer.from(contract.toString().replace("a","b"))}));
 });

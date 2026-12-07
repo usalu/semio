@@ -12,6 +12,28 @@ export function assertProjectedOverlayPathV1(root:string,path:string):void{
  if(destination.length>maximum)throw Error("Playground overlay path exceeds 256 characters: "+JSON.stringify({root:root.slice(0,1024),path:path.slice(0,1024),length:destination.length,maximum}));
 }
 
+/** 📁️ Checks every captured directory, including empty directories, with bounded parallel reads. */
+export async function inspectPlaygroundOverlayDirectoriesV1(source:string,root:string,control:ResourceLeaseControl,visit:(path:string)=>void|Promise<void>):Promise<void>{
+ const queue=[source],limit=schema.definitions.Policy.const.preflightConcurrency;let next=0;
+ while(next<queue.length){
+  checkResourceLeaseControl(control);const batch=queue.slice(next,next+limit);next+=batch.length;
+  const results=await Promise.allSettled(batch.map(async directory=>{checkResourceLeaseControl(control);return readdir(directory,{withFileTypes:true});}));
+  for(let i=0;i<results.length;i++){const result=results[i]!;if(result.status==="rejected")throw result.reason;const directory=batch[i]!;
+   for(const entry of result.value.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)){checkResourceLeaseControl(control);if(!entry.isDirectory())continue;const path=join(directory,entry.name),relativePath=relative(source,path).split(sep).join("/");assertProjectedOverlayPathV1(root,relativePath);queue.push(path);const pending=visit(relativePath);if(pending)await pending;}
+  }
+  if(next>4096&&next*2>queue.length){queue.splice(0,next);next=0;}
+ }
+ checkResourceLeaseControl(control);
+}
+
+/** 🔗️ Requires both projected and actual source links to remain inside the held cut. */
+export async function inspectPlaygroundOverlayLinkV1(source:string,root:string,path:string,link:string,control:ResourceLeaseControl):Promise<void>{
+ checkResourceLeaseControl(control);const destination=join(root,...path.split("/")),target=resolve(dirname(destination),link),inside=relative(root,target);
+ if(isAbsolute(inside)||inside===".."||inside.startsWith(".."+sep))throw Error("Playground source link escapes the overlay: "+JSON.stringify(path.slice(0,1024)));
+ const actual=await realpath(join(source,...path.split("/"))),fromCut=relative(source,actual);checkResourceLeaseControl(control);
+ if(isAbsolute(fromCut)||fromCut===".."||fromCut.startsWith(".."+sep))throw Error("Playground source link escapes the overlay: "+JSON.stringify(path.slice(0,1024)));
+}
+
 /** 🔍️ Checks authenticated captured rows against the projected owned overlay. */
 export async function inspectPlaygroundOverlayRowsV1(workspace:string,source:string,digest:string,root:string,control:ResourceLeaseControl):Promise<void>{
  checkResourceLeaseControl(control);const proof=await requireCheckoutSnapshotRootV1(source,workspace);if(proof.digest!==digest)throw Error("Actual held source cut required");
@@ -19,27 +41,18 @@ export async function inspectPlaygroundOverlayRowsV1(workspace:string,source:str
  if(size>schema.definitions.Policy.const.maximumReceiptBytes)throw Error("Bounded playground overlay receipt required");
  const bytes=await readFile(rowsPath);if(bytes.length!==size||createHash("sha256").update(bytes).digest("hex")!==digest)throw Error("Captured overlay receipt changed");
  for(const name of [protocol.rowsName,protocol.receiptName])assertProjectedOverlayPathV1(root,name);
- let count=0;
+ let count=0;const progress=()=>{if(++count%schema.definitions.Policy.const.progressEvery===0)return (async()=>{await control.publish({resource:"playground:overlay-preflight",mode:"shared",elapsedMs:0});await control.yieldContinuation();checkResourceLeaseControl(control);})();};
+ const links:{path:string;target:string}[]=[];const flushLinks=async()=>{const batch=links.splice(0),results=await Promise.allSettled(batch.map(row=>inspectPlaygroundOverlayLinkV1(source,root,row.path,row.target,control)));for(const result of results)if(result.status==="rejected")throw result.reason;};
  for(const line of bytes.toString("utf8").split("\n")){
   if(!line)continue;checkResourceLeaseControl(control);const parts=line.split("\t"),[kind,path]=parts;
   if(!path||kind!=="f"&&kind!=="l"||parts.length!==(kind==="f"?4:3))throw Error("Invalid captured overlay receipt row");
   assertProjectedOverlayPathV1(root,path);
   if(kind==="l"&&!path.split("/").includes("node_modules")){
-   const destination=join(root,...path.split("/")),target=resolve(dirname(destination),parts[2]!),inside=relative(root,target);
-   if(isAbsolute(inside)||inside===".."||inside.startsWith(".."+sep))throw Error("Playground source link escapes the overlay: "+JSON.stringify(path.slice(0,1024)));
-   const actual=await realpath(join(source,...path.split("/"))),fromCut=relative(source,actual);
-   if(isAbsolute(fromCut)||fromCut===".."||fromCut.startsWith(".."+sep))throw Error("Playground source link escapes the overlay: "+JSON.stringify(path.slice(0,1024)));
+   links.push({path,target:parts[2]!});if(links.length>=schema.definitions.Policy.const.preflightConcurrency)await flushLinks();
   }
-  if(++count%schema.definitions.Policy.const.progressEvery===0){await control.publish({resource:"playground:overlay-preflight",mode:"shared",elapsedMs:0});await control.yieldContinuation();}
+  const pending=progress();if(pending)await pending;
  }
- const walk=async(directory:string):Promise<void>=>{
-  for(const entry of await readdir(directory,{withFileTypes:true})){
-   checkResourceLeaseControl(control);if(!entry.isDirectory())continue;
-   const path=join(directory,entry.name);assertProjectedOverlayPathV1(root,relative(source,path).split(sep).join("/"));
-   if(++count%schema.definitions.Policy.const.progressEvery===0){await control.publish({resource:"playground:overlay-preflight",mode:"shared",elapsedMs:0});await control.yieldContinuation();}
-   await walk(path);
-  }
- };
- await walk(source);
+ await flushLinks();
+ await inspectPlaygroundOverlayDirectoriesV1(source,root,control,progress);
  checkResourceLeaseControl(control);
 }

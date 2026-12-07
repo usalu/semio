@@ -4,7 +4,7 @@ use super::{array, text, trusted_registry, valid_build_options, tool_resolver, H
 use super::{document, REGISTRY};
 use crate::repo_cli::{capacity_observation, owned_child as process, run_record::Run, script_runtime::{namespace, path_with_runtime, prepare_workspace, native_registry, runtime_environment_supported, runtime_executable}, version};
 use serde_json::Value;
-use semio_framework_repo_library_build_unit_exec::tool_admission::{self as tool_policy,Arguments,cargo::CargoChild,cargo_operands,admitted_here,canonical_environment,command_name,environment,owner,declared_request,variable_name};
+use semio_framework_repo_library_build_unit_exec::tool_admission::{self as tool_policy,Arguments,Invocation,cargo::CargoChild,cargo_operands,admitted_here,canonical_environment,command_name,environment,owner,declared_request,variable_name};
 #[cfg(test)]
 use semio_framework_repo_library_build_unit_exec::tool_admission::wildcard;
 #[cfg(test)]
@@ -17,10 +17,6 @@ use std::process::Command;
 
 #[path = "capture.rs"]
 mod capture;
-
-fn arguments<'a>(args:&'a [String],env:version::Environment<'_>)->Option<Arguments<'a>>{
-    tool_policy::arguments(args,env,valid_build_options)
-}
 
 fn direct_bun_command(command:&str,args:&[String])->bool{
     tool_policy::direct_bun_command(command,args,crate::repo_cli::entrypoint::script_index)
@@ -115,12 +111,33 @@ fn prepare(parsed: &Arguments<'_>, args: &[String], root: &Path, env: version::E
     Some(Prepared{command,cargo,launcher,guarded:guarded.is_some(),capture:receipt,admission})
 }
 
+fn refuse_usage(root:&Path,args:&[String],env:version::Environment<'_>,tool:Option<&str>)->Option<i32>{
+    let launcher=native_registry(root)?;
+    let protocol=version::language_protocol(root,&launcher).ok()?;
+    let language=version::language(&protocol,array(&launcher["languages"]),args,env,version::system_languages).ok()?;
+    let bytes=super::registry_bytes(root)?;
+    let usage=semio_framework_tool_registry::exec_usage(&bytes,language)?;
+    if let Some(tool)=tool{
+        let live:Value=serde_json::from_slice(&bytes).ok()?;
+        owner(&live,tool,true).or_else(||owner(&live,command_name(tool),false))?;
+    }
+    semio_framework_repo_profile::mark("tools.exec.native-usage",None);
+    eprintln!("{usage}");
+    Some(2)
+}
+
 /// 🧰️ Runs a supported registered tool with its authorized admission and owned child.
 pub fn try_light_exec(args: &[String]) -> Option<i32> {
     let env = |name: &str| std::env::var(name).ok();
-    let parsed = arguments(args, &env)?;
+    let selected=tool_policy::arguments(args,&env,valid_build_options);
+    if matches!(selected,Invocation::Unclaimed){return None;}
     let start = version::start_directory(&env).ok()?;
     let root = version::paired_root(&start).ok()??;
+    let parsed=match selected{
+        Invocation::Ready(parsed)=>parsed,
+        Invocation::Invalid(tool)=>return refuse_usage(root,args,&env,tool),
+        Invocation::Unclaimed=>return None,
+    };
     let mut completed = None;
     let prepared = prepare(&parsed,args,root,&env,Preparation::Public,&mut completed);
     if completed.is_some() { return completed; }

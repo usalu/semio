@@ -18,8 +18,12 @@ pub(super) fn process(row: &Value) -> io::Result<(u64, Option<u64>)> {
 }
 
 pub(super) fn grant_id(row: &Value) -> io::Result<&str> {
-    if !record_schema::validates(row, &HOST_SCHEMA["definitions"]["Grant"], &HOST_SCHEMA) { return Err(invalid()); }
     row["revision"].as_u64().ok_or_else(invalid)?;
+    roster_grant_id(row)
+}
+
+fn roster_grant_id(row: &Value) -> io::Result<&str> {
+    if !record_schema::validates(row, &HOST_SCHEMA["definitions"]["Grant"], &HOST_SCHEMA) { return Err(invalid()); }
     process(row)?;
     row["admittedAtMs"].as_u64().ok_or_else(invalid)?;
     row["bootAtMs"].as_u64().ok_or_else(invalid)?;
@@ -101,7 +105,12 @@ impl LedgerTransaction {
         let workspace = semio_framework_filesystem_workspace::Workspace::new(&directory).map_err(io::Error::other)?;
         let mut bytes = Vec::new();
         let facts = workspace.observe_owned_file_bytes(name, maximum as u64, None, &|| false, &mut |chunk| bytes.extend_from_slice(chunk))
-            .map_err(io::Error::other)?;
+            .map_err(|error| {
+                use semio_framework_filesystem_workspace::ErrorKind;
+                if matches!(error.kind, ErrorKind::Busy | ErrorKind::Conflict) {
+                    io::Error::new(io::ErrorKind::WouldBlock, error)
+                } else { io::Error::other(error) }
+            })?;
         self.lock.verify()?;
         facts.map(|facts| Ok((parse_record(&bytes)?, facts.modified.ok_or_else(invalid)?))).transpose()
     }
@@ -119,11 +128,21 @@ impl LedgerTransaction {
             if marker["format"] != protocol["grantFormat"] || !record_schema::validates(&marker, &HOST_SCHEMA["definitions"]["GrantFormat"], &HOST_SCHEMA) {
                 return Err(invalid());
             }
-        } else if grant.is_some() { return Err(invalid()); }
+        } else if let Some((row, modified)) = &grant {
+            let current = self.read_stamped_row(&LAYOUT.grants, &format!("{id}.json"), LAYOUT.limit)?;
+            return Err(if current.as_ref().is_some_and(|(value, stamp)| value == row && stamp == modified) {
+                invalid()
+            } else { io::ErrorKind::WouldBlock.into() });
+        }
         if let Some((row, _)) = &grant {
-            if grant_id(row)? != id { return Err(invalid()); }
+            if roster_grant_id(row)? != id { return Err(invalid()); }
         }
         Ok(grant)
+    }
+
+    /// 🎫 Checks whether the record supports native, revision-fenced borrowing.
+    pub fn versioned_grant(&self, id: &str) -> io::Result<bool> {
+        Ok(self.read_grant(id)?.is_some_and(|grant| grant["revision"].as_u64().is_some()))
     }
 
     /// 🪪 Reads the process identity of the live grant, `None` when it is not admitted.
@@ -273,7 +292,7 @@ impl LedgerTransaction {
         let id = grant_id(&expected)?;
         let name = format!("{id}.json");
         let Some(current) = self.read_grant(id)? else { return Ok(false) };
-        if !same_grant(&current, &expected) { return Ok(false); }
+        if current["revision"].as_u64().is_none() || !same_grant(&current, &expected) { return Ok(false); }
         let directory = self.root.join(&LAYOUT.grants);
         fs::remove_file(directory.join(name))?;
         remove_if_present(&directory.join(format!("{id}{}", LAYOUT.format_suffix)))?;

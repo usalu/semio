@@ -9,7 +9,7 @@ import{dirname,join}from"node:path";
 import{LOCAL_ONLY_POLICY_V1}from"../../../../🤝️shared-worktree/🚧️boundary/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import fixture from"./🧫️fixtures/🔣️.json"with{type:"json"};
-import{LOCAL_OUTPUT_POLICY_V1 as policy,auditLocalOutputV1,decideLocalOutputRemovalV1,localOutputHoldersV1,localOutputTicketStatusV1,localOutputVerdictTextV1,openersV1,refuseForeignLocalOutputRemovalV1,ticketProcessesInTableV1,ticketProcessesV1,type LocalOutputStatusV1}from"../🟦️.ts";
+import{LOCAL_OUTPUT_POLICY_V1 as policy,auditLocalOutputV1,decideLocalOutputRemovalV1,decideLocalOutputTrimV1,localOutputHoldersV1,localOutputTicketStatusV1,localOutputVerdictTextV1,openersV1,refuseForeignLocalOutputRemovalV1,ticketProcessesInTableV1,ticketProcessesV1,type LocalOutputStatusV1}from"../🟦️.ts";
 
 test("the fixture satisfies the closed schema and the worker is the one the boundary names",()=>{
  const ajv=new Ajv({strict:false,allowUnionTypes:true}),check=ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:"#/definitions/Fixture"});
@@ -23,6 +23,22 @@ test("every decision vector holds",()=>{
 
 test("every manifest vector holds",()=>{
  for(const row of fixture.manifests)expect(localOutputTicketStatusV1(row.text),row.name).toBe(row.status as LocalOutputStatusV1);
+});
+
+test("every trim vector holds",()=>{
+ for(const row of fixture.trims)expect(decideLocalOutputTrimV1(row.input as Parameters<typeof decideLocalOutputTrimV1>[0]),row.name).toEqual({allow:row.allow,reason:row.reason as never});
+});
+
+test("a trim needs all four facts, whatever else holds: a readable ticket, a folder over its cap, nothing holding the entry and a rested entry",()=>{
+ const statuses=["open","closed","unknown"]as const,holdersList=[[],[1],null],bytesList=[0,policy.openCapBytes,policy.openCapBytes+1],idles=[0,policy.pressureIdleMilliseconds,policy.openEntryIdleMilliseconds,10**12];
+ for(const status of statuses)for(const holders of holdersList)for(const folderBytes of bytesList)for(const idleMs of idles)for(const pressure of[false,true]){
+  const verdict=decideLocalOutputTrimV1({status,holders,idleMs,folderBytes,pressure}),limit=pressure?policy.pressureIdleMilliseconds:policy.openEntryIdleMilliseconds;
+  const expected=status!=="unknown"&&folderBytes>policy.openCapBytes&&holders!==null&&holders.length===0&&idleMs>=limit;
+  expect(verdict.allow,JSON.stringify({status,holders,idleMs,folderBytes,pressure})).toBe(expected);
+  expect(verdict.reason==="trim").toBe(expected);
+ }
+ expect(policy.openCapBytes).toBeLessThanOrEqual(policy.bigBytes);
+ expect(policy.pressureIdleMilliseconds).toBeLessThanOrEqual(policy.openEntryIdleMilliseconds);
 });
 
 test("an unknown or an open ticket is never removable, whatever the pressure, size, age or holders",()=>{

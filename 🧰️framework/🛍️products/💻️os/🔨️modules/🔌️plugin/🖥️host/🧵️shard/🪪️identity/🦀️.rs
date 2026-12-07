@@ -69,7 +69,7 @@ impl OriginalShardIdentity{
    match receipt.bind(loan,recipient.as_mut().get_mut()){
     Ok(continuation)=>{
      let mut identity:EntityIdentityAuthority<'_>=EntityIdentityAuthority::resume_forwarded(continuation,&mut **observer);
-     let output=semio_framework_async::block_on(run(&mut identity));
+     let output=drive(run(&mut identity));
      let receipt=identity.pause_forwarded().unwrap_or_else(|_|panic!("original shard loan retains its forwarded authority")).detach().unwrap_or_else(|_|panic!("original shard loan ends between synchronous receiving hops"));
      *returned=Some(receipt);Ok(output)
     },
@@ -104,6 +104,15 @@ impl OriginalShardIdentity{
  /// 🏃️ Retains the same caller admission after successful, yielded and refused actor turns.
  pub async fn execute_turn(&mut self,runtime:&GuestRuntimes,instance:&mut GuestInstance,events:&mut [semio_framework::kernel::Event],budget:semio_framework::kernel::Budget)->Result<semio_framework::kernel::TurnResult,TurnFault>{
   self.with_identity(async move|identity|runtime.execute_turn(instance,events,budget,identity).await).map_err(semio_plugin_guest_contract::identity_turn_fault)?
+ }
+}
+
+/// 🪶️ Polls the loaned operation once on a no-op waker so a ready guest call allocates nothing, and parks the thread only if the guest really suspends.
+fn drive<F:std::future::Future>(future:F)->F::Output{
+ let mut future=std::pin::pin!(future);
+ match future.as_mut().poll(&mut std::task::Context::from_waker(std::task::Waker::noop())){
+  std::task::Poll::Ready(output)=>output,
+  std::task::Poll::Pending=>semio_framework_async::block_on(future),
  }
 }
 

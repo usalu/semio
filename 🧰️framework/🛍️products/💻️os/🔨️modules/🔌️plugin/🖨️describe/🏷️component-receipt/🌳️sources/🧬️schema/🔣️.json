@@ -63,10 +63,12 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["kind", "changedCount", "changed"],
+          "required": ["kind", "changedCount", "changed", "contractChangedCount", "contractChanged"],
           "properties": {
             "kind": { "const": "stale" },
             "changedCount": { "type": "integer", "minimum": 1 },
+            "contractChangedCount": { "description": "How many changed rows are host-guest contract sources (see the host-guest-contract schema); a positive count makes the module incompatible rather than merely stale.", "type": "integer", "minimum": 0 },
+            "contractChanged": { "description": "The first sorted contract paths among them.", "type": "array", "maxItems": 5, "items": { "$ref": "#/$defs/ComponentSourcePath" } },
             "changed": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/$defs/ComponentSourceChangeV1" } }
           }
         },

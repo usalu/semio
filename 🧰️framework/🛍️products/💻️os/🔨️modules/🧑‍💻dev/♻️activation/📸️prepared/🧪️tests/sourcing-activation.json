@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "mutation": "missing-session",
+      "accepted": false
+    },
+    {
+      "mutation": "unhealthy",
+      "accepted": false
+    },
+    {
+      "mutation": "stale",
+      "accepted": false
+    },
+    {
+      "mutation": "bad-completion",
+      "accepted": false
+    },
+    {
+      "mutation": "settlement",
+      "accepted": false
+    }
+  ]
+}

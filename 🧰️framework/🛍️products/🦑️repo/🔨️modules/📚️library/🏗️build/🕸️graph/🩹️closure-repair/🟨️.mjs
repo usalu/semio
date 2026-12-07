@@ -7,7 +7,7 @@ import{join}from"node:path";
 
 const KEY=/^[a-f0-9]{64}$/u,BATCH=64,TOKEN=/(?<![A-Za-z0-9_])SEMIO_(SOURCE_CLOSURE|CARGO_LOCK)_([a-f0-9]{64})(?![A-Za-z0-9_])/gu;
 export const CLOSURE_NAMESPACES_V1=Object.freeze({SOURCE_CLOSURE:"build-input-closures",CARGO_LOCK:"build-lock-closures"});
-export const CLOSURE_POLICY_V1=Object.freeze({maximumLeafBytes:16777216,concurrency:8,fragments:"f"});
+export const CLOSURE_POLICY_V1=Object.freeze({maximumLeafBytes:16777216,concurrency:8,fragments:"f",maximumMissing:4096});
 
 const recordsOf=async(root)=>{
  const folders=[join(root,"derived-nodes","n")],base=join(root,"inference","selections");
@@ -46,10 +46,25 @@ export function* closureReferencePairsOfTextV1(text){
  for(const match of text.matchAll(TOKEN))yield[match[2],CLOSURE_NAMESPACES_V1[match[1]]];
 }
 
-/** 🚫️ The one failure of an absent closure leaf: it is not an ENOENT (the code is `closure-missing`), it carries the key, the namespace and the projects that name it, and the load answers it by obtaining the leaf or re-deriving those projects. */
-export function closureMissingErrorV1({namespace,key,projects=[],cause}){
- return Object.assign(new Error("closure-missing:"+key+" "+namespace+" leaf is not on this machine",cause===undefined?undefined:{cause}),{code:"closure-missing",missingClosure:key,missingNamespace:namespace,missingProjects:projects});
+/** 🧺️ Merges absent closure leaves into one row per namespace and key, the projects that name a leaf united and sorted, at most {@link CLOSURE_POLICY_V1}.maximumMissing rows (the leaves beyond it show in the next pass, which finds fewer). */
+export function mergeMissingClosuresV1(rows){
+ const merged=new Map();
+ for(const{namespace,key,projects=[]}of rows){
+  const id=namespace+"/"+key,row=merged.get(id)??(merged.size<CLOSURE_POLICY_V1.maximumMissing?merged.set(id,{namespace,key,projects:new Set()}).get(id):undefined);
+  if(row)for(const name of projects)row.projects.add(name);
+ }
+ return[...merged.values()].map(row=>({namespace:row.namespace,key:row.key,projects:[...row.projects].sort()}));
 }
+
+/** 🚫️ The one failure of every absent closure leaf one pass found: not an ENOENT (the code is `closure-missing`), it carries all the leaves (`missingClosures`: namespace, key and the projects that name each), the first one again as `missingClosure`, `missingNamespace` and `missingProjects`, and the load answers it by obtaining the leaves or re-deriving those projects, all in one round; `texts` (English and German) is the sentence the CLI boundary renders as a typed refusal. */
+export function closureMissingSetErrorV1(missing,cause,texts){
+ const rows=mergeMissingClosuresV1(missing),[first]=rows;
+ if(!first)throw Error("At least one missing closure leaf required");
+ return Object.assign(new Error("closure-missing:"+first.key+" "+first.namespace+" leaf is not on this machine"+(rows.length>1?" (and "+(rows.length-1)+" more)":""),cause===undefined?undefined:{cause}),{code:"closure-missing",missingClosure:first.key,missingNamespace:first.namespace,missingProjects:first.projects,missingClosures:rows,...texts?{texts:Object.freeze({en:texts.en,de:texts.de})}:{}});
+}
+
+/** 🚫️ The failure of one absent closure leaf: {@link closureMissingSetErrorV1} of a single row. */
+export function closureMissingErrorV1({namespace,key,projects=[],cause}){return closureMissingSetErrorV1([{namespace,key,projects}],cause);}
 
 /** 🗄️ Whether the leaf is on this machine and its bytes are the bytes its name addresses (the lean inventory verification); an absent, torn or corrupt leaf is not present, so it is fetched again. */
 export function closureLeafPresentV1(directory,key,maximumBytes=CLOSURE_POLICY_V1.maximumLeafBytes){
@@ -77,6 +92,16 @@ export async function readClosureLeafV1({namespace,key,read,obtain,projects}){
   if(error?.code!=="ENOENT")throw error;
   if(obtain&&await obtain(namespace,key)!=="missing")try{return await read();}catch(again){if(again?.code!=="ENOENT")throw again;}
   throw closureMissingErrorV1({namespace,key,projects:typeof projects==="function"?projects():projects,cause:error});
+ }
+}
+
+/** 📚️ Reads one closure leaf inside a pass over many: the leaf, or `undefined` after noting the absence in `absent` (any other failure stops the pass), so the pass reads on and fails once, with {@link closureMissingSetErrorV1} of every absent leaf. */
+export async function readClosureLeafOfPassV1({absent,namespace,key,read,projects}){
+ try{return await readClosureLeafV1({namespace,key,read,projects});}
+ catch(error){
+  if(error?.code!=="closure-missing")throw error;
+  absent.push({namespace,key,projects:error.missingProjects??[]});
+  return undefined;
  }
 }
 

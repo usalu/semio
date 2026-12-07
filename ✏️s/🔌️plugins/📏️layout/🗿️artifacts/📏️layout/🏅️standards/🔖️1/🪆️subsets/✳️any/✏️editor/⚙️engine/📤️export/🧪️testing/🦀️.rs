@@ -1,7 +1,7 @@
 //! 🧪️ Test oracle of the layout export job: the original-caller batch driver and the headless export oracles built on it. See [`super`].
 
 use super::*;
-use semio_framework_job::{OriginalJobFixtureCaller, OriginalTurnFailure, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};
+use semio_framework_job::{OriginalJobFixtureCaller, OriginalTurnFailure, RetainedCloneGrant, RetainedCloneProgress};
 pub use semio_s_artifact_layout_layout_engine_export_primitives::test_oracle::{layout_export_fixture_caller,append_offset_fixture,append_output_fixture,close_output_fixture,output_append_refused_fixture,LAYOUT_EXPORT_FIXTURE_STOCK,LAYOUT_EXPORT_FIXTURE_TURN,LAYOUT_EXPORT_FIXTURE_TURN_BUDGET};
 use semio_framework_job_worker::{BatchJobSession, OriginalWorkerFixtureCaller, WorkerJobPoll, WorkerJobSessionAdmission};
 
@@ -86,13 +86,9 @@ pub fn drive_job_batch<J: InteractiveJob + 'static, R>(job: J, operation: Operat
         let mut acknowledged = false;
         for _ in 0..16 {
             let step = caller
-                .turn(TURN, |cx| {
-                    let step = session.acknowledge_outcome(cx.retained_grant());
-                    cx.consume_retained(step.progress())?;
-                    Ok(step)
-                })
+                .turn(TURN, |cx| session.acknowledge_outcome(cx))
                 .expect("layout export fixture acknowledgement turn");
-            if matches!(step, RetainedCloneStep::Complete(_)) {
+            if step {
                 acknowledged = true;
                 break;
             }

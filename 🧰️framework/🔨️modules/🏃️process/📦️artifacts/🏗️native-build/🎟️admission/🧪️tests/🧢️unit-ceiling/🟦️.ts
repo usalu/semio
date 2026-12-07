@@ -64,7 +64,7 @@ test("the final-link list is closed: each entry measured above the final budget,
   expect(entry.grantMegabytes).toBeLessThan(Math.floor(budget.hostMegabytes*6000/10000));
   expect(policy.carving.some(one=>one.crate===entry.crate&&one.target===entry.target),`${entry.crate} is a final link or carved, never both`).toBe(false);
  }
- expect(policy.finalLinks.map(entry=>[entry.crate,entry.measuredMegabytes,entry.grantMegabytes])).toEqual([["semio_hub_sourcing_component",4824,5307],["semio_s_plugin_sourcing_beams_component",4221,4644],["semio_s_plugin_sourcing_slabs_component",4196,4616],["semio_s_plugin_sourcing_windows_component",4116,4528]]);
+ expect(policy.finalLinks.map(entry=>[entry.crate,entry.measuredMegabytes,entry.grantMegabytes])).toEqual([["semio_hub_sourcing_component",4824,5307],["semio_s_plugin_sourcing_beams_component",4221,4644],["semio_s_plugin_sourcing_slabs_component",4196,4616],["semio_s_plugin_sourcing_windows_component",4116,4528],["os_hub",9436,9531]]);
  const unit=(crate:string,final=true,target="wasm32-wasip2")=>({crate,target,final});
  expect(unitGrantMegabytesV1(policy,unit("semio_hub_sourcing_component"))).toBe(5307);
  expect(unitGrantMegabytesV1(policy,unit("semio_hub_sourcing_component"),4000),"a smaller learned peak never lowers the grant").toBe(5307);

@@ -9,12 +9,14 @@ export type LimitsInventoryV1 = Readonly<{
   truncated:boolean;
 }>;
 
-export const limitsRelativeV1 = (path:string):string|undefined => {
+const relativeWithin = (path:string,maximumUnits:number):string|undefined => {
   const clean = path.split(sep).join("/");
-  if (clean.length>256 || clean.startsWith("/") || isAbsolute(path) || clean.includes("\\") || clean.includes(":")) return undefined;
+  if (clean.length>maximumUnits || clean.startsWith("/") || isAbsolute(path) || clean.includes("\\") || clean.includes(":")) return undefined;
   const parts = clean.split("/").filter(part => part !== "" && part !== ".");
   return parts.includes("..") || clean.includes("\0") ? undefined : parts.join("/");
 };
+
+export const limitsRelativeV1 = (path:string):string|undefined => relativeWithin(path,256);
 
 /** 📜️ Recognizes admitted source paths using the authored extensions and exclusions. */
 export function limitsSourceV1(path:string, limits:typeof policy=policy):boolean {
@@ -35,8 +37,8 @@ function metadata(root:string, path:string) {
 }
 
 /** 📂️ Checks a directory spelling without following any named components. */
-export function limitsPhysicalDirectoryV1(root:string,path:string):boolean{
-  const named=limitsRelativeV1(path);
+export function limitsPhysicalDirectoryV1(root:string,path:string,maximumUnits=256):boolean{
+  const named=relativeWithin(path,maximumUnits);
   return named!==undefined&&metadata(root,named)?.isDirectory()===true;
 }
 

@@ -1,10 +1,7 @@
 import {createHash} from "node:crypto";
-import {existsSync,readdirSync,readFileSync} from "node:fs";
-import {join,parse} from "node:path";
 import policy from "./🔣️.json" with {type:"json"};
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {runtimeParseTomlV1} from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 
 /** 🦀️ `repo test-rust <crate>::<module>::<test>`: the smallest Cargo selection of one test path, and one invocation for every concurrent request of the same merge group.
  * @see ./🧬️schema/🔣️.json @see ../🗓️scheduler/🟦️.ts merge groups */
@@ -54,45 +51,78 @@ export function testRustTargetV1(selections:readonly TestRustSelectionV1[]):Test
  return first.target;
 }
 
+function binaryOwners(parts:readonly TestRustPartV1[]){
+ const owners=new Map<string,string|null>();
+ for(const part of parts){
+  const previous=owners.get(part.binary);
+  owners.set(part.binary,previous===undefined||previous===part.package?part.package:null);
+ }
+ return owners;
+}
+
 /** ⌨️ The `repo cargo` command line of a run that serves every part: each package once, the shared target, every filter once (libtest runs a test that matches any of them exactly) and `--no-fail-fast`, so one failing binary never hides the verdict of another part. */
 export function testRustArgumentsV1(target:TestRustTargetV1,parts:readonly TestRustPartV1[],rules:TestRustPolicyV1=policy):readonly string[]{
  const packages=[...new Set(parts.map(part=>part.package))],filters=[...new Set(parts.flatMap(part=>part.filters))];
- return Object.freeze([...rules.cargo.prefix,rules.cargo.verb,...packages.flatMap(name=>["-p",name]),...target.kind==="lib"?["--lib"]:["--test",target.name],...rules.cargo.always,"--",...filters,rules.cargo.exact]);
+ return Object.freeze([...rules.cargo.prefix,rules.cargo.verb,...packages.flatMap(name=>["-p",name]),...target.kind==="lib"?["--lib"]:["--test",target.name],...rules.cargo.always,...([...binaryOwners(parts).values()].includes(null)?[rules.cargo.artifactFormat]:[]),"--",...filters,rules.cargo.exact]);
 }
 
 /** 🧺️ The merge group of a call: requests that one invocation can serve exactly, that is the same command prefix, target kind, Cargo environment and workspace. */
 export function testRustGroupV1(target:TestRustTargetV1,workspace:string,environmentStamp:string,rules:TestRustPolicyV1=policy):string{
- return "test-rust:"+(target.kind==="lib"?"lib":"test="+target.name)+"#"+createHash("sha256").update(JSON.stringify({prefix:rules.cargo.prefix,always:rules.cargo.always,workspace,environmentStamp})).digest("hex").slice(0,24);
+ return "test-rust:"+(target.kind==="lib"?"lib":"test="+target.name)+"#"+createHash("sha256").update(JSON.stringify({prefix:rules.cargo.prefix,always:rules.cargo.always,artifactFormat:rules.cargo.artifactFormat,workspace,environmentStamp})).digest("hex").slice(0,24);
 }
 
 /** ⚖️ The verdict of every part from the output of one run: the lines between a `Running` line and the next one belong to the binary it names; a part is `ok` when every filter of it ran in its binary and passed (or is ignored), `failed` when one failed, `split` when one did not run (no test of that exact name, or the binary was not built because a neighbour failed to compile), so it asks again alone. Each part keeps the lines of its own binary. */
-export function testRustVerdictsV1(output:readonly string[],parts:readonly TestRustPartV1[],rules:TestRustPolicyV1=policy):readonly Readonly<{verdict:TestRustVerdictV1;lines:readonly string[]}>[]{
- const running=new RegExp(rules.patterns.running,"u"),test=new RegExp(rules.patterns.test,"u"),sections=new Map<string,string[]>(),results=new Map<string,Map<string,string>>();
- let current:string|undefined;
+export function testRustVerdictsV1(output:readonly string[],parts:readonly TestRustPartV1[],rules:TestRustPolicyV1=policy,packages:ReadonlyMap<string,string>=new Map()):readonly Readonly<{verdict:TestRustVerdictV1;lines:readonly string[]}>[]{
+ const running=new RegExp(rules.patterns.running,"u"),test=new RegExp(rules.patterns.test,"u"),declared=binaryOwners(parts);
+ const artifacts=new Map<string,string>(),sections=new Map<string,string[]>(),results=new Map<string,Map<string,string>>();
+ const key=(owner:string,binary:string)=>owner+"\0"+binary;
+ let current:string|undefined,started=false;
  for(const line of output){
-  const binary=running.exec(line)?.[1];
-  if(binary!==undefined){current=binary;sections.set(binary,[...sections.get(binary)??[],line]);continue;}
+  if(!started&&line.startsWith('{"reason":"compiler-artifact"')){
+   let frame;
+   try{frame=JSON.parse(line);}catch{continue;}
+   const owner=packages.get(frame.package_id);
+   if(owner!==undefined&&frame.profile?.test===true&&typeof frame.executable==="string"){
+    const filename=frame.executable.split(/[/\\]/u).at(-1)?.replace(/\.exe$/iu,"");
+    if(filename)artifacts.set(filename,owner);
+   }
+   continue;
+  }
+  const launch=running.exec(line);
+  if(launch){
+   started=true;
+   const binary=crateName(launch[2]!),owner=declared.get(binary)??artifacts.get(launch[1]!);
+   current=owner===undefined?undefined:key(owner,binary);
+   if(current!==undefined){
+    const lines=sections.get(current)??[];
+    lines.push(line);sections.set(current,lines);
+   }
+   continue;
+  }
   if(/^\s*Doc-tests /u.test(line)){current=undefined;continue;}
   if(current===undefined)continue;
   sections.get(current)!.push(line);
   const match=test.exec(line);
-  if(match){const seen=results.get(current)??new Map<string,string>();seen.set(match[1]!,match[2]!);results.set(current,seen);}
+  if(match){
+   const seen=results.get(current)??new Map<string,string>();
+   if(seen.get(match[1]!)!=="FAILED")seen.set(match[1]!,match[2]!);
+   results.set(current,seen);
+  }
  }
  return Object.freeze(parts.map(part=>{
-  const seen=results.get(part.binary),states=part.filters.map(filter=>seen?.get(filter));
+  const id=key(part.package,part.binary),seen=results.get(id),states=part.filters.map(filter=>seen?.get(filter));
   const verdict:TestRustVerdictV1=states.some(state=>state==="FAILED")?"failed":states.some(state=>state===undefined)?"split":"ok";
-  return Object.freeze({verdict,lines:Object.freeze([...sections.get(part.binary)??[]])});
+  return Object.freeze({verdict,lines:Object.freeze([...sections.get(id)??[]])});
  }));
 }
 
-/** 📦️ The packages of a checkout as the resolver needs them: package name, library crate name (`[lib] name` or the package name with `_`) and integration test targets (`[[test]] name`, and `tests/*.rs` unless `autotests = false`), read from the manifests of the given package directories. */
-export function testRustPackagesV1(root:string,directories:ReadonlyMap<string,string>,rules:TestRustPolicyV1=policy):readonly TestRustPackageV1[]{
- return Object.freeze([...directories].sort(([left],[right])=>left<right?-1:1).map(([name,directory])=>{
-  let manifest:Record<string,any>={};
-  try{manifest=runtimeParseTomlV1(readFileSync(join(root,directory,rules.manifest),"utf8")) as Record<string,any>;}catch{}
-  const declared=(Array.isArray(manifest.test)?manifest.test:[]).flatMap((row:{name?:unknown})=>typeof row?.name==="string"?[row.name]:[]);
-  const folder=join(root,directory,rules.testsDirectory),automatic=manifest.package?.autotests===false||!existsSync(folder)?[]:readdirSync(folder,{withFileTypes:true}).filter(entry=>entry.isFile()&&entry.name.endsWith(".rs")).map(entry=>parse(entry.name).name);
-  const lib=typeof manifest.lib?.name==="string"?manifest.lib.name as string:crateName(name);
-  return Object.freeze({package:name,lib,tests:Object.freeze([...new Set([...declared,...automatic])].sort())});
- }));
+/** 🦀️ Projects Cargo's resolved workspace members, library crate names and integration test targets. */
+export function testRustPackagesV1(metadata:Readonly<{workspace_members:readonly string[];packages:readonly Readonly<{id:string;name:string;targets:readonly Readonly<{name:string;kind:readonly string[]}>[]}>[]}>):readonly (TestRustPackageV1 & {id:string})[]{
+ const members=new Set(metadata.workspace_members);
+ const libraries=new Set(["lib","rlib","dylib","cdylib","staticlib","proc-macro"]);
+ return metadata.packages.filter(row=>members.has(row.id)).map(row=>({
+  id:row.id,package:row.name,
+  lib:row.targets.find(target=>target.kind.some(kind=>libraries.has(kind)))?.name??crateName(row.name),
+  tests:row.targets.filter(target=>target.kind.includes("test")).map(target=>target.name).sort(),
+ })).sort((a,b)=>a.package<b.package?-1:a.package>b.package?1:0);
 }

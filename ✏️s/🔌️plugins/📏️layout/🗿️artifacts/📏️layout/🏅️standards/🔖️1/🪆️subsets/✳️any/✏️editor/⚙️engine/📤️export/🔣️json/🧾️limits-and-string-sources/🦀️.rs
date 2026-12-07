@@ -58,6 +58,8 @@ pub enum StringSource {
     LinkColorProfile(usize),
     LinkState(usize),
     LinkProxy(usize),
+    LinkArtifactKind(usize),
+    LinkArtifactRef(usize),
     ParentId(usize),
     ParentName(usize),
     SpreadId(usize),

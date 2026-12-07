@@ -1,0 +1,485 @@
+[
+ {
+  "id": "all-current",
+  "facts": {
+   "policy": "refuse",
+   "catalog": "current",
+   "session": "retained",
+   "models": [
+    {
+     "pluginId": "bim",
+     "state": "current"
+    },
+    {
+     "pluginId": "core",
+     "state": "current"
+    }
+   ],
+   "renderer": "published",
+   "pair": {
+    "state": "matched",
+    "subjects": []
+   }
+  },
+  "verdict": {
+   "kind": "launch",
+   "warnings": []
+  }
+ },
+ {
+  "id": "catalog-missing",
+  "facts": {
+   "policy": "refuse",
+   "catalog": "missing",
+   "session": "retained",
+   "models": [
+    {
+     "pluginId": "bim",
+     "state": "current"
+    },
+    {
+     "pluginId": "core",
+     "state": "current"
+    }
+   ],
+   "renderer": "published",
+   "pair": {
+    "state": "matched",
+    "subjects": []
+   }
+  },
+  "verdict": {
+   "kind": "refused",
+   "code": "catalog-missing",
+   "subjects": []
+  }
+ },
+ {
+  "id": "catalog-stale-refused",
+  "facts": {
+   "policy": "refuse",
+   "catalog": "stale",
+   "session": "retained",
+   "models": [
+    {
+     "pluginId": "bim",
+     "state": "current"
+    },
+    {
+     "pluginId": "core",
+     "state": "current"
+    }
+   ],
+   "renderer": "published",
+   "pair": {
+    "state": "matched",
+    "subjects": []
+   }
+  },
+  "verdict": {
+   "kind": "refused",
+   "code": "catalog-stale",
+   "subjects": []
+  }
+ },
+ {
+  "id": "catalog-stale-served",
+  "facts": {
+   "policy": "serve",
+   "catalog": "stale",
+   "session": "retained",
+   "models": [
+    {
+     "pluginId": "bim",
+     "state": "current"
+    },
+    {
+     "pluginId": "core",
+     "state": "current"
+    }
+   ],
+   "renderer": "published",
+   "pair": {
+    "state": "matched",
+    "subjects": []
+   }
+  },
+  "verdict": {
+   "kind": "launch",
+   "warnings": [
+    "catalog"
+   ]
+  }
+ },
+ {
+  "id": "session-missing",
+  "facts": {
+   "policy": "refuse",
+   "catalog": "current",
+   "session": "missing",
+   "models": [
+    {
+     "pluginId": "bim",
+     "state": "current"
+    },
+    {
+     "pluginId": "core",
+     "state": "current"
+    }
+   ],
+   "renderer": "published",
+   "pair": {
+    "state": "matched",
+    "subjects": []
+   }
+  },
+  "verdict": {
+   "kind": "refused",
+   "code": "session-missing",
+   "subjects": []
+  }
+ },
+ {
+  "id": "model-absent",
+  "facts": {
+   "policy": "refuse",
+   "catalog": "current",
+   "session": "retained",
+   "models": [
+    {
+     "pluginId": "bim",
+     "state": "absent"
+    },
+    {
+     "pluginId": "core",
+     "state": "current"
+    }
+   ],
+   "renderer": "published",
+   "pair": {
+    "state": "matched",
+    "subjects": []
+   }
+  },
+  "verdict": {
+   "kind": "refused",
+   "code": "model-missing",
+   "subjects": [
+    "bim"
+   ]
+  }
+ },
+ {
+  "id": "model-incomplete",
+  "facts": {
+   "policy": "refuse",
+   "catalog": "current",
+   "session": "retained",
+   "models": [
+    {
+     "pluginId": "bim",
+     "state": "current"
+    },
+    {
+     "pluginId": "core",
+     "state": "incomplete"
+    }
+   ],
+   "renderer": "published",
+   "pair": {
+    "state": "matched",
+    "subjects": []
+   }
+  },
+  "verdict": {
+   "kind": "refused",
+   "code": "model-missing",
+   "subjects": [
+    "core"
+   ]
+  }
+ },
+ {
+  "id": "model-unattested",
+  "facts": {
+   "policy": "refuse",
+   "catalog": "current",
+   "session": "retained",
+   "models": [
+    {
+     "pluginId": "bim",
+     "state": "unattested"
+    },
+    {
+     "pluginId": "core",
+     "state": "current"
+    }
+   ],
+   "renderer": "published",
+   "pair": {
+    "state": "matched",
+    "subjects": []
+   }
+  },
+  "verdict": {
+   "kind": "refused",
+   "code": "model-unattested",
+   "subjects": [
+    "bim"
+   ]
+  }
+ },
+ {
+  "id": "model-unattested-ignores-serve",
+  "facts": {
+   "policy": "serve",
+   "catalog": "current",
+   "session": "retained",
+   "models": [
+    {
+     "pluginId": "bim",
+     "state": "unattested"
+    }
+   ],
+   "renderer": "published",
+   "pair": {
+    "state": "matched",
+    "subjects": []
+   }
+  },
+  "verdict": {
+   "kind": "refused",
+   "code": "model-unattested",
+   "subjects": [
+    "bim"
+   ]
+  }
+ },
+ {
+  "id": "model-stale-refused",
+  "facts": {
+   "policy": "refuse",
+   "catalog": "current",
+   "session": "retained",
+   "models": [
+    {
+     "pluginId": "bim",
+     "state": "stale"
+    },
+    {
+     "pluginId": "core",
+     "state": "current"
+    }
+   ],
+   "renderer": "published",
+   "pair": {
+    "state": "matched",
+    "subjects": []
+   }
+  },
+  "verdict": {
+   "kind": "refused",
+   "code": "model-stale",
+   "subjects": [
+    "bim"
+   ]
+  }
+ },
+ {
+  "id": "model-stale-served",
+  "facts": {
+   "policy": "serve",
+   "catalog": "current",
+   "session": "retained",
+   "models": [
+    {
+     "pluginId": "bim",
+     "state": "stale"
+    },
+    {
+     "pluginId": "core",
+     "state": "current"
+    }
+   ],
+   "renderer": "published",
+   "pair": {
+    "state": "matched",
+    "subjects": []
+   }
+  },
+  "verdict": {
+   "kind": "launch",
+   "warnings": [
+    "bim"
+   ]
+  }
+ },
+ {
+  "id": "renderer-absent",
+  "facts": {
+   "policy": "refuse",
+   "catalog": "current",
+   "session": "retained",
+   "models": [
+    {
+     "pluginId": "bim",
+     "state": "current"
+    },
+    {
+     "pluginId": "core",
+     "state": "current"
+    }
+   ],
+   "renderer": "absent",
+   "pair": {
+    "state": "matched",
+    "subjects": []
+   }
+  },
+  "verdict": {
+   "kind": "refused",
+   "code": "renderer-missing",
+   "subjects": []
+  }
+ },
+ {
+  "id": "missing-model-before-renderer",
+  "facts": {
+   "policy": "refuse",
+   "catalog": "current",
+   "session": "retained",
+   "models": [
+    {
+     "pluginId": "bim",
+     "state": "absent"
+    }
+   ],
+   "renderer": "absent",
+   "pair": {
+    "state": "matched",
+    "subjects": []
+   }
+  },
+  "verdict": {
+   "kind": "refused",
+   "code": "model-missing",
+   "subjects": [
+    "bim"
+   ]
+  }
+ },
+ {
+  "id": "stale-served-renderer-absent",
+  "facts": {
+   "policy": "serve",
+   "catalog": "current",
+   "session": "retained",
+   "models": [
+    {
+     "pluginId": "bim",
+     "state": "stale"
+    }
+   ],
+   "renderer": "absent",
+   "pair": {
+    "state": "matched",
+    "subjects": []
+   }
+  },
+  "verdict": {
+   "kind": "refused",
+   "code": "renderer-missing",
+   "subjects": []
+  }
+ },
+ {
+  "id": "pair-incompatible",
+  "facts": {
+   "policy": "refuse",
+   "catalog": "current",
+   "session": "retained",
+   "models": [
+    {
+     "pluginId": "bim",
+     "state": "current"
+    }
+   ],
+   "renderer": "published",
+   "pair": {
+    "state": "incompatible",
+    "subjects": [
+     "bim"
+    ]
+   }
+  },
+  "verdict": {
+   "kind": "refused",
+   "code": "pair-incompatible",
+   "subjects": [
+    "bim"
+   ]
+  }
+ },
+ {
+  "id": "pair-incompatible-ignores-serve",
+  "facts": {
+   "policy": "serve",
+   "catalog": "current",
+   "session": "retained",
+   "models": [
+    {
+     "pluginId": "bim",
+     "state": "current"
+    },
+    {
+     "pluginId": "core",
+     "state": "current"
+    }
+   ],
+   "renderer": "published",
+   "pair": {
+    "state": "incompatible",
+    "subjects": [
+     "bim",
+     "core"
+    ]
+   }
+  },
+  "verdict": {
+   "kind": "refused",
+   "code": "pair-incompatible",
+   "subjects": [
+    "bim",
+    "core"
+   ]
+  }
+ },
+ {
+  "id": "pair-unattested",
+  "facts": {
+   "policy": "refuse",
+   "catalog": "current",
+   "session": "retained",
+   "models": [
+    {
+     "pluginId": "bim",
+     "state": "current"
+    }
+   ],
+   "renderer": "published",
+   "pair": {
+    "state": "unattested",
+    "subjects": [
+     "renderer"
+    ]
+   }
+  },
+  "verdict": {
+   "kind": "refused",
+   "code": "pair-unattested",
+   "subjects": [
+    "renderer"
+   ]
+  }
+ }
+]

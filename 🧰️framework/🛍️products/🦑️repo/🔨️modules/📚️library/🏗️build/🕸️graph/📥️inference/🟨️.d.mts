@@ -107,6 +107,7 @@ export interface BuildInferenceInternalsV1 extends Readonly<Record<string,unknow
  moduleSourceRecordCacheRootV1(workspaceRoot:string):string|undefined;
  sourceAnalysisOwnerIdentityV1(url:string,revision:string):string;
  targetExecutionKindV1(target:Readonly<{metadata?:Readonly<{semio?:Readonly<Record<string,unknown>>}>}>,identity?:string):string|undefined;
+ targetWorkClassV1(target:Readonly<{metadata?:Readonly<{semio?:Readonly<Record<string,unknown>>}>}>,identity?:string):"script"|undefined;
  validateGeneratorOutputProducersV1(contracts:Readonly<Record<string,unknown>>,projects:Readonly<Record<string,unknown>>,workspaceRoot:string,selection:import("../🚪️admission/🟦️.ts").BuildGraphSelectionV1,registry:import("../🚪️admission/🟦️.ts").BuildOwnerRegistryV1|undefined,context:BuildInferenceContextV1):Promise<void>;
 }
 /** 📋️ The authored files of the implementation this module loaded with the bytes they had at load. */

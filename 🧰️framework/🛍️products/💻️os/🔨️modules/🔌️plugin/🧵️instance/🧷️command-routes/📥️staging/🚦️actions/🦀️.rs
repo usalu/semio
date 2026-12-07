@@ -317,6 +317,16 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             return Err((Fault::new(FaultOrigin::Framework, FaultCode::new(PURE_HISTORY_UNAVAILABLE_CODE), format!("'{command_id}' needs the document's history, which this head-only pure evaluation does not hold; use a live instance"))).into());
         }
         if let Some(turn)=self.drive_host_events(command_id,&source,source_meta,identity,cx).await?{return Ok(turn)}
+        if matches!(&address.owner, ManifestCommandOwnerAddress::App { .. }) && matches!(command_id, "undo" | "redo" | "copy" | "cut" | "paste") {
+            if let Some(fault) = source.fault.take() { return Err(fault.into()); }
+            if !self.prepare_action_typing_before(command_id, &mut source, source_meta, identity, cx).await? { return Ok(None); }
+            if source.original_tool_dispatch == Some(true) && self.tools.original_scrub_dispatch.is_none() {
+                self.original_emission.admit_empty(command_id, source_meta, cx)?;
+                return Ok(None);
+            }
+            let meta = source_meta.as_ref().ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "original framework command metadata is absent"))?;
+            return self.dispatch_framework_reserved_action(command_id, source.original_arguments_mut(), meta, cx).await;
+        }
         let catalogue_tool_owned = <A::Command as ::protocol::OpBinary>::TOOL_JOB_IDS.contains(&command_id)
             || self.tools.app_tool_registrations.contains_key(command_id)
             || self.tools.framework_tool_registrations.contains_key(command_id);

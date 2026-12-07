@@ -1,6 +1,6 @@
-import{appendFileSync,mkdirSync,readFileSync,renameSync,writeFileSync}from"node:fs";
+import{appendFileSync,lstatSync,mkdirSync,readFileSync,realpathSync,renameSync,writeFileSync}from"node:fs";
 import{randomBytes}from"node:crypto";
-import{join}from"node:path";
+import{basename,dirname,isAbsolute,join,relative,sep}from"node:path";
 import{PROCESS_IDENTITY_POLICY_V1,readProcessStartV1,type ProcessStartReadV1}from"../../🔖️identity/🟦️.ts";
 import{bindCatalogV1,handleTextV1}from"../🗣️language/📖️catalog/🟦️.ts";
 import{machinePathV1}from"../🏠️machine-state/🟦️.ts";
@@ -30,7 +30,25 @@ export function runIdV1(atMs:number,pid:number,random:string):string{
 export function runRandomV1():string{return Array.from(randomBytes(RUN_RECORD_POLICY_V1.randomCharacters),byte=>(byte%36).toString(36)).join("");}
 
 /** 🗂️ The central folder of all runs of this machine: below the machine state (outside the replicated worktree) and so on the volume the machine declares for its state. */
-export const runsDirectoryV1=(root:string):string=>machinePathV1(root,...RUN_RECORD_POLICY_V1.directory);
+export function runsDirectoryV1(root:string):string{
+ const policy=RUN_RECORD_POLICY_V1,routed=machinePathV1(root,...policy.directory);
+ const sealed=policy.sealedCheckout;
+ if(!sealed.markers.every(name=>lstatSync(join(root,name),{throwIfNoEntry:false})?.isFile()))return routed;
+ const physical=realpathSync(root),parent=dirname(physical),id=basename(physical);
+ if(basename(parent)!==sealed.directory||id.length!==sealed.idCharacters||!/^[a-f0-9]+$/u.test(id))return routed;
+ const entersSource=(directory:string):boolean=>{
+  for(let at=directory;;at=dirname(at)){
+   let resolved:string;
+   try{resolved=realpathSync(at);}catch{if(dirname(at)===at)return true;continue;}
+   const suffix=relative(physical,resolved);
+   return !isAbsolute(suffix)&&suffix!==".."&&!suffix.startsWith(".."+sep);
+  }
+ };
+ if(!entersSource(routed))return routed;
+ const fallback=join(dirname(parent),...policy.directory);
+ if(entersSource(fallback))throw Error("Run record storage intersects a sealed checkout");
+ return fallback;
+}
 /** 🗂️ The folder of one run. */
 export const runDirectoryV1=(root:string,id:string):string=>{if(!idPattern.test(id))throw Error("A run id of the declared shape required / Eine Lauf-Kennung der deklarierten Form erforderlich: "+id);return join(runsDirectoryV1(root),id);};
 

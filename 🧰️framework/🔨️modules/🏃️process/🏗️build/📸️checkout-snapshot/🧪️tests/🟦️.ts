@@ -19,6 +19,7 @@ import warm from "./warm-reuse.json" with {type:"json"};
 import exclusiveStage from "./exclusive-stage.json" with {type:"json"};
 import topology from "./topology.json" with {type:"json"};
 import retainedBunLock from "./retained-bun-lock.json" with {type:"json"};
+import wideCapture from "./wide-capture.json" with {type:"json"};
 
 const python=testPythonV1(),protocol=checkoutSnapshotProtocolV1(),environment:Record<string,string>={SEMIO_LANGUAGE:"en"};
 let sandbox="";
@@ -70,7 +71,7 @@ const physicalObserver=(root:string)=>({maximumFiles:2,async read(paths:readonly
 test("warm reuse matches an independent seal and falls back for distinct source and selection mutations",async()=>{
  for(const vector of warm.mutations){
   if(vector.kind==="executable"&&process.platform==="win32")continue;
-  const live=fresh("warm"),state=fresh("state"),entries=["src","dist"],options={entries,omitGeneratedOutputLinks:true,fileObserver:physicalObserver};
+  const live=fresh("warm"),state=fresh("state"),entries=["src","dist"],options={entries,omitGeneratedOutputLinks:true,settle:false as const,fileObserver:physicalObserver};
   write(live,warm.entry,warm.startingBytes);
   mkdirSync(join(live,"dist"));
   symlinkSync(warm.linkTarget,join(live,warm.link));
@@ -90,17 +91,17 @@ test("warm reuse matches an independent seal and falls back for distinct source 
   expect(independent(after.root).digest).toBe(after.digest);
   if(vector.kind==="empty-directory")expect(lstatSync(join(after.root,"src","empty")).isDirectory()).toBe(true);
   const stable=await capture(live,state,options);
-  expect([stable.root,stable.attempts]).toEqual([after.root,0]);
+  expect([stable.root,stable.attempts],vector.kind).toEqual([after.root,0]);
  }
 });
 
 test("warm verification and actual retirement cannot cross; cancellation leaves no new cut",async()=>{
  const live=fresh("warm-race"),state=fresh("state");
  write(live,warm.entry,warm.startingBytes);
- const first=await capture(live,state,{fileObserver:physicalObserver});
+ const first=await capture(live,state,{settle:false,fileObserver:physicalObserver});
  rmSync(join(checkoutSnapshotBaseV1(live,environment),protocol.holdersName),{recursive:true,force:true});
  let pruned=false;
- const during=await capture(live,state,{fileObserver:root=>({maximumFiles:2,async read(paths,signal){
+ const during=await capture(live,state,{settle:false,fileObserver:root=>({maximumFiles:2,async read(paths,signal){
   if(!pruned){
    pruned=true;
    const child=Bun.spawn([process.execPath,fileURLToPath(new URL("./prune-probe.ts",import.meta.url)),live,state],{cwd:live,env:{...process.env,...environment},stdout:"pipe",stderr:"pipe"});
@@ -113,7 +114,7 @@ test("warm verification and actual retirement cannot cross; cancellation leaves 
  }})});
  expect([pruned,during.attempts]).toEqual([true,0]);
  const stop=new AbortController();
- await expect(capture(live,state,{signal:stop.signal,fileObserver:()=>({maximumFiles:1,async read(){
+ await expect(capture(live,state,{settle:false,signal:stop.signal,fileObserver:()=>({maximumFiles:1,async read(){
   stop.abort(Error("stop warm observation"));
   throw stop.signal.reason;
  }})})).rejects.toThrow("stop warm observation");
@@ -126,11 +127,11 @@ test("same-size live edits with mtime restored after their hashes were read forc
  const member=join(live,warm.entry),time=new Date("2020-03-04T05:06:07Z");
  utimesSync(member,time,time);
  const initial=lstatSync(member,{bigint:true});
- const first=await capture(live,state,{fileObserver:physicalObserver});
+ const first=await capture(live,state,{settle:false,fileObserver:physicalObserver});
  let releaseLive!:()=>void;
  const liveObserved=new Promise<void>(resolve=>{releaseLive=resolve;});
  let edited=false;
- const after=await capture(live,state,{fileObserver:root=>({maximumFiles:2,async read(paths,signal){
+ const after=await capture(live,state,{settle:false,fileObserver:root=>({maximumFiles:2,async read(paths,signal){
   if(root===first.root&&!edited){
    await liveObserved;
    edited=true;
@@ -510,3 +511,15 @@ test("capture refuses a pre-existing leaf in its new private stage",async()=>{
  expect(planted).toBe(true);
  expect(readdirSync(checkoutSnapshotBaseV1(live,environment)).filter(name=>/^[0-9a-f]{12}$/u.test(name))).toEqual([]);
 });
+
+ test.skipIf(!python)("wide directory capture matches the language-independent seal",async()=>{
+ const live=fresh("wide"),state=fresh("state");
+ for(let d=0;d<wideCapture.directories;d++)for(let i=0;i<wideCapture.filesPerDirectory;i++)write(live,`src/${d}/${i}`,`content ${d} ${i}`);
+ for(const directory of wideCapture.emptyDirectories)mkdirSync(join(live,directory),{recursive:true});
+ const snapshot=await capture(live,state,{settle:false,observation:{...quiet,concurrency:16}});
+ expect(physicalRoster(snapshot.root)).toEqual(physicalRoster(live));
+ expect(snapshot.files).toBe(wideCapture.directories*wideCapture.filesPerDirectory);
+ expect(snapshot.digest).toBe(wideCapture.digest);
+ expect(independent(snapshot.root).digest).toBe(wideCapture.digest);
+ expect(await verifyCheckoutSnapshotV1(snapshot.root,{strictLinks:true})).toEqual({ok:true,digest:wideCapture.digest,changed:[],extra:[]});
+ });

@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"mutation":"none","accepted":true},{"mutation":"missing-boot","accepted":false},{"mutation":"missing-selected","accepted":false},{"mutation":"extra-boot","accepted":false},{"mutation":"extra-selected","accepted":false}]}

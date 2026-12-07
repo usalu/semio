@@ -1,0 +1,7 @@
+{"version":1,"cases":[
+{"name":"a queued command's pin survives collection while its owner lives","owner":"alive","collections":2,"pinReadable":true,"snapshotRetained":true},
+{"name":"an orphaned pin whose owner is dead is reclaimed with its snapshot","owner":"killed","collections":2,"pinReadable":false,"snapshotRetained":false}
+],"restore":[
+{"name":"a vanished pin of a stored group is pinned again to the same group","rotatedOut":false,"restored":true},
+{"name":"a vanished pin of a group that left the store is never replaced by another group","rotatedOut":true,"restored":false}
+]}

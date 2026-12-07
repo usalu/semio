@@ -1,0 +1,198 @@
+[
+  {
+    "id": "selected workspaces",
+    "files": [
+      "Cargo.toml",
+      "Cargo.lock",
+      "a/Cargo.toml",
+      "a/Cargo.lock",
+      "a/pkg/Cargo.toml",
+      "tool/Cargo.toml",
+      "tool/Cargo.lock",
+      "tool/emitter/Cargo.toml",
+      "other/Cargo.toml",
+      "other/Cargo.lock"
+    ],
+    "manifests": [
+      "a/Cargo.toml",
+      "tool/emitter/Cargo.toml"
+    ],
+    "owners": {
+      "a/Cargo.toml": "a/Cargo.toml",
+      "tool/emitter/Cargo.toml": "tool/Cargo.toml"
+    },
+    "roots": [
+      "a",
+      "tool"
+    ]
+  },
+  {
+    "id": "deduplicated",
+    "files": [
+      "Cargo.toml",
+      "Cargo.lock",
+      "a/Cargo.toml",
+      "a/Cargo.lock",
+      "a/pkg/Cargo.toml",
+      "tool/Cargo.toml",
+      "tool/Cargo.lock",
+      "tool/emitter/Cargo.toml",
+      "other/Cargo.toml",
+      "other/Cargo.lock"
+    ],
+    "manifests": [
+      "a/Cargo.toml",
+      "a/pkg/Cargo.toml"
+    ],
+    "owners": {
+      "a/Cargo.toml": "a/Cargo.toml",
+      "a/pkg/Cargo.toml": "a/Cargo.toml"
+    },
+    "roots": [
+      "a"
+    ]
+  },
+  {
+    "id": "unknown owner falls back",
+    "files": [
+      "Cargo.toml",
+      "Cargo.lock",
+      "a/Cargo.toml",
+      "a/Cargo.lock",
+      "a/pkg/Cargo.toml",
+      "tool/Cargo.toml",
+      "tool/Cargo.lock",
+      "tool/emitter/Cargo.toml",
+      "other/Cargo.toml",
+      "other/Cargo.lock"
+    ],
+    "manifests": [
+      "a/Cargo.toml",
+      "tool/emitter/Cargo.toml"
+    ],
+    "owners": {
+      "a/Cargo.toml": "a/Cargo.toml"
+    },
+    "roots": [
+      "",
+      "a",
+      "other",
+      "tool"
+    ]
+  },
+  {
+    "id": "missing locked owner falls back",
+    "files": [
+      "Cargo.toml",
+      "Cargo.lock",
+      "a/Cargo.toml",
+      "a/Cargo.lock",
+      "a/pkg/Cargo.toml",
+      "tool/Cargo.toml",
+      "tool/Cargo.lock",
+      "tool/emitter/Cargo.toml",
+      "other/Cargo.toml",
+      "other/Cargo.lock"
+    ],
+    "manifests": [
+      "a/Cargo.toml"
+    ],
+    "owners": {
+      "a/Cargo.toml": "a/pkg/Cargo.toml"
+    },
+    "roots": [
+      "",
+      "a",
+      "other",
+      "tool"
+    ]
+  },
+  {
+    "id": "empty proof falls back",
+    "files": [
+      "Cargo.toml",
+      "Cargo.lock",
+      "a/Cargo.toml",
+      "a/Cargo.lock",
+      "a/pkg/Cargo.toml",
+      "tool/Cargo.toml",
+      "tool/Cargo.lock",
+      "tool/emitter/Cargo.toml",
+      "other/Cargo.toml",
+      "other/Cargo.lock"
+    ],
+    "manifests": [],
+    "owners": {},
+    "roots": [
+      "",
+      "a",
+      "other",
+      "tool"
+    ]
+  },
+  {
+    "id": "wide workspace roster",
+    "files": [
+      "w00/Cargo.toml",
+      "w00/Cargo.lock",
+      "w01/Cargo.toml",
+      "w01/Cargo.lock",
+      "w02/Cargo.toml",
+      "w02/Cargo.lock",
+      "w03/Cargo.toml",
+      "w03/Cargo.lock",
+      "w04/Cargo.toml",
+      "w04/Cargo.lock",
+      "w05/Cargo.toml",
+      "w05/Cargo.lock",
+      "w06/Cargo.toml",
+      "w06/Cargo.lock",
+      "w07/Cargo.toml",
+      "w07/Cargo.lock",
+      "w08/Cargo.toml",
+      "w08/Cargo.lock",
+      "w09/Cargo.toml",
+      "w09/Cargo.lock",
+      "w10/Cargo.toml",
+      "w10/Cargo.lock",
+      "w11/Cargo.toml",
+      "w11/Cargo.lock",
+      "w12/Cargo.toml",
+      "w12/Cargo.lock",
+      "w13/Cargo.toml",
+      "w13/Cargo.lock",
+      "w14/Cargo.toml",
+      "w14/Cargo.lock",
+      "w15/Cargo.toml",
+      "w15/Cargo.lock",
+      "w16/Cargo.toml",
+      "w16/Cargo.lock",
+      "w17/Cargo.toml",
+      "w17/Cargo.lock",
+      "w18/Cargo.toml",
+      "w18/Cargo.lock",
+      "w19/Cargo.toml",
+      "w19/Cargo.lock",
+      "w20/Cargo.toml",
+      "w20/Cargo.lock",
+      "w21/Cargo.toml",
+      "w21/Cargo.lock",
+      "w22/Cargo.toml",
+      "w22/Cargo.lock",
+      "w23/Cargo.toml",
+      "w23/Cargo.lock"
+    ],
+    "manifests": [
+      "w02/Cargo.toml",
+      "w17/Cargo.toml"
+    ],
+    "owners": {
+      "w02/Cargo.toml": "w02/Cargo.toml",
+      "w17/Cargo.toml": "w17/Cargo.toml"
+    },
+    "roots": [
+      "w02",
+      "w17"
+    ]
+  }
+]

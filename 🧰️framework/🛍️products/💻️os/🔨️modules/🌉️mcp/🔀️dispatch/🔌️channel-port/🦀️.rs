@@ -240,11 +240,23 @@ pub const ACTIVATION_CANCELLED_FAULT_CODE: &str = "job.cancelled";
 pub struct ActivationScope {
     pub cancel: semio_framework_async::CancelToken,
     pub report: Box<dyn Fn(ActivationPhase, f64) + Send + Sync>,
+    pub deadline: Option<std::time::Instant>,
 }
 
 impl ActivationScope {
     pub fn new(cancel: semio_framework_async::CancelToken, report: impl Fn(ActivationPhase, f64) + Send + Sync + 'static) -> Self {
-        Self { cancel, report: Box::new(report) }
+        Self { cancel, report: Box::new(report), deadline: None }
+    }
+
+    /// ⏳️ Bounds the whole activation by one wall-clock instant, so the sequential walls of its phases (guest open, document load, command exchange) cannot add up past the caller's own call budget.
+    pub fn with_deadline(mut self, deadline: std::time::Instant) -> Self {
+        self.deadline = Some(deadline);
+        self
+    }
+
+    /// 📐️ `at`, pulled forward to leave `reserve` before this scope's deadline; `at` itself when the scope has no deadline.
+    pub fn clamp_before(&self, at: std::time::Instant, reserve: std::time::Duration) -> std::time::Instant {
+        self.deadline.map_or(at, |deadline| at.min(deadline.checked_sub(reserve).unwrap_or(deadline)))
     }
 
     /// 🫥️ An activation nobody watches or cancels — what an ordinary command exchange opens with.

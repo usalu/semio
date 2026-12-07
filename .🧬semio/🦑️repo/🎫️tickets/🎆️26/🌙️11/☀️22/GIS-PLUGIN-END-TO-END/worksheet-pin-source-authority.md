@@ -1,0 +1,13 @@
+# Worksheet Pin Source Authority
+
+The signed 87f compilation refused the worksheet pin mutation derives because both were authored in the noncanonical config file. The leaf now has its own mutation owner, descriptor, payload schema and Rust primary, and the aggregate has its own mutation collection primary. The existing config retains the mutation behavior and reexports its types. The derive authority checks remain unchanged.
+
+The same compiler output independently reported an unresolved pack crate and a HistoryView path. The current control owner uses semio_plugin::HistoryView; the pack dependency names its library crate pack, so config now imports pack::snapshot.
+
+A ticket-local test first failed on the missing source owner and then passed nine checks, including independent AJV validation of worksheet pin payloads. A narrow, admitted 2048 MB Cargo check was started for the real worksheet-pin library; its result must be recorded before claiming compilation success.
+
+The fresh single-crate retry captured f538d2ce53c3 by a full listing with no pending events; all six changed worksheet-pin files matched the held ee660 cut by SHA-256. It passed source admission and began one-job dependency checks, but the unit cache waited 120 seconds for an existing dependency and then started a duplicate. The retry was cooperatively cancelled to avoid duplicate work; it reported its leases released and did not reach worksheet-pin compilation.
+
+The later real ee660 build proved the canonical path errors cleared, but the derive emitted references to two undeclared crates. The worksheet-pin manifest now declares semio-os-command and semio-framework-schema-state as direct dependencies; the independent owner-resolution test passes. A fresh release-configured Cargo check on 4fd636d97032 then compiled 792 units and reached the worksheet-pin derive, which refused the mismatch between aggregate variant Set and semantic kind set-worksheet-pin. The aggregate, descriptor and consumers now consistently use SetWorksheetPin; the focused identity regression failed before and passes after. A fresh one-job Rust recheck is underway.
+
+The recheck on fresh listing snapshot 905fa9b059fb passed actual release-profile Rust typechecking: worksheet-pin was checked and Cargo exited 0 after 6 minutes. Of 793 units, 581 were local hits and 212 compiled locally; none were offloaded. The eight worksheet-pin inputs are recorded in worksheet-pin-check-inputs.json. Cargo reported that it wrote the XLSX workspace Cargo.lock back to live, so a separate signed source cut must include or otherwise verify that lock. The result remains bound to its captured snapshot; unrelated live files changed during the run.

@@ -42,14 +42,14 @@ export function snapshotWorkerV1<R extends Readonly<{root:string;snapshot?:Snaps
  return {data:{...rest,sourceRoot:snapshot.root,snapshot:snapshot.digest},environment:{...next,[MACHINE_STATE_PROTOCOL_V1.environment]:state}};
 }
 
-/** 🔗️ Binds the workspace packages of the snapshot's dependency folders to the snapshot itself, as the capture does when it cuts the snapshot: a package that resolves through `node_modules` then names a file of the cut and never one of another checkout, so the project source of a read is closed under its own folder. A link that already names the snapshot stays untouched, and so does a `node_modules` link a dependency install of the snapshot bound to a generation of its own (it names another generation than the live checkout): the run binds once and keeps that generation, so every graph read and restart meets the generation its receipt was sealed for.
+/** 🔗️ Binds the workspace packages of the snapshot's dependency folders to the snapshot itself, as the capture does when it cuts the snapshot: a package that resolves through `node_modules` then names a file of the cut and never one of another checkout, so the project source of a read is closed under its own folder. A link that already names the snapshot stays untouched, and so does any resolving `node_modules` link of the snapshot, whichever generation it names (generations are shared by every root of a store, so the live checkout's generation is as much the lane's own as another one, and replacing the link by a real folder would make its dependency receipt stale on every restart): the run binds once and keeps that generation, so every graph read and restart meets the generation its receipt was sealed for.
  * @see ../../🚉️land/🪟️overlay/🟦️.ts `landBindDependenciesV1` */
 export async function snapshotBindDependenciesV1(liveRoot:string,sourceRoot:string):Promise<void>{
  const {landBindDependenciesV1}=await import("../../🚉️land/🪟️overlay/🟦️.ts");
  const holds=(folder:string):boolean=>{
   const own=lstatSync(join(sourceRoot,folder,"node_modules"),{throwIfNoEntry:false});
   if(!own?.isSymbolicLink())return false;
-  try{return realpathSync(join(sourceRoot,folder,"node_modules"))!==realpathSync(join(liveRoot,folder,"node_modules"));}catch{return false;}
+  try{return realpathSync(join(sourceRoot,folder,"node_modules"))!==undefined;}catch{return false;}
  };
  const folders=["",...readdirSync(sourceRoot,{withFileTypes:true}).filter(entry=>entry.isDirectory()&&entry.name!=="node_modules"&&statSync(join(liveRoot,entry.name,"node_modules"),{throwIfNoEntry:false})?.isDirectory()).map(entry=>entry.name)];
  for(const folder of folders)if(lstatSync(join(liveRoot,folder,"node_modules"),{throwIfNoEntry:false})!==undefined&&!holds(folder))landBindDependenciesV1(liveRoot,sourceRoot,undefined,folder);

@@ -1,7 +1,8 @@
 import {createHash} from "node:crypto";
 import {concurrentEditV1} from "../../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {blake3Hex} from "../../../../../../🔏️hash/🟦️.ts";
-import {isAbsolute,join,resolve} from "node:path";
+import {isAbsolute,join,relative,resolve,sep} from "node:path";
+import {refuseProcessV1} from "../../../../../📖️texts/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../🔒️leases/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../../💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {cargoDepInfoResolvedChecksumsV1,type CargoUnitObservationV1} from "../../../🧾️receipt/🟦️.ts";
@@ -56,6 +57,11 @@ export async function verifyCargoGeneratedSourcesV1(graph:CargoCompilationGraphV
   const observed={...debt.authored};
   for(const witness of cargoGeneratedInputWitnessesV1(unit,debt.files,compiled,scripts,root)){
    checkResourceLeaseControl(control);
+   const nextFiles=observed.files+1,nextBytes=observed.bytes+witness.length;
+   const boundary=()=>({crate:unit.packageName,path:relative(root,witness.path).split(sep).join("/"),
+    files:nextFiles,maxFiles:debt.limits.maxSourceFiles,bytes:nextBytes,maxBytes:debt.limits.maxSourceBytes});
+   if(nextFiles>debt.limits.maxSourceFiles||nextBytes>debt.limits.maxSourceBytes)
+    throw refuseProcessV1("breach","source.generated-input-exceeds-budget",boundary());
    const data=await reader.read(witness.path,{version:1,root,expectedBytes:witness.length,maximumBytes:debt.limits.maxSourceBytes-observed.bytes,remainingFiles:debt.limits.maxSourceFiles-observed.files},control);
    if(!data||createHash("sha256").update(data).digest("hex")!==witness.sha256||blake3Hex(data)!==witness.blake3)throw concurrentEditV1("input",witness.path,"Compiler-attested generated Rust Source changed","build");
    observed.files++;
@@ -64,7 +70,9 @@ export async function verifyCargoGeneratedSourcesV1(graph:CargoCompilationGraphV
     const source=selectRustSourceV1(new TextDecoder("utf-8",{fatal:true}).decode(data),unit.compilerCfg??[],witness.path);
     observed.lines+=source.trim()?source.split("\n").length:0;
    }
-   if(cargoSourceBoundaryExcessV1(debt.limits,observed).length)throw Error("Generated Rust Source exceeds the selected crate boundary: "+unit.packageName);
+   if(cargoSourceBoundaryExcessV1(debt.limits,observed).length)throw refuseProcessV1("breach","source.generated-boundary-exceeded",{
+    ...boundary(),lines:observed.lines,maxLines:debt.limits.maxActiveLines,
+   });
   }
  }
  await reader.sweep(control);

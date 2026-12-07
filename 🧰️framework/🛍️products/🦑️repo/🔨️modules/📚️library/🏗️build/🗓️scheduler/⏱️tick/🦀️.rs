@@ -102,6 +102,17 @@ pub fn apply(policy: &Value, state: &mut Value, written: &mut Vec<Value>, at: u6
                     && newer.saturating_add(number(&row.0["reserveMegabytes"])).saturating_add(number(&head["reserveMegabytes"])) <= budget).collect();
                 snapshot::pick(policy, &beside, tag).map(|index| beside[index].0)
             } else { None };
+        let chosen = if chosen.is_none() && !fit(head) && number(&policy["backfillMaxRunning"]) > 0 {
+            let classes = policy["backfillClasses"].as_array()?;
+            let light = |job: &Value| classes.iter().any(|class| *class == job["class"]) || number(&job["reserveMegabytes"]) <= number(&policy["backfillMaxMegabytes"]);
+            let lights: Vec<_> = running.iter().copied().filter(|job| light(job)).collect();
+            let held = lights.iter().map(|row| number(&row["reserveMegabytes"])).try_fold(0u64, u64::checked_add)?;
+            if (lights.len() as u64) < number(&policy["backfillMaxRunning"]) {
+                let beside: Vec<_> = eligible.iter().copied().filter(|row| !std::ptr::eq(row.0, head) && light(row.0) && fit(row.0)
+                    && held.saturating_add(number(&row.0["reserveMegabytes"])).saturating_add(number(&head["reserveMegabytes"])) <= budget).collect();
+                snapshot::pick(policy, &beside, tag).map(|index| beside[index].0)
+            } else { None }
+        } else { chosen };
         let Some(job) = chosen else { break; };
         let runner = job["tickets"].as_object()?.iter().filter(|(_, ticket)| ticket["state"] == "live")
             .min_by_key(|(_, ticket)| number(&ticket["order"]))?.0;

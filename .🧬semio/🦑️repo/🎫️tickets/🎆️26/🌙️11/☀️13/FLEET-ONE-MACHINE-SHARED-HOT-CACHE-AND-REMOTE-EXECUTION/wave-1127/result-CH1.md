@@ -1,0 +1,36 @@
+ready to land: /Users/ueli/semio-wave-sp/1206/CH1/a (8 files) then /Users/ueli/semio-wave-sp/1206/CH1/b (7 files, after CH1a); the dead compile-health sidecar now runs its jobs bound to the held snapshot; queued CH1a, CH1b after CH1a (precheck OK); 33 of 34 targeted tests green plus 57 of 58 in the wider run (1 overlay-only env red), tsc clean in the changed files
+
+# CH1 (12/06): `repo cargo` inside a source snapshot root, dead-round visibility, store-gate guard
+
+## Dedupe
+- `FLEET-TEST-TARGET-COMPILE-WATCH` (landed 12/05) built the sidecar, the `--now` round and the gate fix; its summary lists this very problem as follow-up 1. Nothing queued or landed touches `📸️snapshot/🧷️origin` (new) or the round's child environment. CW1 (land-cache path escape) has no result yet and touches the Rust land cache, not these files; FI1/FI2 (sealed snapshots) touch the sealed/trampoline tree, not the door entry line I changed (`🚪️door/📜️script.ts` is a different hunk than FI2a's `sealed`). No `after` needed besides CH1b after CH1a.
+- Same defect in a sibling: the broken sweep (`💥️broken`) starts its checks the same way (marker only), fixed with the same function.
+
+## Root cause (measured, not guessed)
+- The round and the broken sweep spawned `repo` with `cwd=<snapshot root>` and only `SEMIO_SOURCE_SNAPSHOT=<digest>`. A real snapshot run (`snapshotRunV1`, the door) hands its child six variables: marker, `SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT`, `SEMIO_SOURCE_SNAPSHOT_RECEIPT`, `SEMIO_WORKSPACE_ROOT`, `REPO_ROOT` and `SEMIO_MACHINE_STATE_DIRECTORY` (the live `.cache`), and writes `<lane>.receipt.json`.
+- Without them: (1) the machine state defaulted to `<snapshot>/.cache` (the local repro printed `.../.l/3f08/s/compile-health/.cache/b/t/m/bun` as its runtime, and the snapshot folder had a `.cache` from an earlier run; `.cache` is an excluded segment, so its `b/l/image.json` was a link: the "partition leases entry ... is link nlink 1" refusal); (2) the live-root lane binding (`laneBoundPathV1`, receipt-driven) was off, so the captured implementation closure did not match the snapshot's own files: the fleet record shows `error: Uncaptured implementation import refused: ../../../🧭️routing/🟦️.ts (imported by ../../.l/3f08/s/compile-health/…/🧭️routing/🟦️.ts)` (read with `repo fleet status --section health` at revision TG2b), the `[eval]` crash of the summary; (3) a manual `cd <snapshot> && repo cargo …` found no marker and the door started a nested snapshot of the snapshot (local repro: "Capturing a consistent source snapshot for repo cargo ..." from inside the lane; killed after 27 min at load 100).
+
+## Change (15 files, two parts)
+CH1a, `📸️snapshot/🧷️origin` (new, `.mjs` + `.d.mts` + schema, light enough for the door entry):
+- `snapshotOriginOfRootV1(root)`: the origin a snapshot root declares: the receipt beside the lane folder names this very folder as root-mode snapshot and a different, absolute live root; anything else (live checkout, other lane, digest mode, bad digest, unparseable, other version) declares nothing.
+- `snapshotViewBindingV1` / `snapshotViewEnvironmentV1`: the one place that builds the six variables (a declared machine state is kept, a relative one ignored). The door (`📸️snapshot/🟦️.ts`) now builds its child environment with it (inline copy removed, unused imports dropped) and takes the receipt path from `snapshotReceiptFileOfLaneV1`.
+- `snapshotHeldViewV1(receipt,base,lane,environment)`: for a held snapshot of a sidecar: writes the receipt atomically, answers `{root,digest,environment}`.
+- `snapshotAdoptOriginV1(root,process.env)`: called in `🚪️door/📜️script.ts` before `machineStateDeclareV1`, so a command started inside a declared snapshot root (operator, job) gets root, machine state, leases and tool partitions from the live origin; no effect in a live checkout or when already bound.
+
+CH1b:
+- `🏥️compile-health` (`⌨️command`, `🏃️round`) and `💥️broken` (`⌨️command`, `🏃️sweep`): the snapshot port returns `snapshotHeldViewV1(...)`; every job runs with that binding on top of its environment (a view without binding still falls back to the marker alone, for tests).
+- Dead round visible: notices name the crates (`job.start/done/failed` show "a, b, c +N"); a round whose jobs all failed without a compiler message ends with `round.dead` ("DEAD ROUND, all N of N jobs failed ...; first cause: <fault line>", en/de), a partial one with `round.faults`; `repo fleet status --section health` prints `section.failed` ("43 of 815 jobs failed without a compiler message and 0 are done (see the (cargo) rows for the cause)") under the head line.
+- Regression guard for the fleet store gate (`🧪️tests/🩺️dead-round`): a checkout whose machine record names a reachable store is answered its machine by `healthMachineV1` while `journalMachineV1` alone (the old call order) answers none; the command with an aborted signal exits 0 and never prints "no fleet store"; without a machine record it exits 1 with that text.
+
+## Proof (clone overlay `~/.l/CH1ov`, bun 1.4.2, pinned Python, proof slots)
+- Run 1 (`~/.l/CH1ov`): 4 files, 34 tests, 0 fail: `🧷️origin/🧪️tests` (9 origin vectors + 3 binding vectors equal to an independent pathlib oracle, held view write/read-back, adoption, left-alone cases), `🏥️compile-health/🧪️tests` (existing, unchanged, still green), `🩺️dead-round` (names, binding env, dead and partial rounds en/de, status line, store gate x2), `🎫️tickets` (existing).
+- Before (fleet record, TG2b): 0 of 815 jobs done, every job `(cargo)` fault. After: not measurable on the fleet until the sidecars restart for the new code (restart scope is own code; foreign changes take 6 h/24 h/6 h).
+
+- Run 2 (`~/.l-CH1`, after two type-only fixes; the first overlay was swept while waiting for a slot): `tsc` over the 5 changed/new TS files and their imports: 0 errors in them (3 errors elsewhere are live reds: scheduler `maximumPreparing`, storybook engines import, cargo preparation arity); `bun test` of `💥️broken`, `🧷️origin`, `🩺️dead-round`, compile-health and `🧲️lane-bound`: 57 pass, 1 fail. The one failure is `💥️broken` "equal what real cargo reports ... (oracle: cargo itself)": the test finds the checkout by walking up to `MODULE.bazel`, which the overlay root lacks, so `rustup` ran in the wrong place and cargo failed; it does not touch the changed lines (only the child environment of the sweep changed).
+- Precheck (`conflicts.py` on queue + both stages): `CH1a OK`, `CH1b OK`. Bases equal live at queue time.
+
+## Not run / follow-ups
+1. The door suite (`📸️snapshot/🧪️tests/🟦️.ts`, real children) was not run at load 60-100; the changed line there is the child environment, now built by the tested function (same six keys).
+2. The held sidecar snapshot takes no lane lease while its jobs run (the door holds `snapshotRequireLeaseV1`); a concurrent acquire of the lane could advance it mid-job. Needs the lease in `snapshotHeldViewV1`'s caller.
+3. The Go launcher still resolves the root from the working directory; adoption happens in the TS door entry (before any state is declared), which is enough for `repo cargo`, but a declared-origin lookup in the launcher would also cover commands answered before the door.
+4. Optionally declare compile health as a `fleet run` operation (summary follow-up).

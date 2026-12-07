@@ -171,6 +171,11 @@ pub trait ArtifactEditor: Default + Send + 'static {
         Ok(None)
     }
 
+    /// 🎯️ Resolves the config owner for a command that carries an explicit window address.
+    fn retained_typed_window_config_target<'a>(verb: &str, _command: &'a Self::Command, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+        Self::retained_window_config_target(verb, view)
+    }
+
     fn retained_window_transient_target<'a>(_command: &'a Self::Command, _view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         Ok(None)
     }
@@ -403,6 +408,10 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn copy_fragment(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _interaction: &InteractionView<'_>) -> Result<ClipboardFragment, ClipboardError> {
         Err(ClipboardError::EmptySelection)
     }
+    /// ✂️ Copies exactly the editable selection that Cut will remove.
+    fn cut_fragment(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, interaction: &InteractionView<'_>) -> Result<ClipboardFragment, ClipboardError> {
+        Self::copy_fragment(doc, cfg, interaction)
+    }
     fn cut_operations(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _interaction: &InteractionView<'_>) -> Vec<Self::Mutation> {
         Vec::new()
     }
@@ -413,7 +422,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
         Ok(Vec::new())
     }
     /// 🎯️ Resolves where a paste lands from the framework interaction selection (a grid anchor, say) before [`Self::paste_emit`] reads it; defaults to the placement the request named.
-    fn paste_placement(_doc: &ArtifactView<'_, Self::Snapshot>, _interaction: &InteractionView<'_>, placement: PastePlacement) -> PastePlacement {
+    fn paste_placement(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _interaction: &InteractionView<'_>, placement: PastePlacement) -> PastePlacement {
         placement
     }
     /// 📋️ The paste emission when placement also reads or moves the viewer's config lane (a replay cursor, say); defaults to the document mutations of [`Self::paste_operations`].
@@ -427,6 +436,9 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn pending_effects(_owner: &ArtifactInstanceOperationOwnerHandle, _doc: &crate::ArtifactPendingView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _view: Option<&ViewModel>) -> Vec<Effect> {
         Vec::new()
     }
+    /// 🪢️ The peer window configuration this render body reads.
+    fn linked_render_window<'a>(_body_key: &str, _view_state: &'a ViewModel) -> Option<&'a str> { None }
+
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel) -> UiAssemblyResult<ComponentTree>;
     /// 🖼️ Renders against the same instance-retained operation owner used by typed jobs.
     fn render_with_instance_operation_owner(owner: &ArtifactInstanceOperationOwnerHandle, body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel) -> UiAssemblyResult<ComponentTree> {

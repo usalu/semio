@@ -117,7 +117,7 @@ pub(crate) fn try_run(input:&RuntimeArguments<'_>,root:&Path,cwd:&Path,executabl
         if !super::disk_admission::supports_child(root,&directory,cwd,child.as_os_str()){return None;}
         if let Err(code)=script_runtime::configure_capacity_program(&mut command,root,registry,executable.parent()?,input.options,env)?{return Some(code);}
     }
-    let session=session_store::scheduled_session(cwd,env).ok()?;
+    let session=session_store::scheduled_session(cwd,env,semio_framework_repo_workspace::spawn_command).ok()?;
     let wire=json!({"version":1,"parentPid":std::process::id(),"id":token,"address":session.address,"weight":session.weight,
         "language":args.language,"scheduler":{"id":ticket,"agent":session.agent_id,"options":args.flags}});
     let control=Control::create(&directory,&token).ok()?;

@@ -1,0 +1,9 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/repo/client/mcp/schema.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/repo/client/sqlite/schema.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🪶️sqlite/🧬️schema/🔣️.json",
+    "https://semio-tech.com/repo/developer-tools/request": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🧬️schema/🔣️.json"
+  }
+}

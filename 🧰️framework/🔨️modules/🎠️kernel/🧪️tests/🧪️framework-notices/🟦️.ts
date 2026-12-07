@@ -40,7 +40,7 @@ describe("framework notices", () => {
   });
 
   it("the clipboard refusals every editor and viewer raises resolve to their notices in both locales without an app table", () => {
-    for (const code of ["clipboard.copy.empty-selection", "clipboard.paste.empty", "clipboard.paste.incompatible", "clipboard.paste.unreadable"]) {
+    for (const code of ["clipboard.copy.empty-selection", "clipboard.copy.failed", "clipboard.paste.empty", "clipboard.paste.incompatible", "clipboard.paste.unreadable"]) {
       const row = fixture.notices.find((notice) => notice.code === code)!;
       for (const locale of ["en", "de"] as const) expect(faultNotice({ code }, [], "native", locale)).toEqual({ code, text: row[locale] });
     }

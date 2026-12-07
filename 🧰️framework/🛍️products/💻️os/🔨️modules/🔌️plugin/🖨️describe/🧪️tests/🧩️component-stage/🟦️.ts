@@ -112,3 +112,18 @@ test("describe source capture and retained roots are mutually exclusive",()=>{
  }
  expect(validate({all:false,pluginIds:["alpha"],profile:"prototype",facet:"model",snapshotSources:true,snapshotRoot:absolute})).toBe(false);
 });
+
+test("published emitter selection is exact and prototype only", async () => {
+ const {default: rows}=await import("./emitter-cases.json", {with:{type:"json"}});
+ const {Database}=await import("bun:sqlite");
+ const validate=new Ajv({strict:true}).compile(schema),db=new Database(":memory:"),pin=["a".repeat(64),"b".repeat(64),"c".repeat(64)].join(":");
+ db.run("create table cases(accepted integer)");
+ for(const row of rows){
+  const args=row.args.map(value=>value==="<pin>"?pin:value);
+  let independent=false;
+  try {const parsed=parseArgs({args,allowPositionals:true,strict:true,tokens:true,options:{"published-emitter":{type:"string"},profile:{type:"string"},all:{type:"boolean"}}});const values=parsed.values;independent=parsed.tokens.filter(token=>token.kind==="option"&&token.name==="published-emitter").length===1&&values.profile!=="release"&&typeof values["published-emitter"]==="string"&&/^[0-9a-f]{64}(?::[0-9a-f]{64}){2}$/u.test(values["published-emitter"]);}catch{}
+  db.run("insert into cases values(?)",[independent?1:0]);expect(independent).toBe(row.accepted);
+  if(row.accepted){const actual=componentsDescribeArgumentsV1(args);expect(actual.publishedEmitter).toBe(pin);expect(validate(actual)).toBe(true);}else expect(()=>componentsDescribeArgumentsV1(args)).toThrow();
+ }
+ expect(db.query("select sum(accepted) count from cases").get()).toEqual({count:2});db.close();
+});

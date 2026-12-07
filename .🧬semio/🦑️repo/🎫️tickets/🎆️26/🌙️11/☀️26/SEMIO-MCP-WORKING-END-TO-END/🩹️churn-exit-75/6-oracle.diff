@@ -1,0 +1,21 @@
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🛟️owner-isolation/🧪️tests/🐍️oracle/🐍️.py
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🛟️owner-isolation/🧪️tests/🐍️oracle/🐍️.py
+@@ -42,6 +42,11 @@
+     return {"revalidate": True, "entry": {"fragment": fragment, "attempts": used + 1, "at": now, **stamp}}
+ 
+ 
++def churn(case):
++    first = next((path for path in case["rows"] if path in case["changed"]), None)
++    return {"outcome": "defect", "exit": 1} if first is None else {"outcome": "churn", "path": first, "exit": 75}
++
++
+ if __name__ == "__main__":
+     corpus = json.load(sys.stdin)
+     rounds = corpus["retryRounds"]
+@@ -52,5 +57,6 @@
+     print(json.dumps({
+         "retry": {case["name"]: decide(case["attempts"], rounds) for case in corpus["cases"]},
+         "decisions": table,
++        "churn": {case["name"]: churn(case) for case in corpus["churnCases"]},
+         "revalidation": {case["name"]: revalidate(case.get("entry"), case["fragment"], case["now"], corpus["revalidation"]["cooldownMilliseconds"], corpus["revalidation"]["attempts"], case.get("implementation"), case.get("transient", False)) for case in corpus["revalidationCases"]},
+     }, ensure_ascii=False))

@@ -6,8 +6,32 @@ const CASES: &str = include_str!("🔣️.json");
 const LAUNCH: &str = include_str!("../../../../🚀️launcher/🧫️fixtures/🔣️.json");
 
 #[test]
+fn registry_bound_test_file_handoff_preserves_only_its_frontend() {
+    let cwd=std::env::current_dir().unwrap();
+    let root=version::required_root(&cwd).unwrap();
+    let executable=native_frontend_executable().unwrap();
+    let path=root.join(version::REGISTRY_PATH);
+    let cases:Value=serde_json::from_str::<Value>(CASES).unwrap()["registryHandoff"].take();
+    for row in cases.as_array().unwrap(){
+        let mut registry=registry::load(&path).unwrap();
+        registry.supported=row["supported"]==true;
+        let argv=text_list(&row["args"]).unwrap();
+        let authority=RegistryHandoff::prepare(&registry,root,row["kind"].as_str(),&argv).unwrap();
+        let mut command=Command::new("unused");
+        for key in ["SEMIO_TEST_FILE_CARGO_EXECUTOR","SEMIO_TEST_FILE_CARGO_VERDICT_EXECUTOR"]{command.env(key,"inherited");}
+        authority.apply(&mut command);
+        assert_eq!(command.get_args().collect::<Vec<_>>(),[registry.handoff(root).unwrap().as_os_str()]);
+        for variable in ["SEMIO_TOOL_REPO","SEMIO_TEST_FILE_CARGO_EXECUTOR","SEMIO_TEST_FILE_CARGO_VERDICT_EXECUTOR"]{
+            let expected=if row["provider"]==true{Some(Some(executable.as_os_str()))}else{(variable!="SEMIO_TOOL_REPO").then_some(None)};
+            let actual=command.get_envs().find(|(key,_)|*key==variable).map(|(_,value)|value);
+            assert_eq!(actual,expected,"{}: {variable}",row["name"]);
+        }
+    }
+}
+
+#[test]
 fn build_workers_use_the_selected_repository_executable() {
-    let rows: Value = serde_json::from_str(include_str!("repository-executable.json")).unwrap();
+    let rows: Value = serde_json::from_str::<Value>(CASES).unwrap()["repositoryExecutable"].take();
     for row in rows.as_array().unwrap() {
         let mut command = Command::new("unused");
         if let Some(inherited) = row["inherited"].as_str() { command.env("SEMIO_TOOL_REPO", inherited); }
@@ -47,7 +71,7 @@ fn plans_match_launcher_vectors() {
 fn opaque_tail_matches_process_vector() {
     let contract: Value = serde_json::from_str(registry::RAW).unwrap();
     let runtime = &contract["runtimes"]["bun"];
-    let vector: Value = serde_json::from_str(include_str!("📜️argv.json")).unwrap();
+    let vector: Value = serde_json::from_str::<Value>(CASES).unwrap()["argv"].take();
     let tail = text_list(&vector["tail"]).unwrap();
     let args: Vec<_> = ["--cwd=dir with space".to_string(), "./probe.ts".to_string()]
         .into_iter().chain(tail.iter().cloned()).collect();
@@ -60,10 +84,11 @@ fn opaque_tail_matches_process_vector() {
 #[test]
 fn warm_admission_matches_platform_vectors() {
     let corpus: Value = serde_json::from_str(CASES).unwrap();
-    for row in corpus.as_array().unwrap() {
+    for row in corpus["warmAdmission"].as_array().unwrap() {
         let namespace = match row["namespace"].as_str().unwrap() {
             "managed" => Some(Namespace::Managed),
             "detached" => Some(Namespace::Detached),
+            "drifted" => Some(Namespace::Drifted),
             "unmanaged" => Some(Namespace::Unmanaged),
             "cold" => Some(Namespace::Cold),
             "invalid" => None,
@@ -102,7 +127,7 @@ mod filesystem {
         let sandbox = Sandbox::new();
         let declarations = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors()
             .find(|path| path.join(version::REGISTRY_PATH).is_file()).unwrap();
-        let classification = |root: &Path| namespace::observe(root, declarations, |relative| crate::repo_cli::machine_state::path(root, [relative], &|_| None), &|| false).unwrap();
+        let classification = |root: &Path| namespace::observe(root, declarations, |relative| machine_state::path(root, [relative], &|_| None), &|| false).unwrap();
         let contents = fs::symlink_metadata(&sandbox.0).unwrap().modified().unwrap();
         assert_eq!(classification(&sandbox.0), Some(Namespace::Cold));
         assert_eq!(fs::symlink_metadata(&sandbox.0).unwrap().modified().unwrap(), contents);
@@ -174,14 +199,14 @@ mod filesystem {
 
 #[test]
 fn selected_runtime_failure_stays_with_its_owner() {
-    let case: Value = serde_json::from_str(include_str!("launch-error.json")).unwrap();
+    let case: Value = serde_json::from_str::<Value>(CASES).unwrap()["launchError"].take();
     let missing = std::env::current_exe().unwrap().join(case["program"].as_str().unwrap());
     assert_eq!(super::run(Command::new(missing), None), case["exitCode"].as_i64().unwrap() as i32);
 }
 
 #[test]
 fn native_script_preserves_os_tail_only_after_the_script_path() {
-    let vector: Value = serde_json::from_str(include_str!("opaque-tail.json")).unwrap();
+    let vector: Value = serde_json::from_str::<Value>(CASES).unwrap()["opaqueTail"].take();
     #[cfg(unix)]
     let opaque = {
         use std::os::unix::ffi::OsStringExt;

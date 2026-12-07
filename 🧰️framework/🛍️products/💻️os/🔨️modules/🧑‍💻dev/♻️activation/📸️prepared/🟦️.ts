@@ -13,7 +13,8 @@ import {MODULE_SHARD_DIRECTORY,componentOwnerRootV1} from "../../../🔌️plugi
 import {PREVIEW2_VENDOR_RELATIVE} from "../../../🔌️plugin/🌐️browser-bundle/🕸️imports/🟦️.ts";
 import {activationFilesDigest,collectActivationArtifactsV1} from "../🔖️identity/🟦️.ts";
 import {stagedComponentFacts} from "../🔍️freshness/🟦️.ts";
-import {publishActivatedExtension} from "../📥️installation/🟦️.ts";
+import {publishActivatedExtension,publishPreparedActivatedExtensionV1} from "../📥️installation/🟦️.ts";
+import {withPreparedBrowserCompletionsV1,type PreparedBrowserCompletionGroupV1} from "../../../🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/👓️reading/🟦️.ts";
 import {ACTIVATION_RECEIPT_FILE,activationSourceFreshnessDirectory,builtPluginModulesRootIn,developmentRuntimeRoot,healthyPreparedComponents,nextActivationReceipt,preparedComponentVerdict,publishActivationReceipt,readActivationReceipt} from "../🟦️.ts";
 
 /** 📸️ Publishes the selected session and activation receipt from one prepared source cut. */
@@ -24,11 +25,20 @@ export async function publishPreparedPlaygroundActivationV1(workspace:string,inv
  if(request.renderer==="native"||request.variant!==variant||request.profile!==profile)throw Error("Exact prepared browser activation request required");
  const identity={version:1 as const,sourceDigest:cut.sourceDigest},runtime=developmentRuntimeRoot(workspace,variant,profile,request.renderer,identity),moduleRoot=builtPluginModulesRootIn(workspace,profile,identity),receiptRoot=join(runtime,"activation");
  const {session,projection}=await stagePreparedCutPlaygroundSessionV1(workspace,invocation,control,proof,variant,catalogDirectory,selected);check();const catalog=new Map(projection.entries.map(row=>[row.pluginId,row]));
- const verdicts=session.plugins.map(row=>preparedComponentVerdict(stagedComponentFacts(moduleRoot,row.pluginId,cut.sourceRoot))),healthy=healthyPreparedComponents(verdicts,session.registryPluginId);if(healthy.refusal)throw Error(healthy.refusal);
+ const sourcing=variant==="sourcing";
+ if(sourcing){const required=["sourcing","sourcing-module-beams","sourcing-module-slabs","sourcing-module-windows"],ids=session.plugins.map(row=>row.pluginId);if(profile!=="prototype"||request.renderer!=="react"||session.registryPluginId!=="sourcing"||selected.size!==required.length||ids.length!==required.length||new Set(ids).size!==ids.length||required.some(id=>!selected.has(id)||!ids.includes(id))||projection.entries.filter(row=>selected.has(row.pluginId)).length!==selected.size)throw Error("Exact captured Sourcing selection required");}
+ const publish=async(group?:PreparedBrowserCompletionGroupV1,recheck?:()=>Promise<void>)=>{
+ const facts=session.plugins.map(row=>stagedComponentFacts(moduleRoot,row.pluginId,cut.sourceRoot)),verdicts=facts.map(row=>preparedComponentVerdict(row)),healthy=healthyPreparedComponents(verdicts,session.registryPluginId);if(healthy.refusal)throw Error(healthy.refusal);
+ if(sourcing&&(healthy.prepared.length!==selected.size||healthy.prepared.some(id=>!selected.has(id))||facts.some(row=>row.sourceVerdict?.kind!=="current")))throw Error("Complete current Sourcing boot required");
  const support=new Map<string,string>();for(const directory of [PREVIEW2_VENDOR_RELATIVE,MODULE_SHARD_DIRECTORY])for(const[name,path]of artifactFiles(join(moduleRoot,directory)))support.set(join(directory,name),path);
  const supportDigest=await withPreparedInfiniteFontArtifactV1(workspace,invocation,control,proof,async artifact=>{support.set(FONT_ASSET,join(artifact.path,FONT_ASSET));return activationFilesDigest(support,control.signal);});check();
  const completed=await collectActivationArtifactsV1(healthy.prepared.map(pluginId=>{const target=catalog.get(pluginId);if(!target)throw Error("Prepared activation catalog entry required");return {pluginId,files:artifactFiles(join(moduleRoot,target.directoryName)),sourceRoot:join(cut.sourceRoot,componentOwnerRootV1(target.cratePath)),freshnessDirectory:activationSourceFreshnessDirectory(runtime,pluginId)};}),supportDigest,control.signal);
  const previous=existsSync(join(receiptRoot,ACTIVATION_RECEIPT_FILE))?readActivationReceipt(receiptRoot):undefined,receipt=nextActivationReceipt(variant,profile,completed,previous);
- for(const row of receipt.plugins){check();const target=catalog.get(row.pluginId);if(!target)throw Error("Prepared activation catalog entry required");if(target.role==="extension")await publishActivatedExtension(workspace,invocation,target,join(moduleRoot,target.directoryName),join(runtime,"extensions"),row.artifactSha256,row.rebuiltAt,control.signal);}
+ for(const row of receipt.plugins){check();const target=catalog.get(row.pluginId);if(!target)throw Error("Prepared activation catalog entry required");if(target.role==="extension"){if(group)await publishPreparedActivatedExtensionV1(workspace,invocation,target,join(runtime,"extensions"),row.artifactSha256,row.rebuiltAt,group);else await publishActivatedExtension(workspace,invocation,target,join(moduleRoot,target.directoryName),join(runtime,"extensions"),row.artifactSha256,row.rebuiltAt,control.signal);}}
+ if(recheck)await recheck();check();return receipt;
+ };
+ let receipt;
+ if(!sourcing)receipt=await publish();
+ else{const rows=[...selected].map(pluginId=>{const target=catalog.get(pluginId);if(!target)throw Error("Prepared activation catalog entry required");return {pluginId,cratePath:target.cratePath,directoryName:target.directoryName};});receipt=await withPreparedBrowserCompletionsV1(workspace,invocation,control,proof,rows,(group,recheck)=>publish(group,recheck));}
  check();publishActivationReceipt(receiptRoot,receipt);
 }

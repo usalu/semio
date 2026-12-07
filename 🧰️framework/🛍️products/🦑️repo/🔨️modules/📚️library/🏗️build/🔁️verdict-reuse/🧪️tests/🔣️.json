@@ -3,7 +3,9 @@
     {"name": "unicode keys and nested order", "document": {"b": [3, 1, {"z": 1, "a": "ä🧪️"}], "a": {"y": null, "x": true}, "version": 1}},
     {"name": "empty containers", "document": {"e": {}, "l": [], "s": ""}}
   ],
+  "jsonLeaf": {"v":1,"example":"import './not-a-dependency';"},
   "specifiers": [
+    {"text": "import{one}from\"./one\";import data from\"./catalog.json\" with{type:\"json\"};import\"./side\";export*from\"./all\";export{two}from\"./two\";import type{T}from\"./type\";", "specifiers": ["./all", "./catalog.json", "./one", "./side", "./two", "./type"]},
     {"text": "import a from \"./a.ts\";\nimport {b,\n c} from '../b';\nimport type {T} from \"./t\";\nexport * from \"./re\";\nexport {x} from './x.json' with {type:\"json\"};\nimport \"./side\";\nconst d=await import(\"./dyn\");\nconst r=require(\"./req\");\nimport z from \"pkg/sub\";\nimport {q} from \"@scope/pkg/deep\";\nimport fs from \"node:fs\";\nconst e=\"not an import\";\nexport const s=\"also not\";", "specifiers": ["../b", "./a.ts", "./dyn", "./re", "./req", "./side", "./t", "./x.json", "@scope/pkg/deep", "node:fs", "pkg/sub"]}
   ]
 }

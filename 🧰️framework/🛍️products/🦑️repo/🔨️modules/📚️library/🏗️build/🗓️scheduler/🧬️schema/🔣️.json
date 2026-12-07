@@ -51,6 +51,14 @@
     "fairnessSlack": 1,
     "defaultWeight": 1,
     "availableHeadroomMegabytes": 512,
+    "backfillMaxMegabytes": 1024,
+    "backfillMaxRunning": 4,
+    "backfillClasses": [
+     "plan",
+     "script",
+     "test",
+     "generate"
+    ],
     "sharedCompilerLanes": {
      "rustc": 2,
      "tsc": 2,
@@ -100,6 +108,9 @@
     "fairnessSlack",
     "defaultWeight",
     "availableHeadroomMegabytes",
+    "backfillMaxMegabytes",
+    "backfillMaxRunning",
+    "backfillClasses",
     "sharedCompilerLanes",
     "compactEveryEvents",
     "minimumCostMilli",
@@ -190,6 +201,23 @@
     "availableHeadroomMegabytes": {
      "type": "integer",
      "minimum": 0
+    },
+    "backfillMaxMegabytes": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "A queued job whose reservation is at most this many megabytes is light: it may start ahead of a head of the line that does not fit the host budget (bounded backfill)."
+    },
+    "backfillMaxRunning": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "At most this many light jobs run at once as backfill; 0 turns the backfill off. With the bound that the head always fits beside the running light jobs, it caps how long the head can wait for them."
+    },
+    "backfillClasses": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/JobClass"
+     },
+     "description": "Job classes that are light whatever they reserve (never compile and never service): they do not compile, so they may start ahead of a head that waits for memory."
     },
     "sharedCompilerLanes": {
      "type": "object",

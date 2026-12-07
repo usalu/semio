@@ -36,6 +36,8 @@ pub struct OriginalMediaFormatInput<T, const N: usize> {
 impl<T, const N: usize> OriginalMediaFormatInput<T, N> {
     pub fn loan(&self) -> OriginalMediaLoan<'_> { self.origin.loan() }
     pub fn admits_origin(&self, current: OriginalMediaLoan<'_>) -> bool { self.origin.matches(current) }
+    #[cfg(test)]
+    pub(crate) fn fixture(loan:OriginalMediaLoan<'_>,target:T,bytes:ControlledRetirement<PagedBytes<N>>)->Result<Self,ValueError>{Ok(Self{origin:MediaOrigin::capture(loan)?,target,bytes})}
 }
 
 pub(crate) fn paid(effect: &mut RetainedAllocationEffect<'_>, demand: RetirementDemand, work: u64) -> Result<bool, ValueError> {

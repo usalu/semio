@@ -24,7 +24,7 @@ pub(super) fn read_dir_names(dir: &Path, directories_only: bool) -> Vec<String> 
     let mut names: Vec<String> = entries
         .flatten()
         .filter(|entry| !directories_only || entry.path().is_dir())
-        .map(|entry| entry.file_name().to_string_lossy().to_string())
+        .filter_map(|entry| entry.file_name().into_string().ok())
         .collect();
     names.sort();
     names

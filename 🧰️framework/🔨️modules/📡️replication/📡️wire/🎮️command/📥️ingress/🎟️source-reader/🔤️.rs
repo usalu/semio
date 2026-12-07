@@ -57,6 +57,9 @@ impl OriginalCommandField{
   (Demand{copy_bytes:copy,capacity_bytes:capacity,depth:1,..Default::default()},work)
  }
 
+ /// 🪫️ Quotes the one unbounded demand of this field: its byte backing, reserved before any byte is copied.
+ pub fn reservation_demand(&self)->Option<Demand>{(self.phase==2&&self.bytes.is_none()).then(||PagedCommandReader::source_field_demand(self.length))}
+
  /// 🏁️ Borrows validated, completely copied field bytes without transferring their owner.
  pub fn characters(&self)->Option<usize>{(self.phase==5&&self.text).then_some(self.characters)}
  /// 📚️ Borrows completed field bytes.

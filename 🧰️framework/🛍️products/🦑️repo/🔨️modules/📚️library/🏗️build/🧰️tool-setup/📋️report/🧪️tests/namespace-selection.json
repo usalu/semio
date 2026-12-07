@@ -1,0 +1,9 @@
+[
+  {"arguments": ["--lang=en", "tools", "verify", "rust"], "requiresWorkspaceNamespace": false},
+  {"arguments": ["--lang=de", "tools", "verify", "rustup"], "requiresWorkspaceNamespace": false},
+  {"arguments": ["--lang=en", "tools", "verify", "rustup", "rust", "rustup"], "requiresWorkspaceNamespace": false},
+  {"arguments": ["--lang=de", "tools", "verify", "rust", "bun"], "requiresWorkspaceNamespace": true},
+  {"arguments": ["--lang=en", "tools", "verify", "node-native-core", "rustup"], "requiresWorkspaceNamespace": true},
+  {"arguments": ["--lang=de", "tools", "verify"], "requiresWorkspaceNamespace": true},
+  {"arguments": ["--lang=en", "tools", "verify", "unregistered"], "requiresWorkspaceNamespace": null}
+]

@@ -4,6 +4,9 @@ use super::*;
 use semio_framework_repo_workspace::{Pattern, PatternSet};
 use std::fs::DirEntry;
 
+#[path = "parallel.rs"]
+mod parallel;
+
 pub(super) struct Rules(PatternSet);
 
 impl Rules {
@@ -60,7 +63,8 @@ pub(super) struct Walk<'a> {
 impl Walk<'_> {
     fn ignored_directory(&self, relative: &str, name: &str) -> bool {
         name.starts_with('.') || self.rules.excludes(relative, true)
-            || self.visibility == Visibility::Considered && self.codebase.is_repo_excluded_path(&format!("{relative}/_"))
+            || self.visibility == Visibility::Considered && (self.codebase.is_repo_excluded_path(&format!("{relative}/_"))
+                || self.codebase.compiled_gitignore().is_some_and(|ignore| ignore.ignores_subtree(relative)))
     }
 
     pub(super) fn scoped(&self, directory: &str, check: &mut impl FnMut() -> bool, visit: &mut impl FnMut(&str) -> bool) -> bool {
@@ -96,7 +100,7 @@ impl Walk<'_> {
                 let mut selected = None;
                 for entry in entries.flatten() {
                     if !check() { return false; }
-                    if entry.file_name().to_string_lossy() == part {
+                    if entry.file_name() == std::ffi::OsStr::new(part) {
                         selected = physical(&entry);
                         break;
                     }
@@ -126,29 +130,29 @@ impl Walk<'_> {
             }
     }
 
-    fn directory(&self, directory: &str, check: &mut impl FnMut() -> bool, visit: &mut impl FnMut(&str, bool) -> bool) -> bool {
-        if !check() { return false; }
+    fn read_directory(&self, directory: &str, check: &mut impl FnMut() -> bool) -> Option<(Vec<Entry>, bool)> {
+        if !check() { return None; }
         let absolute = self.codebase.root_dir.join(directory);
-        let Ok(entries) = std::fs::read_dir(&absolute) else { return true; };
+        let Ok(entries) = std::fs::read_dir(&absolute) else { return Some((Vec::new(), false)); };
         let mut children = Vec::new();
         let mut contains_file = false;
         let mut markers = artifact_ids::FolderMarkers::default();
         let mut complete = true;
         for entry in entries {
-            if !check() { return false; }
+            if !check() { return None; }
             let Ok(entry) = entry else { complete = false; continue; };
             let name = entry.file_name();
-            let spelling = name.to_string_lossy();
+            let Some(spelling) = name.to_str() else { continue; };
             let kind = physical(&entry);
             if self.folder_epoch.is_some() {
-                markers.observe(&absolute, &spelling, name.to_str().and(kind));
+                markers.observe(&absolute, spelling, kind);
             }
             let Some(is_dir) = kind else { continue; };
             if !is_dir && !self.files && contains_file { continue; }
             let path = if directory.is_empty() { spelling.to_string() } else { format!("{directory}/{spelling}") };
             let relative = Path::new(&path);
             if is_dir {
-                if relative < self.after && !self.after.starts_with(relative) || self.ignored_directory(&path, &spelling) { continue; }
+                if relative < self.after && !self.after.starts_with(relative) || self.ignored_directory(&path, spelling) { continue; }
             } else {
                 if !self.folders && relative <= self.after { continue; }
                 if !self.included_file(&path) { continue; }
@@ -161,6 +165,11 @@ impl Walk<'_> {
             let kind = if markers.required(&absolute) { FolderKind::Required } else { FolderKind::Organization };
             self.codebase.remember_folder_kind(directory, kind, epoch);
         }
+        Some((children, contains_file))
+    }
+
+    fn directory(&self, directory: &str, check: &mut impl FnMut() -> bool, visit: &mut impl FnMut(&str, bool) -> bool) -> bool {
+        let Some((mut children, contains_file)) = self.read_directory(directory, check) else { return false; };
         if self.folders && contains_file && !directory.is_empty() && Path::new(directory) > self.after && !visit(directory, true) { return false; }
         children.sort_unstable_by(|a,b| a.path.cmp(&b.path));
         for child in children {

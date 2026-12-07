@@ -4,19 +4,23 @@ import {requirePreparedComponentCutV1,requirePreparedComponentCutPlanV1,requireP
 import {requireRetainedComponentClaimV1,requireRetainedComponentClaimPlanV1,requireRetainedComponentClaimDeclarationV1,type RetainedComponentClaimV1} from "../🔏️retained/🟦️.ts";
 
 export type ComponentSourceAuthorityV1=Readonly<{preparedCut?:PreparedComponentCutV1;retainedClaim?:RetainedComponentClaimV1}>;
+function requireExclusiveComponentSourceV1(value:ComponentSourceAuthorityV1):void{
+ if(value.preparedCut!==undefined&&value.retainedClaim!==undefined)throw Error("One component source authority required");
+}
+
 /** 🧭️ Borrows exactly one live component source authority, or the ordinary live source. */
 export function requireComponentSourceV1(value:ComponentSourceAuthorityV1,invocation:ScriptInvocation,control:ResourceLeaseControl){
- if(value.preparedCut!==undefined&&value.retainedClaim!==undefined)throw Error("One component source authority required");
+ requireExclusiveComponentSourceV1(value);
  return value.preparedCut!==undefined?requirePreparedComponentCutV1(value.preparedCut,invocation,control):value.retainedClaim!==undefined?requireRetainedComponentClaimV1(value.retainedClaim,invocation,control):undefined;
 }
 /** 🎯️ Requires the selected plan from the same live component source authority. */
 export function requireComponentSourcePlanV1(value:ComponentSourceAuthorityV1,invocation:ScriptInvocation,control:ResourceLeaseControl,pluginIds:ReadonlySet<string>){
- requireComponentSourceV1(value,invocation,control);
+ requireExclusiveComponentSourceV1(value);
  return value.preparedCut!==undefined?requirePreparedComponentCutPlanV1(value.preparedCut,invocation,control,pluginIds):value.retainedClaim!==undefined?requireRetainedComponentClaimPlanV1(value.retainedClaim,invocation,control,pluginIds):undefined;
 }
 /** 📋️ Requires a declared component under the same live source authority. */
 export function requireComponentSourceDeclarationV1(value:ComponentSourceAuthorityV1,invocation:ScriptInvocation,control:ResourceLeaseControl,manifest:string,packageName:string):void{
- requireComponentSourceV1(value,invocation,control);
+ requireExclusiveComponentSourceV1(value);
  if(value.preparedCut!==undefined)requirePreparedComponentCutDeclarationV1(value.preparedCut,invocation,control,manifest,packageName);
  if(value.retainedClaim!==undefined)requireRetainedComponentClaimDeclarationV1(value.retainedClaim,invocation,control,manifest,packageName);
 }

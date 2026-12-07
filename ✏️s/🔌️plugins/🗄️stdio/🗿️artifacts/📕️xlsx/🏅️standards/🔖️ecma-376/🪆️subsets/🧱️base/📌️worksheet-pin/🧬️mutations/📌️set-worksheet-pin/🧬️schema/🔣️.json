@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/worksheet-pin/mutation/set-worksheet-pin/schema.json",
+  "title": "SetWorksheetPin",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "relationshipId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

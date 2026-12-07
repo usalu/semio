@@ -3,6 +3,7 @@ import {dirname,join,resolve} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
 
 export const TARGET_EXECUTION_SCHEMA = "🏗️build/🏃️execution/🧬️schema/🔣️.json";
+export const TARGET_WORK_SCHEMA = "🏗️build/🏃️execution/🧬️schema/⚖️work.json";
 export const TARGET_CACHE_SCHEMA = "🏗️build/🏃️execution/🧬️schema/💾️cache.json";
 export const LIBRARY_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 export const LIBRARY_URL = pathToFileURL(join(LIBRARY_ROOT,"🟨️.mjs")).href;

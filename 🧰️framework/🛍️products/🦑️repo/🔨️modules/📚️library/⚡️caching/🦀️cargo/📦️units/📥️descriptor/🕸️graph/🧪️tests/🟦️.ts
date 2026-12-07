@@ -8,7 +8,7 @@ import fixture from "./🔣️.json";
 test("selected Cargo adapter refusal follows the planned build-script edge before Source reads",()=>{
  const db=new Database(":memory:"),control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>{},yieldContinuation:async()=>{}};
  try{for(const row of fixture.cases){
-  const {roots,units}=structuredClone(cargoFixture.cases.find(input=>input.id===row.base)!);
+  const {roots,units}=structuredClone(cargoFixture.cases.find(input=>input.id===row.base)!) as {roots:unknown;units:{mode:string;dependencies:{index:number}[]}[]};
   if(row.scriptRun){
    units.push({...units[2]!,mode:"run-custom-build",dependencies:[{...units[3]!.dependencies[2]!,index:2}]});
    units[3]!.dependencies[2]!.index=4;
@@ -25,7 +25,7 @@ test("selected Cargo adapter refusal follows the planned build-script edge befor
     UNION SELECT unit.id,prior.adapter FROM units unit,json_each(unit.dependencies) edge JOIN inherited prior ON edge.value->>'unit'=prior.id
    ) SELECT id,adapter FROM inherited ORDER BY id,adapter`).all(JSON.stringify(graph.units),JSON.stringify(row.unsupportedProfiles));
   const refusals=cargoRustAdapterRefusalsV1(graph,control);
-  expect(refusals.flatMap(item=>item.adapters.map(adapter=>({id:item.unit,adapter}))),row.id).toEqual(expected);
+  expect<unknown>(refusals.flatMap(item=>item.adapters.map(adapter=>({id:item.unit,adapter}))),row.id).toEqual(expected);
   expect([...new Set(refusals.flatMap(item=>item.adapters))].sort(),row.id).toEqual(row.adapters);
   expect(graph.units.every(unit=>!unit.sourceInputs.length),row.id).toBe(true);
  }}finally{db.close();}

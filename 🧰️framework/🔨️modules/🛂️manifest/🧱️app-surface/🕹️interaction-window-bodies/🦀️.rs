@@ -44,9 +44,8 @@ pub fn panel_leaf_body_keys(app: &AppDefinition) -> Vec<String> {
 //#endregion 🔖️InteractionRefreshScope
 
 /// 🎬️ The six framework-owned Interaction actions, auto-injected into any `AppDefinition` that
-/// declares at least one `InteractionDefinition` — mirrors `history_action_definitions`/
-/// `clipboard_action_definitions`, except conditional (like `set_active_utility_action_definition`)
-/// rather than unconditional: returns `[]` when `app.interactions` is empty. `interactionSelect`/
+/// declares at least one `InteractionDefinition`. Returns `[]` when `app.interactions`
+/// is empty. `interactionSelect`/
 /// `interactionHover` are the raw dispatch verbs renderers translate clicks/marquee/hover into
 /// (never in the palette); `clearSelection`/`selectAll`/`setSelectionMode`/`setInteractionGranularity`
 /// are user-facing and drive the per-domain Select controls.

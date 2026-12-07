@@ -2,10 +2,9 @@
 import { captureProgramRetirementOwnersV1, sameProgramRetirementOwnersV1, type ProgramRetirementRequestV1 } from "../../🚪️program-retirement/🟦️.ts";
 import { useCallback, useEffect, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { shellHumanChangeRecoveryV1, type ShellHumanV1 } from "../../🔀️surface-switch/🟦️.ts";
-import { renameLayoutWindowIdsV1, spawnedLayoutRenameV1 } from "../../🪟️spawned-program/🟦️.ts";
-import type { WindowLayoutNode } from "@semio-tech/ui-layout";
+import { spawnedGuestLayoutToShellV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
-import { resolveFrameworkLayoutSeed, frameworkLayoutDeclaredInstances } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+import { resolveFrameworkLayoutSeed } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { panelJsonFromState, parsePanelState, type SpacePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { windowFaultFromError } from "../../🩺️fault/🟦️.ts";
 import { seededActiveWindowId } from "../../🎚️shell-model/🟦️.tsx";
@@ -13,7 +12,7 @@ import { SPAWNED_FOCUS_FRAME_BUDGET, withLocalizedWindowKindLabels } from "../..
 import type { useDocumentServicesState } from "../🔶️document-services/🟦️.ts";
 
 /** 🔹 Builds updateSpacePanel, retireSessionInstance, sessionHumanRef of useSpawnedSession. */
-export function useUpdateSpacePanelState({ admitProgramRetirementRef, session, seededFocusedProgramKeyRef, focusedProgramKey, activeToolIdRef, writeToolRegister, focusedSpawnedId, focusedApp, sessionLayoutBeforeSpawnRef, shellLayout, activeWindowIdRef, appLabelsOverlay, uiTerminology, uiLocale, dispatch, scope, loadedPluginsRef, openDocumentSessionsRef, closeDocumentRef, documentAttachmentLanesRef, identity, sessionRef, shellSessionLaneRef, refreshUi, reportRefreshFault, establishPrimaryWithShardRetry, pluginSupervisorByIdRef, sessionHumanKey }: Pick<ReturnType<typeof useDocumentServicesState>, "session" | "seededFocusedProgramKeyRef" | "focusedProgramKey" | "activeToolIdRef" | "writeToolRegister" | "focusedSpawnedId" | "focusedApp" | "sessionLayoutBeforeSpawnRef" | "shellLayout" | "activeWindowIdRef" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "dispatch" | "scope" | "loadedPluginsRef" | "openDocumentSessionsRef" | "closeDocumentRef" | "documentAttachmentLanesRef" | "identity" | "sessionRef" | "shellSessionLaneRef" | "refreshUi" | "reportRefreshFault" | "establishPrimaryWithShardRetry" | "pluginSupervisorByIdRef" | "sessionHumanKey"> & { readonly admitProgramRetirementRef: { current: ProgramRetirementRequestV1 } }) {
+export function useUpdateSpacePanelState({ admitProgramRetirementRef, session, seededFocusedProgramKeyRef, focusedProgramKey, activeToolIdRef, writeToolRegister, focusedSpawnedId, focusedApp, sessionLayoutBeforeSpawnRef, shellLayout, activeWindowIdRef, appLabelsOverlay, uiTerminology, uiLocale, dispatch, scope, loadedPluginsRef, openDocumentSessionsRef, closeDocumentRef, documentAttachmentLanesRef, identity, sessionRef, shellSessionLaneRef, refreshUi, reportRefreshFault, establishPrimaryWithShardRetry, pluginSupervisorByIdRef, sessionHumanKey, spawnedWorkspacesRef, focusedProgram }: Pick<ReturnType<typeof useDocumentServicesState>, "session" | "seededFocusedProgramKeyRef" | "focusedProgramKey" | "activeToolIdRef" | "writeToolRegister" | "focusedSpawnedId" | "focusedApp" | "sessionLayoutBeforeSpawnRef" | "shellLayout" | "activeWindowIdRef" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "dispatch" | "scope" | "loadedPluginsRef" | "openDocumentSessionsRef" | "closeDocumentRef" | "documentAttachmentLanesRef" | "identity" | "sessionRef" | "shellSessionLaneRef" | "refreshUi" | "reportRefreshFault" | "establishPrimaryWithShardRetry" | "pluginSupervisorByIdRef" | "sessionHumanKey" | "spawnedWorkspacesRef" | "focusedProgram"> & { readonly admitProgramRetirementRef: { current: ProgramRetirementRequestV1 } }) {
   const shellLayoutRef = useRef(shellLayout);
   shellLayoutRef.current = shellLayout;
   useEffect(() => {
@@ -24,10 +23,14 @@ export function useUpdateSpacePanelState({ admitProgramRetirementRef, session, s
     if (previous !== "" && activeToolIdRef.current) writeToolRegister(null, null);
     if (focusedSpawnedId !== null && focusedApp !== null) {
       if (sessionLayoutBeforeSpawnRef.current === null) sessionLayoutBeforeSpawnRef.current = { layout: shellLayoutRef.current ?? null, activeWindowId: activeWindowIdRef.current };
-      const seed = resolveFrameworkLayoutSeed(focusedApp.defaultLayout, withLocalizedWindowKindLabels(focusedApp.windowKinds), appLabelsOverlay, uiTerminology, uiLocale);
-      const modeLayout = renameLayoutWindowIdsV1(seed.modeLayout, spawnedLayoutRenameV1(focusedSpawnedId, focusedApp.windowKinds, frameworkLayoutDeclaredInstances(focusedApp.defaultLayout, focusedApp.windowKinds))) as WindowLayoutNode;
+      if (!focusedProgram) return;
+      const binding = { id: focusedSpawnedId, pluginId: focusedProgram.pluginId, appId: focusedProgram.appId, instanceId: focusedProgram.instanceId };
+      const workspace = spawnedWorkspacesRef.current.read(binding);
+      if (!workspace) return;
+      const modeLayout = spawnedGuestLayoutToShellV1(focusedSpawnedId, workspace.layout, focusedApp.windowKinds);
+      if (!modeLayout) return;
       dispatch({ type: "SET_SHELL_LAYOUT", value: modeLayout });
-      dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: seededActiveWindowId(modeLayout) });
+      dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: workspace.activeWindowId === null ? seededActiveWindowId(modeLayout) : spawnedWindowInstanceIdV1(focusedSpawnedId, workspace.activeWindowId) });
       return;
     }
     const restored = sessionLayoutBeforeSpawnRef.current;

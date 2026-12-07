@@ -37,9 +37,9 @@ def authority(db,wire):
         doc = json.loads(wire,object_pairs_hook=unique)
     except ValueError:
         return None
-    for tool in doc["tools"]:
-        summary = tool.pop("summary")
-        if set(summary) != {"en","de"} or not all(isinstance(text,str) and text for text in summary.values()):
+    descriptions = [doc["messages"].pop("execUsage"), *(tool.pop("summary") for tool in doc["tools"])]
+    for description in descriptions:
+        if set(description) != {"en","de"} or not all(isinstance(text,str) and text for text in description.values()):
             return None
     return db.execute("select fullkey,type,atom from json_tree(?) order by fullkey",
                       (json.dumps(doc),)).fetchall()

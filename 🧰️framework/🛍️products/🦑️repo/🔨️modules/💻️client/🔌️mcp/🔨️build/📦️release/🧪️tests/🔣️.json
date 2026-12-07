@@ -1,4 +1,20 @@
 {
+  "lockScope": {
+    "manifest": "cli/Cargo.toml",
+    "files": {
+      "Cargo.toml": "[workspace]\nmembers=[\"cli\"]\nexclude=[\"independent\"]\n",
+      "Cargo.lock": "",
+      "cli/Cargo.toml": "[package]\nname=\"repo-cli\"\nversion=\"0.1.0\"\nworkspace=\"..\"\n",
+      "cli/src/lib.rs": "",
+      "independent/Cargo.toml": "[workspace]\n",
+      "independent/Cargo.lock": ""
+    },
+    "owner": "Cargo.toml",
+    "unresolved": [
+      "Cargo.toml",
+      "independent/Cargo.toml"
+    ]
+  },
   "files": {
     "main.rs": "fn main() { print!(\"{}\", include_str!(\"Cargo.lock\")); }\n",
     "Cargo.toml": "[package]\nname=\"frozen\"\nversion=\"0.1.0\"\n",
@@ -12,12 +28,23 @@
     ".cargo/config.toml",
     "rust-toolchain.toml"
   ],
-  "binary": "fixture-produced executable bytes\n",
-  "nativeHeaders": {
-    "darwin": "cffaedfe",
-    "linux": "7f454c46",
-    "win32": "4d5a"
-  },
+    "nativeBinaries": {
+      "darwin": {
+        "gzipBase64": "H4sIAAAAAAAC/+3bQWsTQRQH8DfbLEQaNKeQHsRQpCoKCZ4CHozSpS22TTE5LBUcollNsCqkW1vbgntpiQieFAQv3lSIB7UXQaH0oOBFokLBgnjUgx/Agto32Wm3XQMtevT/g8fu7My8mXnsdd6tfv8VIxLEDA5+p35+maOU+kRdqs0h5ciJPmvUOp2nPwjanspzr5WnaNnFNvNzoQm6bepYX0NK15lyg2HhfHXDHxvb1N4iQl54X/75BgeGT1m9A8VgfZXngdi6n/W2CJ27m8jL7KAOKk9G1zrJkc357zY/VcU7OUZCUwwdf2M3+XlVPdIT47X0WPVcunx9rKz7j+p+/yydrRCtMhFFRYIO8rmSberYwxHnyPC+o/w8pNtZXae9uu2pc+3kByHvfYZDxOkjAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/I+EJJOMcbdUc6lbXq5IZ8o5P+E6suKUyk6NDnRQ3Qyun9dN/6k+7BHBfftdrXbcT0nqTrn0c8o2OTdZ/Rxb5BkpCq7TJ/V3lTlKRkQtpparcNh6DO8i56WMjWv+28htnLZcqk1WrwQ9Q/Gluz+/zo+e+XH87b6z++8M9TSH+wr37ccry12FmBV5cqPxzL76+tuFxchys3nJyNvm79mF2em5T69u9d888vBf+09Orxxbmqk+anx4k3hxeCFxe37w+cXiy3zhWqP65WlWrAGrUGQtoEEAAA==",
+        "sha256": "95f481c018c5c729a2c4b0f455975f94f7defa87c4be2234a709fc2953d10213",
+        "bytes": 16800
+      },
+      "linux": {
+        "gzipBase64": "H4sIAAAAAAAC/6t39XFjYmRkgAEmBjsGEE9BUAHMd0BIwIEDgwUDC5BkA5JsQD4LkjoHBgUU+gFUHEZzQGlGqD4EUEChFaBOgtEMAgh9rMjyUHfCaE6ochgN0xf4tCSFjYF0sMMGSBj+52f1yczLTi2yUvDxcVEwMtIz1LNQ0MgoKSkottLXT88syShN0kvOz9UvKi0u0c1JzEvXz8kpy9UtKMrPSk0u0QOqUDA1Sk0xNElLTjE1S0xLNjZIs0xOTk6xSE60SE41MjZPNkpNTTNPNTDRxOceRrCXGOH+hQO9ktSKEgaQG3JT84CM4srcksQkIJ1RXFIEYUFohvjiksSiEgbqAEYohoUtPD4Y0eIBCljQ+OxQ/QZo4ppQ/TlY7EOmBVCTJhzMgCqAmcsK1QNLfxJINDMW/Seg+rVw2A8DSjj0f2JETe+49AMAr1FgPIADAAA=",
+        "sha256": "71b6ea4947854d1fe4fa8f0d96150b49e88cd8c0876a540c9f2c86a12f49123c",
+        "bytes": 896
+      },
+      "win32": {
+        "gzipBase64": "H4sIAAAAAAAC//ONqmBgZGBgYGFABQ4MhEEFEPPJ7+Jj2MJ5VnEHo89ZxZCMzGKFgqL89KLEXIXkxLy8/BKFpFSFotI8hcw8BRf/YIXc/JRUPRUGhgBXBoaUNkYU8z4wKDFwM/ExMDAhCQpAMdBJjDA+UJ4NKg2jGRQY4PqYGRIaYZpgFCYfhTlgQK8ktaIE7GaE31D8D/FaAq3sNzxw+MwoGLkAAKpeAOYABAAA",
+        "sha256": "78f9aaf205e55f208cd6078b17741f7d9c5fd22148939357a93423502573502f",
+        "bytes": 1024
+      }
+    },
   "invalidReceiptPrefixesHex": [
     "efbbbf",
     "20",

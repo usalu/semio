@@ -1,0 +1,38 @@
+[
+  {
+    "available": 4095,
+    "ledger": 6000,
+    "charged": 0,
+    "slots": 0
+  },
+  {
+    "available": 4096,
+    "ledger": 3072,
+    "charged": 0,
+    "slots": 1
+  },
+  {
+    "available": 8000,
+    "ledger": 3071,
+    "charged": 0,
+    "slots": 0
+  },
+  {
+    "available": 7168,
+    "ledger": 6144,
+    "charged": 0,
+    "slots": 2
+  },
+  {
+    "available": 7168,
+    "ledger": 6144,
+    "charged": 1,
+    "slots": 1
+  },
+  {
+    "available": null,
+    "ledger": 6000,
+    "charged": 0,
+    "slots": 0
+  }
+]

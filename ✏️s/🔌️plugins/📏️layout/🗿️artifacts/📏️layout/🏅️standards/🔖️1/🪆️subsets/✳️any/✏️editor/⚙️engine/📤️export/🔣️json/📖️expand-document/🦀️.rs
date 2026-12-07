@@ -12,7 +12,7 @@ mod layer_frame_and_page_geometry_nodes;
 mod package_and_manifest_nodes;
 
 impl TypedJsonCursor {
-    pub(super) fn expand(&mut self, node: TypedJsonNode, snapshot: &LayoutSnapshot) -> Result<(), String> {
+    pub(super) fn expand(&mut self, node: TypedJsonNode, snapshot: &LayoutSnapshot, member: &dyn Fn(usize) -> Option<AssetEntry>) -> Result<(), String> {
         match node {
             TypedJsonNode::Document => self.expand_document(snapshot)?,
             TypedJsonNode::Grid => self.push_sequence(vec![
@@ -168,7 +168,7 @@ impl TypedJsonCursor {
                     self.stack.push(Self::static_node(b"]"));
                 }
             }
-            TypedJsonNode::ManifestLink(index) => self.expand_manifest_link(index, snapshot)?,
+            TypedJsonNode::ManifestLink(index) => self.expand_manifest_link(index, snapshot, member(index))?,
             TypedJsonNode::Child(_) | TypedJsonNode::Dictionary(_) | TypedJsonNode::FragmentStart | TypedJsonNode::FragmentEnd | TypedJsonNode::Static { .. } | TypedJsonNode::Scalar { .. } | TypedJsonNode::String { .. } | TypedJsonNode::OwnedString { .. } => {
                 unreachable!("leaf nodes are handled before expansion")
             }

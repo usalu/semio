@@ -215,7 +215,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let headers=owner.headers.as_mut().unwrap();let controller_id=std::mem::take(&mut headers[0]);let media_tool=std::mem::take(&mut headers[1]);let payload_schema_id=std::mem::take(&mut headers[2]);let parent_document_id=std::mem::take(&mut headers[3]);
         let tool_id=if media{media_tool}else{owner.action_returned.take().unwrap().0};
         let (snapshot,config,history)=owner.take_cache_roots().unwrap();
-        *owner.request=Some(ArtifactReservedToolJobRequest{source_binding:owner.source,retained:grant,controller_id,tool_id,payload_schema_id,contract,app_instance_id:meta.instance_id,ui_axes:meta.view_state.as_deref().map(|view|(view.locale,view.terminology)),parent_document_id,canonical_base_revision:owner.revision,authoring_seed:owner.seed_output.take().unwrap(),snapshot,snapshot_read:owner.snapshot_read.take().unwrap(),config,history,children:ChildContentView::clone(&self.child_composition.child_content_root),raw_wire:owner.raw_wire.take().unwrap(),input:owner.input.take(),completion:owner.completion.as_ref().unwrap().clone()});
+        *owner.request=Some(ArtifactReservedToolJobRequest{source_binding:owner.source,retained:grant,controller_id,tool_id,payload_schema_id,contract,app_instance_id:meta.instance_id,ui_axes:meta.view_state.as_deref().map(|view|(view.locale,view.terminology)),parent_document_id,canonical_base_revision:owner.revision,authoring_seed:owner.seed_output.take().unwrap(),snapshot,snapshot_read:owner.snapshot_read.take().unwrap(),config,window_config:owner.window_authority.take(),history,children:ChildContentView::clone(&self.child_composition.child_content_root),raw_wire:owner.raw_wire.take().unwrap(),input:owner.input.take(),completion:owner.completion.as_ref().unwrap().clone()});
         cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);Ok(true)
     }
     /// 🧾️ Drives the clipboard action through the stepped reserved preparation until its concrete job is built.
@@ -225,6 +225,15 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if !self.prepare_reserved_action_input(cx)?{return Ok(false)}
         if !self.prepare_reserved_snapshot_read(cx)?{return Ok(false)}
         if !self.prepare_reserved_wire_admission(cx)?{return Ok(false)}
+        if let Some(view) = semio_plugin_instance_reserved::clipboard_window_view(action, meta.view_state.as_deref()) {
+            let owner=self.pending.reserved_preparation.as_mut().ok_or_else(||semio_framework_value::ValueError::invariant("clipboard requires its reserved preparation"))?;
+            if owner.window_capture.is_none(){semio_plugin_window_config_original::OriginalWindowConfigCapture::admit(cx,&mut owner.window_capture)?;return Ok(false)}
+            let capture=owner.window_capture.as_mut().unwrap();
+            if !capture.handoff_complete(){
+                if !capture.advance(&mut self.stores.window_config_store,Some(view),cx)?{return Ok(false)}
+                if !capture.take_into(&mut owner.window_authority,cx)?{return Ok(false)}
+            }
+        }
         let decoded_items=self.pending.reserved_preparation.as_ref().unwrap().admission_decoded;
         let mut no_external_admission=None;self.assemble_reserved_request(action,meta,&mut no_external_admission,decoded_items,cx)?;Ok(false)
     }

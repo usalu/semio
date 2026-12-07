@@ -19,7 +19,9 @@ fn main() {
  let screen=term.wait_until("task form or output",short,|s|s.contains(start)||s.contains("body stdout")).unwrap();
  if !screen.contains("body stdout") {term.send(terminal::ENTER);}
  if std::env::var_os("SEMIO_PROOF_CANCEL_QUEUED").is_some() {
-  term.wait_until("capacity queue",long,|s|s.contains("[capacity] waiting") || s.contains("[capacity] warte")).unwrap();
+  let marker=std::env::var("SEMIO_PROOF_QUEUE_OUTPUT").ok();
+  term.wait_until("capacity queue",long,|s|s.contains("[capacity] waiting") || s.contains("[capacity] warte")
+    || marker.as_ref().is_some_and(|text|s.contains(text))).unwrap();
   term.checkpoint(&format!("queued-before-stop-{locale}"));
   term.leader("h");
   term.wait_until("running task row",short,|s|s.lines().any(|l|l.contains("captured-run") && l.contains(if locale=="en"{"running"}else{"läuft"}))).unwrap();

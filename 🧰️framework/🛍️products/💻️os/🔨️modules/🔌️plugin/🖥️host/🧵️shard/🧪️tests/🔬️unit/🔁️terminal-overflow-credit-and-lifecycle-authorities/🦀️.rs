@@ -78,7 +78,7 @@ async fn transient_frame_rejection_keeps_its_original_epoch_until_admission() {
     shard.rejected_frame = Some((9, bytes));
 
     match shard.drive_one().await {
-        ShardDrive::Idle { consumed_epoch: Some(9) } => {}
+        ShardDrive::MoreWork { consumed_epoch: Some(9) } => {}
         _ => panic!("a retained frame must acknowledge its original epoch only after admission"),
     }
 }

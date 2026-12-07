@@ -1,0 +1,7 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher",
+  "documents": {
+    "semio.repo.launcher.runtimes/1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🧬️schema/🔣️.json"
+  }
+}

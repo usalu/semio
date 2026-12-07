@@ -15,7 +15,7 @@ export function isHalfEditedModuleLoadV1(error:unknown):boolean;
 export function staleImplementationOfV1(error:unknown,environment?:Readonly<Record<string,string|undefined>>):{origin:"error"|"load"|"exit"|"edit";moved:readonly FormatStampRowV1[];message:string;dependencyReadmission?:true;edit?:Readonly<{reason:string;path:string;rank:number}>}|undefined;
 export function danglingDependencyStoreOfV1(error:unknown,options?:{lstat?:(path:string)=>{isSymbolicLink():boolean};exists?:(path:string)=>boolean;readlink?:(path:string)=>string;cwd?:()=>string}):Readonly<{package:string;link:string;target:string}>|undefined;
 export class DanglingDependencyStoreErrorV1 extends Error{constructor(facts:Readonly<{package:string;link:string;target:string}>,languages:readonly string[],cause?:unknown);readonly code:string;readonly package:string;readonly link:string;readonly target:string}
-export function renderEditRestartV1(languages:readonly string[],edit:Readonly<{reason:string;path:string}>,values:Readonly<Record<string,string|number>>):string;
+export function renderEditRestartV1(languages:readonly string[],edit:Readonly<{reason:string;path:string}>,values:Readonly<Record<string,string|number>>,diagnostic?:unknown):string;
 export function exitIfStaleImplementationV1(error:unknown,options?:{write?:(text:string)=>void;exit?:(code:number)=>never|void;sleepSync?:(milliseconds:number)=>void;environment?:Readonly<Record<string,string|undefined>>}):void;
 export const formatStampsV1:FormatStampsV1;
 export function declareFormatStampV1(id:string,document:unknown):void;

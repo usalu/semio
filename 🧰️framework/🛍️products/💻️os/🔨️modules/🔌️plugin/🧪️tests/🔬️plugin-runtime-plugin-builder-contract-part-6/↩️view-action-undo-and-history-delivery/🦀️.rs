@@ -100,7 +100,7 @@
 
     /// 🧪️ The addressed borrowed receiver retains one original invocation and caller through pending admission.
     #[semio_framework_async_macros::async_test]
-    async fn reserved_undo_addressed_receiver_admits_isolated_spawn_job() {
+    async fn reserved_undo_rejects_the_window_action_port() {
         let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
 
         let mounted_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
@@ -137,13 +137,8 @@
         let meta=ActionMeta{ expected_document_revision:None,actor:"local".into(),instance_id:1,view_state: Some(semio_plugin_testing_laws::receive_view_fixture(view, semio_plugin_testing_laws::OriginalWorkFixture::stock()))};
         let cell=runtime.instances.borrow().get(1).cloned().expect("original mounted receiver");
         let mut original_args=Some(DslValue::Object(std::mem::take(&mut invocation.arguments).into_iter().collect()));let mut original_fault=None;
-        let admitted={let mut instance=cell.host_instance().expect("original exclusive receiver");semio_plugin_testing_instance_laws::dispatch_addressed_fixture_on_original(&mut instance.app,&invocation.address,&mut original_args,&mut original_fault,Some("edit"),&meta,&mut identity,cx).await.expect("finite original addressed admission reached acceptance")};
-        assert!(
-            admitted.requested_effects.iter().any(|effect| matches!(effect, Effect::SpawnJob { kind, placement: semio_framework::kernel::JobPlacement::Isolated, .. } if kind == semio_framework::kernel::FRAMEWORK_RESERVED_JOB_KIND)),
-            "export first turn must admit Isolated framework.reserved.tool, got {:?}",
-            admitted.requested_effects,
-        );
-        assert!(admitted.output.get("operationId").and_then(semio_framework_value::DslValue::as_str).is_some(), "first-turn output names the spawn-job");
+        let refusal={let mut instance=cell.host_instance().expect("original exclusive receiver");semio_plugin_testing_instance_laws::dispatch_addressed_fixture_on_original(&mut instance.app,&invocation.address,&mut original_args,&mut original_fault,Some("edit"),&meta,&mut identity,cx).await.expect_err("undo is an app command, not a window action")};
+        assert!(refusal.diagnostic().contains("history commands are not window actions"));
         let cell = runtime.instances.borrow().get(1).cloned().expect("live export instance");
         let mut instance = cell.instance.lock().expect("export instance");
         artifact_app_laws::close_registered_fixture_app(&mut instance.app, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(),cx).expect("original contract fixture paid terminal close");

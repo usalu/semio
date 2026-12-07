@@ -126,7 +126,7 @@ impl PayloadCapture {
 }
 
 impl Drop for PayloadCapture {
-    fn drop(&mut self) { assert!(std::thread::panicking() || self.terminal_is_empty(), "headless capture requires original paid teardown"); }
+    fn drop(&mut self) { semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"headless capture requires original paid teardown"); }
 }
 
 #[cfg(test)]

@@ -2,6 +2,7 @@
 import concurrent.futures
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -28,7 +29,8 @@ def run(case):
 cases = [("verify-tools-list-lazy-roots", [prior, subject]), ("verify-public-registry-summary", [subject]), ("verify-public-tool-alias", [subject])]
 if len(sys.argv) > 1:
     cases.extend([("verify-tools-list-cargo-pin", [subject, prior]), ("verify-live-pin-inventory", [subject, prior]), ("verify-public-inventory-output", [subject, prior])])
-with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+plan = json.loads(os.environ.get("SEMIO_HOST_CAPACITY_PLAN", "{}"))
+with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(3, plan.get("jobs", 1)))) as pool:
     passed = list(pool.map(run, cases))
 (routes / ("framework-resolver-public-" + digest[:12] + ".json")).write_text(json.dumps(dict(subject=str(subject), sha256=digest, passed=passed), indent=2))
 print(digest, passed)

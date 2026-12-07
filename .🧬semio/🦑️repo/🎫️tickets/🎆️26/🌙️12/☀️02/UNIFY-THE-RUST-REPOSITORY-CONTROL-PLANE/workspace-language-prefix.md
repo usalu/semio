@@ -1,0 +1,13 @@
+# Repository language prefixes across workspace routes
+
+The last accepted macOS executable refused both `repo --lang=de dev --help` and `repo --lang=de journeys --help` with an unknown-command error. Command selection examined the global language flag as though it were the command name.
+
+The Rust entry point now selects the workspace command after launcher prefixes, resolves the leading language, and forwards the workspace command and its original argument tail. The retained launcher handoff preserves native operating-system arguments. The journey alias retains the global prefix ahead of its build target and preserves the arguments after the command. The schema and shared fixture cover inline and separate language flags, literal child flags, help, and a workspace action.
+
+The independent SQLite route check and Ajv schema test passed. The two tests made 369 assertions. The ARM64 compiler type-checked the current process-session owner, signed cancellation status, test runner, Print owner, full CLI library, and binary entry point. The workspace router's reference implementation returned German developer help and English examples help. Public-binary verification from the next exact source is pending, with both language cases now in release acceptance. The ongoing 3295 macOS release predates these changes.
+
+Two older Linux boot images were removed after confirming their terminal test receipts. An independent verifier also requires their exact historical boot media. I should have verified the archived bytes before retiring them. The binaries, serial logs, fixture digests and original whole-image hashes are intact. Reconstruction reproduced the 6eb4 control image byte for byte. Both affected images have now been restored. An independent pass over every archived component reproduced the original whole-image digests and lengths for 99f03212fd14 (352,149,936 bytes) and cfc0b5c09aaf (351,171,924 bytes). The frozen executables supplied their original scheduler and capacity schemas. [Independent restoration receipt](🗑️generated/routes/3295-guest-independent-restoration.json)
+
+[SQLite and Ajv results](🗑️generated/routes/workspace-language-oracle.log) · [ARM64 type-check](🗑️generated/routes/workspace-language-full-linux.log) · [Archive control](🗑️generated/routes/3295-guest-reconstruction-control.log)
+
+The release source audit exposed a qualification dependency on a retired compiler cache. Its four generated packages now run their real Cargo build scripts into ticket-owned output directories. The Linux and Windows audits used the same authenticated host generators with target-specific environments. Full production source checks passed for 408 macos units, 408 linux units, 407 windows units.

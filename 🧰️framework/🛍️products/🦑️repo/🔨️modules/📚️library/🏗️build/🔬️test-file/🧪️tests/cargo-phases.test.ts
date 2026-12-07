@@ -1,7 +1,7 @@
 import {test,expect} from "bun:test";
 import {Database} from "bun:sqlite";
 import vectors from "./cargo-phase-vectors.json" with {type:"json"};
-import {cargoTestArgumentsV1,cargoTestDeadlineV1} from "../🏃️run/🦀️cargo-phases/🟦️.ts";
+import {cargoTestArgumentsV1,cargoTestDeadlineV1,observeCargoTestStartV1} from "../🏃️run/🦀️cargo-phases/🟦️.ts";
 
 const bytes=(text:string)=>new TextEncoder().encode(text);
 
@@ -67,4 +67,33 @@ test("a progressing cold build renews the preparation window up to its ceiling w
  now=0;const capped=cargoTestDeadlineV1(100,50,()=>{},()=>now,250);
  try{for(const at of [90,180,240])now=at,capped.write(artifact);now=251;capped.write(finished);expect(()=>capped.finish()).toThrow("preparation deadline");}finally{capped.dispose();}
  expect(()=>cargoTestDeadlineV1(100,50,()=>{},()=>0,50)).toThrow("Finite");
+});
+
+test("Cargo phase timelines match the cross-language contract",()=>{
+ const artifact='{"reason":"compiler-artifact"}\n',finish='{"reason":"build-finished","success":true}\n';
+ const events:Record<string,string>={artifact,finish,failed:'{"reason":"build-finished","success":false}\n',
+  invalid:'{"reason":"build-finished","success":"true"}\n',partial:finish.slice(0,-1),oversized:" ".repeat(65537)+finish};
+ for(const row of vectors.timelines){
+  let now=0,started=false;
+  const phase=cargoTestDeadlineV1(100,50,()=>{started=true;},()=>now,400);
+  try{
+   for(const [at,event] of row.events){now=Number(at);const chunk=bytes(events[String(event)]!);phase.write(chunk.subarray(0,7));phase.write(chunk.subarray(7));}
+   now=row.settle;
+   expect(started,row.name).toBe(row.started);
+   if(row.error===null)expect(()=>phase.finish(),row.name).not.toThrow();
+   else expect(()=>phase.finish(),row.name).toThrow(row.error);
+  }finally{phase.dispose();}
+ }
+});
+
+test("the native reporting port observes one successful complete boundary",()=>{
+ let starts=0;
+ const observe=observeCargoTestStartV1(()=>{starts++;});
+ const event='{"reason":"build-finished","success":true}';
+ observe(bytes('{"reason":"build-finished","success":false}\n'));
+ observe(bytes(event));
+ expect(starts).toBe(0);
+ observe(bytes("\n"));
+ observe(bytes(event+"\n"));
+ expect(starts).toBe(1);
 });

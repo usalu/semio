@@ -2,9 +2,9 @@
 
 ## Current Status
 
-As of about 03:14 CET on December 6, the signed Hub retry on retained cut `960ae8cd013b` had reached 1,081 Cargo artifacts. Both formerly failing instance application crates compiled, and a large IFC unit was admitted. The final native link, signed catalog and actor publication, and browser acceptance remain. The signed component route uses the same broker-schema check as the standalone path. This cut lacks three newer history policy keys, and the running Hub has not reached that check. The new signed launcher checks this before building.
+The standalone GIS2D dev preview passed at 05:47 CET. Chrome rendered a 1280 × 662 WebGPU frame with 49 delivered tiles through the normal Vite demo. [Verified dev GIS map](🗑️generated/gis2d-retained-painted.png)
 
-Standalone cut `d07961559575` passed retained Cargo preparation, built all three browser WASM packages, and produced its native descriptor executable. It contains the Vite fix for the exact WASM denial observed twice in the original full-browser run. The real Vite HTTP regression passed five tests with 47 assertions. Seven map recovery tests passed on a checked local snapshot, and the earlier exact Surface binary rendered in isolated Chrome through both Canvas 2D and WebGPU. The dev preview still has to link its GIS and Stdio components, start Vite, load the fixed renderer, receive a real tile response, and paint a verified frame. There is no verified dev map screenshot yet.
+The signed Hub now builds on retained cut `ee6603cbcc68` and passed the full release graph admission. The preceding attempt compiled the moved XLSX commands owner and then stopped on worksheet-pin mutation source authority and imports. The current cut contains the canonical mutation files and corrected library import. Worksheet-pin compilation, final Hub linking, signed catalog publication, and browser acceptance remain.
 
 ## Current Timing and Capacity
 
@@ -199,3 +199,101 @@ When disk headroom dropped near 22.5 GiB, I ran the exact snapshot retirement AP
 All three browser renderer packages completed on the fixed standalone cut. The actual component-descriptor Cargo producer then emitted compiler artifacts from the same cut. Rust component link and browser readiness remain pending. The signed build reached 1,019 artifacts after about 70 minutes of native time at the previous sample. The prior same-cut attempt took about 11,732 seconds to reach 2,145 events immediately ahead of the final Hub unit. The per-unit costs are uneven and this round has different scheduling and cache state, so the count is evidence of progress rather than a completion percentage.
 
 Physical disk fell near 19.25 GiB. The repository's lease-aware policy retired idle test and edit-health snapshot lanes and measured 19.96 GiB immediately afterward. Neither active source generation or live lane was selected. The managed source-snapshot dry run did not return a reclamation plan within its limit, and no deletion followed that attempt.
+
+The standalone component driver observed a 1,623 MB peak for the Stdio Binary Editor library against a 1,536 MB class budget. The driver uses its `report` setting and did not add a terminal breach. The same run advanced from 719 to 720 compiled units immediately afterward. The separate host memory guard remains active. At the nearby signed sample, 1,531 Cargo artifacts had completed and the Hub final executable was still pending.
+
+## 04:00 CET Exact Browser Package Through Vite
+
+An isolated Chrome probe used the exact published Surface package owned by the active `d07961559575` cut and the real Vite filesystem guard. The generated JavaScript glue fetched its 11,393,135-byte companion WASM from Vite with HTTP 200. Chrome created a MapSession, attached Canvas 2D and rendered a frame. A neighboring unrelated file returned HTTP 403. The verified WASM byte digest is `87958805690ec2326e216e07f321917850f5663c347c3ccb028d96c06c2b5a7a`, identical to the earlier independently verified package. The full Vite play session still needs GIS and Stdio components and the real tile-paint acceptance.
+
+At the preceding native sample the dev preview reported 837 units compiled and one verified fleet reuse with no components staged. The signed Hub had logged 1,612 Cargo artifacts in about 127 minutes of native compilation. Neither exact process had reported a build failure. The original memory warning used the report policy and did not stop the preview.
+
+## Verified Dev Map and Signed Recovery
+
+The standalone preview on cut `d07961559575` staged both components, completed 19 native stages with zero failures, and served the GIS2D demo on the private Vite loopback. Chrome rendered the map in WebGPU at 1280 × 662 and received 49 tiles. The screenshot and the exact supervisor's capture event agree. The supervisor stopped the dev service after the successful capture.
+
+The signed Hub process on cut `960ae8cd013b` received SIGTERM from its owning Bun execution at 06:17 CET after 2,068 native Cargo artifacts. No final executable or signed browser acceptance was observed. Recovery is using the verified preview source where the current broker schema can still be matched. The cause of the owner cancellation is under investigation.
+
+The current signed front door now compares the declared admission protocol. The actual guard accepted the live source and refused the older preview cut because its selected scheduler manifest has no admission protocol declaration. The next signed capture uses the current signed selection and this exact check under the hold before the expensive build.
+
+## 06:29 CET Signed Retry on a Compatible Cut
+
+The new signed cut `0c550ef69396` passed the actual scheduler admission protocol preflight while held. The signed supervisor was admitted with one job and a 4,096 MB baseline, acquired scoped source custody, and entered Cargo source admission. Its owner is PID 51972 and its Hub log is `supervisor-1796534961508-52067-hub.log`. The current capture keeps the verified dev map screenshot intact.
+
+The older signed output lane remains available to managed cache policy. Four of six sampled old artifact paths were already missing, so the new build must report its actual restores. The live scheduler preflight fixture was updated for the wire protocol and passed two tests with 16 assertions. The native times and final compiler peak on the new cut are pending.
+
+The new signed cut passed the actual scheduler guard and built its selected scheduler helper. Release source admission then stopped before any Hub compiler artifacts because `semio-s-artifact-stdio-xlsx-base` had 4,006 active source lines against its 4,000-line boundary. The optional target image was refused on free-space policy, and its normal directory-backed lane still advanced to source admission. I assigned the XLSX ownership refactor and an independent compile-free full-graph preflight. The duplicate capture process and its separate 1,280 MB grant were released through the repository's identity-pinned termination.
+
+## 06:42 CET Signed Retry With XLSX Repair
+
+The XLSX array revision and wire modules moved into the existing commands owner. The exact fixed cut `87f5e5d93e71` contains both moved modules and the editor imports. Its neutral source-boundary fixture passed with 3,711 active lines for base and 3,927 for commands, each with a 4,000-line boundary. The runtime compiler still needs to typecheck and link the changes. A production-only advisory stdio sweep on the prior cut found the known XLSX base violation as the only measurable production entry over 4,000 lines. The exact signed Cargo graph remains authoritative.
+
+The new signed supervisor started under PID 66881, and its Hub process PID 66963 acquired the scoped source custody before I released the temporary capture holder. It has reached scheduler source admission. Its Hub log is `supervisor-1796535715223-66959-hub.log`. [XLSX repair](xlsx-source-boundary-repair.md) · [Advisory source sweep](stdio-source-closure-sweep-0c550.md)
+
+## 07:24 CET Signed Progress
+
+The supported signed retry is active and has emitted 912 Cargo artifacts. The plugin instance application compiled at event 716. The moved XLSX crates and Hub final link have yet to report completion. The last host sample reported normal pressure, 6,708 MB available above a 2,048 MB configured floor, load 3.7 on 10 cores, and a 4,096 MB Hub reservation with 3,733 MB observed. Cargo serializes memory-heavy units even when CPU capacity remains. The latest physical disk reading was 28.7 GiB free.
+
+The supported signed shell route waits for the Hub's issued loopback origin, run identity and exact source digest. No preparation-only entry was found that preserves those bindings and avoids redundant component compilation. The standalone map is complete and verified. The signed catalog and browser acceptance remain the outstanding end-to-end gates.
+
+## Signed Worksheet-Pin Compiler Failure
+
+Cut `87f5e5d93e71` passed the full release graph source budget and compiled the XLSX commands owner at artifact 1,851. At artifact 1,896 the worksheet-pin crate reported 17 compiler errors. The authoritative mutation derives were invoked in `🎚️config.rs`. Both authority checks require the canonical Rust primary basename and then validate its taxonomy and declarations. The captured program also had an unresolved pack dependency and an invalid `HistoryView` import. The live control source has corrected the history import. Both manifests declare the pack dependency. Its actual compiler artifact identifies the library as `pack`, so the worksheet-pin source must import `pack::snapshot`. The canonical source repair and its focused validation are in progress.
+
+The repository can reuse independently verified units across compatible compiler recipes through its managed shared cache. The older output lane remains a scoped build resource while the failed producer settles. The next valid attempt will report actual cache restores. Prototype GIS2D acceptance and its 49-tile map screenshot already passed.
+
+## 09:00 CET Exact Worksheet-Pin Repair Build
+
+Cut `ee6603cbcc68` attests all six worksheet-pin repair files, corrected `pack::snapshot` import, canonical mutation source files, and checked schemas. The native source reader walked both mutation primaries, and the actual whole signed release producer passed source admission and emitted its first 151 artifacts. The owner is PID 82423 and the runtime is in `supervisor-1796543897796-82807-hub.log`. [Worksheet-pin repair](worksheet-pin-source-authority.md)
+
+The parallel ordinary one-crate check did not reach rustc. Its journal-backed snapshot contained the new module declaration yet omitted the newly created child directory. The active signed cut physically contains every file. The explicit fresh-snapshot mode captured all six repair files with hashes matching the signed cut and passed source admission. Its check waited on an existing shared compiler unit and then began to duplicate it, so I stopped the duplicate check. The signed compiler remains the runtime verification path. [Journal snapshot audit](journal-snapshot-partial-input-audit.md)
+
+## Worksheet-Pin Generated Dependency Failure
+
+Cut `ee6603cbcc68` emitted 1,897 release Cargo artifacts and compiled the XLSX commands owner. Its worksheet-pin diagnostics no longer report canonical mutation source, pack import, or history import failures. The generated aggregate mutation code needs `semio_os_command` and `semio_framework_schema_state` in the crate's dependency scope. Rust reported those two missing extern names and consequent `ColdMutation` trait errors. The next verification targets actual worksheet-pin Rust compilation through a fresh, admitted crate check before starting another broad release build.
+
+## 10:51 UTC Progress and Resource Check
+
+### Verified dev map
+
+The normal standalone GIS dev launch reached its browser acceptance marker. Chrome rendered the map in WebGPU, returned 49 real tile responses, and produced the 1280 × 662 map frame shown in the chat. The Vite serving boundary for managed engine WASM and the renderer failure reporting were repaired on this path.
+
+### Signed Hub progress and timing
+
+The signed release on source cut ee6603cbcc68 reached 1,897 native artifact events. Rust accepted the canonical worksheet-pin mutation locations and the repaired pack and history references. It then reported missing direct dependencies used by the aggregate derive. Both dependencies are now declared in the worksheet-pin crate, and the focused manifest check passed 13 assertions. The real release-config Rust check was admitted with 2,048 MiB and one job and initially waited for a live broken edit on another machine to settle. This check is the gate for another full release attempt. The last two full attempts needed about 2 hours 8 minutes and 2 hours 50 minutes, respectively, through failure and teardown. After a successful focused check and a fresh signed launch, plan on several hours for native compilation and the signed browser checks. The final executable link and signed browser session are still open, so a dependable completion time is unavailable.
+
+### Resources and anticipated work
+
+The host reports 10 logical CPUs and 16 GiB RAM. At this check the scheduler had four active grants, normal pressure, about 7 GiB available memory, and 31.7 GiB free disk. Agents have worked on canonical source repair, derive dependency ownership, cache reuse, and browser validation. A separate read-only audit is checking whether another inexpensive gate can cover downstream signed compilation. The focused run is intentionally one job under scheduler admission. Prior duplicated runs competed for shared compiler units. The next risks are downstream Rust or final link diagnostics and the authenticated Editor and Viewer acceptance path.
+
+The edit-health gate reached its standard 120-second limit and automatically proceeded to fresh snapshot preparation. A read-only syntax parse of the cited collection test passed. The retained finding included no compiler diagnostic.
+
+## 10:59 UTC Signed Retry Input Attestation
+
+The 2,048 MiB, one-job managed release check took a fresh listing of source 4fd636d97032 with zero pending events. The source gate admitted 722 units, including worksheet-pin, and Rust compilation began. In parallel, the signed producer’s capture created 592eddefd1bf after 326 seconds. It holds a validated source cut with 175,437 files. All eight worksheet-pin files match between the two snapshot types by SHA-256. The four XLSX editor and command-owner files also match the live repair, and the 605,446-byte Bun lockfile is present. The signed launch remains gated on a successful worksheet-pin Rust check.
+
+At 11:21 UTC the check was still advancing through OS store, ABI and browser runtime dependencies without Rust errors. The source cut was transferred to a lightweight checked hold and the original 1,280 MiB capture grant was released. The new hold was verified live and is due to expire around 12:00 UTC. Individual compiler units can obtain supplemental scheduler grants. The receiving-frame unit passed after such a wait and the check kept progressing.
+
+The release check subsequently waited for a fleet worker on the binary-editor dependency. The fleet did not deliver the unit before its timeout. The normal local fallback compiled the dependency with warnings and Cargo advanced into the binary IO registry. The exact signed cut remained held.
+
+## 11:45 UTC Launcher Binding Failure During Focused Check
+
+The installed November 15 repo launcher began rejecting even capacity and tool queries after node_modules was relinked to neutral-consumer generation 2c23afc92a688f2c9dcf. Read-only native process inspection confirmed that the already-running worksheet check and signed source hold remained alive. A newer published launcher loaded help but lacked the full command handoff required by real operations. Recovery is scoped to the GIS ticket while the shared launcher and active executions continue under their original bindings.
+
+## Focused Release Reached Worksheet-Pin
+
+The real Rust check reached the target after 792 compiled units. The generated direct-dependency errors disappeared. The compile reported one remaining E0080 diagnostic, `Mutations semantic kind must match its variant`. The aggregate used `Set` while the descriptor identified `set-worksheet-pin`. The retained signed cut had the same bytes and would hit the same error. Its hold was released without starting another full release. The repair is moving to the canonical semantic name and its actual consumers before a focused rerun.
+
+## Variant Repair and Signed Source Match
+
+The canonical aggregate variant is now SetWorksheetPin. The descriptor names the same variant and the six local consumer sites were updated to match. The focused law went from red to green with 15 assertions. An independent scan found no external consumers of this enum. The new managed release check uses one job, a 4,096 MiB reservation, and disabled rustc offload. It captured listing 905fa9b059fb with zero pending events and selected the existing p38c21e Cargo lane. The separate signed source cut 35ffdc40edf9 captures all eight candidate files byte for byte, plus the four XLSX command-owner repair files. It passed the held-cut scheduler wire check. The lightweight custody receipt is active while Rust verifies the repair.
+
+## 12:02 UTC Release Check Passed and Signed Hub Relaunched
+
+Cargo checked worksheet-pin successfully in the release profile on 905fa9b059fb. The actual Cargo phase took six minutes. It reported 793 units, with 581 local cache hits and 212 compiled units, and no fleet offloads. All eight worksheet-pin inputs match the held signed source. The signed cut's resolved XLSX and Hub lockfile SHA-256s match the live locks after Cargo preparation wrote them back. The focused snapshot's original raw lock differs from the resolved lock, as expected from the snapshot preparation. The matching cut 35ffdc40edf9 launched the signed supervisor under the verified ticket-scoped launcher. Launch owner PID 62341. Native release compilation and authenticated browser verification still need to complete.
+
+## 12:05 UTC Signed Admission Rejected an Incomplete Media Edit
+
+The ticket-scoped launcher started the real signed Hub, which adopted its exact checkout and completed Cargo graph planning. Source admission rejected the cut before compiler output because natural-source declared blob_ingest with an explicit sibling path, and that file was absent. The focused worksheet-pin release check remains green. The live tree now has the blob-ingest module and its tests and the matching parent declaration. A fresh signed capture began at 12:05:08 UTC while the source closure was checked.
+
+The next cut 9f0e90015c3d matched the audited natural-source and blob-ingest hashes, the eight passed worksheet-pin inputs, the four XLSX command-owner files, and both resolved lockfiles. The signed launch began at 12:09:47 UTC with PID 69619. It adopted its own source holds. The capture reservation was released and the same production path passed source admission and emitted 155 native compiler-artifact events. The authenticated browser path is still pending.

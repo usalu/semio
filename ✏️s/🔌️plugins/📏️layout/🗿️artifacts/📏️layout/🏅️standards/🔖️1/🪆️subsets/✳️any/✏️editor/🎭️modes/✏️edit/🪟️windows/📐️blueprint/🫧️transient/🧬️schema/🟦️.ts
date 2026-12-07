@@ -8,14 +8,14 @@ export type LayoutTransformToolState = {
   transaction: { id: string; tool: string };
   entries: { key: string; mutation: Record<string, unknown> }[];
 };
-export type LayoutWindowTransient = { dropPreview: LayoutDropPreview; engagementInput: string; transformTool?: LayoutTransformToolState | null };
+export type LayoutWindowTransient = { dropPreview: LayoutDropPreview; transformTool?: LayoutTransformToolState | null };
 export type LayoutWindowTransientMutation = { kind: "snapshot"; transient: LayoutWindowTransient };
 
 export function parseLayoutWindowTransient(value: unknown): LayoutWindowTransient {
   if (!value || typeof value !== "object") throw new Error("layout-window-transient-object-required");
   const record = value as Record<string, unknown>;
   const preview = record.dropPreview as Record<string, unknown> | undefined;
-  if (!preview || typeof preview.kind !== "string" || typeof preview.x !== "number" || typeof preview.y !== "number" || typeof record.engagementInput !== "string") {
+  if (!preview || typeof preview.kind !== "string" || typeof preview.x !== "number" || typeof preview.y !== "number") {
     throw new Error("layout-window-transient-invalid");
   }
   if (record.transformTool !== undefined && record.transformTool !== null) parseLayoutTransformToolState(record.transformTool);

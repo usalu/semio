@@ -19,4 +19,5 @@ path = "../../🦀️.rs"
 semio-framework-process-stdio = { path = "../../../../../../../../../🔨️modules/🏃️process/🔌️stdio/📦️packages/🦀️rust" }
 semio-framework-schema-validator.workspace = true
 semio-framework-store-gate = { path = "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/📦️packages/🦀️rust" }
+semio-framework-rust-syntax = { path = "../../../../../../../../../🔨️modules/📚️compiler/📖️syntax/🦀️rust/📦️packages/🦀️rust" }
 serde_json.workspace = true

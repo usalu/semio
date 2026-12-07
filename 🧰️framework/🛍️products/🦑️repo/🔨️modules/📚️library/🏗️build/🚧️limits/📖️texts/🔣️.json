@@ -130,6 +130,18 @@
       "en": "{status} {file}: {item} inherits {dependency} with workspace = true but {workspace} declares no [workspace.dependencies] entry for it. Fix: add the entry there or give the dependency its own version",
       "de": "{status} {file}: {item} erbt {dependency} mit workspace = true, aber {workspace} deklariert dafür keinen Eintrag in [workspace.dependencies]. Behebung: den Eintrag dort ergänzen oder der Abhängigkeit eine eigene Version geben"
     },
+    "lock.member-duplicate": {
+      "en": "{status} {file}: [workspace] members lists {item} more than once, which Cargo refuses. Fix: keep one entry",
+      "de": "{status} {file}: [workspace] members führt {item} mehrfach, was Cargo ablehnt. Behebung: einen Eintrag behalten"
+    },
+    "lock.path": {
+      "en": "{status} {file}: {item} - {package} declares the path dependency {dependency} at {path} but {target} does not exist. Fix: restore the crate there or correct the path",
+      "de": "{status} {file}: {item} - {package} deklariert die Pfadabhängigkeit {dependency} unter {path}, aber {target} existiert nicht. Behebung: das Crate dort wiederherstellen oder den Pfad korrigieren"
+    },
+    "module.path-missing": {
+      "en": "{status} {file}:{line}: mod {module} is mounted with #[path = \"{item}\"] but none of {target} exists, so the crate does not compile. Fix: restore or move the file there, correct the path attribute or remove the module",
+      "de": "{status} {file}:{line}: mod {module} ist mit #[path = \"{item}\"] eingehängt, aber keines von {target} existiert, daher lässt sich das Crate nicht übersetzen. Behebung: die Datei dort wiederherstellen oder verschieben, das path-Attribut korrigieren oder das Modul entfernen"
+    },
     "derive.retire-cold-missing": {
       "en": "{status} {file}:{line}: {item} - the leaves {leaves} own hot values ({values}) but #[mutations({setting} = <fn(Self)>)] is missing; the plain drop it would get aborts the process when the store retires scratch edits and fails only when a built test runs. Fix: name the disposer in #[mutations(...)] or remove the hot value from the leaf",
       "de": "{status} {file}:{line}: {item} - die Blätter {leaves} besitzen heiße Werte ({values}), aber #[mutations({setting} = <fn(Self)>)] fehlt; das einfache Verwerfen, das sonst gälte, bricht den Prozess ab, wenn der Speicher Entwurfsänderungen ausmustert, und fällt erst auf, wenn ein gebauter Test läuft. Behebung: die Ausmusterungsfunktion in #[mutations(...)] nennen oder den heißen Wert aus dem Blatt entfernen"

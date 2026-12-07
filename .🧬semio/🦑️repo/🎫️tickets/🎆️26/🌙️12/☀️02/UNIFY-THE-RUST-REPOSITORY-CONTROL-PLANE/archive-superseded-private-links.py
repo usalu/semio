@@ -1,4 +1,5 @@
 """Archive idle private test link outputs, preserving their bytes and file modes."""
+import argparse
 import gzip
 import hashlib
 import json
@@ -15,9 +16,12 @@ generated = ticket / "🗑️generated"
 base = generated / "cs"
 assert base.resolve() == base
 scripts = "\n".join(f.read_text(errors="replace") for f in ticket.iterdir() if f.is_file() and f.suffix in {".ts",".mjs",".py",".sh",".rs"})
+parser = argparse.ArgumentParser()
+parser.add_argument("--free-gib",type=float,default=8)
+target = parser.parse_args().free_gib * 2**30
 cutoff = time.time() - 3*3600
-for path in sorted(base.glob("*/repo")):
-    if shutil.disk_usage(base).free > 8*2**30:
+for path in sorted((entry for entry in base.glob("*/repo") if not entry.is_symlink() and entry.is_file()),key=lambda entry:entry.lstat().st_mtime_ns):
+    if shutil.disk_usage(base).free > target:
         break
     facts = path.lstat()
     archive = path.with_name("repo.gz")
@@ -33,13 +37,21 @@ for path in sorted(base.glob("*/repo")):
     try:
         with path.open("rb") as source, gzip.open(temporary,"wb",compresslevel=1) as output:
             shutil.copyfileobj(source,output,1024*1024)
+        if temporary.stat().st_blocks * 4 >= facts.st_blocks * 3:
+            continue
         with path.open("rb") as source, gzip.open(temporary,"rb") as copy:
             digest = hashlib.file_digest(source,"sha256").hexdigest()
             assert hashlib.file_digest(copy,"sha256").hexdigest()==digest
         current = path.lstat()
         if (current.st_dev,current.st_ino,current.st_ctime_ns)!=(facts.st_dev,facts.st_ino,facts.st_ctime_ns) or in_use():
             continue
+        shutil.copystat(path,temporary)
         os.link(temporary,archive)
+        with gzip.open(archive,"rb") as published:
+            assert hashlib.file_digest(published,"sha256").hexdigest()==digest
+        current = path.lstat()
+        if (current.st_dev,current.st_ino,current.st_ctime_ns)!=(facts.st_dev,facts.st_ino,facts.st_ctime_ns) or in_use():
+            continue
         path.unlink()
         print(json.dumps({"original":str(path.relative_to(generated)),"archive":str(archive.relative_to(generated)),"sha256":digest,"mode":stat.S_IMODE(facts.st_mode),"bytes":facts.st_size,"archived":archive.stat().st_size,"free":shutil.disk_usage(base).free}),flush=True)
     finally:

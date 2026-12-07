@@ -1,0 +1,22 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-framework-process-machine-state"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Machine-state routing: the machine-owned state namespace, its normalized paths and the shared store root every repo tool resolves the same way."
+publish = false
+
+[package.metadata.semio]
+role = "framework"
+id = "process-machine-state"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+doctest = false
+
+[dependencies]
+serde_json = { workspace = true }

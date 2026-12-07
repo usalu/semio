@@ -1,0 +1,21 @@
+# Fleet checkout operation memory admission
+
+The worker used the operating system’s free-page count for its final memory check. On macOS this excluded memory the host capacity gate considers available. During qualification on the coordinator, the maintained sampler measured 6,576 MiB available to checkout operations while the old API returned 79 MiB. The updated sample took 18.93 ms. The earlier g1-m14 receipt was generated elsewhere and does not contain simultaneous samples of both metrics. [Coordinator measurement](🗑️generated/routes/worker-host-sample.log)
+
+## Changes and verification
+
+The worker now reads the host capacity sampler used for fleet reporting, includes the readiness stage’s own memory hold, and checks the operation reserve before starting the command. Linux sampling honors finite cgroups, Windows sampling uses the native physical and commit-memory counters, and macOS includes reclaimable memory. The scheduler evaluates a sized remote operation against the smaller of reported ledger spare and available host memory above the operation reserve. It subtracts already committed growth once. The same decision feeds dispatch and advertised operation slot counts. The action peak remains the unit charged to concurrent operations. The worker takes a fresh sample after verifying checkout readiness and revision.
+
+The neutral admission table first reproduced the incorrect dispatch. It covers 4,095 and 4,096 MiB around a 3,072 MiB action with a 1,024 MiB reserve, tight ledger capacity, concurrent operations with outstanding charges, and missing physical observations. SQLite independently checks the expected slot counts. The worker fixture changes availability from 4,096 to 139 MiB between two calls and verifies cancellation. An early test picked up the real machine's readiness-stage hold, exposing a second difference between a bare sample and the published metric. The production sampler now applies that hold, and the test isolates its own state directory.
+
+All 92 checks across scheduler placement, checkout execution and remote operations passed with the four opt-in native reader/output cases enabled, totaling 28,263 assertions in 16.27 seconds. [Full suite receipt](🗑️generated/routes/operation-admission-native-suite.log)
+
+## End-to-end status
+
+The current scheduler on the fleet still omits physical availability from its public load rows. The checkout requester can use the updated public projection after deployment. A live successful named run against the changed participants and a native Windows terminal run remain open.
+
+The fresh Rust executable now verifies the installed .NET SDK through the actual bilingual public route and its controlled cancellation tests. Bazel discovery is the next tool-family migration. The frozen macOS Repo passed both preview locales and six MCP receipts against the standalone dashboard. All four agent slots remain assigned. [Earlier progress, performance and resource measurements](progress-dec06-0654.md)
+
+The host stage, per-unit admission and need-policy suites additionally passed 35 tests and 2,042 assertions. The public machine-row projection passed 13 local tests and 96 assertions, including zero availability and omitted observations, with independent Ajv validation. A remote captured test still returned the former result. The fresh macOS Rust binary verified the actual .NET installation in English in 127.5 ms and German in 87.0 ms. [Host laws](🗑️generated/routes/operation-memory-host-laws.log) · [Public projection](🗑️generated/routes/available-projection-local-test.log) · [.NET verification](native-dotnet-sdk-verification.md)
+
+The registered release build completed source capture in 136 seconds. Its complete snapshot index hashes to cc960cabb08e79992acd35444590bb39f2d083e671e48bd0f6ad5d93ac680978, and the resident input source and Cargo.lock matched the working copies at capture time. Cargo has begun emitting optimized dependencies. This build predates a subsequent change that decodes the resident graph directly during typed deserialization. The independent model passed all 18 cases for that change. Its compiled laws, exact-output comparison and public release timing remain pending. [Source identity](🗑️generated/routes/current-resident-release-source.json) · [Build log](🗑️generated/routes/current-resident-release-0701.log)

@@ -210,6 +210,16 @@
       }
     },
     {
+      "name": "--snapshot",
+      "value": "required",
+      "valueName": "last|digest",
+      "operations": ["run"],
+      "description": {
+        "en": "With a task that runs on the source snapshot: reuse the snapshot of an earlier attempt instead of capturing the live tree again, so edits by others since then do not reach the retry and the build cache of the first attempt stays valid. last is the snapshot this task with these roots ran on most recently on this checkout, a full digest (sha256:...) must be exactly that one. The lane must still hold the digest and be free; otherwise the command is refused and nothing starts. SEMIO_SOURCE_SNAPSHOT_REUSE=last does the same for every such run and captures a new snapshot when the recorded one cannot be reused.",
+        "de": "Bei einer Task, die auf der Quelltext-Momentaufnahme läuft: verwendet die Momentaufnahme eines früheren Versuchs wieder, statt den lebenden Baum erneut zu erfassen; Änderungen anderer seither erreichen den neuen Versuch nicht, und der Build-Cache des ersten Versuchs bleibt gültig. last ist die Momentaufnahme, auf der diese Task mit diesen Wurzeln in diesem Checkout zuletzt lief; eine vollständige Prüfsumme (sha256:...) muss genau diese sein. Die Lane muss die Prüfsumme noch halten und frei sein; sonst wird der Befehl abgelehnt und nichts startet. SEMIO_SOURCE_SNAPSHOT_REUSE=last bewirkt dasselbe für jeden solchen Lauf und erfasst eine neue Momentaufnahme, wenn die festgehaltene nicht wiederverwendbar ist."
+      }
+    },
+    {
       "name": "--dry-run",
       "value": "none",
       "operations": ["run", "run-many", "affected", "exec", "cache", "remote-cache", "doctor", "test-file", "typecheck", "land", "fleet"],
@@ -730,11 +740,11 @@
     {
       "name": "--what",
       "value": "required",
-      "valueName": "unit-cache|content-store|ticket-output|overlays|leaked-images",
+      "valueName": "unit-cache|content-store|ticket-output|overlays|leaked-images|content-store-unreferenced",
       "operations": ["fleet"],
       "description": {
-        "en": "fleet collect: the classes of collection the worker runs with its own collectors, a comma-separated list or repeated (default: every class). Leaked images are disk image files below the ticket folders and the scratch root that are no declared cache image, not attached, held by no process and whose creator is gone or that were unchanged for 6 h.",
-        "de": "fleet collect: die Klassen der Bereinigung, die der Worker mit seinen eigenen Sammlern ausführt, kommagetrennt oder wiederholt (Standard: jede Klasse). Verwaiste Images sind Disk-Image-Dateien unter den Ticket-Ordnern und dem Scratch-Wurzelverzeichnis, die kein deklariertes Cache-Image sind, nicht angehängt, von keinem Prozess gehalten und deren Ersteller beendet ist oder die 6 Std. unverändert blieben."
+        "en": "fleet collect: the classes of collection the worker runs with its own collectors, a comma-separated list or repeated (default: the routine classes). content-store-unreferenced requires one cache host and --dry-run. Leaked images are disk image files below the ticket folders and the scratch root that are no declared cache image, not attached, held by no process and whose creator is gone or that were unchanged for 6 h.",
+        "de": "fleet collect: die Klassen der Bereinigung, die der Worker mit seinen eigenen Sammlern ausführt, kommagetrennt oder wiederholt (Standard: die regulären Klassen). content-store-unreferenced erfordert einen Cache-Host und --dry-run. Verwaiste Images sind Disk-Image-Dateien unter den Ticket-Ordnern und dem Scratch-Wurzelverzeichnis, die kein deklariertes Cache-Image sind, nicht angehängt, von keinem Prozess gehalten und deren Ersteller beendet ist oder die 6 Std. unverändert blieben."
       }
     },
     {
@@ -1036,7 +1046,7 @@
       "dryRun": true,
       "progress": true,
       "cancellable": true,
-      "flags": ["--configuration", "--parallel", "--bail", "--verbose", "--output", "--skip-cache", "--skip-remote-cache", "--exclude-dependencies", "--source", "--dry-run", "--graph"],
+      "flags": ["--configuration", "--parallel", "--bail", "--verbose", "--output", "--skip-cache", "--skip-remote-cache", "--exclude-dependencies", "--source", "--snapshot", "--dry-run", "--graph"],
       "examples": [
         {
           "command": "repo run @semio-tech/semio-tech-play:serve",
@@ -1046,6 +1056,10 @@
         {
           "command": "repo run @semio-tech/semio-tech-play:build --configuration=release --source=snapshot",
           "description": { "en": "Run the task entirely on one immutable source snapshot, so edits by others during a long run never reach it.", "de": "Führt die Task vollständig auf einer unveränderlichen Quelltext-Momentaufnahme aus, sodass Änderungen anderer während eines langen Laufs sie nie erreichen." }
+        },
+        {
+          "command": "repo run @semio-tech/semio-tech-play:build --configuration=release --source=snapshot --snapshot=last",
+          "description": { "en": "Retry a killed snapshot run on the snapshot of the first attempt instead of capturing the edited tree again.", "de": "Wiederholt einen abgebrochenen Snapshot-Lauf auf der Momentaufnahme des ersten Versuchs, statt den inzwischen geänderten Baum erneut zu erfassen." }
         },
         {
           "command": "repo run @semio-tech/semio-tech-play:serve --dry-run",
@@ -1188,6 +1202,7 @@
     {
       "name": "test-rust",
       "kernel": "runtime",
+      "nativeHandlers": ["test_rust::try_run"],
       "requires": "none",
       "synopsis": "test-rust [--no-merge] [--json] [--] <crate>::<module>::<test>...",
       "summary": { "en": "Run Rust tests by path with the smallest Cargo selection (one package, its library or the integration test the path names, an exact filter); concurrent requests of the same group share one Cargo invocation.", "de": "Führt Rust-Tests über ihren Pfad mit der kleinsten Cargo-Auswahl aus (ein Paket, seine Bibliothek oder der Integrationstest, den der Pfad nennt, ein exakter Filter); gleichzeitige Anfragen derselben Gruppe teilen sich einen Cargo-Aufruf." },
@@ -1326,7 +1341,7 @@
       "nativeHandlers": ["limits::try_run"],
       "requires": "none",
       "synopsis": "limits [--all | <path>...] [--strict] [--json]",
-      "summary": { "en": "Warn before a source file reaches the line limit, a compile unit the memory ceiling (recorded or predicted peak), and refuse early what a build or a landing refuses late: a Cargo.lock that does not resolve its Cargo.toml and a #[derive(Mutations)] type with a missing or ambiguous setting.", "de": "Warnt, bevor eine Quelldatei die Zeilengrenze und eine Kompilationseinheit die Speicher-Obergrenze erreicht (aufgezeichneter oder vorhergesagter Spitzenwert), und lehnt früh ab, was ein Bau oder eine Landung spät ablehnt: eine Cargo.lock, die ihre Cargo.toml nicht auflöst, und einen #[derive(Mutations)]-Typ mit fehlender oder mehrdeutiger Einstellung." },
+      "summary": { "en": "Warn before a source file reaches the line limit, a compile unit the memory ceiling (recorded or predicted peak), and refuse early what a build or a landing refuses late: a Cargo.lock that does not resolve its Cargo.toml (path dependencies included), a workspace that lists a member twice or inherits a dependency it does not declare, a #[path] module whose file does not exist and a #[derive(Mutations)] type with a missing or ambiguous setting.", "de": "Warnt, bevor eine Quelldatei die Zeilengrenze und eine Kompilationseinheit die Speicher-Obergrenze erreicht (aufgezeichneter oder vorhergesagter Spitzenwert), und lehnt früh ab, was ein Bau oder eine Landung spät ablehnt: eine Cargo.lock, die ihre Cargo.toml nicht auflöst (Pfadabhängigkeiten eingeschlossen), einen Workspace, der ein Mitglied doppelt führt oder eine nicht deklarierte Abhängigkeit erbt, ein #[path]-Modul, dessen Datei nicht existiert, und einen #[derive(Mutations)]-Typ mit fehlender oder mehrdeutiger Einstellung." },
       "dryRun": false,
       "progress": true,
       "cancellable": true,
@@ -1343,8 +1358,8 @@
       ],
       "notes": [
         {
-          "en": "A source file counts its lines (every line feed, plus an unterminated last line); declaration files, generated and build folders are skipped. The memory peak of a compile unit is the highest value recorded by the host wardens of all machines (fleet store, at most 7 days old); a unit without a recorded peak is never guessed. The same check runs as the limits gate of repo land check for every written source file and only warns. Exit code: 0 nothing over (near is a warning), 1 something over or, with --strict, near, 2 usage.",
-          "de": "Eine Quelldatei zählt ihre Zeilen (jeden Zeilenumbruch, plus eine unterminierte letzte Zeile); Deklarationsdateien, generierte und Build-Ordner werden übersprungen. Der Speicher-Spitzenwert einer Kompilationseinheit ist der höchste von den Host-Wächtern aller Rechner aufgezeichnete Wert (Flottenspeicher, höchstens 7 Tage alt); eine Einheit ohne aufgezeichneten Spitzenwert wird nie geschätzt. Dieselbe Prüfung läuft als Limits-Prüfschritt von repo land check für jede geschriebene Quelldatei und warnt nur. Exit-Code: 0 nichts darüber (nahe ist eine Warnung), 1 etwas darüber oder, mit --strict, nahe, 2 Aufruf."
+          "en": "A source file counts its lines (every line feed, plus an unterminated last line); declaration files, generated and build folders are skipped. The memory peak of a compile unit is the highest value recorded by the host wardens of all machines (fleet store, at most 7 days old); a unit without a recorded peak is never guessed. The same check runs as the limits gate of repo land check for every written source file and every removed Rust file; the gate warns about near and over rows and refuses the module, member, version, manifest, path, missing-lock, inherited-dependency and duplicate-member findings a build refuses later. Exit code: 0 nothing over (near is a warning), 1 something over or, with --strict, near, 2 usage.",
+          "de": "Eine Quelldatei zählt ihre Zeilen (jeden Zeilenumbruch, plus eine unterminierte letzte Zeile); Deklarationsdateien, generierte und Build-Ordner werden übersprungen. Der Speicher-Spitzenwert einer Kompilationseinheit ist der höchste von den Host-Wächtern aller Rechner aufgezeichnete Wert (Flottenspeicher, höchstens 7 Tage alt); eine Einheit ohne aufgezeichneten Spitzenwert wird nie geschätzt. Dieselbe Prüfung läuft als Limits-Prüfschritt von repo land check für jede geschriebene Quelldatei und jede entfernte Rust-Datei; der Schritt warnt bei nahen und darüber liegenden Zeilen und lehnt die Modul-, Mitglieds-, Versions-, Manifest-, Pfad-, Sperrdatei-, geerbte-Abhängigkeits- und Doppelmitglied-Befunde ab, die ein Bau später ablehnt. Exit-Code: 0 nichts darüber (nahe ist eine Warnung), 1 etwas darüber oder, mit --strict, nahe, 2 Aufruf."
         }
       ]
     },

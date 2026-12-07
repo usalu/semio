@@ -1,0 +1,5 @@
+{
+  "task": "worker-shutdown.1",
+  "responseTimeoutMilliseconds": 500,
+  "expected": ["report", "cancel", "leave"]
+}

@@ -1,0 +1,353 @@
+--- 🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🟦️.ts
++++ 🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🟦️.ts
+@@ -11,7 +11,7 @@
+ export {withOwnedCommandChannelV1,withOwnedResidentCommandChannelV1,readOwnedCommandChannelLineV1,readOwnedCommandChannelTerminalV1,writeOwnedCommandChannelV1,finishOwnedCommandChannelInputV1,closeOwnedCommandChannelV1,readOwnedCommandChannelDiagnosticsV1,streamOwnedCommandChannelV1,type OwnedCommandChannelSinksV1,type OwnedCommandChannelV1,type OwnedCommandTerminalV1,writeOwnedCommandOutputV1,type OwnedCommandOutputSinkV1,captureOwnedCommandResultV1,readOwnedCommandEncodingContextV1,readOwnedCommandCaptureV1,type OwnedCommandCaptureV1,type OwnedCommandCaptureOptionsV1,type OwnedCommandSpawnHookV1,type OwnedCommandInputV1,type OwnedCommandInputFramesV1} from "./📥️capture/🟦️.ts";
+ import { ownedKillRecorderV1, terminateOwnedChildTreeGracefullyV1 } from "../🪓️termination/🟦️.ts";
+ import { reapWithParentV1 } from "../🪓️termination/🧹️reaper/🟦️.ts";
+-import { deathCauseV1, findCrashReportV1, ownedDeathNoteV1, stopRequestSenderV1, wardenKillSenderV1 } from "./🪦️death-note/🟦️.ts";
++import { deathCauseV1, findCrashReportV1, killSenderV1, ownedDeathNoteV1, stopRequestSenderV1, wardenKillSenderV1 } from "./🪦️death-note/🟦️.ts";
+ import { checkResourceLeaseControl, watchResourceLeaseControlDeadlineV1, type ResourceLeaseControl } from "../🔒️leases/🟦️.ts";
+ import { StringDecoder } from "node:string_decoder";
+ import { spawn } from "node:child_process";
+@@ -256,7 +256,7 @@
+     if(stopped==="output delivery refused"&&(settlement.signal!==null||settlement.kind==="lost"))throw deliveryFailure;
+     if(options.deadline!==undefined)try{checkResourceLeaseControl(options.deadline);}catch(reason){throw deadlineRefusalV1(label,options.deadline,reason);}
+     const status = requireOwnedChildTerminalV1(settlement, label, child.pid);
+-    const death=deathCauseV1(status.signal,status.code);if(death!==undefined&&!stopped)try{const report=child.pid===undefined?undefined:await findCrashReportV1(child.pid);const sender=stopRequestSenderV1(),warden=child.pid===undefined?undefined:wardenKillSenderV1(child.pid);process.stderr.write(ownedDeathNoteV1({label,pid:child.pid,signal:death,status:status.code,stderrTail,...warden===undefined?{}:{warden},...report===undefined?{}:{report},...sender===undefined?{}:{sender}})+"\n");}catch{}
++    const death=deathCauseV1(status.signal,status.code);if(death!==undefined&&!stopped)try{const report=child.pid===undefined?undefined:await findCrashReportV1(child.pid);const sender=(child.pid===undefined?undefined:killSenderV1(child.pid))??stopRequestSenderV1(),warden=child.pid===undefined?undefined:wardenKillSenderV1(child.pid);process.stderr.write(ownedDeathNoteV1({label,pid:child.pid,signal:death,status:status.code,stderrTail,...warden===undefined?{}:{warden},...report===undefined?{}:{report},...sender===undefined?{}:{sender}})+"\n");}catch{}
+     if (status.signal !== null || status.code !== 0) throw new OwnedCommandFailure(label, { version: 1, status: status.code, signal: status.signal });
+     if(deliveryFailed)throw deliveryFailure;
+   } finally {
+--- 🧰️framework/🔨️modules/🏃️process/🪓️termination/🟦️.ts
++++ 🧰️framework/🔨️modules/🏃️process/🪓️termination/🟦️.ts
+@@ -3,6 +3,7 @@
+ import { dirname } from "node:path";
+ import {ownProcessIdentityV1, parsePosixProcessStartV1, processPidExistsV1} from "../🔖️identity/🟦️.ts";
+ import { stopRegisteredV1 } from "./🧹️reaper/🟦️.ts";
++import { recordKillV1 } from "../🎛️owned-execution/🪦️death-note/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+ 
+ /** 📐️ The declared grace of a termination.
+@@ -30,6 +31,7 @@
+   if (!Number.isSafeInteger(rootPid) || rootPid <= 0) return;
+   if ((host.platform ?? process.platform) === "win32") {
+     let status: number | null = null;
++    try { host.record?.({ pid: rootPid }, "SIGKILL"); } catch {}
+     try { status = (host.spawnSync ?? spawnSync)("taskkill", ["/pid", String(rootPid), "/T", "/F"], { stdio: "ignore", windowsHide: true }).status; } catch {}
+     if (status !== 0 && status !== 128) try { process.kill(rootPid, "SIGKILL"); } catch {}
+     stopRegisteredV1(rootPid);
+@@ -143,9 +145,9 @@
+   if (file !== undefined && file !== "") ownedKillLedgerWriterV1(file)(line);
+ }
+ 
+-/** 🧾️ The recorder of one owned command: every signal it sends is written as [[ownedKillRecordLineV1]] with the identity of victim and sender and the reason that holds at the time of the signal. `write` defaults to stderr. */
+-export function ownedKillRecorderV1(label: string, reason: () => string, write: (line: string) => void = defaultKillWriterV1): NonNullable<TerminationHostV1["record"]> {
+-  return (row, signal) => write(ownedKillRecordLineV1({ pid: row.pid, signal, killer: process.pid, label, reason: reason(), startMs: row.startMs, killerStartMs: ownProcessIdentityV1().startMs }));
++/** 🧾️ The recorder of one owned command: every signal it sends is written as [[ownedKillRecordLineV1]] with the identity of victim and sender and the reason that holds at the time of the signal, and as one durable kill record (sender pid and command, target, signal, reason, time) in the store the death note of the target reads. `write` defaults to stderr. */
++export function ownedKillRecorderV1(label: string, reason: () => string, write: (line: string) => void = defaultKillWriterV1, store: typeof recordKillV1 = recordKillV1): NonNullable<TerminationHostV1["record"]> {
++  return (row, signal) => { store({ reason: reason(), target: row.pid, signal }); write(ownedKillRecordLineV1({ pid: row.pid, signal, killer: process.pid, label, reason: reason(), startMs: row.startMs, killerStartMs: ownProcessIdentityV1().startMs })); };
+ }
+ 
+ /** 🕊️ The signal and grace options, the wait, whether a pid lives, and the platform ports used by graceful termination. */
+--- 🧰️framework/🔨️modules/🏃️process/🪓️termination/🦀️.rs
++++ 🧰️framework/🔨️modules/🏃️process/🪓️termination/🦀️.rs
+@@ -9,6 +9,9 @@
+ #[path = "capture-text.rs"]
+ pub mod capture_text;
+ 
++#[path = "🧾️kill-record/🦀️.rs"]
++pub mod kill_record;
++
+ use std::io;
+ use std::process::{Child, Command, ExitStatus};
+ use std::sync::{Condvar, Mutex};
+@@ -71,6 +74,7 @@
+         let group = GROUP.load(Relaxed);
+         if group > 0 { unsafe { kill(-group, TERM); } }
+     }
++    let record = |target: i32, signal: &str, reason: &str| kill_record::record_kill(target, signal, reason);
+     struct Signals([usize; 2]);
+     impl Drop for Signals {
+         fn drop(&mut self) {
+@@ -99,20 +103,25 @@
+     let (_, grace) = termination_waits();
+     let mut deadline = None;
+     let mut timed_out = false;
++    let mut noted = false;
+     let status = watch(|finished| {
+         if !finished { progress(); }
+         if !scoped_interrupt&&cancelled.is_some_and(|check|check()){
+             scoped_interrupt=true;
++            record(-group,"TERM","cancellation");
+             unsafe{kill(-group,TERM);}
+         }
+         let interrupted=scoped_interrupt||signals.is_some()&&INTERRUPT.load(Relaxed)!=0;
++        if interrupted&&!scoped_interrupt&&!noted{noted=true;record(-group,"TERM","SIGINT or SIGTERM received by the parent, forwarded to the group");}
+         if !interrupted&&!timed_out {
+             if finished || timeout.is_none_or(|limit| Instant::now() < limit) { return finished; }
+             timed_out = true;
++            record(-group, "TERM", "timeout");
+             unsafe { kill(-group, TERM); }
+         }
+         if finished && unsafe { kill(-group, 0) } != 0 { return true; }
+         if Instant::now() < *deadline.get_or_insert_with(|| Instant::now() + grace) { return false; }
++        record(-group, "KILL", if interrupted { "grace after interrupt ended" } else { "grace after timeout ended" });
+         unsafe { kill(-group, KILL); }
+         true
+     }, || wait(child, &mut || {}));
+--- /dev/null
++++ 🧰️framework/🔨️modules/🏃️process/🪓️termination/🧪️tests/🔭️raw-senders/files.txt
+@@ -0,0 +1,160 @@
++🌎️hub/🏗️bootstrap/🧾️provenance/♻️phase-receipts/💾️disk-store/🟦️.ts
++🌎️hub/📦️packages/🟦️typescript/📜️script.ts
++🌎️hub/🔐️auth/📤️credential-delivery/🟦️.ts
++🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts
++🌎️hub/🤝️integration-harness/🟦️.ts
++🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts
++🎓️teaching/🛂️proctor/🏗️bootstrap/🟦️.ts
++🧪️tests/🧱️checked-in-asset-contracts/🟦️.ts
++🧰️framework/🔨️modules/⚙️runtime/🍞️bun/🧩️tooling/🟦️.ts
++🧰️framework/🔨️modules/⚙️runtime/📋️contract/🟦️.ts
++🧰️framework/🔨️modules/⚙️runtime/🪶️portable/🚀️spawn/🟦️.ts
++🧰️framework/🔨️modules/🎭️actor/🌿️kernel-extension-activation/🦀️.rs
++🧰️framework/🔨️modules/🎭️actor/🚚️shard-transport-and-kernel-types/🦀️.rs
++🧰️framework/🔨️modules/🎭️actor/🧬️typegen/🏃️execution/🟦️.ts
++🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🌱️growth-worker/🟦️.ts
++🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/👻️orphan/🟦️.ts
++🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⏸️pause/🦀️.rs
++🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts
++🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts
++🧰️framework/🔨️modules/🏃️process/📥️capture/📄️lines/🟦️.ts
++🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts
++🧰️framework/🔨️modules/🏃️process/🔒️leases/📈️standing/🤝️yield/🟦️.ts
++🧰️framework/🔨️modules/🏃️process/🔖️identity/🟨️.mjs
++🧰️framework/🔨️modules/🏃️process/🔖️identity/🦀️.rs
++🧰️framework/🔨️modules/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts
++🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/📁️root/🟦️.ts
++🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🖼️images/🟦️.ts
++🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/📁️files/🟦️.ts
++🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🪦️orphans/👷️parent/📜️script.ts
++🧰️framework/🔨️modules/🏃️process/🧪️testing/🦀️cargo/🎯️exact/🟦️.ts
++🧰️framework/🔨️modules/🏃️process/🧹️scratch/🟦️.ts
++🧰️framework/🔨️modules/🏃️process/🪓️termination/🎟️admitted/🐧️unix/🦀️.rs
++🧰️framework/🔨️modules/🏃️process/🪓️termination/🟦️.ts
++🧰️framework/🔨️modules/🏃️process/🪓️termination/🦀️.rs
++🧰️framework/🔨️modules/🏃️process/🪓️termination/🧹️reaper/🟦️.ts
++🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🦀️.rs
++🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🦀️.rs
++🧰️framework/🔨️modules/📐️geometry/🦴️skeleton/🦀️.rs
++🧰️framework/🔨️modules/🖌️raster/🎥️video/🖋️svg-export/🟦️.ts
++🧰️framework/🔨️modules/🖱️ui/⌨️tui/🚇️pty/🦀️.rs
++🧰️framework/🔨️modules/🖱️ui/⌨️tui/🚇️pty/🪟️windows-impl/🏃️pty-process-impl/🦀️.rs
++🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧊️compiled-components/🦀️.rs
++🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🚪️gateway/🟦️.ts
++🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🛰️rendezvous/🦀️.rs
++🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🟦️.ts
++🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts
++🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧵️shard/🚚️process-transport/🦀️.rs
++🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧵️shard/🛰️shard-transports-and-test-doubles/🦀️.rs
++🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🚦️io-driver/🔁️task-operation-futures/🦀️.rs
++🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/⚖️parity/🌐️server-pool/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/📥️adoption/🌐️download/🦀️.rs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/📥️adoption/🎒️fleet-archive/🦀️.rs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🧠️supervisor/🦀️.rs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧭️cli/🌐️open/🦀️.rs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🍎️mounted/kernel.rs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🔐️digest/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏃️contract-capture/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🔁️verification/📋️orchestration/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🕸️graph/🔏️seal/📥️membership/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📜️script.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📥️admission/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🐕️stall/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🔌️nx-plugin/📤️arguments/🧯️surface/🟨️.mjs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/📦️install/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🏗️buildscript/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🏛️seal/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧯️stall/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/✅️verify/🔷️typescript-project/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧪️test/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/⚙️runtime/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧶️nx/🧰️scratch/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🌡️load/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/👷️worker/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/👷️worker/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/📋️registry/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/👷️agent/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🕸️graph/🏃️runner/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🕸️graph/🔬️stall/🌳️tree/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🕸️graph/🔭️read/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧹️containment/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🏃️wrapper/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🏭️plan-producer/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/💓️beat/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🪓️deadline/🧵️thread/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏞️task-view/🧱️hermetic/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/⌨️command/🌐️host/🟨️.mjs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏊️delegate/🏭️executor/🟨️.mjs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏊️delegate/🟨️.mjs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧹️reap/🟨️.mjs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.mjs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/📜️journal/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔄️reload/🟨️.mjs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔭️watch/🌐️hub/🟨️.mjs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔭️watch/🟨️.mjs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.mjs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/💥️broken/🏃️sweep/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📏️incremental/⌨️command/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📏️incremental/🏎️bench/⏲️latency/🏃️runner/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📏️incremental/🏎️bench/🔁️preview/🏃️runner/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📏️incremental/🏎️bench/🕸️fanout/🏃️runner/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📏️incremental/🏎️bench/🛰️fleet/🏃️runner/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📐️conformance/🏃️runner/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🏃️run/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🍞️bun/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📋️inventory/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📜️manifest/🚪️worker/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🪟️copy/directory.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔒️leases/🎫️ticket-build/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🏗️bazel/🏃️execution/🏭️runner/🍞️bun/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🏗️bazel/📜️script.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🚀️exec/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️typecheck/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🏃️runner/🟨️.mjs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🐕️watchdog/🟨️.mjs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🪦️reaper/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/🏊️pool/🟨️.mjs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/🐕️watchdog/🟨️.mjs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🪆️heavy-questions/🟨️.mjs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🧾️owner-records/🛡️bounded-read/🟨️.mjs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🟨️.mjs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/💾️store/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🔒️writer/🚦️queue/🦀️.rs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🚦️queue/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🪟️overlay/🎰️slots/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/🚦️gate/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️test-rust/⌨️command/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🗓️schedule/🔑️identity/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧱️job-limits/🐕️watchdog/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧱️job-limits/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧷️format-stamps/🔄️reexec/🟨️.mjs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🔌️real/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️watchdog/🗄️store/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🏟️fleet-rehearsal/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🔬️slice-lab/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧫️private-repository/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🏃️process/🦀️.rs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📌️runtime-pin/⌨️command/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📥️install/🟨️.mjs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️script.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs
++🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧱️consolidate/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🧭️addresses/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🎯️acceptance/📋️orchestration/🚦️goal-gate/🟦️.ts
++🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🎯️acceptance/📋️orchestration/🟦️.ts
+--- /dev/null
++++ 🧰️framework/🔨️modules/🏃️process/🪓️termination/🧪️tests/🔭️raw-senders/🟦️.ts
+@@ -0,0 +1,19 @@
++/** 🔭️ Contract: a source file that signals a process (`process.kill(`, `kill(`, `killpg`, `.kill(`) is listed in `files.txt`, the senders not yet moved behind the recorder of [[ownedKillRecorderV1]] or `record_kill`; the list only shrinks, so a new raw sender fails here. `git grep` is the independent oracle of the scan.
++ * @see ./files.txt */
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {readFileSync} from "node:fs";
++import {dirname,join} from "node:path";
++import {fileURLToPath} from "node:url";
++
++const pattern=/process\.kill\(|[^a-zA-Z_.]kill\(|killpg|\.kill\(/u,root=spawnSync("git",["rev-parse","--show-toplevel"],{encoding:"utf8"}).stdout.trim();
++const tracked=spawnSync("git",["ls-files","-z","--","*.ts","*.mjs","*.rs",":!:*/🧪️tests/*",":!:.🧬semio/*"],{cwd:root,encoding:"utf8",maxBuffer:1<<28}).stdout.split("\0").filter(Boolean);
++const listed=new Set(readFileSync(join(dirname(fileURLToPath(import.meta.url)),"files.txt"),"utf8").split("\n").filter(Boolean));
++
++test("no source file signals a process unless it is listed as not yet recorded",()=>{
++ const found=tracked.filter(file=>{try{return pattern.test(readFileSync(join(root,file),"utf8"));}catch{return false;}});
++ expect(found.filter(file=>!listed.has(file))).toEqual([]);
++ const oracle=spawnSync("git",["grep","-lE","process\\.kill\\(|[^a-zA-Z_.]kill\\(|killpg|\\.kill\\(","--","*.ts","*.mjs","*.rs",":!:*/🧪️tests/*",":!:.🧬semio/*"],{cwd:root,encoding:"utf8",maxBuffer:1<<28}).stdout.split("\n").filter(Boolean);
++ expect(oracle.filter(file=>!listed.has(file))).toEqual([]);
++ expect([...listed].filter(file=>!found.includes(file)),"remove migrated files from files.txt").toEqual([]);
++});
+--- /dev/null
++++ 🧰️framework/🔨️modules/🏃️process/🪓️termination/🧾️kill-record/🦀️.rs
+@@ -0,0 +1,68 @@
++//! 🧾️ The durable record of every signal this process sends, in the store the death note of the target reads.
++
++use std::fmt::Write as _;
++use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
++use std::time::{SystemTime, UNIX_EPOCH};
++
++const DIRECTORY: &str = "stop-requests";
++
++fn escape(text: &str) -> String {
++    text.chars().fold(String::new(), |mut out, c| {
++        match c {
++            '"' | '\\' => { out.push('\\'); out.push(c); }
++            '\n' => out.push_str("\\n"),
++            '\r' => out.push_str("\\r"),
++            '\t' => out.push_str("\\t"),
++            '\u{8}' => out.push_str("\\b"),
++            '\u{c}' => out.push_str("\\f"),
++            c if c < ' ' => { let _ = write!(out, "\\u{:04x}", c as u32); }
++            c => out.push(c),
++        }
++        out
++    })
++}
++
++/// 🧾️ One record as the exact JSON line every implementation writes.
++/// @see ../../🎛️owned-execution/🪦️death-note/🧪️tests/🧫️kill-record/🔣️.json
++pub fn kill_record_json(at: u128, pid: u32, ppid: u32, command: &str, reason: &str, target: Option<i32>, signal: Option<&str>) -> String {
++    let mut line = format!("{{\"version\":1,\"at\":{at},\"pid\":{pid},\"ppid\":{ppid},\"command\":\"{}\",\"reason\":\"{}\"", escape(command), escape(reason));
++    if let Some(target) = target { let _ = write!(line, ",\"target\":{target}"); }
++    if let Some(signal) = signal { let _ = write!(line, ",\"signal\":\"{}\"", escape(signal)); }
++    line.push('}');
++    line
++}
++
++#[cfg(unix)]
++fn ids() -> (u32, u32, String) {
++    unsafe extern "C" { fn getuid() -> u32; fn getppid() -> u32; }
++    unsafe { (getuid(), getppid(), getuid().to_string()) }
++}
++#[cfg(windows)]
++fn ids() -> (u32, u32, String) { (0, 0, "user".into()) }
++
++/// 📝️ Notes before it is sent that this process sends `signal` (`TERM`, `KILL`, ...) to `target` (a pid, or minus a process group) for `reason`; never fails the signal.
++pub fn record_kill(target: i32, signal: &str, reason: &str) {
++    static SEQUENCE: AtomicU32 = AtomicU32::new(0);
++    let (_, ppid, uid) = ids();
++    let at = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis());
++    let command = std::env::args().collect::<Vec<_>>().join(" ").chars().take(300).collect::<String>();
++    let directory = std::env::temp_dir().join("semio-repo").join(uid).join(DIRECTORY);
++    let line = kill_record_json(at, std::process::id(), ppid, &command, reason, Some(target), Some(&format!("SIG{signal}")));
++    let _ = std::fs::create_dir_all(&directory).and_then(|()| std::fs::write(directory.join(format!("{at}-{}-{}.json", std::process::id(), SEQUENCE.fetch_add(1, Relaxed))), line));
++}
++
++#[cfg(test)]
++mod tests {
++    #[test]
++    fn writes_the_lines_of_the_shared_fixture() {
++        let cases = include_str!("../../🎛️owned-execution/🪦️death-note/🧪️tests/🧫️kill-record/cases.tsv");
++        let expected = include_str!("../../🎛️owned-execution/🪦️death-note/🧪️tests/🧫️kill-record/expected.jsonl");
++        assert_eq!(cases.lines().count(), expected.lines().count());
++        for (case, want) in cases.lines().zip(expected.lines()) {
++            let f: Vec<&str> = case.split('\t').collect();
++            let optional = |text: &str| (!text.is_empty()).then(|| text.to_string());
++            let got = super::kill_record_json(f[0].parse().unwrap(), f[1].parse().unwrap(), f[2].parse().unwrap(), &f[6].replace("\\t", "\t"), f[5], optional(f[3]).map(|t| t.parse().unwrap()), optional(f[4]).as_deref());
++            assert_eq!(got, want);
++        }
++    }
++}

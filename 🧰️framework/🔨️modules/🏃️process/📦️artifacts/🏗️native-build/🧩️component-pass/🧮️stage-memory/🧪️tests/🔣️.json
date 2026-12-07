@@ -1,0 +1,439 @@
+{
+ "cases": [
+  {
+   "id": "five-stages-of-1.5-GiB-under-a-3-GiB-grant-start-two",
+   "input": {
+    "budgetBytes": 10737418240,
+    "allowanceBytes": 3221225472,
+    "running": [],
+    "waiters": [
+     1610612736,
+     1610612736,
+     1610612736,
+     1610612736,
+     1610612736
+    ],
+    "host": {
+     "totalBytes": 17179869184,
+     "availableBytes": 8589934592,
+     "level": "calm"
+    }
+   },
+   "expected": {
+    "admitted": [
+     0,
+     1
+    ],
+    "held": [
+     "grant",
+     "grant",
+     "grant"
+    ]
+   }
+  },
+  {
+   "id": "a-4128-MiB-wasm-opt-over-a-3-GiB-grant-runs-alone-when-the-host-has-the-room",
+   "input": {
+    "budgetBytes": 10737418240,
+    "allowanceBytes": 3221225472,
+    "running": [],
+    "waiters": [
+     4328521728
+    ],
+    "host": {
+     "totalBytes": 17179869184,
+     "availableBytes": 8589934592,
+     "level": "calm"
+    }
+   },
+   "expected": {
+    "admitted": [
+     0
+    ],
+    "held": []
+   }
+  },
+  {
+   "id": "a-4128-MiB-wasm-opt-over-a-3-GiB-grant-waits-for-host-room",
+   "input": {
+    "budgetBytes": 10737418240,
+    "allowanceBytes": 3221225472,
+    "running": [],
+    "waiters": [
+     4328521728
+    ],
+    "host": {
+     "totalBytes": 17179869184,
+     "availableBytes": 4294967296,
+     "level": "calm"
+    }
+   },
+   "expected": {
+    "admitted": [],
+    "held": [
+     "available"
+    ]
+   }
+  },
+  {
+   "id": "a-stage-over-its-grant-is-admitted-after-the-idle-wait-while-the-warden-is-calm",
+   "input": {
+    "budgetBytes": 10737418240,
+    "allowanceBytes": 3221225472,
+    "running": [],
+    "waiters": [
+     4328521728
+    ],
+    "waitedMilliseconds": [
+     180000
+    ],
+    "host": {
+     "totalBytes": 17179869184,
+     "availableBytes": 4294967296,
+     "level": "calm"
+    }
+   },
+   "expected": {
+    "admitted": [
+     0
+    ],
+    "held": []
+   }
+  },
+  {
+   "id": "warden-danger-holds-a-stage-that-fits-its-grant",
+   "input": {
+    "budgetBytes": 10737418240,
+    "allowanceBytes": 3221225472,
+    "running": [],
+    "waiters": [
+     1073741824
+    ],
+    "host": {
+     "totalBytes": 17179869184,
+     "availableBytes": 8589934592,
+     "level": "danger"
+    }
+   },
+   "expected": {
+    "admitted": [],
+    "held": [
+     "warden"
+    ]
+   }
+  },
+  {
+   "id": "warden-guard-without-shedding-lets-a-stage-run-in-its-own-grant",
+   "input": {
+    "budgetBytes": 10737418240,
+    "allowanceBytes": 3221225472,
+    "running": [],
+    "waiters": [
+     1073741824
+    ],
+    "host": {
+     "totalBytes": 17179869184,
+     "availableBytes": 8589934592,
+     "level": "guard"
+    }
+   },
+   "expected": {
+    "admitted": [
+     0
+    ],
+    "held": []
+   }
+  },
+  {
+   "id": "warden-guard-with-shedding-holds-a-stage",
+   "input": {
+    "budgetBytes": 10737418240,
+    "allowanceBytes": 3221225472,
+    "running": [],
+    "waiters": [
+     1073741824
+    ],
+    "host": {
+     "totalBytes": 17179869184,
+     "availableBytes": 8589934592,
+     "level": "guard",
+     "shedding": true
+    }
+   },
+   "expected": {
+    "admitted": [],
+    "held": [
+     "warden"
+    ]
+   }
+  },
+  {
+   "id": "swap-growth-holds-a-stage-that-fits-its-grant",
+   "input": {
+    "budgetBytes": 10737418240,
+    "allowanceBytes": 3221225472,
+    "running": [],
+    "waiters": [
+     1073741824
+    ],
+    "host": {
+     "totalBytes": 17179869184,
+     "availableBytes": 8589934592,
+     "level": "calm",
+     "swapOutBytesPerSecond": 134217728
+    }
+   },
+   "expected": {
+    "admitted": [],
+    "held": [
+     "swap"
+    ]
+   }
+  },
+  {
+   "id": "a-full-grant-holds-the-next-stage",
+   "input": {
+    "budgetBytes": 10737418240,
+    "allowanceBytes": 3221225472,
+    "running": [
+     2147483648
+    ],
+    "waiters": [
+     2147483648
+    ],
+    "host": {
+     "totalBytes": 17179869184,
+     "availableBytes": 8589934592,
+     "level": "calm"
+    }
+   },
+   "expected": {
+    "admitted": [],
+    "held": [
+     "grant"
+    ]
+   }
+  },
+  {
+   "id": "two-stages-fit-beside-a-running-one",
+   "input": {
+    "budgetBytes": 10737418240,
+    "allowanceBytes": 3221225472,
+    "running": [
+     1073741824
+    ],
+    "waiters": [
+     1073741824,
+     1073741824
+    ],
+    "host": {
+     "totalBytes": 17179869184,
+     "availableBytes": 8589934592,
+     "level": "calm"
+    }
+   },
+   "expected": {
+    "admitted": [
+     0,
+     1
+    ],
+    "held": []
+   }
+  },
+  {
+   "id": "without-a-grant-the-budget-bounds-the-stages",
+   "input": {
+    "budgetBytes": 4294967296,
+    "running": [],
+    "waiters": [
+     3221225472,
+     3221225472
+    ],
+    "host": {
+     "totalBytes": 17179869184,
+     "availableBytes": 8589934592,
+     "level": "calm"
+    }
+   },
+   "expected": {
+    "admitted": [
+     0
+    ],
+    "held": [
+     "grant"
+    ]
+   }
+  },
+  {
+   "id": "without-a-grant-the-host-has-to-have-the-room",
+   "input": {
+    "budgetBytes": 10737418240,
+    "running": [],
+    "waiters": [
+     3221225472
+    ],
+    "host": {
+     "totalBytes": 17179869184,
+     "availableBytes": 3221225472,
+     "level": "calm"
+    }
+   },
+   "expected": {
+    "admitted": [],
+    "held": [
+     "available"
+    ]
+   }
+  },
+  {
+   "id": "unknown-free-memory-admits-a-stage-with-a-calm-or-absent-warden",
+   "input": {
+    "budgetBytes": 4294967296,
+    "running": [],
+    "waiters": [
+     1073741824
+    ],
+    "host": {
+     "totalBytes": 17179869184,
+     "availableBytes": null,
+     "level": null
+    }
+   },
+   "expected": {
+    "admitted": [
+     0
+    ],
+    "held": []
+   }
+  },
+  {
+   "id": "a-small-stage-never-starts-past-a-reservation-held-by-a-larger-one",
+   "input": {
+    "budgetBytes": 10737418240,
+    "allowanceBytes": 3221225472,
+    "running": [
+     1073741824
+    ],
+    "waiters": [
+     3221225472,
+     536870912
+    ],
+    "host": {
+     "totalBytes": 17179869184,
+     "availableBytes": 8589934592,
+     "level": "calm"
+    }
+   },
+   "expected": {
+    "admitted": [],
+    "held": [
+     "grant",
+     "grant"
+    ]
+   }
+  },
+  {
+   "id": "a-small-stage-backfills-into-memory-left-beside-the-reservation",
+   "input": {
+    "budgetBytes": 10737418240,
+    "allowanceBytes": 4294967296,
+    "running": [
+     1073741824
+    ],
+    "waiters": [
+     3758096384,
+     536870912
+    ],
+    "host": {
+     "totalBytes": 17179869184,
+     "availableBytes": 8589934592,
+     "level": "calm"
+    }
+   },
+   "expected": {
+    "admitted": [
+     1
+    ],
+    "held": [
+     "grant"
+    ]
+   }
+  }
+ ],
+ "scenarios": [
+  {
+   "id": "five-stages-of-1.5-GiB-under-a-3-GiB-grant",
+   "budgetBytes": 10737418240,
+   "allowanceBytes": 3221225472,
+   "stages": [
+    {
+     "predictedBytes": 1610612736,
+     "durationMs": 1000
+    },
+    {
+     "predictedBytes": 1610612736,
+     "durationMs": 1000
+    },
+    {
+     "predictedBytes": 1610612736,
+     "durationMs": 1000
+    },
+    {
+     "predictedBytes": 1610612736,
+     "durationMs": 1000
+    },
+    {
+     "predictedBytes": 1610612736,
+     "durationMs": 1000
+    }
+   ],
+   "host": {
+    "totalBytes": 17179869184,
+    "availableBytes": 8589934592,
+    "level": "calm"
+   },
+   "expected": {
+    "maxConcurrent": 2,
+    "peakBytes": 3221225472,
+    "makespanMs": 3000
+   }
+  },
+  {
+   "id": "norm-release-optimize-stages-under-a-3-GiB-grant",
+   "budgetBytes": 10737418240,
+   "allowanceBytes": 3221225472,
+   "stages": [
+    {
+     "predictedBytes": 4328521728,
+     "durationMs": 2000
+    },
+    {
+     "predictedBytes": 1073741824,
+     "durationMs": 2000
+    },
+    {
+     "predictedBytes": 1073741824,
+     "durationMs": 2000
+    },
+    {
+     "predictedBytes": 2147483648,
+     "durationMs": 2000
+    },
+    {
+     "predictedBytes": 536870912,
+     "durationMs": 2000
+    }
+   ],
+   "host": {
+    "totalBytes": 17179869184,
+    "availableBytes": 8589934592,
+    "level": "calm"
+   },
+   "expected": {
+    "maxConcurrent": 2,
+    "peakBytes": 4328521728,
+    "makespanMs": 6000
+   }
+  }
+ ]
+}

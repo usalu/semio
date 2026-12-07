@@ -97,7 +97,7 @@ fn metadata(args: &[String]) -> Option<&str> {
             "--no-deps" if !no_dependencies => no_dependencies = true,
             "--format-version=1" if !version => version = true,
             "--format-version" if !version && words.next() == Some("1") => version = true,
-            "--offline" | "--locked" => (),
+            "--offline" | "--locked" | "--frozen" => (),
             _ if manifest.is_none() => {
                 let value = if word == "--manifest-path" { words.next()? } else { word.strip_prefix("--manifest-path=")? };
                 if !super::document::portable(value) || value.rsplit('/').next() != Some("Cargo.toml") { return None; }

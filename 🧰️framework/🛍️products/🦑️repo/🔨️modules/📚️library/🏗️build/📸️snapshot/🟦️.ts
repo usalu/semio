@@ -12,6 +12,7 @@ import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️
 import {SCRIPT_PROCESS_INVOCATION_ENV} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {MACHINE_STATE_PROTOCOL_V1,machinePathV1,machineStateDirectoryV1,machineStateUnindexedV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {snapshotTextV1} from "./📖️texts/🟦️.ts";
+import {SnapshotRefusalV1} from "./🎯️source/🟦️.ts";
 import {javascriptLockOwnerDirectoriesV1,readJavascriptLockManifestV1} from "../../⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/📋️inputs/🟦️.ts";
 import {snapshotCloneHeartbeatV1} from "./⏱️heartbeat/🟦️.ts";
 import {snapshotRefresherSetV1} from "./📌️read/🟦️.ts";
@@ -723,7 +724,7 @@ export function snapshotHeavyMemberOfV1(root:string,cwd:string,heavyMembers:read
 }
 
 /** ▶️ Runs one command on a snapshot: captures it (a failure is announced and the command runs live), then `root` mode starts the same command in a child whose checkout is the snapshot, with the live root, the digest and the receipt file in its environment (it neither captures again nor restarts on a peer edit: nothing it reads moves), forwards cancellation, and prints the digest of the result at the end; `digest` mode keeps the command in this process and binds it to the digest and to the snapshot folder, which its graph read takes as the tree to read (the frame of its plan request names both) while the lane stays leased until `finish`. */
-export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;operation:readonly string[];mode:SnapshotModeV1;entry:string;arguments:readonly string[];environment:NodeJS.ProcessEnv;lane?:string;extraPaths?:readonly string[];extraDirectories?:readonly string[];expectedDigest?:string;isolated?:boolean;publish?:readonly string[]}>,ports:SnapshotAdvancePortsV1={},limits:SnapshotPolicyV1=rules):Promise<SnapshotRunV1>{
+export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;operation:readonly string[];mode:SnapshotModeV1;entry:string;arguments:readonly string[];environment:NodeJS.ProcessEnv;lane?:string;extraPaths?:readonly string[];extraDirectories?:readonly string[];expectedDigest?:string;isolated?:boolean;publish?:readonly string[];retain?:import("./🔁️reuse/🟦️.ts").SnapshotRetainV1}>,ports:SnapshotAdvancePortsV1={},limits:SnapshotPolicyV1=rules):Promise<SnapshotRunV1>{
  const terminalRequest=snapshotTerminalRequestOfV1(asked.environment),terminalDirectory=asked.environment.SEMIO_TEST_ARTIFACT_DIR;
  if(asked.isolated||asked.expectedDigest!==undefined){
   const base=ports.base,inside=base===undefined?"":relative(resolve(asked.root),resolve(base));
@@ -748,13 +749,21 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
   for(const language of languages)notice(snapshotTextV1(language,"base.absent"));
   return {kind:"inline"};
  }
- let base:string,taken:Awaited<ReturnType<typeof snapshotTakeLaneV1>>,receipt:SnapshotReceiptV1;
+ let base:string,taken:Awaited<ReturnType<typeof snapshotTakeLaneV1>>,receipt:SnapshotReceiptV1,retained:Extract<Awaited<ReturnType<typeof import("./🔁️reuse/🟦️.ts").snapshotReuseTakeV1>>,{kind:"reused"}>|undefined;
  try{
   base=ports.base??await snapshotBaseV1(request.root,environment);
   if(ports.base===undefined)snapshotMachineStateUnindexedV1(request.root);
+  const retain=request.mode==="root"?asked.retain:undefined;
+  if(retain?.pin!==undefined){
+   const reuse=await import("./🔁️reuse/🟦️.ts"),answer=await reuse.snapshotReuseTakeV1(base,retain,request.mode,limits,ports.signal);
+   if(answer.kind==="reused")retained=answer;
+   else if(retain.explicit)throw reuse.snapshotReuseRefusalV1(languages,retain.task,answer);
+   else for(const language of languages)notice(snapshotTextV1(language,"pin.recapture",{task:retain.task,reason:snapshotTextV1(language,`pin.reason.${answer.reason}`,answer.values)}));
+  }
   const preferred=request.lane??environment[names.agent]??"repo";
-  taken=await snapshotTakeLaneV1(base,snapshotLaneNameV1(preferred)===limits.incremental.lane?"repo-"+limits.incremental.lane:preferred,limits);
+  taken=retained!==undefined?{lane:retained.lane,busy:false,release:retained.release}:await snapshotTakeLaneV1(base,snapshotLaneNameV1(preferred)===limits.incremental.lane?"repo-"+limits.incremental.lane:preferred,limits);
  }catch(error){
+  if(error instanceof SnapshotRefusalV1)throw error;
   for(const language of languages)notice(snapshotTextV1(language,fresh?"capture.refused":"capture.failed",{reason:String((error as Error).message??error).slice(0,200)}));
   if(fresh)throw error;
   return {kind:"inline"};
@@ -775,12 +784,20 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
  try{
   const {snapshotBasePathsV1}=await import("./⏩️advance/🟦️.ts");
   if(build&&store!==undefined&&!existsSync(snapshotBasePathsV1(base,limits).state))for(const language of languages)notice(snapshotTextV1(language,"base.building"));
-  for(const language of languages)notice(snapshotTextV1(language,"capture.begin",{command:request.operation[0]??""}));
-  const got=await acquire();
+  if(retained===undefined)for(const language of languages)notice(snapshotTextV1(language,"capture.begin",{command:request.operation[0]??""}));
+  const got=retained?.receipt??await acquire();
   if(got===undefined){if(fresh)throw Error("Fresh source snapshot required");taken.release();if(environment[names.mode]==="digest")for(const language of languages)notice(snapshotTextV1(language,"base.absent"));return {kind:"inline"};}
   if(fresh&&!got.consistent)throw Error("Consistent fresh source snapshot required");
   if(asked.expectedDigest!==undefined&&got.digest!==asked.expectedDigest)throw Error("Expected source snapshot digest does not match");
   receipt=got;
+  if(asked.retain!==undefined&&request.mode==="root"){
+   const digest=receipt.digest;
+   if(retained!==undefined)for(const language of languages)notice(snapshotTextV1(language,"pin.reused",{digest,lane:taken.lane}));
+   else try{
+    (await import("./🔁️reuse/🟦️.ts")).snapshotReuseWriteV1(base,asked.retain.key,{version:1,task:asked.retain.task,roots:asked.retain.roots,digest,lane:taken.lane});
+    for(const language of languages)notice(snapshotTextV1(language,"pin.recorded",{digest,task:asked.retain.task}));
+   }catch{}
+  }
  }catch(error){
   taken.release();
   if(ports.signal?.aborted)throw ports.signal.reason;
@@ -888,7 +905,7 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
  const startedMs=Date.now();
  const childArguments=request.operation[0]==="cargo"?(await import("./⏩️advance/🟦️.ts")).snapshotCargoChildArgumentsV1(request.root,receipt.snapshotRoot,request.arguments):request.arguments;
  const childEnvironment={...environment,...bound,[names.used]:usedFile,SEMIO_WORKSPACE_ROOT:receipt.snapshotRoot,REPO_ROOT:receipt.snapshotRoot,[MACHINE_STATE_PROTOCOL_V1.environment]:machineStateDirectoryV1(environment)??join(receipt.liveRoot,".cache")};
- const [executable,argv,bootstrapEnvironment]=bootstrapRepoCommandV1(receipt.snapshotRoot,[mapped,...childArguments],childEnvironment,ports.repoCommand);
+ const [executable,argv,bootstrapEnvironment]=bootstrapRepoCommandV1(receipt.snapshotRoot,[mapped,...childArguments],childEnvironment,ports.repoCommand??(tool?[process.execPath]:undefined));
  snapshotRequireLeaseV1(taken.release,base,taken.lane,limits.storage.lockSuffix);
  const child=spawn(executable,argv,{cwd:existsSync(cwd)?cwd:receipt.snapshotRoot,env:bootstrapEnvironment,stdio:"inherit",windowsHide:true});
  const forward=(signal:NodeJS.Signals)=>()=>{child.kill(signal);};
@@ -931,7 +948,7 @@ export async function snapshotRunV1(asked:Readonly<{root:string;cwd:string;opera
   if(terminalRequest){
    const held=reference?.read();if(!held||anyOf(held.hashes.values(),value=>typeof value!=="string")||snapshotDigestV1(held.hashes as ReadonlyMap<string,string>,held.prints)!==receipt.digest||adoption?.conflicts.length)throw Error("Held snapshot terminal identity differs");
    const after=native?await native.guard.finish():undefined;
-   const terminal=await publishSnapshotTerminalV1(terminalRequest,terminalDirectory!,receipt,code,verdict.kind);terminalPublished=true;
+   const terminal=await publishSnapshotTerminalV1(terminalRequest,terminalDirectory!,receipt,code);terminalPublished=true;
    if(native&&after){const path=resolve(environment.SEMIO_TEST_FILE_RESULT!),directory=resolve(terminalDirectory!);if(dirname(path)!==directory)throw Error("Owned native result directory required");const info=lstatSync(path);if(!info.isFile()||info.isSymbolicLink()||info.nlink!==1||info.size>16777216)throw Error("Bounded native test result required");const result=readFileSync(path,"utf8"),{admitNativeSourceEvidenceV1}=await import("../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧾️native-source/🟦️.ts"),evidence=admitNativeSourceEvidenceV1({request:native.request,nonce:terminalRequest.token,file:native.file,before:native.guard.before,after,actual:{platform:process.platform,arch:process.arch},terminal,result,status:code});writeFileSync(join(directory,"snapshot-native-"+terminalRequest.token+".json"),JSON.stringify(evidence),{flag:"wx",mode:0o600});}
   }
   frozen.snapshotLedgerAppendV1(join(base,limits.ledger.file),{version:1,atMs:Date.now(),command:request.operation[0]??"",digest:receipt.digest,...tool===undefined?{}:{tool:tool.sha256},verdict:verdict.kind,used:verdict.used,changed:verdict.changed.length,...verdict.changed.length?{first:verdict.changed.slice(0,limits.ledger.firstExamples)}:{},adopted:adoption?.adopted.size??0,conflicts:adoption?.conflicts.length??0,seconds:Math.round((Date.now()-startedMs)/10)/100},limits);

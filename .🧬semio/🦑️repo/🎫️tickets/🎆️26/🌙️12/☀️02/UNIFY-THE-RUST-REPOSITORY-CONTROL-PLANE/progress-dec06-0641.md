@@ -1,0 +1,29 @@
+# Control plane progress · 6 December
+
+## Dashboard release
+
+The optimized macOS dashboard and keyboard driver share source digest 706d83b4acab. Across 12 runs per language with 384 workers and 128 historical tasks, the first interactive frame took a median 6.58 ms in English and 7.15 ms in German. The corresponding p95 measurements were 9.63 and 8.91 ms. The slowest measured navigation or launcher keystroke was 25.26 ms against the 125 ms limit. The fixture's launch-through-output receipt took 149.72 ms median in English and 145.80 ms in German. Keyboard launch, queued cancellation, disconnect, reconnect, and replay after daemon restart passed in both languages, including descendant termination. Linux release-terminal and Windows ConPTY qualification remain separate. [Dashboard evidence](dashboard-706d-terminal-qualification.md)
+
+## Resident Inputs
+
+The Rust endpoint membership index passed both resident-specific tests, including all 18 language-neutral cases. An independent Python model also passed all 18. The real captured graph contains one project, 1,627 external nodes, and 2,748 dependencies. The index replaces repeated linear scans of those names with 5,496 membership checks. It borrows the names and preserves the original project and target order for rendering.
+
+All 16 processes in the repeated comparison returned the same document digest. Eight observations per revision gave median elapsed time of 1,075.70 ms before and 1,047.53 ms after. Median child CPU was 1,025 ms before and 1,030 ms after. An earlier four-process comparison favored the predecessor. The evidence establishes equivalent output and better scaling of the membership checks. It does not establish a meaningful end-to-end CPU reduction. Both executables were development builds. [Repeated comparison](🗑️generated/routes/resident-endpoint-index-repeated.log)
+
+The 2,048 MiB public cold-host rerun passed 36 assertions in 43.35 seconds on the single-decode actor. Capturing the cold host log immediately showed both native target and import inference for fresh-app. Both subsequent bilingual CLI queries matched the cold result. A prior 768 MiB attempt refused the nested graph reservation and was retried with the minimum reported requirement. A three-second sample of the preceding immutable worker showed its initial work concentrated in JSON parsing. [Parser and endpoint audit](resident-input-validation-scaling-audit.md)
+
+## Resources and remaining work
+
+The verified waits consumed substantially more time than compilation. The endpoint test requested 1,536 MiB, waited over nine minutes, then compiled in 5.28 seconds. The compiler-qualification fixtures had also left detached wardens launching repeated cache collections. Eight fixture-owned process trees were retired and the three drivers were corrected. Product-level disk lease repair, the Linux release journey and Windows investigation are assigned in parallel. [Host investigation](progress-dec06-0630.md)
+
+The Windows machine is now registered and its heartbeat is fresh. Its checkout is still at workspace stage 5/5, which has not yet reported success. The normal named test correctly declined to dispatch. The remote automatic path has a successful 13-test receipt on macOS. A post-fix named human command still needs a successful terminal receipt. [Windows readiness](windows-registered-worker-readiness-audit.md) · [Named-worker verification](named-worker-roundtrip-current.md)
+
+For future agents, save child CPU alongside elapsed time and preserve both the output digest and execution profile with every benchmark. Record admission delay separately from compilation. The resident comparison driver now supports alternating run order over multiple rounds and records child CPU on this host. These distinctions changed which bottleneck this run supports addressing next.
+
+The physical workspace disk-lease correction passed 46 cases and 1,172 assertions, including real simultaneous macOS contenders. The post-fix named profile check found no eligible worker on its latest signed observation. The cut-ready machines had insufficient capacity, while the ready machine with 5,520 MiB had yet to apply the g1-m03 revision. [Disk lease evidence](disk-watermark-workspace-reclamation.md)
+
+## Public command and agent verification
+
+The indexed binary 0b66d842c62e passed the ordinary user and agent fixture, 46 assertions in 64.29 seconds. English and German CLI requests returned the identical authenticated result in 7.00 and 6.65 seconds respectively. Interrupting the public command produced exit 130 and empty stdout in 45 ms after the signal. The official MCP SDK called the German Inputs tool, received the same data in 6.31 seconds, and closed its agent session. This qualifies the indexed development actor on macOS. A search of retained optimized candidates did not identify one implementing this worker operation, so its release latency remains open. [Public fixture output](🗑️generated/physical-graph-resident-index-public-sdk.log)
+
+A later named dispatch was accepted by g1-m18, then its own readiness check timed out. I found a separate concrete defect on that path. A worker lookup for one origin could enumerate and read every origin in the fleet store, and the worker factory did not pass the launcher's Rust reader to that check. The checkout client and worker now use the bound Rust reader when available. The file-based lookup reads only the selected directory. If it is absent, the fallback checks directory names to preserve the difference between a missing peer and an empty store. The selected-read regression failed before the change. Fourteen readiness and replica tests then passed with 134 assertions. The caller suites passed 81 tests with 1,311 assertions and three opt-in cases. The live timeout alone does not establish that the old full-store scan was its only cause. A successful post-fix named dispatch remains outstanding.

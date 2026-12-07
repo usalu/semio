@@ -98,6 +98,7 @@ const engineTestSuites = [
   engineSuite("⌨️window-scope"),
   engineSuite("⌨️history-key-route"),
   engineSuite("🪟️spawned-program-session", "tsx"),
+  engineSuite("🪟️spawned-layout-projection"),
   engineSuite("⌨️browser-keyboard-scope"),
   engineSuite("♿️wgpu-accessibility-interaction", "tsx"),
   engineSuite("♿️native-accessibility"),

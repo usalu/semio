@@ -54,9 +54,10 @@ for(const worker of registered.workers){
  const facts={id:worker.id,name:worker.name,origin:worker.origin,properties:worker.properties,concurrency:worker.concurrency,running:worker.running,
   draining:worker.draining,waiting:claim?.idle===true,refusedUntilMs:0,committedMegabytes:Math.max(0,(workerLoad?.freeMegabytes??0)-boundedRoom)};
  const compatible=placement.placementCompatibleV1({id:"read-only",platform:properties,requester:replica.origin,tried:new Set()},facts,required);
- const load=workerLoad&&workerLoad.ageSeconds<loaded.table.expireSeconds?{report:workerLoad}:undefined;
+ const load=workerLoad&&workerLoad.ageSeconds<loaded.table.expireSeconds?{report:{...workerLoad,...workerLoad.availableMegabytes===undefined?{}:{need:{availableMegabytes:workerLoad.availableMegabytes}}}} as any:undefined;
  const idleAndClear=worker.running===workerLoad?.worker.running&&claim?.idle===true&&claim?.claimable===true&&claim?.cooldowns?.length===0;
- const room=idleAndClear&&load!==undefined&&placement.placementHasHeadroomV1(facts,load,Date.now(),budget.memoryMegabytes);
+ const operationRoom=placement.placementOperationRoomV1(facts,load,properties);
+ const room=idleAndClear&&load!==undefined&&placement.placementHasHeadroomV1(facts,load,Date.now(),budget.memoryMegabytes,undefined,properties);
  const view=compatible?await attest.readAttestationV1(store,worker.origin,signal):undefined;
  const coverage=view?cases.checkoutTestCoversV1(requesterCut,view.cursors):undefined;
  let ready:boolean|null=null,readinessError:string|undefined;
@@ -65,7 +66,7 @@ for(const worker of registered.workers){
   catch(error){signal.throwIfAborted();readinessError=error instanceof Error?error.message:String(error);}
  }
  decision.push({origin:worker.origin,required,peakMegabytes:budget.memoryMegabytes,compatible,loadAgeSeconds:workerLoad?.ageSeconds??null,
-  loadHeadroom:workerLoad?.headroom??null,freeMegabytes:workerLoad?.freeMegabytes??null,running:worker.running,claim:claim??null,boundedRoom,idleAndClear,room,cutCovered:coverage?.covered??null,
+  loadHeadroom:workerLoad?.headroom??null,freeMegabytes:workerLoad?.freeMegabytes??null,availableMegabytes:workerLoad?.availableMegabytes??null,running:worker.running,claim:claim??null,boundedRoom,operationRoom,idleAndClear,room,cutCovered:coverage?.covered??null,
   behind:coverage?.behind??null,ready,readinessError,eligible:compatible&&room&&ready===true&&coverage?.covered===true});
 }
 console.log(JSON.stringify({requester:replica.origin,loadExpiresSeconds:loaded.table.expireSeconds,cutOrigins:Object.keys(requesterCut).length,workers:decision},null,2));

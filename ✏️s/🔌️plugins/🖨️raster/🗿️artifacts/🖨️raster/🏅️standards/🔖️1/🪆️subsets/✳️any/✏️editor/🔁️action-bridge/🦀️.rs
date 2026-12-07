@@ -134,6 +134,8 @@ pub fn command_from_action(action: &str, args: Option<&semio_framework_value::Ds
         "setBrushColor" => RasterCommand::SetBrushColor(decode(action, plain())?),
         "setBrushHardness" => RasterCommand::SetBrushHardness(decode(action, plain())?),
         "setPaintTarget"=>RasterCommand::SetPaintTarget(decode(action,plain())?),
+        "recenterComposite"=>RasterCommand::RecenterComposite(decode(action,plain())?),
+        "setSelectionMerge"=>RasterCommand::SetSelectionMerge(decode(action,plain())?),
         "selectPixels"=>return Err(Fault::from("selection intent requires original owned action arguments")),
         "setMaskValue"=>RasterCommand::SetMaskValue(decode(action,plain())?),
         "setFillTolerance" => RasterCommand::SetFillTolerance(decode(action, plain())?),

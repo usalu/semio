@@ -1,6 +1,12 @@
 //! 📁️ Deterministic physical inventory shared by the limits report's file and crate checks.
 
+use semio_framework_rust_syntax as rust_syntax;
 use semio_framework_schema_validator::OwnedJsonSchemaValidator;
+
+#[path = "../🧭️module-paths/🦀️.rs"]
+pub mod module_paths;
+#[path = "../🧾️rust-source/🦀️.rs"]
+pub mod rust_source;
 use serde_json::{json, Value};
 use std::collections::{BTreeSet, HashSet};
 use std::ffi::OsString;
@@ -14,6 +20,7 @@ static VALIDATOR: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| OwnedJso
 static PORT: LazyLock<Value> = LazyLock::new(|| parse(CONTRACT)["definitions"]["Worker"]["const"].clone());
 static POLICY: LazyLock<Value> = LazyLock::new(|| parse(include_str!("../🔣️.json")));
 fn parse(text: &str) -> Value { serde_json::from_str(text).expect("limits inventory declaration") }
+fn policy() -> &'static Value { &POLICY }
 fn bound(name: &str) -> usize { PORT[name].as_u64().unwrap() as usize }
 fn unsupported() -> io::Error { io::ErrorKind::Unsupported.into() }
 

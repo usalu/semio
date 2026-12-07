@@ -3,7 +3,7 @@
 import{afterEach,expect,test}from"bun:test";
 import{spawn,spawnSync}from"node:child_process";
 import{once}from"node:events";
-import{existsSync,mkdtempSync,readFileSync,readdirSync,rmSync}from"node:fs";
+import{existsSync,mkdtempSync,mkdirSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import fixture from"./🧫️fixtures/🔣️.json"with{type:"json"};
@@ -17,6 +17,21 @@ const temporary=(prefix:string)=>{const root=mkdtempSync(join(tmpdir(),prefix));
 test("every id vector holds",()=>{
  for(const row of fixture.ids)expect(runIdV1(row.atMs,row.pid,row.random)).toBe(row.id);
  expect(()=>runIdV1(0,0,"aaaaaa")).toThrow();expect(()=>runIdV1(0,1,"AAAAAA")).toThrow();
+});
+
+test("checkout runs route to the machine without changing sealed source",()=>{
+ for(const row of fixture.routing){
+  const area=realpathSync(temporary("rec-")),root=join(area,row.root);
+  mkdirSync(root,{recursive:true});
+  if(row.markers)for(const name of [".snapshot.json",".snapshot.rows"])writeFileSync(join(root,name),"sealed");
+  if(row.state===null)delete process.env[variable];
+  else process.env[variable]=row.state==="relative"?row.state:join(area,row.state);
+  const before=readdirSync(root);
+  expect(runsDirectoryV1(root),JSON.stringify(row)).toBe(join(area,row.expected));
+  const run=startRunV1(root,{command:"repo tools verify rust"});
+  expect(readRunRecordV1(run.directory)?.state).toBe("running");
+  if(row.markers)expect(readdirSync(root)).toEqual(before);
+ }
 });
 
 test("every selection vector holds",()=>{

@@ -1,0 +1,10 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/🕸️graph",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/graph/layout-run/schema.json": "🧰️framework/🔨️modules/🕸️graph/⏯️layout-run/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/graph/manifest/property-value.json": "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🌱️value/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/graph/manifest/schema.json": "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/🧬️schema/🔣️.json",
+    "urn:semio:graph:manifest:admission:v1": "🧰️framework/🔨️modules/🕸️graph/🛂️manifest/📥️admission/🧬️schema/🔣️.json"
+  }
+}

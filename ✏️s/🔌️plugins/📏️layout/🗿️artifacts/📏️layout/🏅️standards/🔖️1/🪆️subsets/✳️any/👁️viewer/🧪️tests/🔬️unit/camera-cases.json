@@ -1,0 +1,1 @@
+{"default":{"x":0,"y":0,"zoom":1},"cases":[{"window":"preview-a","camera":{"x":12,"y":-8,"zoom":2}},{"window":"preview-b","camera":{"x":-21,"y":5,"zoom":0.75}}],"invalid":[{"x":0,"y":0,"zoom":0},{"x":0,"y":0,"zoom":-1}]}

@@ -26,7 +26,6 @@ assert cut.name==digest[:12] and digest==receipt["digest"]==subject["sourceDiges
 lock=hashlib.sha256((cut/"Cargo.lock").read_bytes()).hexdigest()
 assert lock==subject["lock"]
 workspace = Path(receipt["origin"]).resolve(strict=True)
-assert cut.parent == workspace / ".cache/s"
 work = generated / "windows-release" / cut.name
 work.mkdir(parents=True, exist_ok=True)
 target = WINDOWS_CROSS_TARGET

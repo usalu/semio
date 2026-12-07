@@ -1,6 +1,6 @@
 import {readFileSync} from "node:fs";
 import {expect,test} from "bun:test";
-import {stripWasmDebugSectionsV1} from "../🟦️.ts";
+import {stripWasmDebugSectionsV1, wasmTranspileInputIdentityV1} from "../🟦️.ts";
 
 /** 🪶️ Target `🪶️strip-debug/🧪️tests/🟦️.ts`. The oracle is the host WebAssembly engine: the custom sections of the stripped core module, its validity, and the exported function still running. */
 const varint=(value:number)=>{const out:number[]=[];let rest=value;do{let byte=rest%128;rest=Math.floor(rest/128);if(rest)byte|=128;out.push(byte);}while(rest);return out;},section=(id:number,body:number[])=>[id,...varint(body.length),...body],custom=(name:string,payload:number[])=>section(0,[...varint(name.length),...Buffer.from(name),...payload]);
@@ -48,10 +48,11 @@ test("embedded section lengths retain the established canonical encoding",()=>{
 });
 
 test("language-neutral binary fixtures preserve exact stripping output",()=>{
- const fixtures: {input:string;output:string;unchanged:boolean}[]=JSON.parse(readFileSync(new URL("./fixtures.json",import.meta.url),"utf8"));
+ const fixtures: {input:string;output:string;unchanged:boolean;rawSha256:string;strippedSha256:string}[]=JSON.parse(readFileSync(new URL("./fixtures.json",import.meta.url),"utf8"));
  for(const fixture of fixtures){
   const input=new Uint8Array(Buffer.from(fixture.input,"hex")), output=stripWasmDebugSectionsV1(input);
   expect(Buffer.from(output).toString("hex")).toBe(fixture.output);
   expect(output===input).toBe(fixture.unchanged);
+  expect(wasmTranspileInputIdentityV1(input)).toEqual({rawBytes:input.byteLength,rawSha256:fixture.rawSha256,strippedSha256:fixture.strippedSha256});
  }
 });

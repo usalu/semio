@@ -1,0 +1,9 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/🛠️tool-machine",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/tool-machine/node-graph-edit-rows/schema.json": "🧰️framework/🔨️modules/🛠️tool-machine/🧬️schema/🔣️node-graph-edit-rows/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/tool-machine/schema.json": "🧰️framework/🔨️modules/🛠️tool-machine/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/testing/tool-machine/counting-gesture.json": "🧰️framework/🔨️modules/🛠️tool-machine/🧪️testing/🔢️counting-gesture/🧬️schema/🔣️.json"
+  }
+}

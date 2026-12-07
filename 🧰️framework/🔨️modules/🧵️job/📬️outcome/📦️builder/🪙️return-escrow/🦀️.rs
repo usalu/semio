@@ -156,7 +156,7 @@ impl OriginalReturnEscrowBirth{
   })();reply.complete(result)
  }
 }
-impl Drop for OriginalReturnEscrowBirth{fn drop(&mut self){assert!(std::thread::panicking()||self.is_empty(),"original escrow birth requires paid completion or cancellation")}}
+impl Drop for OriginalReturnEscrowBirth{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.is_empty(),"original escrow birth requires paid completion or cancellation")}}
 
 impl OriginalReturnEscrowTable{
  pub const fn empty()->Self{Self{rows:[OriginalReturnEscrowRow::zero();ORIGINAL_RETURN_ESCROW_CELLS],states:[0;ORIGINAL_RETURN_ESCROW_CELLS],stage:None,revision:0,borrowed:None,acknowledged:0,guard_issued:0}}

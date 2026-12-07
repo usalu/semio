@@ -1,0 +1,105 @@
+//! 📚️ Workbook commands shared by the Base, Strict and Transitional XLSX editors.
+
+use super::{Locale, XlsxEditorCommand, XlsxMutation, XlsxSnapshot};
+use semio_framework_value::DslValue;
+use semio_plugin::{ActionArgDef, ActionKind, ArgSchema, CommandDefinition, Fault, FaultCode, FaultOrigin, InteractiveJobClassification};
+use semio_plugin::app::EditorBuilder;
+use semio_s_artifact_stdio_contract::{window_kit_required_index_argument, window_kit_required_text_argument};
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{inferences::workbook::project_worksheet_index, snapshot::XlsxSheet};
+use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::{insert_sheet::InsertSheet, move_sheet::MoveSheet, remove_sheet::RemoveSheet, rename_sheet::RenameSheet};
+use semio_ui_locale::LocalizedLabel;
+
+type WorksheetFault = (&'static str, &'static str, &'static str);
+
+const MISSING_WORKSHEET: WorksheetFault = ("stdio.xlsx.worksheet-not-found", "Enter the name of an existing worksheet.", "Geben Sie den Namen eines vorhandenen Arbeitsblatts ein.");
+const INVALID_NAME: WorksheetFault = ("stdio.xlsx.worksheet-invalid-name", "Enter a valid worksheet name of up to 31 characters.", "Geben Sie einen gültigen Arbeitsblattnamen mit bis zu 31 Zeichen ein.");
+const DUPLICATE_NAME: WorksheetFault = ("stdio.xlsx.worksheet-duplicate-name", "A worksheet already has this name.", "Ein Arbeitsblatt hat bereits diesen Namen.");
+const INVALID_POSITION: WorksheetFault = ("stdio.xlsx.worksheet-position", "Enter a position in the worksheet list.", "Geben Sie eine Position in der Arbeitsblattliste ein.");
+const LAST_WORKSHEET: WorksheetFault = ("stdio.xlsx.worksheet-last", "A workbook must contain at least one worksheet.", "Eine Arbeitsmappe muss mindestens ein Arbeitsblatt enthalten.");
+
+pub(super) const FAULT_NOTICES: [WorksheetFault; 5] = [MISSING_WORKSHEET, INVALID_NAME, DUPLICATE_NAME, INVALID_POSITION, LAST_WORKSHEET];
+
+/// 🎛️ Installs localized workbook mutations in the app command palette.
+pub fn with_commands(builder: EditorBuilder) -> EditorBuilder {
+    let name = || ActionArgDef::text("name", LocalizedLabel::native("Worksheet name", "Arbeitsblattname")).min_length(1).required();
+    let command = |id, en, de, args| CommandDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), "document", ActionKind::Mutation).with_args(args);
+    [
+        ("add-worksheet", command("add-worksheet", "Add Worksheet", "Arbeitsblatt hinzufügen", vec![name()])),
+        ("rename-worksheet", command("rename-worksheet", "Rename Worksheet", "Arbeitsblatt umbenennen", vec![
+            name(), ActionArgDef::text("newName", LocalizedLabel::native("New name", "Neuer Name")).min_length(1).required(),
+        ])),
+        ("move-worksheet", command("move-worksheet", "Move Worksheet", "Arbeitsblatt verschieben", vec![
+            name(), ActionArgDef::with_schema(
+                "position", LocalizedLabel::native("Position (starts at 1)", "Position (ab 1)"),
+                ArgSchema::number(Some(1.0), Some(f64::from(u32::MAX)), Some(1.0), true),
+            ).required(),
+        ])),
+        ("remove-worksheet", command("remove-worksheet", "Remove Worksheet", "Arbeitsblatt entfernen", vec![name()])),
+    ].into_iter().fold(builder, |builder, (id, command)| {
+        builder.command(command).action_interactive_job(id, InteractiveJobClassification::Migrated)
+    })
+}
+
+/// 📤️ Translates app command arguments into an owned native payload.
+pub fn from_action(action: &str, args: Option<&DslValue>) -> Result<XlsxEditorCommand, Fault> {
+    use XlsxEditorCommand::*;
+    let sheet_name = window_kit_required_text_argument(args, "name")?;
+    Ok(match action {
+        "add-worksheet" => AddWorksheet { sheet_name },
+        "rename-worksheet" => RenameWorksheet { sheet_name, new_name: window_kit_required_text_argument(args, "newName")? },
+        "move-worksheet" => MoveWorksheet { sheet_name, position: window_kit_required_index_argument(args, "position")? },
+        "remove-worksheet" => RemoveWorksheet { sheet_name },
+        _ => return Err(Fault::new(FaultOrigin::App, FaultCode::new("stdio.xlsx.unhandled-action"), format!("unknown workbook command '{action}'"))),
+    })
+}
+
+/// 🧾️ Resolves worksheet gestures against the current workbook and uses its reversible mutations.
+pub(super) fn plan(snapshot: &XlsxSnapshot, command: &XlsxEditorCommand, locale: Option<Locale>) -> Result<Vec<XlsxMutation>, Fault> {
+    use XlsxEditorCommand::*;
+    let worksheets = project_worksheet_index(snapshot).map_err(|error| Fault::from(error.to_string()))?;
+    let fault = |(code, en, de): WorksheetFault| Fault::new(FaultOrigin::App, FaultCode::new(code), if locale == Some(Locale::De) { de } else { en });
+    let existing = |name: &str| worksheets.iter().position(|(_, title)| title == name).ok_or_else(|| {
+        fault(MISSING_WORKSHEET)
+    });
+    let valid_name = |name: &str, except: Option<usize>| {
+        if name.trim().is_empty() || name.encode_utf16().count() > 31 || name.starts_with('\'') || name.ends_with('\'')
+            || name.chars().any(|c| c.is_control() || matches!(c, ':' | '\\' | '/' | '?' | '*' | '[' | ']'))
+        {
+            return Err(fault(INVALID_NAME));
+        }
+        let folded = name.to_lowercase();
+        if worksheets.iter().enumerate().any(|(index, (_, title))| Some(index) != except && title.to_lowercase() == folded) {
+            return Err(fault(DUPLICATE_NAME));
+        }
+        Ok(())
+    };
+    match command {
+        AddWorksheet { sheet_name } => {
+            valid_name(sheet_name, None)?;
+            let sheet = XlsxSheet { name: sheet_name.clone(), cells: Vec::new() };
+            Ok(vec![XlsxMutation::InsertSheet(InsertSheet::minted(snapshot, sheet, None).map_err(Fault::from)?)])
+        }
+        RenameWorksheet { sheet_name, new_name } => {
+            let index = existing(sheet_name)?;
+            if new_name == sheet_name { return Ok(Vec::new()); }
+            valid_name(new_name, Some(index))?;
+            Ok(vec![XlsxMutation::RenameSheet(RenameSheet { name: sheet_name.clone(), new_name: new_name.clone() })])
+        }
+        MoveWorksheet { sheet_name, position } => {
+            let index = existing(sheet_name)?;
+            let Some(destination) = position.checked_sub(1).map(|position| position as usize).filter(|position| *position < worksheets.len()) else {
+                return Err(fault(INVALID_POSITION));
+            };
+            if destination == index { return Ok(Vec::new()); }
+            Ok(vec![XlsxMutation::MoveSheet(MoveSheet { name: sheet_name.clone(), index: destination })])
+        }
+        RemoveWorksheet { sheet_name } => {
+            existing(sheet_name)?;
+            if worksheets.len() == 1 {
+                return Err(fault(LAST_WORKSHEET));
+            }
+            Ok(vec![XlsxMutation::RemoveSheet(RemoveSheet { name: sheet_name.clone() })])
+        }
+        _ => Err(Fault::from("stdio-xlsx-workbook-command-mismatch")),
+    }
+}

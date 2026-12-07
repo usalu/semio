@@ -431,15 +431,52 @@ impl LayoutExportJob {
     pub(super) fn begin_zip_entry(&mut self,member:PackageMember,work:&mut OutputWork)->Result<(),String>{if zip::begin(&mut self.zip,&mut self.output,member,work)?{Ok(())}else{Err("layout-output-package-not-funded".into())}}
     fn append_zip_data(&mut self,bytes:&[u8],work:&mut OutputWork)->Result<(),String>{if zip::data(&mut self.zip,&mut self.output,bytes,work)?{Ok(())}else{Err("layout-output-package-not-funded".into())}}
     fn end_zip_entry(&mut self,work:&mut OutputWork)->Result<(),String>{if zip::finish(&mut self.zip,&mut self.output,work)?{Ok(())}else{Err("layout-output-package-not-funded".into())}}
-    pub(super) fn encode_package_one(&mut self,work:&mut OutputWork)->Result<(),String>{match self.package_section{
+    pub(super) fn encode_package_one(&mut self,work:&mut OutputWork,assets:Option<&dyn LayoutPackageAssets>)->Result<(),String>{match self.package_section{
         PackageSection::Begin=>{self.package_json=Some(TypedJsonCursor::document());self.package_section=PackageSection::Scalars},
         PackageSection::Scalars=>{let(bytes,done)=self.package_json.as_mut().ok_or("layout-export-json-cursor")?.advance(&self.request.as_ref().unwrap().snapshot)?;if !bytes.is_empty(){self.append_zip_data(&bytes,work)?}if done{self.package_json=None;self.end_zip_entry(work)?;self.begin_zip_entry(PackageMember::Preflight,work)?;self.package_byte_cursor=0;if self.request.as_ref().unwrap().preflight_json.is_none(){self.package_json=Some(TypedJsonCursor::preflight())}self.package_section=PackageSection::Preflight}},
         PackageSection::Preflight=>{if let Some(preflight)=&self.request.as_ref().unwrap().preflight_json{let end=self.package_byte_cursor.saturating_add(OUTPUT_CHUNK_BYTES).min(preflight.len());if self.package_byte_cursor<end{if !zip::data(&mut self.zip,&mut self.output,&preflight.as_bytes()[self.package_byte_cursor..end],work)?{return Err("layout-output-package-not-funded".into())}self.package_byte_cursor=end}else{self.finish_preflight_entry(work)?}return Ok(())}let(bytes,done)=self.package_json.as_mut().ok_or("layout-export-json-cursor")?.advance(&self.request.as_ref().unwrap().snapshot)?;if !bytes.is_empty(){self.append_zip_data(&bytes,work)?}if done{self.package_json=None;self.finish_preflight_entry(work)?}},
-        PackageSection::Manifest=>{let(bytes,done)=self.package_json.as_mut().ok_or("layout-export-json-cursor")?.advance(&self.request.as_ref().unwrap().snapshot)?;if !bytes.is_empty(){self.append_zip_data(&bytes,work)?}if done{self.package_json=None;self.end_zip_entry(work)?;self.package_index=0;self.zip_central_offset=u32::try_from(self.output.len).map_err(|_|"layout-export-output-limit")?;self.package_section=PackageSection::CentralDirectory}},
-        PackageSection::CentralDirectory=>{if let Some(entry)=self.zip.entry(self.package_index){if !zip::central(entry,&mut self.output,work)?{return Err("layout-output-package-not-funded".into())}self.package_index+=1}else{if !zip::end(&self.zip,&mut self.output,self.zip_central_offset,work)?{return Err("layout-output-package-not-funded".into())}self.package_section=PackageSection::Complete}},
+        PackageSection::Assets => return Err("layout-output-package-asset-turn-required".into()),
+        PackageSection::ManifestStart => {
+            self.begin_zip_entry(PackageMember::Manifest, work)?;
+            self.package_json = Some(TypedJsonCursor::manifest());
+            self.package_section = PackageSection::Manifest;
+        },
+        PackageSection::Manifest => {
+            let snapshot = &self.request.as_ref().unwrap().snapshot;
+            let (bytes, done) = self.package_json.as_mut().ok_or("layout-export-json-cursor")?
+                .advance_with_archive(snapshot, &|index| assets.and_then(|owner| owner.member_for_link(index)))?;
+            if !bytes.is_empty() {
+                self.append_zip_data(&bytes, work)?;
+            }
+            if done {
+                self.package_json = None;
+                self.end_zip_entry(work)?;
+                self.package_index = 0;
+                self.package_section = PackageSection::CentralDirectory;
+            }
+        },
+        PackageSection::CentralDirectory => {
+            if self.package_index < 3 {
+                if !zip::asset_central_metadata(&mut self.zip_assets, &self.zip, &mut self.output, work)? {
+                    return Err("layout-output-package-not-funded".into());
+                }
+            } else if self.package_index - 3 < usize::from(self.zip_assets.asset_count()) {
+                let entry = assets.and_then(|owner| owner.member_at(self.package_index - 3)).ok_or("layout-output-package-asset-entry-missing")?;
+                if !zip::asset_central(&mut self.zip_assets, entry, &mut self.output, work)? {
+                    return Err("layout-output-package-not-funded".into());
+                }
+            } else {
+                if !zip::asset_end(&mut self.zip_assets, &mut self.output, work)? {
+                    return Err("layout-output-package-not-funded".into());
+                }
+                self.package_section = PackageSection::Complete;
+                return Ok(());
+            }
+            self.package_index += 1;
+        },
         PackageSection::Complete=>self.stage=ExportStage::Base64,
     }Ok(())}
-    fn finish_preflight_entry(&mut self,work:&mut OutputWork)->Result<(),String>{self.end_zip_entry(work)?;self.begin_zip_entry(PackageMember::Manifest,work)?;self.package_json=Some(TypedJsonCursor::manifest());self.package_index=0;self.package_section=PackageSection::Manifest;Ok(())}
+    fn finish_preflight_entry(&mut self,work:&mut OutputWork)->Result<(),String>{self.end_zip_entry(work)?;self.package_section=PackageSection::Assets;Ok(())}
 
 }
 //#endregion 🧩️Job

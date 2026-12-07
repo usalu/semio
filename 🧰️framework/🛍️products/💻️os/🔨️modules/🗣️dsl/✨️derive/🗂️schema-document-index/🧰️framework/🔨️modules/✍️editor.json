@@ -1,0 +1,7 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/✍️editor",
+  "documents": {
+    "https://semio.tech/schema/framework/editor/settings-defaults": "🧰️framework/🔨️modules/✍️editor/🧬️scene/🧬️schema/⚙️settings/🔣️.json"
+  }
+}

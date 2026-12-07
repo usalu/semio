@@ -18,4 +18,4 @@ pub fn cancel_original_header_exposure(cx:&mut StepContext<'_>,permit:&mut Origi
 
 
 fn validate_observer(cx:&StepContext<'_>,permit:&OriginalHeaderExposurePermit,cell:&OriginalEscrowHeaderLoanCell)->Result<(),OriginalTurnFailure>{let parent=cx.original_source_parent()?;parent.validate_borrowed_context(cx)?;if parent.source_identity()?!=permit.source||cell.exposure_destination().0!=permit.destination{return Err(bad().into())}Ok(())}
-impl Drop for OriginalHeaderExposurePermit{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"header exposure requires actual Source observation or unused return")}}
+impl Drop for OriginalHeaderExposurePermit{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"header exposure requires actual Source observation or unused return")}}

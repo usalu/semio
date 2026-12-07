@@ -74,6 +74,20 @@
         "traceLines": 65536
       }
     },
+    "DoorHeadroom": {
+      "description": "EN: The share of the admission bounds (maximumFiles, maximumSourceBytes) the sealed door entry may use, so the door never sits at the bound of its own admission. Measured on 2026-12-06: the door closure holds 3343 files and 34476631 source bytes (51.4 percent of maximumSourceBytes, 20.4 percent of maximumFiles); the earlier share of one half was crossed by 0.9 MB through steady organic growth (535 closure files, 14.1 MB, were edited within the 36 hours before the measurement, no backend adapter, verb kernel or storage image is captured: the structural test stays) because the door script reaches the shared libraries of every command family; the share of three fifths leaves 5.8 MB of headroom. DE: Der Anteil der Zulassungsgrenzen (maximumFiles, maximumSourceBytes), den der versiegelte Türeinstieg belegen darf, damit die Tür nie an der Grenze ihrer eigenen Zulassung sitzt. Gemessen am 2026-12-06: die Hülle der Tür hält 3343 Dateien und 34476631 Quellbytes (51,4 Prozent von maximumSourceBytes, 20,4 Prozent von maximumFiles); der frühere Anteil von einer Hälfte wurde durch stetiges, organisches Wachstum um 0,9 MB überschritten (535 Dateien der Hülle, 14,1 MB, wurden in den 36 Stunden vor der Messung bearbeitet; kein Backend-Adapter, kein Verb-Kern und kein Speicher-Abbild wird erfasst: der Strukturtest bleibt), weil das Türskript die gemeinsamen Bibliotheken jeder Befehlsfamilie erreicht; der Anteil von drei Fünfteln lässt 5,8 MB Spielraum.",
+      "const": {
+        "share": {
+          "numerator": 3,
+          "denominator": 5
+        },
+        "measured": {
+          "date": "2026-12-06",
+          "files": 3343,
+          "sourceBytes": 34476631
+        }
+      }
+    },
     "AdmittedSources": {
       "type": "object",
       "additionalProperties": false,

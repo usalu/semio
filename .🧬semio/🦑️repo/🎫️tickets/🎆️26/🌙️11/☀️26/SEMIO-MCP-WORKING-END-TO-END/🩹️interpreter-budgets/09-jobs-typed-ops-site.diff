@@ -1,0 +1,29 @@
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs
+@@ -11,7 +11,7 @@
+ use semio_plugin_decl_emission::Emit;
+ use semio_framework::{Fault, FaultCode, FaultFrom, FaultOrigin};
+ use std::future::Future;
+-use semio_plugin_job::{INTERACTIVE_TURN_WORKER_PUMPS, INTERACTIVE_TURN_WORKER_WALL_US, TypedOperationResultPage, TypedOperationResultToken, WORKER_PRODUCER_UNFUNDED_CEILING};
++use semio_plugin_job::{INTERACTIVE_TURN_WORKER_PUMPS, interactive_turn_worker_wall_reached, TypedOperationResultPage, TypedOperationResultToken, WORKER_PRODUCER_UNFUNDED_CEILING};
+ use semio_plugin_instance_stores::stores_components::InstanceStores;
+ use store::{MemberFactory, Mutation, SpaceMember};
+ use semio_plugin_retained_command_operation::typed_operation::MountedTypedCommandFullOperation;
+@@ -45,7 +45,7 @@
+     /// cooperative-maintenance cadence (`maintenance_step` stage 0 of 21, one call per ~8 reactor
+     /// turns) — measured 2026-09-09: 3 interactive job steps in 4 096 reactor turns, every action
+     /// exhausting the host's continuation budget with `more-work`. Bounded by
+-    /// [`INTERACTIVE_TURN_WORKER_PUMPS`] and [`INTERACTIVE_TURN_WORKER_WALL_US`].
++    /// [`INTERACTIVE_TURN_WORKER_PUMPS`] and [`interactive_turn_worker_wall_reached`].
+     ///
+     /// 🏗️ Only a drive offered the policy's WHOLE grant is evidence of an unfundable producer build: a turn that sibling owners (command ingress, receiving) already spent offers this drive less than the policy, so its empty drive neither counts toward [`WORKER_PRODUCER_UNFUNDED_CEILING`] nor resets the streak.
+     ///
+@@ -70,7 +70,7 @@
+             spent=spent.checked_add(progress)?;
+             if let Err(fault)=stepped{failure=Some(fault);break;}
+             if progress==RetainedCloneProgress::default()||semio_plugin_reactor_app::remaining_plugin_turn_grant(turn_grant,spent).maximum_items==0{break;}
+-            if cx.should_yield()||started_us.is_some_and(|started_us|cx.now_us().is_some_and(|now_us|now_us.saturating_sub(started_us)>=INTERACTIVE_TURN_WORKER_WALL_US)){break;}
++            if cx.should_yield()||started_us.is_some_and(|started_us|cx.now_us().is_some_and(|now_us|interactive_turn_worker_wall_reached(cx.deadline_us(),started_us,now_us))){break;}
+         }
+         if spent!=RetainedCloneProgress::default(){
+             let (closing,grant)=turn.expect("a worker turn that spent anything was granted");

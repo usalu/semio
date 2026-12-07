@@ -26,7 +26,7 @@ export async function recordPlanSuccessV1(options:Readonly<{root:string;args:rea
  return Object.keys(keys).length;
 }
 
-export type RepoInvocationOptionsV1=Readonly<{root:string;args:readonly string[];signal?:AbortSignal;execute:(verifiedPlanBytes?:number,phase?:Readonly<{needsDependencies:boolean;verifiedTaskExecution:boolean}>)=>Promise<void>;verifiedInputs?:(graph:unknown,request:Readonly<{arguments:readonly string[];tool:string}>)=>Promise<void>;environment?:NodeJS.ProcessEnv;write?:(line:string)=>void;store?:SchedulerStoreV1;ports?:Parameters<typeof requestInvocationPlanV1>[0]["ports"]}>;
+export type RepoInvocationOptionsV1=Readonly<{root:string;args:readonly string[];signal?:AbortSignal;execute:(verifiedPlanBytes?:number,phase?:Readonly<{needsDependencies:boolean;verifiedTaskExecution:boolean;residentInputs?:Readonly<{source:string;hash:string;size:number;target:string}>}>)=>Promise<void>;verifiedInputs?:(graph:unknown,request:Readonly<{arguments:readonly string[];tool:string}>)=>Promise<void>;environment?:NodeJS.ProcessEnv;write?:(line:string)=>void;store?:SchedulerStoreV1;ports?:Parameters<typeof requestInvocationPlanV1>[0]["ports"]}>;
 
 /** 🖊️ Runs one `repo` invocation as a live writer of the tickets it names: a command that writes (the commands of the driver writers policy) registers the process for the ticket folders of its arguments, option values, environment and working directory until it ends, so no cleanup of that ticket's generated output removes what it writes meanwhile.
  * @see ../../../🧼️workspace-cleanup/🖊️driver-writers/🟦️.ts */
@@ -36,9 +36,17 @@ export async function runRepoInvocationV1(options:RepoInvocationOptionsV1):Promi
  return withDriverWritersV1({root:options.root,args:options.args,environment,...verb===undefined?{}:{verb}},()=>runInvocationV1(options));
 }
 
-/** 🏷️ The scheduler class and reservation of a plan from what its tasks run: a closure of only compiler-free repo scripts (no task of it, dependencies included, may start a compiler) is a `script` job that books its own learned, script-sized reservation; anything else, or a graph that cannot be read, keeps the compile class and its learned reservation. */
-export async function plannedWorkV1(plan:Readonly<{handoff:Parameters<typeof readSliceV1>[0];scoped:Readonly<{tasks:readonly Readonly<{project:string;target:string}>[]}>}>,environment:NodeJS.ProcessEnv):Promise<Readonly<{class:"script";estimate:Awaited<ReturnType<typeof scriptScheduledEstimateV1>>}|Record<string,never>>>{
- try{if(workKindOfTasksV1(readSliceV1(plan.handoff).graph,plan.scoped.tasks)==="script")return{class:"script",estimate:await scriptScheduledEstimateV1(environment)};}catch{}
+/** 🏷️ The tasks a plan really executes: the targets it was asked for (their own work always runs) and every stale task of its closure; the tasks that are up to date start no process and cost nothing. */
+export function executingTasksV1(plan:Readonly<{stale:readonly string[];scoped:Readonly<{scope:Readonly<{targets:readonly Readonly<{project:string;target:string}>[]}>}>}>):readonly Readonly<{project:string;target:string}>[]{
+ const rows=new Map<string,{project:string;target:string}>();
+ for(const target of plan.scoped.scope.targets)rows.set(target.project+":"+target.target,{project:target.project,target:target.target});
+ for(const id of plan.stale){const at=id.lastIndexOf(":");rows.set(id,{project:id.slice(0,at),target:id.slice(at+1)});}
+ return[...rows.values()];
+}
+
+/** 🏷️ The scheduler class and reservation of a plan from what it executes: when every executing task is a declared compiler-free script (`metadata.semio.work`, see `workKindOfTasksV1`) it is a `script` job that books its own learned, script-sized reservation; anything else, or a graph that cannot be read, keeps the compile class and its learned reservation. */
+export async function plannedWorkV1(plan:Readonly<{handoff:Parameters<typeof readSliceV1>[0];stale:readonly string[];scoped:Readonly<{scope:Readonly<{targets:readonly Readonly<{project:string;target:string}>[]}>}>}>,environment:NodeJS.ProcessEnv):Promise<Readonly<{class:"script";estimate:Awaited<ReturnType<typeof scriptScheduledEstimateV1>>}|Record<string,never>>>{
+ try{if(workKindOfTasksV1(readSliceV1(plan.handoff).graph,executingTasksV1(plan))==="script")return{class:"script",estimate:await scriptScheduledEstimateV1(environment)};}catch{}
  return{};
 }
 
@@ -77,7 +85,14 @@ async function runInvocationV1(options:RepoInvocationOptionsV1):Promise<void>{
   needsDependencies:!planOnly&&buildOperationRequiresV1(command)==="dependencies",
   verifiedTaskExecution:!planOnly&&TASK_RECORDING_COMMANDS_V1.includes(command)
  });
- const run=async(planned:typeof plan):Promise<void>=>{Object.assign(environment,planHandoffEnvironmentV1(planned));try{await execute(verifiedPlan?planned.handoff.size:undefined,phase);}finally{delete environment[PLAN_HANDOFF_V1];}};
+ const run=async(planned:typeof plan):Promise<void>=>{
+  const residentInputs=planned.selectedInputsSlice===undefined?undefined:{
+   source:planned.selectedInputsSlice,hash:planned.handoff.hash,size:planned.handoff.size,target:request.arguments[1]!
+  };
+  Object.assign(environment,planHandoffEnvironmentV1(planned));
+  try{await execute(verifiedPlan?planned.handoff.size:undefined,residentInputs===undefined?phase:{...phase,residentInputs});}
+  finally{delete environment[PLAN_HANDOFF_V1];}
+ };
  if(request.arguments[0]==="watch"||planOnly){await run(plan);return;}
  const language=resolveLanguageV1(["en","de"] as const,request.arguments,environment).language;
  const outcome=await runThroughBreaksV1({policy:options.store?.policy??SCHEDULER_POLICY_V1,first:plan,fingerprintOf:planFingerprintV1,replan:()=>requestInvocationPlanV1({root,request,environment,agent,...signal?{signal}:{},write,...options.ports?{ports:options.ports}:{}}),run:async planned=>{const work=await plannedWorkV1(planned,environment);return runScheduledInvocationV1({args:request.arguments,fingerprint:planFingerprintV1(planned),workspace:root,environment,...work,...signal?{signal}:{},write,work:()=>run(planned),...options.store?{store:options.store}:{}});},language,write,...signal?{signal}:{}}).catch((error:unknown)=>{write(runFailureTextV1(request.arguments,plan,"failed",error,language));throw error;});

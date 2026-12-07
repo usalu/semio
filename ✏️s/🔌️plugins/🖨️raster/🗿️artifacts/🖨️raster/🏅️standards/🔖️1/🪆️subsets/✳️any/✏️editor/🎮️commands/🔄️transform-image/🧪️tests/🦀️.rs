@@ -68,3 +68,74 @@ fn the_handler_publishes_one_plain_edit() {
     assert!(handle(&change("shear", 0, 0, 0, 0, false), &doc, &cfg).is_err(), "a refused grid change publishes nothing");
     retire(document);
 }
+
+#[test]
+fn selection_bounds_include_each_covered_pixel_across_rows() {
+    let mut bounds = None;
+    let spans: Vec<[u32; 3]> = semio_framework_pack_json::from_json_str(include_str!("selection-bounds.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    for [start, length, coverage] in spans {
+        accumulate_selection_bounds(&mut bounds, 5, start, length, coverage).unwrap();
+    }
+    let oracle: Vec<[u32; 3]> = serde_json::from_str(include_str!("selection-bounds.json")).unwrap();
+    let pixels: Vec<_> = oracle.into_iter().filter(|row| row[2] > 0).flat_map(|row| row[0]..row[0] + row[1]).collect();
+    let expected = (pixels.iter().map(|n| n % 5).min().unwrap(), pixels.iter().map(|n| n / 5).min().unwrap(), pixels.iter().map(|n| n % 5 + 1).max().unwrap(), pixels.iter().map(|n| n / 5 + 1).max().unwrap());
+    assert_eq!(bounds, Some(expected));
+}
+
+
+#[test]
+fn configured_grid_resolves_the_current_committed_dimensions() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("configured-grid.json")).unwrap();
+    let document = document(false);
+    let mut config = RasterConfig::default();
+    config.image_grid.width = fixture["initial"]["width"].as_u64().unwrap() as u32;
+    config.image_grid.height = fixture["initial"]["height"].as_u64().unwrap() as u32;
+    let history = HistoryView::empty();
+    let doc = ArtifactView::new(&document, &history);
+    for commit in fixture["commits"].as_array().unwrap() {
+        let payload = semio_s_artifact_raster_raster_editor::commands::set_image_grid::SetImageGrid { field: commit["field"].as_str().unwrap().into(), value: commit["value"].as_str().unwrap().into() };
+        let emit = semio_s_artifact_raster_raster_editor::commands::set_image_grid::handle(&payload, &doc, &ConfigView { snapshot: &config, window: None }).unwrap();
+        let [semio_s_artifact_raster_raster_editor::config::RasterConfigMutation::SetImageGrid(grid)] = emit.config_mutations.as_slice() else { panic!("one grid config mutation") };
+        config.image_grid = grid.clone();
+    }
+    let RasterMutation::TransformImage(leaf) = transform_image_leaf(&change("resizeFromGrid", 0, 0, 0, 0, false), &document, &config).unwrap() else { panic!("transform") };
+    assert_eq!(leaf.operation, fixture["expected"]["operation"].as_str().unwrap());
+    assert_eq!((leaf.width, leaf.height), (fixture["expected"]["width"].as_u64().unwrap() as u32, fixture["expected"]["height"].as_u64().unwrap() as u32));
+    let mutation = RasterMutation::TransformImage(leaf);
+    let changed = semio_s_artifact_raster_raster_mutations::text::apply_raster_mutation(&document, &mutation).unwrap();
+    let Some(semio_s_artifact_raster_raster_model::RasterLayerNode::Pixel { image_key: Some(key), .. }) = semio_s_artifact_raster_raster_model::find_layer(&changed.layers, "ink") else { panic!("resized image") };
+    let actual = changed.assets.get(key).and_then(|child| child.local_owner::<semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot>()).unwrap();
+    let expected = image::imageops::resize(&image::RgbaImage::new(4, 3), 320, 192, image::imageops::FilterType::Nearest);
+    assert_eq!((actual.width, actual.height), expected.dimensions());
+    assert_eq!(actual.frames[0].rgba8, expected.into_raw());
+    let mut restored = changed.clone();
+    for inverse in semio_s_artifact_raster_raster_mutations::inverse_raster_mutation(&document, &mutation).unwrap() {
+        let next = semio_s_artifact_raster_raster_mutations::text::apply_raster_mutation(&restored, &inverse).unwrap();
+        retire(std::mem::replace(&mut restored, next));
+    }
+    assert_eq!(restored, document);
+    retire(changed); retire(restored); retire(document);
+}
+
+
+#[test]
+fn configured_filter_uses_the_committed_kind_and_amount() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("configured-grid.json")).unwrap();
+    let document = document(false);
+    let history = HistoryView::empty();
+    let doc = ArtifactView::new(&document, &history);
+    let mut config = RasterConfig::default();
+    let kind = semio_s_artifact_raster_raster_editor::commands::set_filter_kind::SetFilterKind { value: fixture["filter"]["kind"].as_str().unwrap().into() };
+    let emit = semio_s_artifact_raster_raster_editor::commands::set_filter_kind::handle(&kind, &doc, &ConfigView { snapshot: &config, window: None }).unwrap();
+    let [semio_s_artifact_raster_raster_editor::config::RasterConfigMutation::SetFilterOptions(options)] = emit.config_mutations.as_slice() else { panic!("filter kind mutation") };
+    config.filter_kind = options.filter.clone(); config.filter_amount = options.amount;
+    let amount = semio_s_artifact_raster_raster_editor::commands::set_filter_amount::SetFilterAmount { value: fixture["filter"]["amount"].as_f64().unwrap() };
+    let emit = semio_s_artifact_raster_raster_editor::commands::set_filter_amount::handle(&amount, &doc, &ConfigView { snapshot: &config, window: None }).unwrap();
+    let [semio_s_artifact_raster_raster_editor::config::RasterConfigMutation::SetFilterOptions(options)] = emit.config_mutations.as_slice() else { panic!("filter amount mutation") };
+    config.filter_kind = options.filter.clone(); config.filter_amount = options.amount;
+    let payload = semio_s_artifact_raster_raster_editor::commands::apply_filter::ApplyFilter { layer_id: "ink".into(), filter: "currentFilterConfiguration".into(), amount: 0.0 };
+    let RasterMutation::ApplyFilter(leaf) = semio_s_artifact_raster_raster_editor::commands::apply_filter::apply_filter_leaf(&payload, &document, &config).unwrap() else { panic!("filter") };
+    assert_eq!(leaf.filter, fixture["filter"]["kind"].as_str().unwrap());
+    assert_eq!(leaf.amount, fixture["filter"]["amount"].as_f64().unwrap());
+    retire(document);
+}

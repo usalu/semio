@@ -2,7 +2,7 @@
 
 #[cfg(target_os="macos")]
 use super::ancestry::output;
-use super::{alive, cache, milliseconds, number, rows, text, validates, Environment};
+use super::{alive, cache, milliseconds, number, rows, text, validates, Environment, SpawnCommand};
 use semio_framework_hash::sha256_hex;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -35,7 +35,7 @@ fn registry_root(env: Environment<'_>, variable: &str, fallback: &str) -> PathBu
     env(variable).filter(|path| !path.is_empty()).map_or_else(|| cache(env).join(fallback), PathBuf::from)
 }
 
-pub(crate) use semio_framework_process_identity::process_start;
+pub use semio_framework_process_identity::process_start;
 
 fn holder_live(row: &Value, read: &mut impl FnMut(u64) -> Option<u64>) -> bool {
     let pid = number(&row["pid"]);
@@ -97,32 +97,32 @@ fn leases(address: &str, directory: &Path, env: Environment<'_>, time: u64, read
 }
 
 #[cfg(target_os = "linux")]
-fn uptime(_: u64) -> Option<u64> {
+fn uptime(_: u64, _: SpawnCommand) -> Option<u64> {
     let seconds = fs::read_to_string("/proc/uptime").ok()?.split_whitespace().next()?.parse::<f64>().ok()?;
     Some((seconds * 1000.0) as u64)
 }
 
 #[cfg(target_os = "macos")]
-fn uptime(time: u64) -> Option<u64> {
-    let (0, bytes) = output(semio_framework_repo_workspace::spawn_command("/usr/sbin/sysctl").args(["-n", "kern.boottime"]), None)? else { return None };
+fn uptime(time: u64, spawn_command: SpawnCommand) -> Option<u64> {
+    let (0, bytes) = output(spawn_command("/usr/sbin/sysctl").args(["-n", "kern.boottime"]), None)? else { return None };
     let value = std::str::from_utf8(&bytes).ok()?.split_once("sec = ")?.1.split(',').next()?.parse::<u64>().ok()?;
     Some(time.saturating_sub(value * 1000))
 }
 
 #[cfg(windows)]
-fn uptime(_: u64) -> Option<u64> {
+fn uptime(_: u64, _: SpawnCommand) -> Option<u64> {
     #[link(name = "kernel32")]
     unsafe extern "system" { fn GetTickCount64() -> u64; }
     Some(unsafe { GetTickCount64() })
 }
 
-fn grants(address: &str, env: Environment<'_>, time: u64, wait: &Value, read: &mut impl FnMut(u64) -> Option<u64>) -> Option<usize> {
+fn grants(address: &str, env: Environment<'_>, time: u64, wait: &Value, read: &mut impl FnMut(u64) -> Option<u64>, spawn_command: SpawnCommand) -> Option<usize> {
     let protocol = &CAPACITY["definitions"]["Protocol"]["const"];
     let root = registry_root(env, text(&protocol["directoryEnvironment"]), "host-capacity");
     let directory = root.join("grants");
     let names = files(&directory).ok()?;
     if names.is_empty() { return Some(0); }
-    let uptime = uptime(time)?;
+    let uptime = uptime(time, spawn_command)?;
     let boot = json_file(&root.join(text(&protocol["bootFile"]))).filter(|row| row["uptimeMs"].as_u64().is_some_and(|past| uptime >= past))
         .and_then(|row| row["bootAtMs"].as_u64()).unwrap_or_else(|| ((time.saturating_sub(uptime) + 500) / 1000) * 1000);
     let mut count = 0;
@@ -142,12 +142,12 @@ fn grants(address: &str, env: Environment<'_>, time: u64, wait: &Value, read: &m
     Some(count)
 }
 
-pub(crate) fn read(address: &str, leases_path: &Path, sandbox: &Path, time: u64, capacity_wait: &Value, env: Environment<'_>) -> Option<Value> {
+pub fn read(address: &str, leases_path: &Path, sandbox: &Path, time: u64, capacity_wait: &Value, env: Environment<'_>, spawn_command: SpawnCommand) -> Option<Value> {
     let mut processes = BTreeMap::new();
     let mut started = |pid| *processes.entry(pid).or_insert_with(|| process_start(pid));
     Some(json!({
         "leases": leases(address, leases_path, env, time, &mut started)?,
-        "grants": grants(address, env, time, capacity_wait, &mut started)?,
+        "grants": grants(address, env, time, capacity_wait, &mut started, spawn_command)?,
         "sandboxes": super::sandbox::count(sandbox)?,
     }))
 }

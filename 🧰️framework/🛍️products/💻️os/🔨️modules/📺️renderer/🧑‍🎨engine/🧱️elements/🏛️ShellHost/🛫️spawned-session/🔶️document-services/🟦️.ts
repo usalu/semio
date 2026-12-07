@@ -1,16 +1,17 @@
 /** 🔶️ The document services phase of useSpawnedSession. */
 import { useCallback, useEffect, useRef } from "../../../⚛️react-port/🟦️.ts";
-import { panelTabKindId, pendingWindowUiNode, type BuiltNode, type UiDirtyScope, type WindowEngagement, type WindowMeasure } from "@semio-tech/framework";
-import { focusedProgramKeyV1, programKeyedEntriesV1, withProgramEntriesV1, spawnedProgramViewStateV1, guestActiveUtilityByWindowIdV1, guestWindowIdV1, spawnedGuestWindowInstancesV1, spawnedGuestBodyKeyOfV1, treeWindowViewFieldsOfProgramV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { panelTabKindId, pendingWindowUiNode, windowLayoutWindowIdsV1, type BuiltNode, type UiDirtyScope, type WindowEngagement, type WindowMeasure } from "@semio-tech/framework";
+import { focusedProgramKeyV1, programKeyedEntriesV1, withProgramEntriesV1, spawnedProgramViewStateV1, guestActiveUtilityByWindowIdV1, guestWindowIdV1, spawnedGuestBodyKeyOfV1, treeWindowViewFieldsOfProgramV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
 import type { WindowLayoutNode } from "@semio-tech/ui-layout";
 import { sessionProgramsV1 } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import type { ViewModel } from "../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
-import { flattenPanelTabLeaves, resolveCanvasBodyKey, frameworkLayoutDeclaredInstances } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
-import { applyUiRefreshResponseToCache, buildUiRefreshRequest, mergeRecordPreservingIdentity } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
+import { flattenPanelTabLeaves } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+import { applyUiRefreshResponseToCache, buildUiRefreshRequest, mergeRecordPreservingIdentity, mountedFocusWindowId } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { type SpawnedAppEntry } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { isPluginInstanceRetiredV1 } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import { liveInstanceWindowFaultV1 } from "../../🩺️fault/🟦️.ts";
-import { publishBuiltNodesV1, publishPanelBodiesV1, type SpawnedRefreshSlotV1 } from "../../🧱️built-node-stores/🟦️.ts";
+import { publishBuiltNodesV1, publishPanelBodiesV1 } from "../../🧱️built-node-stores/🟦️.ts";
+import { coalesceSpawnedRefreshV1 } from "./🧵️refresh-coalescing/🟦️.ts";
 import type { ShellCoreAfterContributionsAndRefresh } from "../../🔁️contributions-refresh/🟦️.ts";
 
 /** 🔷 Builds documentServices, scope, hostMode, dispatch of useSpawnedSession. */
@@ -27,8 +28,13 @@ export function useDocumentServicesState({ core }: { readonly core: ShellCoreAft
     pluginSupervisorByIdRef, reportRefreshFault, documentServiceInventoryRef, ensureBackboneWorker,
     establishPrimaryWithShardRetry, panel, spawnedIdsRef, focusedProgram, focusedApp, focusedSpawnedId,
     activeUtilityByWindowIdRef, activeToolIdRef, writeToolRegister, activeWindowIdRef, shellStateRef,
-    injectActiveUtility, publishContributions, refreshUi, treeWindowSchedulerRef
+    injectActiveUtility, publishContributions, refreshUi, treeWindowSchedulerRef, spawnedWorkspacesRef
   } = core;
+  const focusedBinding = focusedSpawnedId ? panel?.spawnedApps.find(entry => entry.id === focusedSpawnedId) : undefined;
+  const scopedLayout = focusedSpawnedId && shellLayout && focusedBinding ? { owner: focusedSpawnedId, generation: spawnedWorkspacesRef.current.read(focusedBinding)?.generation, mounted: windowLayoutWindowIdsV1(shellLayout) } : null;
+  const scopedLayoutRef = useRef(scopedLayout);
+  scopedLayoutRef.current = scopedLayout;
+  const scopedLayoutKey = scopedLayout === null ? null : JSON.stringify([scopedLayout.owner, scopedLayout.generation, [...scopedLayout.mounted].sort()]);
   /** 🔁️ The instance each spawned program id last finished a full refresh for: a different instance under the same id means the program was replaced in place. */
   const refreshedInstanceByProgramRef = useRef(new Map<string, number>());
   const refreshSpawnedUiPass = useCallback(
@@ -46,27 +52,35 @@ export function useDocumentServicesState({ core }: { readonly core: ShellCoreAft
         dispatch({ type: "SET_SPAWNED_WINDOW_MEASURES", value: {} });
         return;
       }
+      const workspace = spawnedWorkspacesRef.current.read(spawned);
+      if (!workspace) return;
       const spawnedSeed = `${spawned.pluginId}:${spawned.appId}:${spawned.instanceId}`;
       const ledger = spawnedRefreshLedgerRef.current;
       const cache = ledger.enter(spawned.id, spawnedSeed);
-      const seedIsCurrent = () => ledger.current(spawned.id, spawnedSeed);
-      const windowKinds = spawnedGuestWindowInstancesV1(app.windowKinds, frameworkLayoutDeclaredInstances(app.defaultLayout, app.windowKinds));
-      const guestActiveWindowId = guestWindowIdV1(activeWindowIdRef.current, spawnedIdsRef.current) ?? resolveCanvasBodyKey(app);
+      const seedIsCurrent = () => ledger.current(spawned.id, spawnedSeed) && spawnedWorkspacesRef.current.read(spawned)?.generation === workspace.generation;
+      const declared = workspace.windows;
+      const layout = scopedLayoutRef.current;
+      const windowKinds = layout?.owner === spawned.id
+        ? declared.filter((instance) => layout.mounted.has(spawnedWindowInstanceIdV1(spawned.id, instance.id)))
+        : declared;
+      const guestActiveWindowId = mountedFocusWindowId(windowKinds, guestWindowIdV1(activeWindowIdRef.current, spawnedIdsRef.current)) ?? windowKinds[0]?.id;
       const panelTabLeaves = flattenPanelTabLeaves(app.panelTabs);
       const panelBodyKeys = panelTabLeaves.flatMap((tab) => (tab.bodyKey ? [tab.bodyKey] : []));
       const fullViewState: ViewModel = injectActiveUtility(
         {
-          ...spawnedProgramViewStateV1(viewState, app),
+          ...spawnedProgramViewStateV1(viewState, app, workspace.activeModeId),
           locale: uiLocale,
           terminology: uiTerminology,
           windowId: guestActiveWindowId,
+          focusedWindowId: guestActiveWindowId,
+          activeWindowKindId: windowKinds.find((instance) => instance.id === guestActiveWindowId)?.windowKindId,
           windowInstances: windowKinds.map((instance) => ({ id: instance.id, windowKindId: instance.windowKindId })),
           activeUtilityByWindowId: guestActiveUtilityByWindowIdV1(activeUtilityByWindowIdRef.current, spawned.id, spawnedIdsRef.current),
           ...treeWindowViewFieldsOfProgramV1(treeWindowSchedulerRef.current!.viewStateFields(), spawned.id, spawnedIdsRef.current, spawnedGuestBodyKeyOfV1(windowKinds, panelBodyKeys)),
         },
-        spawnedWindowInstanceIdV1(spawned.id, guestActiveWindowId),
+        guestActiveWindowId === undefined ? undefined : spawnedWindowInstanceIdV1(spawned.id, guestActiveWindowId),
       );
-      const contributions = await publishContributions({ pluginId: spawned.pluginId, instanceId: spawned.instanceId, app, viewState: spawnedProgramViewStateV1(viewState, app) }, sessionProgramsV1(loadedPlugins, spawned.pluginId), true);
+      const contributions = await publishContributions({ pluginId: spawned.pluginId, instanceId: spawned.instanceId, app, viewState: spawnedProgramViewStateV1(viewState, app, workspace.activeModeId) }, sessionProgramsV1(loadedPlugins, spawned.pluginId), true);
       if (contributions.status === "failed") console.error(`[os-shell] contributions push into spawned "${spawned.pluginId}" #${spawned.instanceId} failed: ${contributions.reason}`);
       if (!seedIsCurrent()) return;
       const request = buildUiRefreshRequest({ kind: "full" }, windowKinds, panelTabLeaves, fullViewState, cache);
@@ -106,26 +120,7 @@ export function useDocumentServicesState({ core }: { readonly core: ShellCoreAft
   const refreshSpawnedUi = useCallback(
     (spawned: SpawnedAppEntry, viewState: ViewModel, scopeArg: UiDirtyScope = { kind: "full" }): Promise<void> => {
       if (scopeArg.kind === "none") return Promise.resolve();
-      const slots = spawnedRefreshSlotsRef.current;
-      const running = slots.get(spawned.id);
-      if (running) {
-        running.viewState = viewState;
-        running.again = true;
-        return running.done;
-      }
-      const slot: SpawnedRefreshSlotV1 = { viewState, again: false, done: Promise.resolve() };
-      slot.done = (async () => {
-        try {
-          do {
-            slot.again = false;
-            await refreshSpawnedUiPassRef.current(spawned, slot.viewState);
-          } while (slot.again);
-        } finally {
-          slots.delete(spawned.id);
-        }
-      })();
-      slots.set(spawned.id, slot);
-      return slot.done;
+      return coalesceSpawnedRefreshV1(spawnedRefreshSlotsRef.current, spawned, viewState, (owner, view) => refreshSpawnedUiPassRef.current(owner, view));
     },
     [],
   );
@@ -156,7 +151,7 @@ export function useDocumentServicesState({ core }: { readonly core: ShellCoreAft
       const fault = liveInstanceWindowFaultV1(renderError, pluginSupervisorByIdRef.current[activeSpawned.pluginId], isPluginInstanceRetiredV1);
       if (fault !== null) dispatch({ type: "SET_SPAWNED_WINDOW_ACTIVITY", value: {}, fault });
     });
-  }, [panel, refreshSpawnedUi, refreshSpawnedUiPass, session, hostMode]);
+  }, [panel, refreshSpawnedUi, refreshSpawnedUiPass, session, hostMode, scopedLayoutKey]);
 
   /** 🪟️ The session layout the shell was showing when a spawned program took the canvas — restored
    * verbatim when focus comes back, so opening a foreign editor and closing it again does not cost
@@ -165,5 +160,5 @@ export function useDocumentServicesState({ core }: { readonly core: ShellCoreAft
   const focusedProgramKey = focusedProgramKeyV1(focusedProgram);
   const documentTransfer = () => core.documentTransferRef.current;
   const seededFocusedProgramKeyRef = useRef<string>("");
-  return { session, seededFocusedProgramKeyRef, focusedProgramKey, activeToolIdRef, writeToolRegister, focusedSpawnedId, focusedApp, sessionLayoutBeforeSpawnRef, shellLayout, activeWindowIdRef, appLabelsOverlay, uiTerminology, uiLocale, dispatch, scope, loadedPluginsRef, openDocumentSessionsRef, closeDocumentRef, documentAttachmentLanesRef, identity, sessionRef, shellSessionLaneRef, refreshUi, reportRefreshFault, establishPrimaryWithShardRetry, pluginSupervisorByIdRef, sessionHumanKey, hostMode, hostApp, setSurfaceSwitchBusy, sessionSwitchGateRef, loadedPlugins, sessionWorkRef, sealedInstancesRef, openDocumentRef, extraWindowInstancesRef, extraWindowCounterRef, landingAppId, rememberOpenSpaceId, openInstanceIdRef, showTransientNoticeRef, documentServices, documentServiceInventoryRef, backboneWorkerRef, inferencePortOwnerRef, inferencePortOpeningRef, verifiedSessionAuthorityRef, identityRef, retiredSessionDocumentOwnersRef, inferencePortEpochRef, ensureBackboneWorker, inferencePortAuthorityRef, browserActorUiByRuntimeKeyRef, shellStateRef, applyHistoryPatch, applyLeftoverInteractionView, leftoverReplaceRefreshBodiesV1, refreshSpawnedUi, documentTransfer };
+  return { session, spawnedWorkspacesRef, focusedProgram, seededFocusedProgramKeyRef, focusedProgramKey, activeToolIdRef, writeToolRegister, focusedSpawnedId, focusedApp, sessionLayoutBeforeSpawnRef, shellLayout, activeWindowIdRef, appLabelsOverlay, uiTerminology, uiLocale, dispatch, scope, loadedPluginsRef, openDocumentSessionsRef, closeDocumentRef, documentAttachmentLanesRef, identity, sessionRef, shellSessionLaneRef, refreshUi, reportRefreshFault, establishPrimaryWithShardRetry, pluginSupervisorByIdRef, sessionHumanKey, hostMode, hostApp, setSurfaceSwitchBusy, sessionSwitchGateRef, loadedPlugins, sessionWorkRef, sealedInstancesRef, openDocumentRef, extraWindowInstancesRef, extraWindowCounterRef, landingAppId, rememberOpenSpaceId, openInstanceIdRef, showTransientNoticeRef, documentServices, documentServiceInventoryRef, backboneWorkerRef, inferencePortOwnerRef, inferencePortOpeningRef, verifiedSessionAuthorityRef, identityRef, retiredSessionDocumentOwnersRef, inferencePortEpochRef, ensureBackboneWorker, inferencePortAuthorityRef, browserActorUiByRuntimeKeyRef, shellStateRef, applyHistoryPatch, applyLeftoverInteractionView, leftoverReplaceRefreshBodiesV1, refreshSpawnedUi, documentTransfer };
 }

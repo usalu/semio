@@ -9,6 +9,7 @@ import { describe, expect, test } from "bun:test";
 import { testPythonV1 } from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import vectors from "./🔣️.json" with { type: "json" };
+import contractSchema from "../../🤝️host-guest-contract/🧬️schema/🔣️.json" with { type: "json" };
 import { COMPONENT_RECEIPT_FILE, encodeComponentReceiptV1 } from "../../🧬️schema/🟦️.ts";
 import { COMPONENT_SOURCES_FILE, componentSourceVerdictV1, componentSourceVerdictNoticeV1, componentSourceVerdictTextV1, componentSourcesV1, encodeComponentSourcesV1, liveSourceSha256V1, parseComponentSourcesV1, readComponentSourceVerdictV1, type ComponentSourceVerdictV1 } from "../🟦️.ts";
 import type { ComponentReceiptV1 } from "@semio-tech/framework/component-receipt";
@@ -18,13 +19,13 @@ const ajv = new Ajv({ strict: false, allErrors: true });
 ajv.addSchema(schema, "sources");
 const validSources = ajv.getSchema("sources#/$defs/ComponentSourcesV1")!;
 const validVerdict = ajv.getSchema("sources#/$defs/ComponentSourceVerdictV1")!;
-const oracle = (): { sourceTreeDigest: string; verdicts: { kind: string; reason?: string; changedCount?: number; paths?: string[] }[] } => {
-  const result = spawnSync(testPythonV1() ?? "python3", ["-I", fileURLToPath(new URL("./🐍️.py", import.meta.url))], { input: JSON.stringify(vectors), encoding: "utf8" });
+const oracle = (): { sourceTreeDigest: string; verdicts: { kind: string; reason?: string; changedCount?: number; paths?: string[]; contractPaths?: string[] }[] } => {
+  const result = spawnSync(testPythonV1() ?? "python3", ["-I", fileURLToPath(new URL("./🐍️.py", import.meta.url))], { input: JSON.stringify({ vectors, contract: contractSchema.$defs.HostGuestContractV1.const }), encoding: "utf8" });
   if (result.status !== 0) throw new Error(result.stderr);
   return JSON.parse(result.stdout);
 };
 const receipt = (sourceTreeDigest: string): ComponentReceiptV1 => ({ schema: "semio.plugin.component-receipt/v1", pluginId: "demo", packageId: "semio:demo", profile: "release", target: "wasm32-wasip2", wasmSha256: "1".repeat(64), wasmBytes: 14056513, semanticDescriptorSha256: "2".repeat(64), toolchain: "rustc 1.99.0-nightly (9f36de775bc636c8e88c31a173c2bcb6995956a0)", sourceTreeDigest, provenanceSha256: "4".repeat(64) });
-const project = (verdict: ComponentSourceVerdictV1): unknown => verdict.kind === "stale" ? { kind: "stale", changedCount: verdict.changedCount, paths: verdict.changed.map((change) => change.path) } : verdict;
+const project = (verdict: ComponentSourceVerdictV1): unknown => verdict.kind === "stale" ? { kind: "stale", changedCount: verdict.changedCount, paths: verdict.changed.map((change) => change.path), contractPaths: verdict.contractChanged } : verdict;
 
 function stage(row: Case): { repo: string; module: string; done: () => void } {
   const root = mkdtempSync(join(tmpdir(), "component-sources-")), repo = join(root, "repo"), module = join(root, "module");

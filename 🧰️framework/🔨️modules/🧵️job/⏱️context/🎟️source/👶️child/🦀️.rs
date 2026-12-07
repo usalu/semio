@@ -56,13 +56,13 @@ impl OriginalCallerChildSource{
   upstream.close_step(parent,cx).map(pending)
  }
 }
-impl Drop for OriginalCallerChildSource{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original child source reached Drop before all original births and upstream source loan returned")}}
+impl Drop for OriginalCallerChildSource{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"original child source reached Drop before all original births and upstream source loan returned")}}
 
 /// 🧾️ See `README.md`.
 #[derive(Debug)]
 pub struct OriginalChildTurnReturn<T>{original:ManuallyDrop<Option<(Result<T,OriginalTurnFailure>,Option<ValueError>)>>,before:RetainedCloneProgress,after:RetainedCloneProgress}
 impl<T> OriginalChildTurnReturn<T>{pub fn raw_progress(&self)->Result<RetainedCloneProgress,ValueError>{delta(self.before,self.after)}pub fn original_receiving(&self)->(RetainedCloneProgress,RetainedCloneProgress){(self.before,self.after)}pub fn admitted(&self)->Option<&Result<T,OriginalTurnFailure>>{let(original,refusal)=self.original.as_ref()?;refusal.is_none().then_some(original)}pub fn retained_original(&self)->Option<&Result<T,OriginalTurnFailure>>{self.original.as_ref().map(|(original,_)|original)}pub fn receipt_refusal(&self)->Option<&ValueError>{self.original.as_ref().and_then(|(_,refusal)|refusal.as_ref())}pub fn into_original(mut self)->Result<Result<T,OriginalTurnFailure>,Self>{if self.receipt_refusal().is_some(){return Err(self)}Ok(self.original.take().expect("original child return extracted once").0)}pub fn terminal_is_empty(&self)->bool{self.original.is_none()}}
 impl<T:RetireOwned> RetireOwned for OriginalChildTurnReturn<T>{type RetirementCursor=<Option<(Result<T,OriginalTurnFailure>,Option<ValueError>)> as RetireOwned>::RetirementCursor;fn retirement_seed(mut self)->Self::RetirementCursor{self.original.take().retirement_seed()}fn retirement_birth_bytes(&self)->Option<usize>{self.original.retirement_birth_bytes()}fn controlled_retirement_supported()->bool{true}}
-impl<T> Drop for OriginalChildTurnReturn<T>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original child semantic return reached Drop before admitted extraction or whole granted retirement")}}
+impl<T> Drop for OriginalChildTurnReturn<T>{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"original child semantic return reached Drop before admitted extraction or whole granted retirement")}}
 fn permits(grant:RetainedCloneGrant,demand:RetirementDemand)->bool{grant.maximum_items>0&&grant.maximum_copy_bytes>=demand.copy_bytes&&grant.maximum_capacity_bytes>=demand.capacity_bytes&&grant.maximum_release_bytes>=demand.release_bytes&&grant.maximum_depth>=demand.depth}
 

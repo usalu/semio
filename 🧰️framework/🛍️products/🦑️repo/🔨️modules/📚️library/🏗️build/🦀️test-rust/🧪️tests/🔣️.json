@@ -21,7 +21,8 @@
   {"id": "merged-two-crates", "target": {"kind": "lib"}, "parts": [{"package": "semio-kernel", "binary": "semio_kernel", "filters": ["pump::budget"]}, {"package": "semio-draw-scene", "binary": "semio_draw_scene", "filters": ["batch::tests::splits_at_limit", "pump::budget"]}],
    "expected": ["cargo", "--store=shared", "--configuration=prototype", "--", "test", "-p", "semio-kernel", "-p", "semio-draw-scene", "--lib", "--no-fail-fast", "--", "pump::budget", "batch::tests::splits_at_limit", "--exact"]},
   {"id": "merged-same-crate-integration", "target": {"kind": "test", "name": "scene_laws"}, "parts": [{"package": "semio-draw-scene", "binary": "scene_laws", "filters": ["a"]}, {"package": "semio-draw-scene", "binary": "scene_laws", "filters": ["b"]}],
-   "expected": ["cargo", "--store=shared", "--configuration=prototype", "--", "test", "-p", "semio-draw-scene", "--test", "scene_laws", "--no-fail-fast", "--", "a", "b", "--exact"]}
+   "expected": ["cargo", "--store=shared", "--configuration=prototype", "--", "test", "-p", "semio-draw-scene", "--test", "scene_laws", "--no-fail-fast", "--", "a", "b", "--exact"]},
+  {"id": "cross-package-integration-artifacts", "target": {"kind": "test", "name": "laws"}, "parts": [{"package": "fixture-left", "binary": "laws", "filters": ["check"]}, {"package": "fixture-right", "binary": "laws", "filters": ["check"]}], "expected": ["cargo", "--store=shared", "--configuration=prototype", "--", "test", "-p", "fixture-left", "-p", "fixture-right", "--test", "laws", "--no-fail-fast", "--message-format=json-render-diagnostics", "--", "check", "--exact"]}
  ],
  "verdicts": [
   {"id": "merged-pass-fail-missing", "output": [
@@ -65,6 +66,9 @@
     "test revision_is_monotonic ... ok"
    ],
    "parts": [{"package": "semio-draw-scene", "binary": "scene_laws", "filters": ["revision_is_monotonic"]}],
-   "expected": ["ok"]}
+   "expected": ["ok"]},
+  {"id": "same-binary-with-cargo-artifacts", "owners": {"path+file:///workspace/left#1.0.0": "fixture-left", "path+file:///workspace/right#1.0.0": "fixture-right"}, "parts": [{"package": "fixture-left", "binary": "laws", "filters": ["check"]}, {"package": "fixture-right", "binary": "laws", "filters": ["check"]}], "output": ["{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"laws\"},\"package_id\":\"path+file:///workspace/left#1.0.0\",\"profile\":{\"test\":true},\"executable\":\"/workspace/target/deps/laws-abcdef01\"}", "{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"laws\"},\"package_id\":\"path+file:///workspace/right#1.0.0\",\"profile\":{\"test\":true},\"executable\":\"/workspace/target/deps/laws-abcdef02\"}", "Running tests/laws.rs (target/deps/laws-abcdef01)", "test check ... ok", "Running tests/laws.rs (target/deps/laws-abcdef02)", "test check ... FAILED"], "expected": ["ok", "failed"]},
+  {"id": "same-binary-without-cargo-artifacts", "owners": {"path+file:///workspace/left#1.0.0": "fixture-left", "path+file:///workspace/right#1.0.0": "fixture-right"}, "parts": [{"package": "fixture-left", "binary": "laws", "filters": ["check"]}, {"package": "fixture-right", "binary": "laws", "filters": ["check"]}], "output": ["Running tests/laws.rs (target/deps/laws-abcdef01)", "test check ... ok", "Running tests/laws.rs (target/deps/laws-abcdef02)", "test check ... FAILED"], "expected": ["split", "split"]},
+  {"id": "workspace-paths-with-spaces-and-unicode-target", "parts": [{"package": "project", "binary": "über_laws", "filters": ["ok_case"]}, {"package": "project", "binary": "über_laws", "filters": ["bad_case"]}], "output": ["test ok_case ... FAILED", "Running tests/laws with spaces.rs (C:\\workspace checkout\\target\\debug\\deps\\über-laws-1234ab.EXE)", "test ok_case ... ok", "test bad_case ... FAILED", "test bad_case ... ok"], "expected": ["ok", "failed"]}
  ]
 }

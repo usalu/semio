@@ -1,0 +1,10 @@
+{
+  "requestBytes": 313,
+  "closed": {
+    "status": 507,
+    "retryAfter": "5"
+  },
+  "recoveredBytes": 1024,
+  "recoveredStatus": 200,
+  "oversizedStatus": 413
+}

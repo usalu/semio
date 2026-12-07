@@ -1,0 +1,18 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/⏯️tool-run",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/tool-run/schema.json": "🧰️framework/🔨️modules/⏯️tool-run/🧬️schema/🔣️.json",
+    "semio.tool-run.original-tick-source": "🧰️framework/🔨️modules/⏯️tool-run/📽️tick/🔐️source/🧬️schema/🔣️.json",
+    "semio.tool-run.payload-update.v1": "🧰️framework/🔨️modules/⏯️tool-run/📨️payload/🌊️stream/🧬️schema/🔣️.json",
+    "semio.tool-run.presentation-seed": "🧰️framework/🔨️modules/⏯️tool-run/📊️progress/🪟️presentation/🌱️seed/🧬️schema/🔣️.json",
+    "semio.tool-run.presentation-slot": "🧰️framework/🔨️modules/⏯️tool-run/📊️progress/🪟️presentation/🗃️slot/🧬️schema/🔣️.json",
+    "semio:tool-run:entity-edit-laws": "🧰️framework/🔨️modules/⏯️tool-run/👥️entities/🧬️schema/🔣️.json",
+    "semio:tool-run:entity-provenance-laws": "🧰️framework/🔨️modules/⏯️tool-run/👥️entities/🧾️provenance/🧬️schema/🔣️.json",
+    "semio:tool-run:entity-version-laws": "🧰️framework/🔨️modules/⏯️tool-run/👥️entities/📸️version/🧬️schema/🔣️.json",
+    "semio:tool-run:original-presentation-capture": "🧰️framework/🔨️modules/⏯️tool-run/📊️progress/🪟️presentation/🧬️schema/🔣️.json",
+    "semio:tool-run:original-presentation-update": "🧰️framework/🔨️modules/⏯️tool-run/📊️progress/🪟️presentation/🧬️update/🧬️schema/🔣️.json",
+    "semio:tool-run:original-progress-clone": "🧰️framework/🔨️modules/⏯️tool-run/📊️progress/📸️clone/🧬️schema/🔣️.json",
+    "semio:tool-run:original-step-ring-insertion": "🧰️framework/🔨️modules/⏯️tool-run/📊️progress/💍️steps/➕️insert/🧬️schema/🔣️.json"
+  }
+}

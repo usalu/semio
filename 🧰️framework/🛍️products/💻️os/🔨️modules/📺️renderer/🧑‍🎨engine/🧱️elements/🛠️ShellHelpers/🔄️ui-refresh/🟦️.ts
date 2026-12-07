@@ -23,6 +23,7 @@ import {
   uiDirtyScopeWantsPanelBody,
   uiDirtyScopeWantsSection,
   uiDirtyScopeWantsWindowBody,
+  partitionRefreshWindowInstancesV1,
   type UiDirtySection
 } from "@semio-tech/framework";
 import { type ExtraWindowInstance } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
@@ -103,6 +104,7 @@ export function browserActorDispatchUiScopeV1(result: { readonly outcome: "guest
  * `mutationCount: 0`. Without this list the rail never re-takes measures after a successful toggle. */
 export const WINDOW_CONFIG_RAIL_ACTION_IDS: ReadonlySet<string> = new Set([
   "focusSelection",
+  "setActivePage",
   "setCamera",
   "setChunkSize",
   "setGridSnapEnabled",
@@ -426,6 +428,16 @@ export function sessionWindowInstances(
     return kind ? [{ id: instance.id, bodyKey: kind.bodyKey, windowKindId: instance.windowKindId }] : [];
   });
   return [...base, ...extra];
+}
+
+/** 🪺️ Splits a session's declared windows against its known mounted layout. An empty live layout skips every window. */
+export function partitionSessionWindows<T extends { readonly id: string }>(declared: readonly T[], mounted: ReadonlySet<string>): { readonly fetched: readonly T[]; readonly skipped: readonly T[] } {
+  return mounted.size === 0 ? { fetched: [], skipped: declared } : partitionRefreshWindowInstancesV1(declared, mounted);
+}
+
+/** 🎯️ The focused window id when it is one of the fetched (mounted) windows, otherwise undefined so the caller falls back to a mounted window. */
+export function mountedFocusWindowId(windows: readonly { readonly id: string }[], focused: string | null | undefined): string | undefined {
+  return focused != null && windows.some((window) => window.id === focused) ? focused : undefined;
 }
 
 /** 🎓️ Kind-level introduction targets must also match live window *instances* of that kind

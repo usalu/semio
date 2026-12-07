@@ -16,3 +16,7 @@ Feature: Dashboard-Owned Source Workspace
     When source publication succeeds and the outcome write fails
     Then the command exposes a retained version for readonly inspection
     And the foreign predecessor is never removed
+  Scenario: Another Developer Replaces A Directory During Listing
+    Given an opened directory with multiple physical children
+    When its name is rebound to another directory during listing
+    Then the listing reports a conflict before delivering a result

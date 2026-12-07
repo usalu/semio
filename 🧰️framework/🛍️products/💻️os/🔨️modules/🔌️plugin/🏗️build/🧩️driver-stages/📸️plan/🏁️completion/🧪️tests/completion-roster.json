@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"mutation":"none","accepted":true},{"mutation":"missing","accepted":false},{"mutation":"duplicate","accepted":false},{"mutation":"digest","accepted":false},{"mutation":"profile","accepted":false},{"mutation":"extra","accepted":false}]}

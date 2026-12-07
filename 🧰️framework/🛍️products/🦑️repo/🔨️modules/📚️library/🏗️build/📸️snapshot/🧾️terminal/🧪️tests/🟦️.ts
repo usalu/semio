@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import Ajv from "ajv";
 import {requireTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
-import {snapshotReceiptSetV1,snapshotTerminalVerdictV1,publishSnapshotTerminalV1,writeSnapshotChildV1,reserveSnapshotTerminalV1} from "../🟦️.ts";
+import {snapshotReceiptSetV1,snapshotTerminalIssueV1,publishSnapshotTerminalV1,writeSnapshotChildV1,reserveSnapshotTerminalV1} from "../🟦️.ts";
 import {publishProvisionalCargoReceiptV1} from "../../../../🏃️process/🦀️cargo/🚪️launcher/🧾️observation/📮️transport/🟦️.ts";
 import {snapshotRunV1} from "../../🟦️.ts";
 import {snapshotTestRepoV1} from "../../🧪️tests/🚪️gate/🟦️.ts";
@@ -15,21 +15,21 @@ import fixture from "./🔣️.json" with {type:"json"};
 import heldVectors from "./held-vectors.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
-test("terminal snapshot verdict vectors match the independent oracle",()=>{
+test("terminal snapshot vectors match the independent oracle, a live drift never withdraws a result bound to its snapshot",()=>{
  const oracle=spawnSync(requireTestToolV1("python"),["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")],{encoding:"utf8"});expect(oracle.status,oracle.stderr).toBe(0);
  const parsed=JSON.parse(oracle.stdout) as {cases:Record<string,boolean>;receipts:string},expected=parsed.cases,validate=new Ajv({strict:false}).compile({...schema,$ref:"#/definitions/Terminal"}),token="a".repeat(32),digest="sha256:"+"b".repeat(64);
  const reference={version:1,token,sha256:"b".repeat(64),name:"cargo-provisional-"+token+"-"+"b".repeat(12)+".json"};
  expect(snapshotReceiptSetV1({version:1,token},JSON.stringify({status:"passed",files:[{file:"test.rs",provisionalCargoReceipt:reference}]})).receiptsDigest).toBe(parsed.receipts);
  for(const row of fixture.cases){
   const child={version:1,token:row.sameToken?token:"c".repeat(32),snapshotDigest:row.sameDigest?digest:"sha256:"+"d".repeat(64),resultSha256:"e".repeat(64),receiptsDigest:"f".repeat(64),receiptCount:1};
-  let result:unknown;try{result=snapshotTerminalVerdictV1({version:1,token},{mode:row.mode,consistent:row.consistent,digest},child,row.exit,row.verdict);}catch{}
+  let result:unknown;try{result=snapshotTerminalIssueV1({version:1,token},{mode:row.mode,consistent:row.consistent,digest},child,row.exit);}catch{}
   expect(result!==undefined,row.id).toBe(expected[row.id]);expect(expected[row.id],row.id).toBe(row.valid);if(result)expect(validate(result),row.id).toBe(true);
  }
 });
 
-test("terminal file is published only after the parent accepts the child and verdict",async()=>{
+test("terminal file is published only after the parent accepts the child",async()=>{
  const directory=mkdtempSync(join(tmpdir(),"snapshot-terminal-")),request={version:1 as const,token:"a".repeat(32)},snapshot={mode:"root",consistent:true,digest:"sha256:"+"b".repeat(64)},path=join(directory,"snapshot-terminal-"+request.token+".json");
- try{await writeSnapshotChildV1(request,directory,snapshot.digest,JSON.stringify({status:"passed",files:[{file:"test.rs",provisionalCargoReceipt:{version:1,token:request.token,sha256:"b".repeat(64),name:"cargo-provisional-"+request.token+"-"+"b".repeat(12)+".json"}}]}));await expect(publishSnapshotTerminalV1(request,directory,snapshot,0,"void")).rejects.toThrow();expect(existsSync(path)).toBe(false);await writeSnapshotChildV1(request,directory,snapshot.digest,JSON.stringify({status:"passed",files:[{file:"test.rs",provisionalCargoReceipt:{version:1,token:request.token,sha256:"b".repeat(64),name:"cargo-provisional-"+request.token+"-"+"b".repeat(12)+".json"}}]}));const result=await publishSnapshotTerminalV1(request,directory,snapshot,0,"valid");expect(JSON.parse(readFileSync(path,"utf8"))).toEqual(result);}finally{rmSync(directory,{recursive:true,force:true});}
+ try{await writeSnapshotChildV1(request,directory,snapshot.digest,JSON.stringify({status:"passed",files:[{file:"test.rs",provisionalCargoReceipt:{version:1,token:request.token,sha256:"b".repeat(64),name:"cargo-provisional-"+request.token+"-"+"b".repeat(12)+".json"}}]}));await expect(publishSnapshotTerminalV1(request,directory,{...snapshot,consistent:false},0)).rejects.toThrow();expect(existsSync(path)).toBe(false);await writeSnapshotChildV1(request,directory,snapshot.digest,JSON.stringify({status:"passed",files:[{file:"test.rs",provisionalCargoReceipt:{version:1,token:request.token,sha256:"b".repeat(64),name:"cargo-provisional-"+request.token+"-"+"b".repeat(12)+".json"}}]}));const result=await publishSnapshotTerminalV1(request,directory,snapshot,0);expect(JSON.parse(readFileSync(path,"utf8"))).toEqual(result);}finally{rmSync(directory,{recursive:true,force:true});}
 });
 
 test("the real snapshot door refuses an explicit live or digest route",async()=>{
@@ -37,18 +37,18 @@ test("the real snapshot door refuses an explicit live or digest route",async()=>
  for(const mode of ["off","digest"])await expect(snapshotDoorV1(".",["test-file"],["test-file"],{...base,SEMIO_SOURCE_SNAPSHOT_MODE:mode})).rejects.toThrow();
 });
 
-test("actual snapshot owner seals only a matching child acknowledgment",async()=>{
+test("actual snapshot owner seals only a matching child acknowledgment, and an edit of the live tree meanwhile leaves the terminal bound to the snapshot digest",async()=>{
  const directory=mkdtempSync(join(tmpdir(),"snapshot-owner-")),root=join(directory,"live"),artifact=join(directory,"artifacts"),entry=join(root,"entry.mjs"),token="e".repeat(32);mkdirSync(root);mkdirSync(artifact);
  const child=`import {writeFileSync} from "node:fs"; import {join} from "node:path"; const request=JSON.parse(process.env.SEMIO_SNAPSHOT_TERMINAL_REQUEST); const token=process.env.WRONG_TOKEN ? "f".repeat(32) : request.token; if(process.env.DRIFT)writeFileSync(join(process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT,"source.txt"),"changed"); writeFileSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR,"snapshot-child-"+request.token+".json"),JSON.stringify({version:1,token,snapshotDigest:process.env.SEMIO_SOURCE_SNAPSHOT,resultSha256:"b".repeat(64),receiptsDigest:"c".repeat(64),receiptCount:1}));`;writeFileSync(entry,child);writeFileSync(join(root,"source.txt"),"original");
   const environment:NodeJS.ProcessEnv={...process.env,SEMIO_LANGUAGE:"en",SEMIO_SNAPSHOT_TERMINAL_REQUEST:JSON.stringify({version:1,token}),SEMIO_TEST_ARTIFACT_DIR:artifact};delete environment.SEMIO_SOURCE_SNAPSHOT;
  const request={root,cwd:root,operation:["test-file"],mode:"root" as const,entry,arguments:[],environment,lane:"owner"};
  const ports={base:join(directory,"base"),heavyMembers:[],repoCommand:snapshotTestRepoV1,link:async()=>{},sleep:async()=>{},notice:()=>{}};
- try{const terminal=join(artifact,"snapshot-terminal-"+token+".json"),result=await snapshotRunV1(request,ports);expect(result.kind).toBe("spawned");expect(existsSync(terminal)).toBe(true);rmSync(terminal);await expect(snapshotRunV1({...request,environment:{...request.environment,WRONG_TOKEN:"1"}},ports)).rejects.toThrow();expect(existsSync(terminal)).toBe(false);await expect(snapshotRunV1({...request,environment:{...request.environment,DRIFT:"1"}},ports)).rejects.toThrow();expect(existsSync(terminal)).toBe(false);}finally{rmSync(directory,{recursive:true,force:true});}
+ try{const terminal=join(artifact,"snapshot-terminal-"+token+".json"),result=await snapshotRunV1(request,ports);expect(result.kind).toBe("spawned");expect(existsSync(terminal)).toBe(true);rmSync(terminal);await expect(snapshotRunV1({...request,environment:{...request.environment,WRONG_TOKEN:"1"}},ports)).rejects.toThrow();expect(existsSync(terminal)).toBe(false);const drifted=await snapshotRunV1({...request,environment:{...request.environment,DRIFT:"1"}},ports);expect(drifted.kind).toBe("spawned");expect(JSON.parse(readFileSync(terminal,"utf8")).snapshotDigest).toBe((drifted as {receipt:{digest:string}}).receipt.digest);}finally{rmSync(directory,{recursive:true,force:true});}
 });
 
 test("terminal result binds the exact persisted provisional Cargo observation",async()=>{
  const directory=mkdtempSync(join(tmpdir(),"snapshot-linked-")),request={version:1 as const,token:"a".repeat(32)},snapshot={mode:"root",consistent:true,digest:"sha256:"+"b".repeat(64)},receipt={command:"cargo",status:0},text=JSON.stringify(receipt),sha256=createHash("sha256").update(text).digest("hex");
- try{const reference=await publishProvisionalCargoReceiptV1(request,directory,{version:1,token:request.token,sha256,receipt}),result=JSON.stringify({status:"passed",files:[{file:"test.rs",provisionalCargoReceipt:reference}]});await writeSnapshotChildV1(request,directory,snapshot.digest,result);const terminal=await publishSnapshotTerminalV1(request,directory,snapshot,0,"valid");expect(terminal.token).toBe(request.token);expect(terminal.resultSha256).toBe(createHash("sha256").update(result).digest("hex"));expect(terminal.receiptCount).toBe(1);expect(createHash("sha256").update(readFileSync(join(directory,reference.name))).digest("hex")).toBe(reference.sha256);expect(terminal.receiptsDigest).toBe(snapshotReceiptSetV1(request,result).receiptsDigest);}finally{rmSync(directory,{recursive:true,force:true});}
+ try{const reference=await publishProvisionalCargoReceiptV1(request,directory,{version:1,token:request.token,sha256,receipt}),result=JSON.stringify({status:"passed",files:[{file:"test.rs",provisionalCargoReceipt:reference}]});await writeSnapshotChildV1(request,directory,snapshot.digest,result);const terminal=await publishSnapshotTerminalV1(request,directory,snapshot,0);expect(terminal.token).toBe(request.token);expect(terminal.resultSha256).toBe(createHash("sha256").update(result).digest("hex"));expect(terminal.receiptCount).toBe(1);expect(createHash("sha256").update(readFileSync(join(directory,reference.name))).digest("hex")).toBe(reference.sha256);expect(terminal.receiptsDigest).toBe(snapshotReceiptSetV1(request,result).receiptsDigest);}finally{rmSync(directory,{recursive:true,force:true});}
 });
 
 test("the real snapshot door refuses a reused token without touching prior receipts",async()=>{
@@ -64,7 +64,7 @@ print(json.dumps([r["status"]=="passed" and r["mode"]=="cargo" and r["pass"]>0 a
  expect(oracle.status,oracle.stderr).toBe(0);const expected=JSON.parse(oracle.stdout),directory=mkdtempSync(join(tmpdir(),"snapshot-held-")),request={version:1 as const,token:"a".repeat(32),scope:"held" as const},snapshot={mode:"root",consistent:true,digest:"sha256:"+"b".repeat(64)},validate=new Ajv({strict:false}).compile({...schema,$ref:"#/definitions/Terminal"});
  try{for(const [index,row] of heldVectors.cases.entries()){
   const result=JSON.stringify({status:row.status,files:[{file:"test.rs",mode:row.mode,status:row.status,pass:row.pass,fail:row.fail,...row.shared?{shared:true}:{}}]});let terminal:unknown;
-  try{await writeSnapshotChildV1(request as never,directory,snapshot.digest,result);terminal=await publishSnapshotTerminalV1(request as never,directory,snapshot,0,"valid");rmSync(join(directory,"snapshot-terminal-"+request.token+".json"));}catch{}
+  try{await writeSnapshotChildV1(request as never,directory,snapshot.digest,result);terminal=await publishSnapshotTerminalV1(request as never,directory,snapshot,0);rmSync(join(directory,"snapshot-terminal-"+request.token+".json"));}catch{}
   expect(Boolean(terminal),row.id).toBe(row.valid);expect(expected[index],row.id).toBe(row.valid);if(terminal)expect(validate(terminal),row.id).toBe(true);
  }}finally{rmSync(directory,{recursive:true,force:true});}
 });

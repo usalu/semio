@@ -33,7 +33,7 @@ impl JobPayloadAuthority{
  pub fn retirement_work_demand(&self)->Result<u64,ValueError>{Ok(crate::ledger_work_demand(&self.original))}
  pub fn close_step(&mut self,effect:&mut semio_framework_value_control_contract::RetainedAllocationEffect<'_>)->crate::RetainedWorkOutcome{close_ledger(&mut self.original,effect)}
 }
-impl Drop for JobPayloadAuthority{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original payload authority reached Drop before separate paid ledger closure");}}
+impl Drop for JobPayloadAuthority{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"original payload authority reached Drop before separate paid ledger closure");}}
 
 /// 🔨️ Compares the current live in-place header storage without lending payload or ledger custody.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
@@ -163,7 +163,7 @@ impl RetainedPayloadBuilder{
 
 
 }
-impl Drop for RetainedPayloadBuilder{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original payload builder reached Drop before physical closure and in-place metadata removal");}}
+impl Drop for RetainedPayloadBuilder{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"original payload builder reached Drop before physical closure and in-place metadata removal");}}
 #[cfg(test)]
 #[path="🧪️tests/🦀️.rs"]
 mod tests;

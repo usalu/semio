@@ -84,7 +84,7 @@ Step 9 status (2026-12-05): stage `r` built with `machine-state-resolution-stage
 2. Run `repo stage typecheck` and `repo stage test`, plus `repo run @semio-tech/repo-launcher-go:test` on the overlay. The 3 machine-state Go reds must turn green; `TestInvocationRepositoryPrefix` belongs to another live change.
 3. Run the Rust tests of `🏠️machine-state/🦀️.rs` and the dashboard daemon.
 4. `repo land --rebase 🗑️generated/r`.
-Open: the Rust CLI without `--repo` never reaches `bind_repository`, so it inherits only. Details: `machine-state-resolution-stage-2026-12-05.md`.
+Closed (2026-12-06): without `--repo` the Rust CLI exports for the discovered checkout (`discover_repo_root`). Stage `r` is rebuilt with 15 files. Details: `machine-state-resolution-stage-2026-12-05.md`.
 
 ## Reorder (2026-12-05, 16 GB workers)
 
@@ -100,3 +100,9 @@ Order after the ping: 4 (Energy, `e`), 5 (`i`), 1 (`f`), 9 (`r`), 6 (`o`), 2 (TX
 Energy design (2026-12-05): 6 leaves (`🏛️own`, `🧬️mut`, `🧵️wire`, `📸️snap`, `🥚️init`, `🧹️disp`) plus the root; dry run passes (17 files). Predicted peak is the cursor authority `🧹️disp`, about 3,400 MiB (up to 4,000); estimates come from one 29 Nov sample, so the timed `stage cargo` per unit decides. Build the stage with `python3 -I energy-model-carve-stage.py` (needs `repo land checkout`) right after the ping.
 
 Energy budget (coordinator, 2026-12-05): hard limit 4,096 MB per unit (16 GB worker, one at a time); 1,536 MB per library unit is a reported goal, and units between the two become `carving` entries with their measured peak. Keep the six-leaf stage `e` if `stage cargo` measures every unit at or below 4 GB. The long-term fix is domain sub-models for the snapshot and mutations (start: the other agent's grouped-mutations stage), designed in `energy-1536-budget-design-2026-12-05.md`.
+
+Energy order (2026-12-05, aligned with the grouped mutations): the other agent's `semio-stages/energy-grouped` lands first. Then:
+1. Measure the unsplit initialization crate once.
+2. Build and land `e` only if that crate is over 4,096 MB (`e` needs re-measuring, no regeneration; the second land re-locks).
+3. Measure `snapshot-state` (unmeasured since its carve; the 4,787 MiB figure predates it). If it is over 4,096, split it along `EnergyModelState`'s 9 branches (design note section 8).
+4. Record units between 1,536 and 4,096 MB as carving entries, including `diff` (2,012) and `viewer` (1,939).

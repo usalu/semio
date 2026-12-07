@@ -1,0 +1,20 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/🧵️job",
+  "documents": {
+    "framework/job/original-snapshot-intake/schema.json": "🧰️framework/🔨️modules/🧵️job/📥️snapshot/🧬️schema/🔣️.json",
+    "framework/job/session-return/schema.json": "🧰️framework/🔨️modules/🧵️job/♻️session-return/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/job/reconcile/schema.json": "🧰️framework/🔨️modules/🧵️job/🔎️reconcile/🧬️schema/🔣️.json",
+    "https://semio.dev/job/original-parent-source-loan": "🧰️framework/🔨️modules/🧵️job/⏱️context/🎟️source/🧬️schema/🎟️caller.json",
+    "https://semio.tech/framework/job/retained-work-grant": "🧰️framework/🔨️modules/🧵️job/🏃️work/🎟️grant/🧬️schema/🔣️.json",
+    "semio.job.original-cancel-alias-output": "🧰️framework/🔨️modules/🧵️job/⏱️context/🎟️cancel/🧬️schema/🔣️.json",
+    "semio.job.original-close-context": "🧰️framework/🔨️modules/🧵️job/♻️retirement/🎟️context/🧬️schema/🔣️.json",
+    "semio.job.original-continuation-return": "🧰️framework/🔨️modules/🧵️job/📬️outcome/⏸️continuation/🧬️schema/🔣️.json",
+    "semio.job.original-domain-failure": "🧰️framework/🔨️modules/🧵️job/⚠️failure/🧬️schema/📦️domain.json",
+    "semio.job.original-domain-reservation": "🧰️framework/🔨️modules/🧵️job/⚠️failure/📦️domain/🎟️reservation/🧬️schema/🔣️.json",
+    "semio.job.original-retained-loan.inputs": "🧰️framework/🔨️modules/🧵️job/🎟️context/🪙️loan/🧬️schema/🔣️.json",
+    "semio.job.original-turn-failure": "🧰️framework/🔨️modules/🧵️job/⚠️failure/🧬️schema/🔣️.json",
+    "semio.job.original-work-failure": "🧰️framework/🔨️modules/🧵️job/⚠️failure/🎟️work/🧬️schema/🔣️.json",
+    "semio:job:owned-session-admission": "🧰️framework/🔨️modules/🧵️job/🚪️admission/📦️owned/🧬️schema/🔣️.json"
+  }
+}

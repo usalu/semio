@@ -52,15 +52,14 @@ impl CommandLease{
  /// ⏳️ True while this caller is queued for the lease.
  pub fn waits(&self,cx:&semio_framework_job::StepContext<'_>)->bool{Self::key(cx).is_some_and(|key|self.queued(key))}
  /// 🔓️ Releases the lease held or awaited by this caller; returns whether anything changed.
- pub fn release(&mut self,cx:&semio_framework_job::StepContext<'_>)->bool{let r=self.release_idle(cx,false);eprintln!("DBGLSE release={} key={}",r,Self::key(cx).is_some());r}
+ pub fn release(&mut self,cx:&semio_framework_job::StepContext<'_>)->bool{self.release_idle(cx,false)}
  /// 🧯️ Retains the caller's lease or queue slot while its original command source is still pending.
  pub fn release_idle(&mut self,cx:&semio_framework_job::StepContext<'_>,command_source_pending:bool)->bool{
   Self::key(cx).is_some_and(|key|self.leave_if_idle(key,command_source_pending))
  }
  /// 🎟️ True once this caller holds the lease; see [`Lease::arbitrate`].
  pub fn claim(&mut self,pending:bool,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
-  let Some(key)=Self::key(cx)else{eprintln!("DBGLSE no-key");bind_decoder(cx)?;return Ok(false)};
-  eprintln!("DBGLSE holder={} holds={} queued={} waiters={} pending={}",self.holder.is_some(),self.holds(key),self.queued(key),self.waiters.iter().flatten().count(),pending);
+  let Some(key)=Self::key(cx)else{bind_decoder(cx)?;return Ok(false)};
   self.arbitrate(key,pending,||Self::pay(cx))
  }
 }

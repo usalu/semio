@@ -131,7 +131,7 @@ fn physical_command_passes_and_refuses_with_real_cargo() {
     assert!(command::run_selected(&root, &stage, Some(&base), "en", &query, &|| false, |_| {}, |_, _| {
         panic!("An implicit root manifest cannot select a nested stage")
     }).is_none());
-    let args = ["metadata", "--no-deps", "--format-version=1", "--manifest-path", path].map(str::to_owned);
+    let args = ["metadata", "--no-deps", "--format-version=1", "--frozen", "--manifest-path", path].map(str::to_owned);
     let query = crate::ingress::Operation::Metadata { store: "shared", configuration: "prototype", manifest: path, args: &args };
     let result = command::run_selected(&root, &stage, Some(&base), "en", &query, &|| false, |_| {}, invoke)
         .expect("Explicit nested staged metadata");

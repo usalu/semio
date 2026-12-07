@@ -38,7 +38,7 @@ impl OriginalEffectProducer for OriginalSourceCloseProducer{
  fn receive<'reply,'turn,'source>(&mut self,cx:&mut Self::Context<'turn,'source>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'reply,Self::Output,Self::Failure>)->Result<OriginalEffectReplyComplete<'reply,Self::Output,Self::Failure>,ValueError> where 'source:'turn{self.drive(cx,effect,reply,OriginalEffectCallbackMode::Receive)}
  fn recover<'reply,'turn,'source>(&mut self,cx:&mut Self::Context<'turn,'source>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'reply,Self::Output,Self::Failure>)->Result<OriginalEffectReplyComplete<'reply,Self::Output,Self::Failure>,ValueError> where 'source:'turn{self.drive(cx,effect,reply,OriginalEffectCallbackMode::Recover)}
 }
-impl Drop for OriginalSourceCloseProducer{fn drop(&mut self){assert!(std::thread::panicking()||self.source.is_none()&&self.payer.is_none()&&self.action.is_none()&&self.recorded.is_none()&&self.clock_reply.is_none(),"original Source close producer requires paid owner return")}}
+impl Drop for OriginalSourceCloseProducer{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.source.is_none()&&self.payer.is_none()&&self.action.is_none()&&self.recorded.is_none()&&self.clock_reply.is_none(),"original Source close producer requires paid owner return")}}
 
 /// 📏️ Quotes the actual Source loan and borrowed-parent output slots.
 pub fn source_loan_transfer_demand()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<Option<OriginalCallerSourceLoan>>()+size_of::<Option<OriginalCallerSourceParent>>(),depth:1,..Default::default()}}

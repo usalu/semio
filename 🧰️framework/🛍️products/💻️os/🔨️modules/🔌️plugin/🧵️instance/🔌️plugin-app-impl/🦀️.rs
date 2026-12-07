@@ -219,7 +219,6 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         })
     }
     fn maintenance_source_terminal_is_empty(&self,cx:&StepContext<'_>)->bool{!ReservedPreparation::<A>::owns_birth(&self.pending.reserved_preparation,&self.pending.reserved_birth,cx)&&!self.lifecycle_ref().owns_original_reserved_mount(cx)&&!self.lifecycle_ref().owns_original_reserved_permit(cx)&&!self.lifecycle_ref().host_event_routing_ref().owns_original_host_event_source(cx)&&!self.lifecycle_ref().host_event_routing_ref().owns_original_command_scope(cx)&&!self.lifecycle_ref().host_event_routing_ref().awaits_original_command_scope(cx)&&!self.ingress.owns_original_action_ingress(cx)}
-    fn release_command_lease(&mut self,cx:&StepContext<'_>)->bool{self.lifecycle_ctx().host_event_routing_ctx().release_original_command_scope(cx)}
 
 
     async fn bind_instance_id(&mut self, instance_id: u32) {

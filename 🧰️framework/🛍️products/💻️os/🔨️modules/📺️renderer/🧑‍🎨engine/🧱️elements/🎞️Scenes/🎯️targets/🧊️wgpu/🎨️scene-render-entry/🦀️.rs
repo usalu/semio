@@ -316,6 +316,11 @@ pub fn render_component_scene_step(
         }
         5 => {
             if scene.component_kind == SurfaceKind::Paint2d
+                && semio_renderer_wgpu_engine_board::paint2d::report_paint2d_composite_viewport(scene, hosts.window_id, bounds, ctx.input).is_err()
+            {
+                return semio_ui_wgpu_hosting::scene_slots::ScenePaintStep::Fault;
+            }
+            if scene.component_kind == SurfaceKind::Paint2d
                 && semio_renderer_wgpu_engine_board::paint2d::advance_paint2d_pixel_selection_into(scene, hosts.window_id, ctx.input).is_err()
             {
                 return semio_ui_wgpu_hosting::scene_slots::ScenePaintStep::Fault;

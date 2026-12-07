@@ -1,0 +1,11 @@
+{
+  "extends": "../../../../../../../🧰️framework/🛍️products/🦑️repo/tsconfig.json",
+  "files": [
+    "../../../../../../../🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📜️changes/coverage.ts",
+    "../../../../../../../🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📜️changes/projection-cache.ts",
+    "../../../../../../../🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📜️changes/🧭️client/🟦️.ts",
+    "../../../../../../../🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📜️changes/🧪️tests/coverage.ts",
+    "../../../../../../../🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📜️changes/🧪️tests/🟦️.ts"
+  ],
+  "include": []
+}

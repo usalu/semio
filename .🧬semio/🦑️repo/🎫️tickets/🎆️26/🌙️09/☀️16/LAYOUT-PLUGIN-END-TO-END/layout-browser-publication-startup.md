@@ -1,0 +1,9 @@
+# Layout publication startup
+
+The linked browser launcher verified the disk copy of the exact selected Layout publication, then entered the full playground compiler path. Its active command was compiling the native descriptor emitter. It had not started Chromium when inspected.
+
+A direct call to the existing activation script reached its native caller check and refused with `Original native caller capabilities required`. The root `repo dev playground` command now accepts `--serve-existing` for React in addition to the native renderer. The React path uses a retained catalog and the root's authorized invocation, activates existing compatible publications, and starts the existing React server with published artifact inputs. It refuses missing activation evidence rather than requesting component preparation through the Vite artifact producers.
+
+The browser gate checks the HMR mode, Layout descriptor, actor bridge, Wasm cores and worker digests over HTTP before starting Chromium. Ordinary acceptance falls back to managed preparation if published startup fails before the first driver. Failures after a driver starts and cancellations are returned directly. The published-only trial verified the disk cut and reached activation through the authorized root command. Activation refused the older Layout component as incompatible because the shared actor publication Cargo manifest changed the host–guest contract. No Chromium driver started. Both verification launchers targeting that older publication were stopped after this evidence. The queued full republish can now start.
+
+Ten request fixtures, independent Ajv validation and six startup/fallback vectors passed. The managed repository suite also passed all four tests, with 52 assertions. Three changed entry points passed a Bun parse check. Warm listener readiness, HTTP proof and interaction results remain pending on a new compatible publication.

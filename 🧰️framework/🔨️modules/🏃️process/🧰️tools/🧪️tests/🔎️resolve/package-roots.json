@@ -21,6 +21,36 @@
     "nameWidth": 4,
     "pattern": "store/*/modules",
     "expectedFirst": "store/0000/modules",
-    "expectedLast": "store/0511/modules"
+    "expectedLast": "store/0511/modules",
+    "lookups": [
+      {
+        "name": "first",
+        "installation": 0,
+        "interpreter": true,
+        "visited": 1,
+        "selected": true
+      },
+      {
+        "name": "last",
+        "installation": 511,
+        "interpreter": true,
+        "visited": 512,
+        "selected": true
+      },
+      {
+        "name": "missing",
+        "installation": null,
+        "interpreter": true,
+        "visited": 512,
+        "selected": false
+      },
+      {
+        "name": "missing-interpreter",
+        "installation": 0,
+        "interpreter": false,
+        "visited": 512,
+        "selected": false
+      }
+    ]
   }
 }

@@ -1,20 +1,12 @@
-/** 🖼️ Raster editor — Composite window: typed twin of `🦀️.rs`'s view-model. Mirrors the
- * pane's `render(document: &RasterDocument, config: &RasterConfig)` boundary — the paint-2d scene
- * payload plus the brush/eraser/bucket chrome measures a mutation-capable surface carries (absent from the
- * viewer's read-only twin, see `👁️viewer/…/🟦️.ts`). */
-
-export * as brushOptions from "./☑️options/🖌️brush/🟦️";
-export * as eraserOptions from "./☑️options/🧽️eraser/🟦️";
-export * as bucketOptions from "./☑️options/🪣️bucket/🟦️";
-
-/** ✏️ The Composite window's typed view-model — mirrors the Rust `render()` boundary's inputs plus
- * its config-derived `window_measures()` chrome. */
+/** 🖼️ The Composite view receives the effective input tool and shared paint settings,
+ * together with its own pixel selection merge preference. */
 export interface RasterCompositeViewModel {
   windowKindId: "raster-composite";
   bodyKey: "raster.play.composite";
   surfaceId: "raster.play.composite";
   viewMode: "composite";
   activeUtilityId: string;
+  selectionMerge: "replace" | "add" | "subtract" | "intersect";
   brushSize: number;
   brushOpacity: number;
   brushColor: string;

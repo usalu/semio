@@ -1,4 +1,5 @@
 #!/bin/zsh
+setopt NO_BG_NICE
 # queue runner with batching, crash-safe: like runq2.sh, but (1) every batch has a ledger of its members ($D/inflight/<id>.q) that is written before they leave queue.txt, (2) a batch is started by land-batch2.sh/land1b.sh, which restore the members at the queue head and write `END <id> rc=130` on cancel, kill or a failing batch-end, (3) the loop sweeps the ledgers of batches whose process is gone (a hard kill) before it picks, (4) queue.txt is only ever rewritten atomically (tmp + rename in one process). BATCH_MAX=1 restores single lands.
 T="/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION"
 L="$T/🗑️generated/H403"; D="$T/🧰️scripts/H403"; MAX=${BATCH_MAX:-6}

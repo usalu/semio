@@ -3,6 +3,7 @@ import { createElement, type MouseEvent as ReactMouseEvent, type PointerEvent as
 import { vi } from "vitest";
 import { Tree, catalogueTreeDragController } from "@semio-tech/ui-react";
 import fixture from "../../🧪️tests/🧫️fixtures/🖱️input-contract/🔣️.json" with { type: "json" };
+import { Canvas2dWindowInputContext, type resolveCanvas2dWindowInput } from "../../📷️camera-owner/🟦️.ts";
 const seam = vi.hoisted(() => ({ sessions: [] as any[] }));
 
 vi.mock("@semio-tech/canvas-react-renderer", async (importOriginal) => {
@@ -74,12 +75,13 @@ export function mountedHost(
   dispatchAction?: (action: HostAction) => void | Promise<unknown>,
   catalogueSource?: { readonly mime: string; readonly rawPayload: string; readonly types: readonly string[] },
   camera = { x: 0, y: 0, zoom: 1 },
+  input: ReturnType<typeof resolveCanvas2dWindowInput> | null = null,
 ) {
   const actions: HostAction[] = [];
   const left = surface.left ?? 0;
   const top = surface.top ?? 0;
   const surfaceBounds = { ...bounds, x: left, y: top, left, top, right: left + surface.width, bottom: top + surface.height, width: surface.width, height: surface.height } as DOMRect;
-  const canvasHost = createElement(Canvas2dHost, {
+  const canvasHost = createElement(Canvas2dWindowInputContext.Provider, { value: input }, createElement(Canvas2dHost, {
       node: {
         type: "componentScene",
         surfaceId: surface.id,
@@ -91,7 +93,7 @@ export function mountedHost(
         actions.push(action);
         return dispatchAction?.(action) ?? Promise.resolve();
       },
-    } as never);
+    } as never));
   const view = render(
     catalogueSource
       ? createElement(

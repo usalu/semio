@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "identity": "coverage-fixture",
+  "cursor": {
+    "epoch": "1234567890abcdef",
+    "seq": 6
+  },
+  "digest": "725c84d81aca0a422072a22e46628c2476a93fb89e51d7b78637eabf58699f84",
+  "payload": "[{\"path\":\"src/Grüße.rs\"}]"
+}

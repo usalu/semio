@@ -7,6 +7,7 @@ members = [
     "🏅️standards/🔖️ecma-376/🪆️subsets/🔒️strict/📦️packages/🦀️rust",
     "🏅️standards/🔖️ecma-376/🪆️subsets/🔒️strict/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📦️packages/🦀️rust",
+    "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📌️worksheet-pin/📦️packages/🦀️rust",
     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🎮️commands/📦️packages/🦀️rust",
     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🏭️store-preparation/📦️packages/🦀️rust",
     "🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🔢️numeric/📦️packages/🦀️rust",

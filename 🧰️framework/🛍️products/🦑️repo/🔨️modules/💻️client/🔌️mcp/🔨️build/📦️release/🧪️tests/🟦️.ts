@@ -1,4 +1,8 @@
 import {expect,test} from "bun:test";
+import {spawnSync} from "node:child_process";
+import {gunzipSync} from "node:zlib";
+import {releaseSnapshotLockScopeV1} from "../checkout.ts";
+import {settleSnapshotCargoLocksV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔒️lock-settle/🟦️.ts";
 import {createHash} from "node:crypto";
 import {chmod,mkdir,mkdtemp,readFile,rm,writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
@@ -9,6 +13,8 @@ import {captureCheckoutSnapshotV1} from "../../../../../../../../🔨️modules/
 import {createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {nativeRepoPublicationV1} from "../../📍️publication/🟦️.ts";
 import {priorRepoReleaseForSourceVerificationV1,repoReleaseInputsV1,repoReleasePlacementV1,stageFrozenRepoReleaseV1,verifyFrozenRepoReleaseSourceV1} from "../🟦️.ts";
+import {nativeRepoExecutableEvidenceV1} from "../../../📥️installation/✅️verification/🟨️.mjs";
+import {machOSignatureDefectV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔏️signature/🟦️.ts";
 import {withNativeRepoInstallationArtifactV1} from "../../../📥️installation/✅️verification/📦️release/🟦️.ts";
 import schema from "../🔣️.json" with {type:"json"};
 
@@ -26,6 +32,28 @@ import {Database} from "bun:sqlite";
 import {selectNativeSourceFileReaderV1} from "../../../../../📚️library/🏗️build/📥️source/🔬️observation/🟦️.ts";
 
 const digest=(bytes:string|Uint8Array)=>createHash("sha256").update(bytes).digest("hex");
+
+const fixtureBytes=(platform:keyof typeof fixture.nativeBinaries):Buffer=>{
+ const row=fixture.nativeBinaries[platform];
+ const bytes=gunzipSync(Buffer.from(row.gzipBase64,"base64"),{maxOutputLength:row.bytes});
+ expect(bytes.length).toBe(row.bytes);
+ expect(digest(bytes)).toBe(row.sha256);
+ return bytes;
+};
+
+test("the linked native fixtures pass release validation for all platforms",async()=>{
+ const scratch=await mkdtemp(join(process.env.SEMIO_RELEASE_PROOF_DIRECTORY??tmpdir(),"fr-formats-"));
+ try{
+  for(const platform of ["darwin","linux","win32"] as const){
+   const path=join(scratch,platform==="win32"?"repo.exe":`repo-${platform}`);
+   await writeFile(path,fixtureBytes(platform),{mode:0o755});
+   await expect(machOSignatureDefectV1(path)).resolves.toBeUndefined();
+   expect(nativeRepoExecutableEvidenceV1(path,()=>{},platform)).toMatchObject({
+    bytes:fixture.nativeBinaries[platform].bytes,digest:fixture.nativeBinaries[platform].sha256
+   });
+  }
+ }finally{await rm(scratch,{recursive:true,force:true});}
+});
 
 test("freezes one actual source cut and publishes only matching binary and receipt bytes",async()=>{
  const parent=process.env.SEMIO_RELEASE_PROOF_DIRECTORY??tmpdir();
@@ -50,8 +78,7 @@ test("freezes one actual source cut and publishes only matching binary and recei
    const {name,binary}=repoReleasePlacementV1(workspace,original,control);
    const source=join(scratch,"source-"+name),destination=dirname(binary);
    const rustc=process.env.SEMIO_RELEASE_PROOF_RUSTC;
-   const header=fixture.nativeHeaders[process.platform as keyof typeof fixture.nativeHeaders];
-   let bytes=Buffer.concat([Buffer.from(header,"hex"),Buffer.from(fixture.binary)]);
+   let bytes=fixtureBytes(process.platform as keyof typeof fixture.nativeBinaries);
    if(rustc){
     const child=Bun.spawn([rustc,"main.rs","-o",source],{cwd:cut.root,signal:control.signal,stderr:"pipe"});
     const [status,stderr]=await Promise.all([child.exited,new Response(child.stderr).text()]);
@@ -260,4 +287,22 @@ test("the configured public release reaches only the held original's Cargo publi
   await expect(ports.build!({root:join(frozen,relative(workspace,plan!.owner)),repoRoot:frozen,invocation:original,control})).rejects.toThrow("held original checkout");
   await expect(runNativeRepoRecoveryV1(workspace,["run","repo-mcp:build:prototype"],original,control,ports)).rejects.toThrow("Original native recovery build mode required");
  });
+});
+
+test("the release settles exactly the compiler workspace lock and falls back when its owner is unproven",async()=>{
+ const stage=await mkdtemp(join(tmpdir(),"release-scope-")),row=fixture.lockScope,signal=new AbortController().signal;
+ try{
+  for(const [name,text] of Object.entries(row.files)){
+   const path=join(stage,name);await mkdir(dirname(path),{recursive:true});await writeFile(path,text);
+  }
+  const located=spawnSync("cargo",["locate-project","--workspace","--message-format","plain","--manifest-path",row.manifest],{cwd:stage,encoding:"utf8"});
+  expect(located.status).toBe(0);
+  expect(relative(stage,located.stdout.trim()).split(sep).join("/")).toBe(row.owner);
+  for(const [manifest,expected] of [[row.manifest,[row.owner]],["absent/Cargo.toml",row.unresolved]] as const){
+   const seen:string[]=[];
+   await settleSnapshotCargoLocksV1({stage,files:Object.keys(row.files),signal,language:"en",scope:releaseSnapshotLockScopeV1(manifest),
+    ensure:async({manifest:path})=>{seen.push(relative(stage,path).split(sep).join("/"));return "current";}});
+   expect(seen.sort()).toEqual(expected);
+  }
+ }finally{await rm(stage,{recursive:true,force:true});}
 });

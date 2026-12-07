@@ -1,0 +1,191 @@
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧩️artifact-app-frames/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧩️artifact-app-frames/🦀️.rs
+@@ -321,13 +321,24 @@
+ /// 📤️ Every OUT port one editor app can actually be exported through, in the order an export picks [Design notes](README.md#source-notes-355).
+ #[cfg(not(target_arch = "wasm32"))]
+ pub fn app_media_out_ports(app: &semio_framework::AppDefinition) -> Vec<String> {
+-    let mut ports: Vec<String> = app
++    let declared: Vec<String> = app
+         .media_outputs
+         .iter()
+         .chain(app.io.ports.iter())
+         .filter(|port| port.direction == semio_framework::MediaPortDirection::Out)
+         .map(|port| port.id.clone())
+         .collect();
++    let commands: Vec<&str> = app.commands.iter().map(|command| command.id.as_str()).collect();
++    media_out_port_ids(declared, &commands)
++}
++
++/// 📄️ The media-out ports of one app from its declared out ports and command ids: an app that declares the natural-file `saveArtifactFile` command also offers [`semio_framework::NATURAL_FILE_PORT_ID`] (its plain file, such as `.txt`), ahead of the whole-document `artifact:out` archive every app offers.
++#[cfg(not(target_arch = "wasm32"))]
++pub fn media_out_port_ids(declared: Vec<String>, command_ids: &[&str]) -> Vec<String> {
++    let mut ports = declared;
++    if command_ids.contains(&semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID) {
++        ports.push(semio_framework::NATURAL_FILE_PORT_ID.to_string());
++    }
+     ports.push("artifact:out".to_string());
+     let mut seen: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+     ports.retain(|port| seen.insert(port.clone()));
+--- /dev/null
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧪️tests/🧫️fixtures/natural-file-ports.json
+@@ -0,0 +1,64 @@
++{
++  "version": 1,
++  "rows": [
++    {
++      "id": "codec-app",
++      "declared": [],
++      "commands": [
++        "saveArtifactFile",
++        "openArtifactFile"
++      ],
++      "ports": [
++        "artifact:native",
++        "artifact:out"
++      ]
++    },
++    {
++      "id": "no-codec",
++      "declared": [],
++      "commands": [
++        "exportArtifactDocument"
++      ],
++      "ports": [
++        "artifact:out"
++      ]
++    },
++    {
++      "id": "declared-first",
++      "declared": [
++        "svg:out"
++      ],
++      "commands": [
++        "saveArtifactFile"
++      ],
++      "ports": [
++        "svg:out",
++        "artifact:native",
++        "artifact:out"
++      ]
++    },
++    {
++      "id": "declared-artifact-out",
++      "declared": [
++        "artifact:out"
++      ],
++      "commands": [
++        "saveArtifactFile"
++      ],
++      "ports": [
++        "artifact:out",
++        "artifact:native"
++      ]
++    },
++    {
++      "id": "open-only",
++      "declared": [],
++      "commands": [
++        "openArtifactFile"
++      ],
++      "ports": [
++        "artifact:out"
++      ]
++    }
++  ]
++}
+--- /dev/null
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧬️schema/natural-file-ports.json
+@@ -0,0 +1,50 @@
++{
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "version",
++    "rows"
++  ],
++  "properties": {
++    "version": {
++      "const": 1
++    },
++    "rows": {
++      "type": "array",
++      "minItems": 1,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "id",
++          "declared",
++          "commands",
++          "ports"
++        ],
++        "properties": {
++          "id": {
++            "type": "string"
++          },
++          "declared": {
++            "type": "array",
++            "items": {
++              "type": "string"
++            }
++          },
++          "commands": {
++            "type": "array",
++            "items": {
++              "type": "string"
++            }
++          },
++          "ports": {
++            "type": "array",
++            "items": {
++              "type": "string"
++            }
++          }
++        }
++      }
++    }
++  }
++}
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧪️tests/🔬️quick/🧭️plugin-capability-routing/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧪️tests/🔬️quick/🧭️plugin-capability-routing/🦀️.rs
+@@ -289,4 +289,16 @@
+     }
+     let router = RoutingArtifactChannel::new(Arc::new(WorkspaceCatalog::fixed(note_and_cad_catalog())), None, "agent:test#sess".to_string(), unbound_plugin_artifacts(), None, crate::test_host_driver_policy(), serde_json::from_str(include_str!("../../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).with_folder(Some(dir.path().to_path_buf()));
+     assert!(router.unloaded_read(&[AppCommand::ReadArtifact], None, false).is_none(), "an unbound session has no stored pair to answer from");
++}
++
++/// 📄️ An app that declares the natural-file save command offers its plain file port ahead of the `artifact:out` archive; the rows are language-agnostic.
++#[test]
++fn natural_file_apps_offer_the_native_port_before_the_archive() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/natural-file-ports.json")).expect("neutral natural file port rows");
++    for row in fixture["rows"].as_array().expect("rows") {
++        let strings = |key: &str| -> Vec<String> { row[key].as_array().expect(key).iter().map(|value| value.as_str().expect(key).to_string()).collect() };
++        let commands = strings("commands");
++        let command_ids: Vec<&str> = commands.iter().map(String::as_str).collect();
++        assert_eq!(semio_os_mcp_plugin_runtime::artifact_app_frames::media_out_port_ids(strings("declared"), &command_ids), strings("ports"), "{}", row["id"]);
++    }
+ }
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧪️tests/🟦️.ts
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧪️tests/🟦️.ts
+@@ -3,6 +3,8 @@
+ import {Database} from "bun:sqlite";
+ import schema from "../🧬️schema/folder-custody.json" with {type:"json"};
+ import fixture from "./🧫️fixtures/folder-custody.json" with {type:"json"};
++import portSchema from "../🧬️schema/natural-file-ports.json" with {type:"json"};
++import portFixture from "./🧫️fixtures/natural-file-ports.json" with {type:"json"};
+ import "../📨️plugin-artifact-channel/🔁️native-poll/🧪️tests/scheduling.test.ts";
+ 
+ test("folder custody vectors match independent SQLite guarded append and ownership",()=>{
+@@ -63,3 +65,12 @@
+  db.exec("delete from snapshots");for(const row of fixture.archive){db.query("insert into snapshots(root,format) values(?,?)").run(row.root,row.format);const current=db.query<{root:string;recursive:number},[]>("select root,case format when 'archive' then 1 else 0 end recursive from snapshots order by seq desc limit 1").get()!;expect(current.root,row.id).toBe(row.current);expect(String(current.recursive),row.id).toBe(row.recursive);}
+  }finally{db.close();}
+ });
++
++test("natural file port rows match an independent SQLite ordering",()=>{
++ const validate=new Ajv({strict:true}).compile(portSchema);expect(validate(portFixture),JSON.stringify(validate.errors)).toBe(true);
++ const db=new Database(":memory:");try{db.exec("create table p(pos integer,id text)");const insert=db.query("insert into p values(?,?)");
++ for(const row of portFixture.rows){db.exec("delete from p");row.declared.forEach((id,pos)=>insert.run(pos,id));
++ if(row.commands.includes("saveArtifactFile"))insert.run(row.declared.length,"artifact:native");insert.run(row.declared.length+1,"artifact:out");
++ const ports=db.query<{id:string},[]>("select id from p group by id order by min(pos)").all().map(entry=>entry.id);expect(ports,row.id).toEqual(row.ports);}
++ }finally{db.close();}
++});

@@ -4,7 +4,7 @@ pub use semio_framework_pack_json_core::*;
 
 #[path="📥️decode/🧳️receiving/🦀️.rs"]
 pub mod original_receiving;
-pub use original_receiving::{OriginalJsonReceiving,close_native_receiver};
+pub use original_receiving::{OriginalJsonReceiving,JsonInputPolicy,close_native_receiver};
 
 #[macro_export]
 macro_rules! json {

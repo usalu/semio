@@ -1,0 +1,59 @@
+[
+  {
+    "environment": {
+      "LOCALAPPDATA": "C:/Local",
+      "ProgramW6432": "D:/Programs",
+      "ProgramFiles": "C:/Apps"
+    },
+    "pin": "24.15.0",
+    "bootstrap": "C:/Local/semio/node/v24.15.0/node.exe",
+    "programs": [
+      "D:/Programs/nodejs",
+      "C:/Apps/nodejs"
+    ]
+  },
+  {
+    "environment": {
+      "LOCALAPPDATA": "C:/Local",
+      "ProgramW6432": "D:/Programs",
+      "ProgramFiles": "C:/Apps"
+    },
+    "pin": "24.15.0-beta",
+    "bootstrap": null,
+    "programs": [
+      "D:/Programs/nodejs",
+      "C:/Apps/nodejs"
+    ]
+  },
+  {
+    "environment": {
+      "LOCALAPPDATA": "D:relative",
+      "ProgramW6432": "//share/apps",
+      "ProgramFiles": "z:/Apps"
+    },
+    "pin": "24.15.0",
+    "bootstrap": null,
+    "programs": [
+      "z:/Apps/nodejs"
+    ]
+  },
+  {
+    "environment": {},
+    "pin": "24.15.0",
+    "bootstrap": null,
+    "programs": []
+  },
+  {
+    "environment": {
+      "LOCALAPPDATA": "C:\\tmp\\..\\Local",
+      "ProgramW6432": "D:\\..\\..\\Apps\\.",
+      "ProgramFiles": "E:/a//b/../c"
+    },
+    "pin": "24.15.0",
+    "bootstrap": "C:/Local/semio/node/v24.15.0/node.exe",
+    "programs": [
+      "D:/Apps/nodejs",
+      "E:/a/c/nodejs"
+    ]
+  }
+]

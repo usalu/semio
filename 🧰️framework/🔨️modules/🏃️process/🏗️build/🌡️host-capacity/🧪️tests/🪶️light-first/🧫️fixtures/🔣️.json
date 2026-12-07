@@ -1,0 +1,22 @@
+{
+  "_comment": "Hand-authored: a light cargo request (cargo metadata, tree, ...) arrives behind older compile requests that wait for memory. Every expectation is computed by the independent Python oracle (python3 🐍️.py), never by the TypeScript implementation. One settled grant holds `heldMegabytes`; the compile requests are older than the aging bound.",
+  "totalMegabytes": 16384,
+  "grantAgeSeconds": 120,
+  "cases": [
+    {"name": "the room fits the light request only: it starts, the older compile requests wait", "heldMegabytes": 9000, "availableMegabytes": 4200, "waiters": [
+      {"id": "compile-a", "operation": "cargo", "megabytes": 2048, "waitedSeconds": 600},
+      {"id": "compile-b", "operation": "cargo", "megabytes": 2080, "waitedSeconds": 500},
+      {"id": "metadata", "operation": "cargo", "megabytes": 256, "waitedSeconds": 5, "light": true}]},
+    {"name": "the same request without the light flag waits behind the head of the line", "heldMegabytes": 9000, "availableMegabytes": 4200, "waiters": [
+      {"id": "compile-a", "operation": "cargo", "megabytes": 2048, "waitedSeconds": 600},
+      {"id": "compile-b", "operation": "cargo", "megabytes": 2080, "waitedSeconds": 500},
+      {"id": "metadata", "operation": "cargo", "megabytes": 256, "waitedSeconds": 5}]},
+    {"name": "plenty of room: everything starts", "heldMegabytes": 0, "availableMegabytes": 14000, "waiters": [
+      {"id": "compile-a", "operation": "cargo", "megabytes": 2048, "waitedSeconds": 600},
+      {"id": "compile-b", "operation": "cargo", "megabytes": 2080, "waitedSeconds": 500},
+      {"id": "metadata", "operation": "cargo", "megabytes": 256, "waitedSeconds": 5, "light": true}]},
+    {"name": "the kernel has less than the light request needs above the floor: it waits for memory", "heldMegabytes": 9500, "availableMegabytes": 2300, "waiters": [
+      {"id": "compile-a", "operation": "cargo", "megabytes": 2048, "waitedSeconds": 600},
+      {"id": "metadata", "operation": "cargo", "megabytes": 256, "waitedSeconds": 5, "light": true}]}
+  ]
+}

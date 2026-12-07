@@ -13,6 +13,9 @@ pub mod projection;
 #[path = "../🔐️authority/🦀️.rs"]
 pub mod authority;
 
+#[path = "../../📥️inputs/⌨️command/🏡️resident/🦀️.rs"]
+pub mod resident_inputs;
+
 #[path = "../🔍️projection/📡️worker/🦀️.rs"]
 pub mod worker;
 

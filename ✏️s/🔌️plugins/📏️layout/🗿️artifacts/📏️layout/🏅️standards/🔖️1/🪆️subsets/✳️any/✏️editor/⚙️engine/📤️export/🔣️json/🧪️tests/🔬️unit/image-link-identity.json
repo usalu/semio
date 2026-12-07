@@ -1,0 +1,50 @@
+{
+  "cases": [
+    {
+      "id": "native",
+      "artifactKind": "s.stdio.png",
+      "artifactRef": "document!s.stdio.png@v1/κ",
+      "proxyDataUrl": "data:image/png;base64,AAAA"
+    },
+    {
+      "id": "proxy",
+      "artifactKind": "",
+      "artifactRef": "",
+      "proxyDataUrl": "data:image/png;base64,AAAA"
+    },
+    {
+      "id": "kind-only",
+      "artifactKind": "s.stdio.jpg",
+      "artifactRef": "",
+      "proxyDataUrl": null
+    },
+    {
+      "id": "ref-only",
+      "artifactKind": "",
+      "artifactRef": "file \"image\" \\\\ κ",
+      "proxyDataUrl": null
+    }
+  ],
+  "expected": [
+    {
+      "id": "native",
+      "artifactKind": "s.stdio.png",
+      "artifactRef": "document!s.stdio.png@v1/κ",
+      "proxyDataUrl": "data:image/png;base64,AAAA"
+    },
+    {
+      "id": "proxy",
+      "proxyDataUrl": "data:image/png;base64,AAAA"
+    },
+    {
+      "id": "kind-only",
+      "artifactKind": "s.stdio.jpg",
+      "proxyDataUrl": null
+    },
+    {
+      "id": "ref-only",
+      "artifactRef": "file \"image\" \\\\ κ",
+      "proxyDataUrl": null
+    }
+  ]
+}

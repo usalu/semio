@@ -265,7 +265,7 @@ impl DrawingMemberWirePreparation{
      Phase::Json=>{
       let f=&self.request.as_ref().ok_or_else(||invalid("drawing wire lost its mutation issuer"))?.mutation_retirement;
       let projection=self.projection.take().ok_or_else(||invalid("drawing wire lost its original projection"))?;
-      match OriginalJsonReceiving::admit(projection,f,b"op",|m:&M|m,c,grant){
+      match OriginalJsonReceiving::admit(projection,f,b"op",|m:&M|m,semio_framework_pack_json::JsonInputPolicy::Canonical,c,grant){
        Ok((r,p))=>{*self.receiver=Some(r);self.phase=Phase::Receive;p}
        Err((e,projection))=>{*self.projection=Some(projection);return Err(e.into())}
       }

@@ -1,0 +1,7 @@
+# Layout Package source address verification
+
+The Package scanner now computes BLAKE3 over the exact retained source bytes in the same bounded scan that computes the ZIP member's SHA-256 and CRC. The coordinator compares the BLAKE3 digest to the immutable snapshot's `blake3:` address before deduplication or ZIP output. Equal-length substituted bytes fail that check. The manifest requires an original member for a live native reference or a recorded BLAKE3 source address. Explicitly missing links and descriptive SHA-256-only metadata keep their existing manifest behavior.
+
+The independent noble BLAKE3 check reproduced both source digests, four address outcomes and four manifest cases. A native regression drives the real coordinator with matching, different, absent and descriptive-only link hashes and checks that a refused source never starts a ZIP asset member. The current native fixture, Rust syntax check and production asset provider remain pending. A real ingestion route still needs to commit the original BLAKE3 address to each source link.
+
+The sealed browser component built successfully from source cut `56be01b39975`, before this Package change. Its receipt records 1,022 compiled units and no failures. The publication gate verified 23 source files and the compiled Wasm before launching the six queued Chromium journeys. The separate native painted-archive producer also started.

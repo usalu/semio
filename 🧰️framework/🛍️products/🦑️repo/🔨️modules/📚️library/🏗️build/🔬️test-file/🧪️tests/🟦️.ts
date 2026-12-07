@@ -1,3 +1,4 @@
+import ownershipCases from "./native-table-ownership.json" with {type:"json"};
 import nativePathRefusals from "./native-path-refusals.json" with {type:"json"};
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
@@ -10,7 +11,7 @@ import {spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {basename,dirname,join,posix as unix,relative,resolve,sep} from "node:path";
-import {MACHINE_STATE_PROTOCOL_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import {MACHINE_STATE_PROTOCOL_V1,machineSharedRootV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {testFileChildEnvironmentV1} from "../🏃️run/🟦️.ts";
 import {CATALOG_LANGUAGES_V1,placeholdersV1,textV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {discoverProcessTestFilesV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🗂️suites/🟦️.ts";
@@ -76,7 +77,7 @@ test("the policy satisfies its closed schema under the in-repo validator and und
 const affectedCode=readFileSync(join(import.meta.dir,"..","🎯️affected/🟦️.ts"),"utf8");
 
 test("every text exists in both languages with exactly its placeholders, differs between them unless language-neutral, is used by the code and every key the code names exists",()=>{
- const neutral=["run.start","table.row"],keys=Object.keys(texts.messages),code=["🟦️.ts","⌨️command/🟦️.ts","🏃️run/🟦️.ts","🧪️vitest/🟦️.ts","🧭️runner/🟦️.ts"].map(file=>readFileSync(join(import.meta.dir,"..",file),"utf8")).join("\n");
+ const neutral=["run.start","table.row"],keys=Object.keys(texts.messages),code=["🟦️.ts","⌨️command/🟦️.ts","🏃️run/🟦️.ts","🧪️vitest/🟦️.ts","🧭️runner/🟦️.ts","🧱️prerequisites/🟦️.ts"].map(file=>readFileSync(join(import.meta.dir,"..",file),"utf8")).join("\n");
  expect(TEST_FILE_TEXTS_V1.id).toBe("test-file");
  for(const [key,leaf] of Object.entries(texts.messages)){
   const names=placeholdersV1(leaf.en),values=Object.fromEntries(names.map(name=>[name,"v"+name]));
@@ -109,6 +110,20 @@ test("the catalogue row of the operation names exactly the options the parser ac
  expect(row?.requires).toBe("none");
  expect([row?.dryRun,row?.progress,row?.cancellable]).toEqual([true,true,true]);
  for(const flag of names)expect((catalogue.flags as {name:string;operations?:string[]}[]).find(entry=>entry.name===flag)?.operations,flag).toContain("test-file");
+});
+
+test("a mixed dry run emits every refusal and keeps its runnable oracle",async()=>{
+ const {publicHelper,mixedOracles,uncompiledCargo}=ownershipCases;
+ const rejected=[publicHelper.file,mixedOracles.orphan,uncompiledCargo];
+ for(const language of ["en","de"]){
+  const output:string[]=[],notices:string[]=[];
+  const code=await runTestFileCliV1(root,["--dry-run","--json","--",...rejected,mixedOracles.admitted],
+   {...process.env,SEMIO_LANGUAGE:language},line=>output.push(line),{directory:root,notice:line=>notices.push(line)});
+  expect(code).toBe(2);
+  expect(JSON.parse(output.join("\n")).files.map((row:{file:string})=>row.file)).toEqual([mixedOracles.admitted]);
+  expect(notices).toHaveLength(rejected.length);
+  rejected.forEach((file,index)=>expect(notices[index]).toContain(file));
+ }
 });
 
 test("every test file of the three suite tables routes to the same suites as the independent Python reading",()=>{
@@ -268,7 +283,7 @@ test.skipIf(process.platform==="win32")("cancelling a run with SIGINT ends it wi
  if(process.platform!=="win32")expect(spawnSync("pgrep",["-f",sleeping],{encoding:"utf8"}).status).toBe(1);
 },120000);
 
-test("a file below a provider root runs the plain route and the provider supplies the Cargo preparation custody storage of the checkout it is given, the one the project scripts' contract targets run under: valid under the storage schema in both validators and inside that checkout's own cache and lease partitions",async()=>{
+test("a file below a provider root runs the plain route and the provider supplies the Cargo preparation custody storage of the checkout it is given, the one the project scripts' contract targets run under: valid under the storage schema in both validators and inside that checkout's own cache partition and the lease store its machine shares (the live root's inside a snapshot lane, else the checkout's)",async()=>{
  const file=policy.providers[0]!.root+"/🧪️tests/🟦️.ts",route=routeTestFilesV1(root,[file],readTestFileTablesV1(root))[0]!;
  expect(route.mode).toBe("plain");
  const checkout=mkdtempSync(join(tmpdir(),"tf-provider-")),provided=await providedTestEnvironmentV1(policy.providers[0]!.provider,checkout),value=JSON.parse(provided.SEMIO_CARGO_PREPARATION_STORAGE!);
@@ -277,7 +292,8 @@ test("a file below a provider root runs the plain route and the provider supplie
   expect(new Ajv({strict:false}).compile(storageSchema)(value)).toBe(true);
   expect(validateJsonSchemaSubset(storageSchema,value)).toEqual([]);
   expect(value.version).toBe(1);
-  for(const key of ["directory","leaseDirectory","program"]){expect(isAbsolute(value[key]),key).toBe(true);expect(value[key].startsWith(checkout+"/"),key).toBe(true);}
+  const leaseRoot=machineSharedRootV1(checkout,MACHINE_STATE_PROTOCOL_V1.shared.prefixes[0]!.split("/"));
+  for(const key of ["directory","leaseDirectory","program"]){expect(isAbsolute(value[key]),key).toBe(true);expect(value[key].startsWith((key==="leaseDirectory"?leaseRoot:checkout)+"/"),key).toBe(true);}
   expect(value.directory.startsWith(join(checkout,".cache")),"the storage lies in the checkout's cache partition").toBe(true);
   expect(value.program.endsWith("📜️script.ts")).toBe(true);
  }finally{rmSync(checkout,{recursive:true,force:true});}
@@ -640,12 +656,13 @@ test("a cargo-routed file declares the nested repo cargo launch its original env
 });
 
 test("a cargo-routed test file books at least the orchestration its nested cargo reserves, grown by the unit count its class last planned",async()=>{
- const {testFileCargoFloorV1}=await import("../🛂️capacity/🟦️.ts"),{BUILD_HOST_CAPACITY_POLICY_V1:capacityPolicy}=await import("../../🌡️host-capacity/🎛️control/🟦️.ts"),{writeCargoUnitsHintV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts"),{buildCapacityAskV1}=await import("../../🌡️host-capacity/🟦️.ts"),{parseBuildInvocationV1}=await import("../../🧭️invocation/🟦️.ts"),cargo=capacityPolicy.operations.find(row=>row.name==="cargo")!,plain=capacityPolicy.operations.find(row=>row.name==="test-file")!;
+ const {testFileCargoFloorV1}=await import("../🛂️capacity/🟦️.ts"),{BUILD_HOST_CAPACITY_POLICY_V1:capacityPolicy}=await import("../../🌡️host-capacity/🎛️control/🟦️.ts"),{writeCargoUnitsHintV1,cargoOrchestrationMegabytesV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts"),{buildCapacityAskV1}=await import("../../🌡️host-capacity/🟦️.ts"),{parseBuildInvocationV1}=await import("../../🧭️invocation/🟦️.ts"),cargo=capacityPolicy.operations.find(row=>row.name==="cargo")!,plain=capacityPolicy.operations.find(row=>row.name==="test-file")!;
  const directory=mkdtempSync(join(tmpdir(),"test-file-hint-")),args=["cargo","--store=shared","--configuration=prototype","--","test","-p","c","--test","t"];
  try{
-  expect(testFileCargoFloorV1(capacityPolicy,directory,args,{})).toBeGreaterThanOrEqual(cargo.fixedMegabytes);
+  expect(testFileCargoFloorV1(capacityPolicy,directory,args,{})).toBeGreaterThanOrEqual(cargoOrchestrationMegabytesV1(cargo.fixedMegabytes,undefined));
   expect(testFileCargoFloorV1(capacityPolicy,directory,args,{})).toBeGreaterThan(plain.fixedMegabytes);
   writeCargoUnitsHintV1(directory,buildCapacityAskV1(parseBuildInvocationV1(args,{}).args,{},capacityPolicy)!.lineage,100000);
+  expect(testFileCargoFloorV1(capacityPolicy,directory,args,{})).toBeGreaterThanOrEqual(cargoOrchestrationMegabytesV1(cargo.fixedMegabytes,100000));
   expect(testFileCargoFloorV1(capacityPolicy,directory,args,{})).toBeGreaterThan(cargo.fixedMegabytes);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });

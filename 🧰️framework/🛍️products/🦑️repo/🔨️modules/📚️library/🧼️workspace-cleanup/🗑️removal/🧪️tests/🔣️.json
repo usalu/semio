@@ -110,6 +110,31 @@
    "path": ".🧬semio/🦑️repo/🎫️tickets/26/10/21/OPEN/fat.bin",
    "kind": "file",
    "size": 6291456
+  },
+  {
+   "path": ".gitignore",
+   "kind": "file",
+   "text": "authored-audit.md\ninput-script.py\n"
+  },
+  {
+   "path": ".🧬semio/🦑️repo/🎫️tickets/26/10/21/OPEN/authored-audit.md",
+   "kind": "file",
+   "text": "authored input"
+  },
+  {
+   "path": ".🧬semio/🦑️repo/🎫️tickets/26/10/21/OPEN/input-script.py",
+   "kind": "file",
+   "text": "authored input"
+  },
+  {
+   "path": ".🧬semio/🦑️repo/🎫️tickets/26/10/21/DONE/authored-audit.md",
+   "kind": "file",
+   "text": "authored input"
+  },
+  {
+   "path": ".🧬semio/🦑️repo/🎫️tickets/26/10/21/DONE/input-script.py",
+   "kind": "file",
+   "text": "authored input"
   }
  ],
  "dryRun": {
@@ -154,7 +179,11 @@
    "bad:name.txt",
    "trail.",
    ".🧬semio/🦑️repo/🎫️tickets/26/10/21/OPEN/📥️inputs/big.bin",
-   ".🧬semio/🦑️repo/🎫️tickets/26/10/21/OPEN/fat.bin"
+   ".🧬semio/🦑️repo/🎫️tickets/26/10/21/OPEN/fat.bin",
+   ".🧬semio/🦑️repo/🎫️tickets/26/10/21/OPEN/authored-audit.md",
+   ".🧬semio/🦑️repo/🎫️tickets/26/10/21/OPEN/input-script.py",
+   ".🧬semio/🦑️repo/🎫️tickets/26/10/21/DONE/authored-audit.md",
+   ".🧬semio/🦑️repo/🎫️tickets/26/10/21/DONE/input-script.py"
   ]
  },
  "applied": {
@@ -179,7 +208,11 @@
    "imgs/vm/fixed.dmg",
    ".🧬semio/🦑️repo/🎫️tickets/26/10/21/DONE/fat.bin",
    ".🧬semio/🦑️repo/🎫️tickets/26/10/21/OPEN/📥️inputs/big.bin",
-   ".🧬semio/🦑️repo/🎫️tickets/26/10/21/OPEN/fat.bin"
+   ".🧬semio/🦑️repo/🎫️tickets/26/10/21/OPEN/fat.bin",
+   ".🧬semio/🦑️repo/🎫️tickets/26/10/21/OPEN/authored-audit.md",
+   ".🧬semio/🦑️repo/🎫️tickets/26/10/21/OPEN/input-script.py",
+   ".🧬semio/🦑️repo/🎫️tickets/26/10/21/DONE/authored-audit.md",
+   ".🧬semio/🦑️repo/🎫️tickets/26/10/21/DONE/input-script.py"
   ]
  },
  "removePath": [

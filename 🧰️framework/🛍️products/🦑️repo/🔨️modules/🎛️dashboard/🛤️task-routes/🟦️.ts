@@ -15,7 +15,7 @@ import { BundleScript, type ScriptInvocation } from "../../../../../🔨️modul
 
 const crate = "semio-framework-repo-dashboard";
 /** 🦀️ The dashboard crates, bottom up: the producers carved along the layers of the dashboard, then the facade that owns the `semio` binary. */
-const crates = ["semio-framework-repo-dashboard-core", "semio-framework-repo-dashboard-launch", "semio-framework-repo-dashboard-repo-domain", "semio-framework-repo-dashboard-registry", "semio-framework-repo-dashboard-inventory", "semio-framework-repo-dashboard-wire", "semio-framework-repo-dashboard-preferences", "semio-framework-repo-dashboard-labels", "semio-framework-repo-dashboard-feedback", "semio-framework-repo-dashboard-keymap-editor", "semio-framework-repo-dashboard-source-view", "semio-framework-repo-dashboard-launcher", "semio-framework-repo-dashboard-language-choice", "semio-framework-repo-dashboard-daemon", "semio-framework-repo-dashboard-terminal", "semio-framework-repo-dashboard-terminal-laws", "semio-framework-repo-dashboard-cli", crate];
+const crates = ["semio-framework-repo-dashboard-core", "semio-framework-repo-dashboard-launch", "semio-framework-repo-dashboard-repo-domain", "semio-framework-repo-dashboard-registry", "semio-framework-repo-dashboard-inventory", "semio-framework-repo-dashboard-wire", "semio-framework-repo-dashboard-preferences", "semio-framework-repo-dashboard-labels", "semio-framework-repo-dashboard-feedback", "semio-framework-repo-dashboard-keymap-editor", "semio-framework-repo-dashboard-source-view", "semio-framework-repo-dashboard-launcher", "semio-framework-repo-dashboard-language-choice", "semio-framework-repo-dashboard-daemon", "semio-framework-repo-dashboard-daemon-laws", "semio-framework-repo-dashboard-terminal", "semio-framework-repo-dashboard-terminal-laws", "semio-framework-repo-dashboard-cli", crate];
 const dashboardOptions=(invocation:ScriptInvocation,workspace:string):DashboardExecutionOptions=>({invocation,workspace,network:repositoryCargoNetworkV1(invocation,workspace),mode:readBuildMode(process.env.SEMIO_BUILD_MODE),control:scriptCompilerAdmissionControlV1(invocation,"dashboard:execution",0)});
 export class BuildScript extends BundleScript {
   async run(segments:string[]):Promise<void>{
@@ -44,7 +44,7 @@ export class TestScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
     if(segments[0]==="process-deadline"){
       const {rest}=resolveTestLevel(segments.slice(1),"quick");
-      await this.native({packages:["semio-framework-repo-dashboard-daemon","semio-framework-repo-dashboard-terminal-laws"],extraArgs:["--lib","-E","test(process_deadline)"]},rest);return;
+      await this.native({packages:["semio-framework-repo-dashboard-daemon-laws","semio-framework-repo-dashboard-terminal-laws"],extraArgs:["--lib","-E","test(process_deadline)"]},rest);return;
     }
     if (segments[0] === "known") {
       const { rest } = resolveTestLevel(segments.slice(1), "quick");

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "purpose": "dependency-generation-receipt-consumer-fixtures",
+  "scope": ".",
+  "generation": "c0ffee0000000000000000000000000000000000000000000000000000000000",
+  "graceMilliseconds": 600000,
+  "consumers": [
+    {"name": "live checkout", "root": "/fixture/live/checkout", "receipts": [{"sha256": "1111111111111111111111111111111111111111111111111111111111111111", "ageSeconds": 900}, {"sha256": "2222222222222222222222222222222222222222222222222222222222222222", "ageSeconds": 700}]},
+    {"name": "snapshot lane", "root": "/fixture/lane/source-bf30dda1", "receipts": [{"sha256": "3333333333333333333333333333333333333333333333333333333333333333", "ageSeconds": 800}, {"sha256": "4444444444444444444444444444444444444444444444444444444444444444", "ageSeconds": 5}]}
+  ],
+  "foreign": {"scope": "pkgs/a", "root": "/fixture/lane/source-bf30dda1", "sha256": "5555555555555555555555555555555555555555555555555555555555555555", "ageSeconds": 900}
+}

@@ -130,7 +130,10 @@
         "maximumAttempts",
         "defaultActionSeconds",
         "maximumActionSeconds",
+        "maximumPreparing",
         "maximumQueued",
+        "completedReplay",
+        "resultPublication",
         "maximumWorkers",
         "maximumRequestBytes",
         "maximumMessageBytes",
@@ -202,10 +205,38 @@
           "maximum": 86400,
           "description": "The longest an action may run; a longer timeout in a request is cut to it."
         },
+        "maximumPreparing": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256,
+          "description": "How many distinct actions can read metadata and lease inputs concurrently before the execution queue."
+        },
         "maximumQueued": {
           "type": "integer",
           "minimum": 1,
           "maximum": 10000000
+        },
+        "completedReplay": {
+          "description": "Time, entry count and retained bytes for terminal responses available to reconnecting clients.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["seconds", "maximumEntries", "maximumBytes"],
+          "properties": {
+            "seconds": {"type": "integer", "minimum": 1, "maximum": 3600},
+            "maximumEntries": {"type": "integer", "minimum": 1, "maximum": 65536},
+            "maximumBytes": {"type": "integer", "minimum": 1, "maximum": 1073741824}
+          }
+        },
+        "resultPublication": {
+          "description": "Memory and deadline limits for in-flight action-cache result writes.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["seconds", "maximumConcurrent", "maximumBytes"],
+          "properties": {
+            "seconds": {"type": "integer", "minimum": 1, "maximum": 3600},
+            "maximumConcurrent": {"type": "integer", "minimum": 1, "maximum": 256},
+            "maximumBytes": {"type": "integer", "minimum": 1, "maximum": 1073741824}
+          }
         },
         "maximumWorkers": {
           "type": "integer",
@@ -365,6 +396,7 @@
         "materialize",
         "maximumBlobBytes",
         "ownerlessWorkSeconds",
+        "maintenanceSeconds",
         "sandbox",
         "inlineOutputBytes",
         "loadIntervalSeconds",
@@ -471,6 +503,12 @@
               "description": "The worst case one action adds to the volume: the largest compiler outputs measured are 140 MB, written beside a temporary copy and the dependency file. The worker runs one action at once for every such share of free space above the reserve, at most its concurrency."
             }
           }
+        },
+        "maintenanceSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600,
+          "description": "Minimum time between the end of one worker disk-maintenance pass and the start of the next."
         },
         "ownerlessWorkSeconds": {
           "type": "integer",

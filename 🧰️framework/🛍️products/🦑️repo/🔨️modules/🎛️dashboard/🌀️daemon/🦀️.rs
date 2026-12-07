@@ -20,9 +20,6 @@ mod delivery;
 #[path = "📊️fleet/🦀️.rs"]
 pub mod fleet;
 
-#[path = "../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🦀️.rs"]
-mod machine_state;
-
 #[path = "🧠️supervisor/🦀️.rs"]
 pub mod supervisor;
 
@@ -31,13 +28,3 @@ pub mod control;
 
 #[path = "🚦️lifecycle/🦀️.rs"]
 pub mod lifecycle;
-
-// #region 🔖️Tests
-#[cfg(test)]
-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
-mod tests;
-
-#[cfg(test)]
-#[path = "🧪️tests/🧊️integration/🦀️.rs"]
-mod integration;
-// #endregion 🔖️Tests

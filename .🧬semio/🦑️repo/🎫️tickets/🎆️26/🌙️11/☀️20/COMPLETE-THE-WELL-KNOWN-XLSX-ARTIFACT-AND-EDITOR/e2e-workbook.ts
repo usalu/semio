@@ -11,7 +11,7 @@ export type Oracle = {strict: boolean; sheetXml: Record<string, string>; sheetNa
 /** 🧾 Reads a saved workbook with openpyxl and recalculates it with the `formulas` library (third-party oracle, `e2e-oracle.py`). */
 export function oracle(file: string): Oracle {
   const script = join(import.meta.dir, "e2e-oracle.py");
-  const run = spawnSync("uv", ["run", "-q", "--no-project", "--with", "openpyxl", "--with", "formulas", "python", "-I", "-W", "ignore", script, file], {encoding: "utf8"});
+  const run = spawnSync("repo", ["tools", "exec", "--light", "uv", "--", "run", "-q", "--no-project", "--with", "openpyxl", "--with", "formulas", "python", "-I", "-W", "ignore", script, file], {encoding: "utf8"});
   if (run.error) throw run.error;
   if (run.status !== 0) throw new Error(`XLSX oracle failed (${run.signal ?? run.status}): ${run.stderr.trim()}`);
   writeFileSync(file + ".oracle.json", run.stdout);
@@ -43,16 +43,16 @@ export function workbook(s: Awaited<ReturnType<typeof session>>) {
     return (await input.count()) > 0;
   }
   const value = async (sheet: string, ref: string) => { await reveal(sheet, ref); return cell(sheet, ref).inputValue({timeout: 5_000}).catch(() => null); };
-  const sheetLabels = () => page.evaluate(() => [...document.querySelectorAll('[role="treeitem"][id*="xlsx-sheet-"]')].map(e => ((e as HTMLElement).innerText ?? "").trim().split("\n")[0]!.trim()));
+  const worksheetRows = page.locator('[data-ui-node-key="xlsx-sheets"]:visible').getByRole("treeitem");
+  const sheetRow = (name: string) => worksheetRows.filter({has: page.getByText(name, {exact: true})});
+  const sheetLabels = () => worksheetRows.evaluateAll(rows => rows.map(row => ((row as HTMLElement).innerText ?? "").trim().split("\n")[0]!.trim()));
   async function openSheet(name: string) {
-    const grid = page.locator(`[role="grid"][aria-label="${name}"]`);
-    if ((await grid.count()) > 0) return true;
-    const item = page.locator(`[role="treeitem"][id*="xlsx-sheet-"]`, {hasText: name}).first();
-    if ((await item.count()) === 0) return false;
-    for (const open of await page.locator(`[role="treeitem"][id*="xlsx-sheet-"][aria-expanded="true"]`).all()) await open.dispatchEvent("click");
-    await page.waitForTimeout(500);
-    if ((await item.getAttribute("aria-expanded")) === "false") await item.dispatchEvent("click");
-    return !!(await waitFor(30_000, async () => (await grid.count()) > 0));
+    const grid = page.getByRole("grid", {name, exact: true}).first();
+    if (await grid.isVisible()) return true;
+    const item = sheetRow(name).first();
+    if (!(await item.isVisible())) return false;
+    await item.click();
+    return !!(await waitFor(30_000, () => grid.isVisible()));
   }
   async function setCell(sheet: string, ref: string, text: string, shown = text) {
     const input = cell(sheet, ref), seen = (await s.notices()).length;
@@ -185,5 +185,5 @@ export function workbook(s: Awaited<ReturnType<typeof session>>) {
     record(`save:${name}`, saved.ok && saved.notes.some(n => n.startsWith("shell.documentTransfer.file-saved|")), `download=${saved.ok ? saved.name : "none"} notes=${JSON.stringify(saved.notes.slice(0, 2))}`);
     return saved;
   }
-  return {cachedValue, gridSnapshot, cell, reveal, value, sheetLabels, openSheet, setCell, stagedAction, detailsText, expandDetails, openChain, editDetails, partIndex, save};
+  return {cachedValue, gridSnapshot, cell, reveal, value, sheetRow, sheetLabels, openSheet, setCell, stagedAction, detailsText, expandDetails, openChain, editDetails, partIndex, save};
 }

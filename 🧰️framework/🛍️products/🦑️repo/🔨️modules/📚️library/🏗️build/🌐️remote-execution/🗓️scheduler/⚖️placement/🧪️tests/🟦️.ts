@@ -1,3 +1,4 @@
+import operationRoom from "./operation-room.json" with {type:"json"};
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import checkoutPlatforms from "./checkout-platform.json" with {type:"json"};
@@ -195,4 +196,22 @@ test("checkout placement uses the named worker platform and its native toolchain
   expect(fits,row.name).toBe(row.accepted);
   expect(fits,row.name).toBe(Boolean((compatible.get(JSON.stringify(row.platform),JSON.stringify(checkoutPlatforms.requester),JSON.stringify(row.worker),row.kind) as {accepted:number}).accepted));
  }
+});
+
+test("remote operation placement preserves physical reserve and charges the action peak once",()=>{
+ const peak=3072,platform=[{name:"semio-operation",value:"test-file"}];
+ const base=report("m1",()=>0.2,TOOLCHAINS[0]!);
+ const database=new Database(":memory:");
+ try{
+  for(const row of operationRoom){
+   const worker={id:"w",name:"w",origin:"m1",properties:platform,concurrency:4,running:0,waiting:true,draining:false,refusedUntilMs:0,committedMegabytes:row.charged};
+   const need=row.available===null?undefined:{admits:true,availableMegabytes:row.available,floorMegabytes:0,swapOutMegabytesPerSecond:null,warden:null,background:[]};
+   const entry={report:{...base,freeMegabytes:row.ledger,headroom:true,...need?{need}:{}},receivedAtMs:0,offloadedIn:0,offloadedOut:0,refused:0};
+   const table={get:()=>entry},operation:PlacementOperationV1={id:"op",platform,requester:undefined,tried:new Set<string>(),peakMegabytes:peak};
+   const expected=database.query("select max(0,cast((min(?,ifnull(?,0)-1024)-?)/3072 as integer)) as slots").get(row.ledger,row.available,row.charged) as {slots:number};
+   expect(expected.slots).toBe(row.slots);
+   expect(placementIdleCountV1(operation,[worker],table,0).slots).toBe(row.slots);
+   expect(planDispatchV1([operation],[worker],table,0).length).toBe(Number(row.slots>0));
+  }
+ }finally{database.close();}
 });

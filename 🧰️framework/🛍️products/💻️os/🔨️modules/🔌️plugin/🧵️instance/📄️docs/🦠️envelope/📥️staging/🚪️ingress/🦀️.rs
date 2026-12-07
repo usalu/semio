@@ -66,13 +66,19 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
         Ok(self.document_snapshot_read_returns.terminal_is_empty() && stores.store.returned_snapshot_read_count() == 0)
     }
 
-    /// 🚰️ Pending (false) while the store's issuer lacks its turn reserve; retires one returned read inline.
+    /// 🚰️ Pending (false) while the store's issuer lacks its turn reserve; retires returned reads inline, one item at a time, for as long as the turn's own grant lasts, the turn does not yield and every item still moves the retirement, so a backlog the hover queries left (a returned FEM document root costs hundreds of items) drains at the grant's pace and not at one item per turn.
+    ///
+    /// 🐛️ Ticket 26/11/22 GET-FEM-PLUGIN-WORKING-END-TO-END (`browser-command-stall-2026-12-06.md`): one retired item per turn left a pointer command pending for thousands of identical turns until the reactor faulted it as `plugin.command-stalled`.
     pub fn snapshot_read_headroom(&mut self, stores: &mut InstanceStores<A>, interaction: &mut LocalInteraction<A>, stage: u8, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         let headroom = |stores: &InstanceStores<A>| match stage { 0 => stores.store.snapshot_read_headroom(), 1 => stores.config_store.snapshot_read_headroom(), 2 => stores.interaction_store.snapshot_read_headroom(), _ => stores.draft_store.snapshot_read_headroom() };
         if headroom(stores) { return Ok(true); }
-        if cx.is_cancelled() || cx.should_yield() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_items == 0 { return Ok(false); }
         interaction.snapshot_read_return_stage = stage;
-        semio_plugin_ownership::bounded_ownership::plugin_effect_turn(cx, |effect| self.advance_snapshot_read_returns_one(stores, interaction, effect))?;
+        while !cx.is_cancelled() && !cx.should_yield() && cx.fuel_remaining() != 0 && cx.retained_grant().maximum_items != 0 {
+            let before = cx.retained_progress();
+            semio_plugin_ownership::bounded_ownership::plugin_effect_turn(cx, |effect| self.advance_snapshot_read_returns_one(stores, interaction, effect))?;
+            if headroom(stores) { return Ok(true); }
+            if cx.retained_progress() == before { break; }
+        }
         Ok(headroom(stores))
     }
 

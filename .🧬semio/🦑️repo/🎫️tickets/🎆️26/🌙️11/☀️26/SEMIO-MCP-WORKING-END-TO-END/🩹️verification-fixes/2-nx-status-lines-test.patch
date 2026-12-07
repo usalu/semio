@@ -1,0 +1,13 @@
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🧶️nx/🪵️failure-tail/🧪️tests/🛰️interruption/🟦️.ts
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🧶️nx/🪵️failure-tail/🧪️tests/🛰️interruption/🟦️.ts
+@@ -36,8 +36,8 @@
+ });
+ 
+ test("the status line names status, signal, failed tasks and sender in both languages and says when the sender is unknown",()=>{
+- const run=fixture.runs[0]!,known=nxUnsignalledStatusLinesV1({code:130,tail:run.tail,sender:"warden cancel 7"},{}),unknown=nxUnsignalledStatusLinesV1({code:130,tail:run.tail},{});
+- expect(known).toHaveLength(2);expect(known[0]).toContain("exit status 130: SIGINT ended the run or one of its tasks");expect(known[0]).not.toContain("no signal");expect(known[0]).toContain("sender: warden cancel 7");expect(known[1]).toContain("Exit-Status 130: SIGINT beendete den Lauf");
++ const run=fixture.runSignals[0]!,known=nxUnsignalledStatusLinesV1({code:130,tail:run.tail,sender:"warden cancel 7"},{}),unknown=nxUnsignalledStatusLinesV1({code:130,tail:run.tail},{});
++ expect(known).toHaveLength(2);expect(known[0]).toContain("exit status 130: SIGTERM ended the run or one of its tasks");expect(known[0]).not.toContain("no signal");expect(known[0]).toContain("sender: warden cancel 7");expect(known[1]).toContain("Exit-Status 130: SIGTERM beendete den Lauf");
+  expect(unknown[0]).toContain("sender: unknown, no kill record of the repo tooling and no host warden cancel record names this run");expect(unknown[1]).toContain("Absender: unbekannt");
+  expect(nxUnsignalledStatusLinesV1({code:1,tail:run.tail},{})).toEqual([]);
+ });

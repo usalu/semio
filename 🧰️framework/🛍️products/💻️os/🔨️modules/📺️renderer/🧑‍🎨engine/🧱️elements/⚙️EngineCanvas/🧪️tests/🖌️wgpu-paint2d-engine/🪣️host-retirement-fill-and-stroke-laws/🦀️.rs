@@ -46,7 +46,7 @@ fn paint2d_bucket_press_publishes_one_fill_region_click_in_layer_pixels() {
     assert!(sync_engine_scene(&scene, "law-window", bounds, &Theme::default()), "attach");
     let (x, y) = with_raster_host_mut(surface_id, |host| host.world_to_screen_point(0.0, 0.0)).unwrap();
     let mut input = InputState::<ActionDescriptor>::default();
-    assert!(paint2d_pointer_button_into(&scene, bounds, x as f32, y as f32, true, 0, false, false, &mut input).unwrap());
+    assert!(paint2d_pointer_button_into(&scene, "law-window", bounds, x as f32, y as f32, true, 0, false, false, &mut input).unwrap());
     let actions = drain(&mut input);
     assert_eq!(actions.len(), 1);
     assert_eq!(actions[0].action, "fillRegion");
@@ -56,7 +56,7 @@ fn paint2d_bucket_press_publishes_one_fill_region_click_in_layer_pixels() {
     assert!(with_raster_host_mut(surface_id, |host| host.paint_edit().is_none()).unwrap());
     assert!(drain(&mut input).is_empty());
     let (x, y) = with_raster_host_mut(surface_id, |host| host.world_to_screen_point(40.0, 0.0)).unwrap();
-    assert!(paint2d_pointer_button_into(&scene, bounds, x as f32, y as f32, true, 0, false, false, &mut input).unwrap());
+    assert!(paint2d_pointer_button_into(&scene, "law-window", bounds, x as f32, y as f32, true, 0, false, false, &mut input).unwrap());
     assert!(drain(&mut input).iter().all(|action| action.action != "fillRegion"), "a press off the pixel grid fills nothing");
     drop_engine_surface(surface_id);
 }
@@ -73,13 +73,13 @@ fn paint2d_long_stroke_streams_ticks_then_commits_under_one_press() {
     assert!(sync_engine_scene(&scene, "law-window", bounds, &Theme::default()), "attach");
     let (x, y) = with_raster_host_mut(surface_id, |host| host.world_to_screen_point(-20.0, 0.0)).unwrap();
     let mut input = InputState::<ActionDescriptor>::default();
-    assert!(paint2d_pointer_button_into(&scene, bounds, x as f32, y as f32, true, 0, false, false, &mut input).unwrap());
+    assert!(paint2d_pointer_button_into(&scene, "law-window", bounds, x as f32, y as f32, true, 0, false, false, &mut input).unwrap());
     let mut actions = drain(&mut input);
     for step in 1..=40 {
-        paint2d_pointer_move_into(&scene, bounds, x as f32 + step as f32, y as f32, &mut input).unwrap();
+        paint2d_pointer_move_into(&scene, "law-window", bounds, x as f32 + step as f32, y as f32, &mut input).unwrap();
         actions.extend(drain(&mut input));
     }
-    assert!(paint2d_pointer_button_into(&scene, bounds, x as f32 + 41.0, y as f32, false, 0, false, false, &mut input).unwrap());
+    assert!(paint2d_pointer_button_into(&scene, "law-window", bounds, x as f32 + 41.0, y as f32, false, 0, false, false, &mut input).unwrap());
     actions.extend(drain(&mut input));
     let strokes: Vec<Value> = actions.iter().filter(|action| action.action == "paintStroke").map(|action| serde_json::from_str(&semio_framework_pack_json::to_json_string(action.args.as_ref().expect("a stroke carries arguments"))).unwrap()).collect();
     assert_eq!(strokes.iter().map(|args| args["phase"].as_str()).collect::<Vec<_>>(), [Some("stream"), Some("stream"), Some("commit")]);
@@ -99,7 +99,7 @@ fn paint2d_mask_stroke_publishes_one_paint_stroke_at_the_shared_target(){
         let mut scene=paint2d_scene(&surface_id,"paintBrush",&["p"]);let paint=scene.paint_2d.as_mut().unwrap();paint.document_sync_json=case["document"].to_string();paint.paint_target="mask".into();paint.mask_value=96;
         let bounds=Rect{x:0.0,y:0.0,w:640.0,h:480.0};assert!(sync_engine_scene(&scene,"law-window",bounds,&Theme::default()));
         let (x,y)=with_raster_host_mut(&surface_id,|host|host.world_to_screen_point(case["worldPoint"][0].as_f64().unwrap(),case["worldPoint"][1].as_f64().unwrap())).unwrap();
-        let mut input=InputState::<ActionDescriptor>::default();assert!(paint2d_pointer_button_into(&scene,bounds,x as f32,y as f32,true,0,false,false,&mut input).unwrap());assert!(paint2d_pointer_button_into(&scene,bounds,x as f32,y as f32,false,0,false,false,&mut input).unwrap());
+        let mut input=InputState::<ActionDescriptor>::default();assert!(paint2d_pointer_button_into(&scene, "law-window",bounds,x as f32,y as f32,true,0,false,false,&mut input).unwrap());assert!(paint2d_pointer_button_into(&scene, "law-window",bounds,x as f32,y as f32,false,0,false,false,&mut input).unwrap());
         let actions=drain(&mut input);assert_eq!(actions.len(),1);assert_eq!(actions[0].action,"paintStroke");
         let args:Value=serde_json::from_str(&semio_framework_pack_json::to_json_string(actions[0].args.as_ref().expect("the stroke carries arguments"))).unwrap();
         assert_eq!(args["layerId"],"p");assert_eq!(args["tool"],"brush");assert!(args.get("operation").is_none()&&args.get("expectedMask").is_none());

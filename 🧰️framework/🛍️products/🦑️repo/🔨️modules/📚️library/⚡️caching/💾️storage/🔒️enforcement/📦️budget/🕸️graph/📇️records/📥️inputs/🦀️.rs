@@ -125,6 +125,14 @@ impl<'a> TaskInputSelection<'a> {
         json!({"kind":"tasks","tasks":[task],"excludeDependencies":true})
     }
 
+    /// 🛰️ Projects an authenticated ordered resident slice only for this exact task admission.
+    pub fn project_admitted_graph(&self, graph:&Value, projects:&[&str], targets:&[&str], cancelled:&dyn Fn()->bool) -> Result<Vec<u8>,i32> {
+        check(cancelled)?;
+        if graph["lean"]==true || graph["admission"]["selection"]!=self.admission() { return Err(unavailable()); }
+        let request=json!({"target":self.identity,"projectOrder":projects,"targetOrder":targets});
+        semio_framework_repo_task_model::task_inputs(graph,&request,unavailable(),cancelled)
+    }
+
     /// 📥️ Projects only the addressed manifest admitted for this exact task.
     pub fn project(&self, digest: &str, read: &dyn Fn(&str, u64) -> Result<Vec<u8>, i32>, cancelled: &dyn Fn() -> bool) -> Result<Vec<u8>, i32> {
         let (graph, project_order, target_order) = project_records(

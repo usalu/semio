@@ -20,6 +20,54 @@ fn paint2d_window_attaches_the_raster_host_and_paints_a_non_empty_scene() {
 }
 
 #[test]
+fn composite_viewport_reports_first_resize_and_exact_owner_once() {
+    let _serialized = engine_surface_law_guard();
+    let surface_id = "paint2d-composite-viewport";
+    drop_engine_surface(surface_id);
+    let mut scene = paint2d_scene(surface_id, "brush", &[]);
+    let mut input = InputState::<ActionDescriptor>::default();
+    let cases: Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/paint2d-viewport.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let window = case["window"].as_str().unwrap();
+        scene.paint_2d.as_mut().unwrap().view_mode = case["mode"].as_str().unwrap().into();
+        let bounds = Rect { x: 0.0, y: 0.0, w: case["width"].as_f64().unwrap() as f32, h: case["height"].as_f64().unwrap() as f32 };
+        assert!(sync_engine_scene(&scene, window, bounds, &Theme::default()));
+        let published = semio_renderer_wgpu_engine_board::paint2d::report_paint2d_composite_viewport(&scene, window, bounds, &mut input).unwrap();
+        assert_eq!(published, case["reported"].as_bool().unwrap());
+        let actions = drain(&mut input);
+        assert_eq!(actions.len(), usize::from(published));
+        if published {
+            let action = &actions[0];
+            assert_eq!((action.controller_id.as_str(), action.action.as_str()), ("raster", "setCompositeViewport"));
+            let args = Value::from(action.args.as_ref().unwrap());
+            assert_eq!(args["windowId"], window);
+            assert_eq!(args["width"].as_f64(), case["expected"][0].as_f64());
+            assert_eq!(args["height"].as_f64(), case["expected"][1].as_f64());
+        }
+    }
+    drop_engine_surface(surface_id);
+}
+
+#[test]
+fn composite_viewport_retries_after_action_queue_refuses_admission() {
+    let _serialized = engine_surface_law_guard();
+    let surface_id = "paint2d-composite-viewport-full";
+    drop_engine_surface(surface_id);
+    let scene = paint2d_scene(surface_id, "brush", &[]);
+    let bounds = Rect { x: 0.0, y: 0.0, w: 640.0, h: 480.0 };
+    assert!(sync_engine_scene(&scene, "composite-1", bounds, &Theme::default()));
+    let mut input = InputState::<ActionDescriptor>::default();
+    for _ in 0..semio_ui_action::ACTION_QUEUE_ITEM_CAPACITY {
+        input.publish_action("c", "a", 2, |_, _| Ok(())).unwrap();
+    }
+    assert!(semio_renderer_wgpu_engine_board::paint2d::report_paint2d_composite_viewport(&scene, "composite-1", bounds, &mut input).is_err());
+    drain(&mut input);
+    assert!(semio_renderer_wgpu_engine_board::paint2d::report_paint2d_composite_viewport(&scene, "composite-1", bounds, &mut input).unwrap());
+    assert_eq!(drain(&mut input).len(), 1);
+    drop_engine_surface(surface_id);
+}
+
+#[test]
 fn paint2d_selection_utility_publishes_the_layers_domain_interaction_react_dispatches() {
     let _serialized = engine_surface_law_guard();
     let surface_id = "paint2d-select";
@@ -30,7 +78,7 @@ fn paint2d_selection_utility_publishes_the_layers_domain_interaction_react_dispa
 
     let mut input = InputState::<ActionDescriptor>::default();
     let (x, y) = layer_hit_point(surface_id, bounds).expect("the composited document has a pickable pixel layer somewhere in the viewport");
-    assert!(paint2d_pointer_button_into(&scene, bounds, x, y, false, 0, false, false, &mut input).expect("bounded publish"));
+    assert!(paint2d_pointer_button_into(&scene, "law-window", bounds, x, y, false, 0, false, false, &mut input).expect("bounded publish"));
     let actions = drain(&mut input);
 
     let select = actions.iter().find(|action| action.action == "interactionSelect").expect("a release under a selection utility publishes interactionSelect");
@@ -60,7 +108,7 @@ fn paint2d_hover_under_a_selection_utility_publishes_the_pointer_channel_hover()
 
     let mut input = InputState::<ActionDescriptor>::default();
     let (x, y) = layer_hit_point(surface_id, bounds).expect("the composited document has a pickable pixel layer somewhere in the viewport");
-    assert!(paint2d_pointer_move_into(&scene, bounds, x, y, &mut input).expect("bounded publish"));
+    assert!(paint2d_pointer_move_into(&scene, "law-window", bounds, x, y, &mut input).expect("bounded publish"));
     let actions = drain(&mut input);
 
     let hover = actions.iter().find(|action| action.action == "interactionHover").expect("a move under a selection utility publishes interactionHover");
@@ -81,7 +129,7 @@ fn paint2d_wheel_republishes_the_host_camera_as_set_camera() {
     assert!(sync_engine_scene(&scene, "law-window", bounds, &Theme::default()), "attach");
 
     let mut input = InputState::<ActionDescriptor>::default();
-    assert!(paint2d_wheel_into(&scene, bounds, 320.0, 240.0, -120.0, &mut input).expect("bounded publish"));
+    assert!(paint2d_wheel_into(&scene, "law-window", bounds, 320.0, 240.0, -120.0, &mut input).expect("bounded publish"));
     let actions = drain(&mut input);
 
     let camera = actions.iter().find(|action| action.action == "setCamera").expect("a wheel notch republishes the host camera");
@@ -109,8 +157,8 @@ fn paint2d_navigator_view_mode_refuses_unarmed_editing_pointer_routes() {
     assert!(sync_engine_scene(&scene, "law-window", bounds, &Theme::default()), "attach");
 
     let mut input = InputState::<ActionDescriptor>::default();
-    assert!(!paint2d_pointer_button_into(&scene, bounds, 100.0, 100.0, true, 0, false, false, &mut input).expect("bounded"));
-    assert!(!paint2d_pointer_move_into(&scene, bounds, 100.0, 100.0, &mut input).expect("bounded"));
+    assert!(!paint2d_pointer_button_into(&scene, "law-window", bounds, 100.0, 100.0, true, 0, false, false, &mut input).expect("bounded"));
+    assert!(!paint2d_pointer_move_into(&scene, "law-window", bounds, 100.0, 100.0, &mut input).expect("bounded"));
     assert!(drain(&mut input).is_empty(), "Navigator editing is inert; camera gestures have their own routes");
 
     drop_engine_surface(surface_id);

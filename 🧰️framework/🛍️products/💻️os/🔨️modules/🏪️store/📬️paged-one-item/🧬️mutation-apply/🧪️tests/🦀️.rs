@@ -359,6 +359,13 @@ fn prepare_until(
     let (mut idle, mut turns, mut refused, mut retained) = (0, 0, None, 0usize);
     let (mut live, mut peak) = (0usize, 0usize);
     for turn in 0..1_000_000 {
+        if retained_semantics::ORIGINAL_CLOSE.get() && !retained_semantics::STALL_ORIGINAL_CLOSE.get() && retained_semantics::ORIGINAL_CLOSE_RECOVERS.get() == 0 {
+            assert!(owner.has_pending_receiving_recovery(), "successful edit must expose its pending original plan close");
+            assert!(owner.pending_receiving_recovery().is_some(), "recovery must loan the actual retained frame");
+            let demand=owner.pending_receiving_demand().expect("original plan close keeps its quote");
+            receiver.recover(grant.retained_grant(), demand, |control| owner.finish_receiving_recovery(grant.maximum_copy_bytes, control)).unwrap();
+            continue;
+        }
         if cancel(turn, &*owner) { owner.cancel(); break; }
         match receiver.run(grant.retained_grant(), |control| owner.advance(grant.maximum_copy_bytes, grant, control)) {
             Ok(ArtifactStoreOneItemPreparationStep::Prepared(_, progress)) => { assert!(progress.fits(grant.retained_grant())); retained += progress.retained_capacity_bytes; live += progress.retained_capacity_bytes; peak = peak.max(live); turns = turn + 1; assert_eq!(owner.prepared().unwrap().outcome_messages(), owner.outcome_messages(), "borrowed ready candidate must expose the same original diagnostics"); prepared = owner.take_prepared(); break; }
@@ -720,6 +727,24 @@ fn mutation_apply_recovers_pending_original_replies_exactly_once() {
     assert!(!STALL.get() && !STALL_INVERSE.get() && !STALL_PREFLIGHT.get());
     assert!(turns > plain_turns);
 }
+/// 🛟 Successful edits retain and recover the same original plan-close frame before ordinary retirement.
+#[test]
+fn mutation_apply_recovers_original_plan_close_after_success() {
+    use retained_semantics::{ORIGINAL_CLOSE, ORIGINAL_CLOSE_RECOVERS, STALL_ORIGINAL_CLOSE};
+    let policy = fixture();
+    let base = plain_document_json(&policy["base"]);
+    let factory = mutation_apply_preparation_factory::<Document, DocumentMutation>();
+    let build = || (document_from_plain(base.clone()), DocumentMutation::SetText { index: 1, text: "changed".into() });
+    let Outcome::Completed { post: expected_post, inverse: expected_inverse, .. } = prepare_with(&factory, &build, grant(1 << 16, WIDE), None) else { panic!("baseline must complete") };
+    ORIGINAL_CLOSE_RECOVERS.set(0); STALL_ORIGINAL_CLOSE.set(true); ORIGINAL_CLOSE.set(true);
+    let outcome = prepare_with(&factory, &build, grant(1 << 16, WIDE), None);
+    ORIGINAL_CLOSE.set(false);
+    let Outcome::Completed { post, inverse, .. } = outcome else { panic!("original plan close must recover and complete") };
+    assert_eq!((post, inverse), (expected_post, expected_inverse));
+    assert!(!STALL_ORIGINAL_CLOSE.get());
+    assert_eq!(ORIGINAL_CLOSE_RECOVERS.get(), 1);
+}
+
 /// 🛟 Recovers the interrupted preflight on its original Source before cancelling the edit.
 #[test]
 fn mutation_apply_cancels_pending_original_preflight() {

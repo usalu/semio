@@ -10,6 +10,7 @@ import {Database} from "bun:sqlite";
 import argumentFixture from "./📨️task-arguments.json";
 import planPhases from "./🪜️verified-plan.json";
 import verifiedInputs from "./📥️verified-inputs.json";
+import residentCases from "./resident-inputs.json";
 import {readyStagePhaseV1} from "../../../🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🟦️.ts";
 import scopeSchema from "../../../🧭️selection/🎯️scope/🧬️schema/🔣️.json" with {type:"json"};
 import {createHostServiceV1} from "../../../🏡️resident/🏛️service/🌐️host/🟨️.mjs";
@@ -369,6 +370,26 @@ test("Semio inputs projects the verified resident graph before any scheduler or 
   expect(validate(received),JSON.stringify(validate.errors)).toBe(true);
   expect(received).toEqual(graph);
   expect(args.slice(0,2)).toEqual(["inputs","app:build"]);
+ }
+});
+
+test("scheduled Inputs receives the authenticated slice only for an enabled current read",async()=>{
+ const tag="resident-inputs",directory=join(base,"plans-"+tag),source=JSON.stringify({graph:graphOf(["app"])});
+ const hash=createHash("sha256").update(source).digest("hex"),size=Buffer.byteLength(source);
+ mkdirSync(directory,{recursive:true});writeFileSync(join(directory,hash+".json"),source);
+ for(const row of residentCases){
+  const environment={SEMIO_BUILD_TOOL:"semio",SEMIO_RESIDENT_TASK_INPUTS:row.worker,[SCHEDULED_JOB_V1]:"test"};
+  let called=false;
+  await runRepoInvocationV1({root,args:["inputs","app:build","--graph-policy="+row.policy,"--lang=en"],environment,write:()=>{},
+   ports:{probeConsentV1:async()=>({state:"unprotected" as const,folder:""}),requestPlanV1:async()=>({
+    reply:{revision:"a".repeat(64),slice:{hash,size},cacheHits:0},runtime:{directory:base,tag},plan:{tasks:[{id:"app:build",dependsOn:[],stale:true}]}
+   })},
+   execute:async(_bytes,phase)=>{
+    called=true;
+    expect(phase?.residentInputs).toEqual(row.selected?{source,hash,size,target:"app:build"}:undefined);
+   }
+  });
+  expect(called).toBe(true);
  }
 });
 

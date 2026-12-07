@@ -92,35 +92,35 @@
         }
       }
     },
-    "MutationSchemaDocumentIndexV1": {
-      "title": "Mutation Schema Document Index",
-      "description": "The generated $id index a MutationLeaf derive reads instead of walking directories, so rustc tracks one file and a new schema document changes that file.",
+    "MutationSchemaDocumentIndexShardV1": {
+      "title": "Mutation Schema Document Index Shard",
+      "description": "The generated $id index of one search root (a plugin, a module or the module owning a schema root). A MutationLeaf derive reads and tracks only the shard of its own search root, so a schema edit under another root never changes a file the derive depends on.",
       "type": "object",
       "additionalProperties": false,
       "required": [
         "schema",
-        "roots"
+        "root",
+        "documents"
       ],
       "properties": {
         "schema": {
-          "const": "semio.dsl.mutation-schema-document-index/v1"
+          "const": "semio.dsl.mutation-schema-document-index-shard/v1"
         },
-        "roots": {
+        "root": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Workspace-relative search root the shard indexes; the shard lives at <shard directory>/<root>.json and every document path starts with <root>/."
+        },
+        "documents": {
           "type": "object",
+          "minProperties": 1,
           "propertyNames": {
             "type": "string",
             "minLength": 1
           },
           "additionalProperties": {
-            "type": "object",
-            "propertyNames": {
-              "type": "string",
-              "minLength": 1
-            },
-            "additionalProperties": {
-              "type": "string",
-              "minLength": 1
-            }
+            "type": "string",
+            "minLength": 1
           }
         }
       }

@@ -1,5 +1,5 @@
 //! 🔭️ Binds compiler history observation to the public capacity request.
-use crate::repo_cli::{machine_state,script_runtime,version};
+use crate::repo_cli::{script_runtime, version};
 use semio_framework_capacity_run_request as request;
 use std::{ffi::OsString,path::Path,time::{Duration,Instant}};
 

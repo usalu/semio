@@ -1,0 +1,9 @@
+{
+ "description": "Two copies of the issuing module in one process (the live tree and a source snapshot) share one issuance: the first copy issues, the second copy checks, and the reverse.",
+ "rows": [
+  {"name": "issued-by-first-checked-by-second", "issuer": 0, "checker": 1},
+  {"name": "issued-by-second-checked-by-first", "issuer": 1, "checker": 0},
+  {"name": "issued-and-checked-by-same-copy", "issuer": 0, "checker": 0}
+ ],
+ "forbiddenTopLevelState": ["new WeakMap", "new WeakSet", "new AsyncLocalStorage"]
+}

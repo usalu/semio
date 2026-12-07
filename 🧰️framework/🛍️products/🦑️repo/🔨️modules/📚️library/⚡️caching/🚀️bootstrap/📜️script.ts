@@ -651,11 +651,11 @@ export function resolveNxInvocation(segments: string[], environment: NodeJS.Proc
 //#endregion 🔖️NxScript
 
 
-/** 🕵️ The sender of an interruption that hit this process tree since `sinceMs`, as far as the host warden recorded it before it signalled (`{sender}`), nothing when no cancel record names a process below this one: a foreign `kill` leaves no record, which the report then says is unknown. */
+/** 🕵️ The sender of an interruption that hit this process tree since `sinceMs`, as far as the host warden or any repo tool recorded it before it signalled (`{sender}`: the warden cancel rows, then the kill records with sender pid and command, signal, reason and target), nothing when none names one: a foreign `kill` leaves no record, which the report then says is unknown. */
 export async function nxSenderOfInterruptionV1(sinceMs:number,ancestor:number=process.pid):Promise<{sender?:string}>{
  try{
-  const{readHostWardenCancelsBelowV1}=await import("../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts"),rows=readHostWardenCancelsBelowV1(ancestor,sinceMs);
-  return rows.length===0?{}:{sender:rows.slice(0,3).map(row=>`host warden cancelled ${row.kind} pid ${row.pid} (${row.reason}, ${row.megabytes} MB, ${row.command.slice(0,80)}) at ${new Date(row.atMs).toISOString()} / Wächter beendete ${row.kind} pid ${row.pid} (${row.reason}, ${row.megabytes} MB) um ${new Date(row.atMs).toISOString()}`).join("; ")};
+  const{readHostWardenCancelsBelowV1}=await import("../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts"),{killSendersBetweenV1}=await import("../../../../../../🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🟦️.ts"),rows=readHostWardenCancelsBelowV1(ancestor,sinceMs),kills=killSendersBetweenV1(sinceMs);
+  return rows.length+kills.length===0?{}:{sender:[...kills,...rows.slice(0,3).map(row=>`host warden cancelled ${row.kind} pid ${row.pid} (${row.reason}, ${row.megabytes} MB, ${row.command.slice(0,80)}) at ${new Date(row.atMs).toISOString()} / Wächter beendete ${row.kind} pid ${row.pid} (${row.reason}, ${row.megabytes} MB) um ${new Date(row.atMs).toISOString()}`)].join("; ")};
  }catch{return {};}
 }
 

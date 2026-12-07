@@ -1,0 +1,39 @@
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🛟️owner-isolation/🟦️.ts
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🛟️owner-isolation/🟦️.ts
+@@ -1,4 +1,4 @@
+-import {concurrentEditOfV1,STALE_IMPLEMENTATION_CODES_V1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
++import {concurrentEditOfV1,concurrentEditV1,STALE_IMPLEMENTATION_CODES_V1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+ import {OBSERVATION_LIMITS_V1} from "../../../👁️observation/🟨️.mjs";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ import graphSchema from "../../🧬️schema/🔣️.json" with {type:"json"};
+@@ -38,6 +38,21 @@
+ /** 🛑️ Whether a failure ends the repair walk at once: the named failure of an owner that reproduced on stable inputs, whose consumed rows still hold, whatever the workspace tree digest does meanwhile; a registry-pending fault never does. */
+ export function stableOwnerFailureHoldsV1(error:unknown,holds:boolean):boolean{return holds&&isOwnerFailureV1(error)&&error.stable&&!registryPendingFailureV1(error);}
+ 
++/** 🌊️ The path of the first of `rows` that no longer holds against the live tree, found by halving with the same `hold` that judged them (a row without a path or rows that hold again name nothing). */
++export async function firstChangedRowPathV1(rows:readonly unknown[],hold:(rows:readonly unknown[])=>Promise<boolean>):Promise<string|undefined>{
++ let pool=rows;
++ while(pool.length>1){const head=pool.slice(0,pool.length>>1);pool=await hold(head)?pool.slice(head.length):head;}
++ return pool.length===1&&!await hold(pool)?pathOfRowV1(pool[0]):undefined;
++}
++
++/** 🌊️ A failure of inference whose observed input `path` changed since the cut is churn, not a defect: the typed concurrent edit of the `build` layer (exit 75, English and German, the changed file named) with the failure as its cause; without a changed path, or when the failure already is a concurrent edit, the failure stands (exit 1).
++ * @see ../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts */
++export function churnOfFailureV1(path:string|undefined,failure:unknown):unknown{
++ if(path===undefined||concurrentEditOfV1(failure)!==undefined)return failure;
++ const text=both(texts.churned,{});
++ return Object.assign(concurrentEditV1("input",path,text.en+" / "+text.de,"build"),{cause:failure});
++}
++
+ /** 🏷️ Names the failure of one owner in English and German; the message carries both languages. */
+ export function ownerFailureV1(owner:string,error:unknown,rounds:number,stable:boolean,observed?:readonly unknown[]):OwnerFailureV1{
+  const text=both(stable?texts.stable:texts.unsettled,{owner,rounds,cause:causeOf(error)});
+@@ -139,7 +154,7 @@
+    if(isForeignFailureV1(error,input.aborted?.()===true)||input.foreign?.(error)===true)throw error;
+    const plan=await ownerRetryPlanV1({rows,hold:input.hold,foreign:false,started,round,racyMilliseconds:racy,now,error});
+    if(plan.decision==="stable")throw ownerFailureV1(input.owner,error,round,true,rows);
+-   if(plan.decision==="unsettled")throw ownerFailureV1(input.owner,error,round,false,rows);
++   if(plan.decision==="unsettled")throw churnOfFailureV1(await firstChangedRowPathV1(rows,input.hold),ownerFailureV1(input.owner,error,round,false,rows));
+    const milliseconds=plan.milliseconds;
+    input.onRetry?.({owner:input.owner,round,milliseconds,text:both(texts.retry,{owner:input.owner,round,milliseconds,cause:causeOf(error)})});
+    await pause(milliseconds);

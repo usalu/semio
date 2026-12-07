@@ -1,7 +1,7 @@
 /// ↩️ Reserved undo and note shell command: reserved undo ingress and chrome steps, revert snapshots, config-only dispatches and the intercepted note shell command.
 
     #[semio_framework_async_macros::async_test]
-    async fn reserved_undo_actor_ingress_admits_undeclared_window_kind() {
+    async fn reserved_undo_actor_ingress_admits_app_command() {
         let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
 
         let mounted_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
@@ -12,7 +12,7 @@
         };
         let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
 
-        use semio_framework::manifest::{ActionAddress, ActionInvocation, ViewWindowInstance};
+        use semio_framework::manifest::{CommandAddress, CommandOwnerAddress, ViewWindowInstance};
         let mut app = contract_app(mounted_policy, &mut identity).await;
         app.stores.test_store_mut()
             .await
@@ -26,22 +26,12 @@
             window_instances: vec![ViewWindowInstance { id: "world-1".into(), window_kind_id: "world".into() }],
             ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
         };
-        let invocation = ActionInvocation { expected_document_revision:None,
-            address: ActionAddress {
-                plugin_id: "test".into(),
-                app_id: TestApp::<false>::APP_ID.into(),
-                mode_id: "edit".into(),
-                window_kind_id: "window-without-undo".into(),
-                window_instance_id: "missing-instance".into(),
-                action_id: "undo".into(),
-            },
-            arguments: Default::default(),
+        let address = CommandAddress {
+            owner: CommandOwnerAddress::App { plugin_id: "test".into(), app_id: TestApp::<false>::APP_ID.into() },
+            command_id: "undo".into(),
         };
-        assert!(semio_plugin_reactor_app::addressed_action_view(&view, &invocation.address).is_err(), "strict window projection rejects a missing instance");
-        let admitted = semio_plugin_reactor_app::admit_addressed_action_view(&view, &invocation.address).expect("reserved undo is admitted without window ownership");
-        assert!(std::ptr::eq(admitted,&view),"reserved admission borrows the actual fixture view");
         let meta = ActionMeta { view_state: Some(semio_plugin_testing_laws::receive_view_fixture(view, semio_plugin_testing_laws::OriginalWorkFixture::stock())), ..meta() };
-        let mut args=Some(DslValue::Object(invocation.arguments.into_iter().collect()));let mut fault=None;let admitted=semio_plugin_testing_instance_laws::dispatch_addressed_fixture_on_original(&mut app.0,&invocation.address,&mut args,&mut fault,Some("edit"),&meta,&mut identity,cx).await.expect("actor reserved undo");
+        let admitted = artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, None, Some("edit"), &meta, &mut identity, cx, mounted_policy.maintenance).await.expect("actor reserved undo");
         assert!(admitted.mutations.is_empty());
         assert!(admitted.requested_effects.iter().any(|effect| matches!(effect, Effect::SpawnJob { kind, .. } if kind == semio_framework::kernel::FRAMEWORK_RESERVED_JOB_KIND)), "first turn must admit spawn-job");
         assert_eq!(app.stores.test_snapshot().await.count, 1, "first turn must not commit history");

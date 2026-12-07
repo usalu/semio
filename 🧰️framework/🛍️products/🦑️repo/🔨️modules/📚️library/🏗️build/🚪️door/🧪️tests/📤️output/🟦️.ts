@@ -8,7 +8,7 @@ import corpus from "./🔣️.json" with { type: "json" };
 
 type Run = Readonly<{ stdout: string; stderr: string; status: number | null }>;
 
-const entry = resolve(import.meta.dir, "../../📜️script.ts"), noise = resolve(import.meta.dir, "🎭️noise/🟦️.ts"), waiting = resolve(import.meta.dir, "🎭️wait/🟦️.ts");
+const entry = resolve(import.meta.dir, "../🏃️direct/📜️driver.ts"), noise = resolve(import.meta.dir, "🎭️noise/🟦️.ts"), waiting = resolve(import.meta.dir, "🎭️wait/🟦️.ts");
 const roots: string[] = [], fresh = (): string => { const root = mkdtempSync(join(tmpdir(), "output-contract-")); roots.push(root); return root; };
 afterAll(() => { for (const root of roots) rmSync(root, { recursive: true, force: true }); });
 const lines = (text: string): string[] => text.split("\n").filter((line) => line !== "");
@@ -52,7 +52,7 @@ for (const [name, script] of [["front door", entry], ["build script", resolve(im
       "finally: os.close(writer)",
       "sys.exit(run.returncode)",
     ].join("\n"), process.execPath, script, ...corpus.closedReader.args], {
-      env: { ...process.env, SEMIO_REPO_SEAL: "live", SEMIO_HOST_CAPACITY_DIRECTORY: join(fresh(), "capacity") },
+      env: { ...process.env, SEMIO_HOST_CAPACITY_DIRECTORY: join(fresh(), "capacity") },
       encoding: "utf8", timeout: 25_000,
     });
     expect(result.error).toBeUndefined();

@@ -5,6 +5,7 @@ use semio_framework_test_fixtures::fixture_text;
 #[allow(unused_imports)] use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::transient::LayoutWindowTransient;
 #[allow(unused_imports)] use serde_json::{json, Value};
 #[allow(unused_imports)] use semio_s_artifact_layout_layout_editor_commands::canvas::*;
+use semio_s_artifact_layout_layout_engine::scene::canvas_layers::{base64_encode, decode_base64};
 use semio_s_artifact_layout_layout_editor_commands::LayoutInteractionSnapshot;
 
 #[semio_framework_async_macros::async_test]

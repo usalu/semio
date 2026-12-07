@@ -12,6 +12,7 @@ import {fileURLToPath} from "node:url";
 import {dirname,join,relative} from "node:path";
 import {captureGenerationReceiptV1,describeGenerationMismatchV1,generationAnchorV1,generationCanonicalJsonV1,generationProjectionDigestV1,generationProtocolV1 as protocol,generationSha256V1,generationStampV1,parseGenerationReceiptV1,sealGenerationReceiptV1,verifyGenerationReceiptV1,type GenerationCaptureInputV1,type GenerationControlV1,type GenerationObservationV1,type GenerationReceiptV1,type GenerationRuntimeV1,type GenerationVerifyInputV1} from "../🟦️.ts";
 import {manifestProfileSha256V1} from "../🪪️profile/🟦️.ts";
+import {dependencyConsumerIdV1} from "../../🔗️consumers/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixtures from "./🔣️.json" with {type:"json"};
 import {createNativeBuildCallerCapabilitiesV1} from "../../../../../🏗️build/📥️caller/🟦️.ts";
@@ -417,10 +418,15 @@ test("generation receipt glue: a captured complete walk verifies under real read
   const subject=subjectOf(root),generationControl={signal:phase.signal,check:()=>{},tick:async()=>{}},captured=await glue.captureJavascriptDependencyGenerationReceiptV1(root,{root:store},generationControl,walk as never,walked,Date.now()+10000,subject);
   expect(captured.status).toBe("captured");if(captured.status!=="captured")return;
   expect(await glue.verifyJavascriptDependencyGenerationReceiptV1(root,context,phase,".",subject)).toEqual({status:"absent"});
-  const write=()=>{mkdirSync(join(store,protocol.directory),{recursive:true});for(const file of captured.files)writeFileSync(join(store,protocol.directory,file.name),file.bytes);writeFileSync(join(store,protocol.directory,generationSha256V1(".").slice(0,16)+"."+captured.receipt.sha256+protocol.receiptSuffix),JSON.stringify(captured.receipt)+"\n");};
+  const write=()=>{mkdirSync(join(store,protocol.directory),{recursive:true});for(const file of captured.files)writeFileSync(join(store,protocol.directory,file.name),file.bytes);writeFileSync(join(store,protocol.directory,generationSha256V1(".").slice(0,16)+"."+dependencyConsumerIdV1(root)+"."+captured.receipt.sha256+protocol.receiptSuffix),JSON.stringify(captured.receipt)+"\n");};
   write();
   const match=await glue.verifyJavascriptDependencyGenerationReceiptV1(root,context,phase,".",subject);expect(match.status).toBe("match");if(match.status==="match"){expect(match.sha256).toBe(sha256);expect(match.receipts).toEqual(receipts);}
   expect(await glue.verifyJavascriptDependencyGenerationReceiptV1(root,context,phase,"other",subject)).toEqual({status:"absent"});
+  const lane=join(root,"lane");mkdirSync(lane);expect(await glue.verifyJavascriptDependencyGenerationReceiptV1(lane,context,phase,".",subject)).toEqual({status:"absent"});
+  writeFileSync(join(store,protocol.directory,generationSha256V1(".").slice(0,16)+"."+dependencyConsumerIdV1(lane)+"."+captured.receipt.sha256+protocol.receiptSuffix),"{broken");
+  expect((await glue.verifyJavascriptDependencyGenerationReceiptV1(root,context,phase,".",subject)).status).toBe("match");
+  glue.retireJavascriptDependencyGenerationFilesV1(store,".");expect(readdirSync(join(store,protocol.directory)).filter(name=>name.endsWith(protocol.receiptSuffix)).length).toBe(2);
+  rmSync(join(store,protocol.directory,generationSha256V1(".").slice(0,16)+"."+dependencyConsumerIdV1(lane)+"."+captured.receipt.sha256+protocol.receiptSuffix));
   const manifest=readFileSync(join(root,"package.json"),"utf8");
   writeFileSync(join(root,"package.json"),manifest+" ");
   expect((await glue.verifyJavascriptDependencyGenerationReceiptV1(root,context,phase,".",subject)).status).toBe("match");
@@ -428,7 +434,7 @@ test("generation receipt glue: a captured complete walk verifies under real read
   expect(await glue.verifyJavascriptDependencyGenerationReceiptV1(root,context,phase,".",subject)).toMatchObject({status:"mismatch",class:"input-changed"});
   const second=await glue.captureJavascriptDependencyGenerationReceiptV1(root,{root:store},generationControl,{...walk,projection:{...walk.projection,plans:[{...walk.projection.plans[0]!,plan:{...walk.projection.plans[0]!.plan,sources:[{...walk.projection.plans[0]!.plan.sources[0]!,bytes:readFileSync(join(root,"package.json")),ino:String(lstatSync(join(root,"package.json")).ino)}]}}]}} as never,await withCurrentBunWorkspaceOwnershipV1(root,{kind:"all"},{signal:new AbortController().signal,advance:async()=>{}},async custody=>custody.observed()),Date.now()+10000,subject);
   expect(second.status).toBe("captured");if(second.status!=="captured")return;
-  for(const file of second.files)writeFileSync(join(store,protocol.directory,file.name),file.bytes);writeFileSync(join(store,protocol.directory,generationSha256V1(".").slice(0,16)+"."+second.receipt.sha256+protocol.receiptSuffix),JSON.stringify(second.receipt)+"\n");
+  for(const file of second.files)writeFileSync(join(store,protocol.directory,file.name),file.bytes);writeFileSync(join(store,protocol.directory,generationSha256V1(".").slice(0,16)+"."+dependencyConsumerIdV1(root)+"."+second.receipt.sha256+protocol.receiptSuffix),JSON.stringify(second.receipt)+"\n");
   expect((await glue.verifyJavascriptDependencyGenerationReceiptV1(root,context,phase,".",subject)).status).toBe("match");
   const before=readdirSync(join(store,protocol.directory)).length;glue.retireJavascriptDependencyGenerationFilesV1(store,".");const after=readdirSync(join(store,protocol.directory));
   expect(after.filter(name=>name.endsWith(protocol.receiptSuffix)).length).toBe(1);expect(after.length).toBeLessThan(before);

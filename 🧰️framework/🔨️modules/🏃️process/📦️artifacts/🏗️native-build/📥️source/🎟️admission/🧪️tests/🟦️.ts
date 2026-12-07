@@ -1,6 +1,6 @@
 import{test,expect}from"bun:test";
 import{refuseProcessV1}from"../../../../../📖️texts/🟦️.ts";
-import{isRepoErrorV1}from"../../../../../🏗️build/🗣️language/🚨️error/🟦️.ts";
+import{isRepoErrorV1,renderRepoErrorV1}from"../../../../../🏗️build/🗣️language/🚨️error/🟦️.ts";
 import{concurrentEditV1}from"../../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import Ajv from"ajv";
 import{Database}from"bun:sqlite";
@@ -93,5 +93,19 @@ test("authored source envelopes select an exact manifest, package, target and co
   const oracle=db.query(`SELECT min(json_extract(value,'$.maximum'),CASE WHEN value->>'manifest'='tool/Cargo.toml' AND value->>'packageName'='repo-tool' AND value->>'target'='repo_tool' AND value->>'kind'='library' THEN 1048576 ELSE 262144 END) AS cap FROM json_each(?)`).all(JSON.stringify(corpus.unitLimits));
   expect(oracle).toEqual(corpus.unitLimits.map(row=>({cap:row.expected})));
   for(const row of corpus.unitLimits)expect(effectiveCargoSourceBoundaryV1(authored,{maxSourceBytes:row.maximum,maxSourceFiles:128,maxActiveLines:16384},row).maxSourceBytes).toBe(row.expected);
+ }finally{db.close();}
+});
+
+test("authored active-line overflow carries the crate and both counts before compilation",async()=>{
+ const row=corpus.activeLineLimit,graph=progressGraph(1),unit=graph.units[0]!,db=new Database(":memory:");
+ try{
+  const expected=db.query<{lines:number},[string]>("SELECT count(*) AS lines FROM json_each(?)").get(JSON.stringify(row.lines))!;
+  const run=admitCargoSourceBoundariesV1(graph,"/repo",{...policy,maxActiveLines:row.limit},progressControl(new AbortController().signal,()=>{}),{
+   async recheck(){},async cfg(){return[];},async read(){return new TextEncoder().encode(row.lines.join("\n"));}
+  });
+  const refusal:unknown=await run.catch(error=>error);
+  expect(refusal).toMatchObject({key:row.key,values:{crate:unit.packageName,lines:expected.lines,maxLines:row.limit}});
+  if(!isRepoErrorV1(refusal))throw Error("Expected a structured source refusal");
+  for(const [language,message] of Object.entries(row.messages))expect(renderRepoErrorV1(refusal,language)).toBe(message);
  }finally{db.close();}
 });

@@ -1,0 +1,9 @@
+# Provenance Sorting Performance
+
+`cargoProvenanceRowsDigestV1` formerly constructed joined UTF-8 comparison keys on every comparison. The source-list builder separately sorted the same rows before requesting a digest, which sorted again. `orderedCargoProvenanceRowsV1` computes each key once, keeps stable ties and returns the ordered rows and their unchanged JSON SHA-256 digest; the source-list builder consumes both. Memory is linear in row count and total key bytes, and source-list input remains subject to its existing row limit.
+
+The portable `row-order.json` fixture was generated independently with Python `sorted` on NUL-joined UTF-8 bytes and `hashlib.sha256` on compact UTF-8 JSON. It covers empty rosters, null and empty-string ties, embedded NUL collisions, duplicates and Unicode scalar ordering. The Bun test independently checks the digests using `@noble/hashes`; the component source tests also pass with their existing Python oracle. The new test was run before implementation and failed on the missing ordered-result API.
+
+Focused benchmark: `provenance-sort-benchmark.ts`, Bun 1.4.2, 20,344 rows from `.cache/b/p/m/browser/prototype/modules/🪟️sourcing-module-windows/🧾️sources.json`. Ten timed iterations after two warmups, alternating execution order, median as the sixth sorted sample. Previous means two original sorts plus SHA-256, current means the new ordered result plus SHA-256. Sorted input: 26.31 ms versus 11.03 ms. Deterministically shuffled input: 180.74 ms versus 21.51 ms. Both produced `fdbc62b94ee37dd8fdd6feed270f69b1e291cf8f2fcd65235cf7a8fd71de51ef`; a separate Python sort and SHA-256 verified that digest for the real roster. These are isolated timings, not end-to-end build measurements.
+
+Changed files: framework native-build receipt implementation and TypeScript facade; component source-list implementation; receipt row-order fixture and test; this note and the benchmark script.

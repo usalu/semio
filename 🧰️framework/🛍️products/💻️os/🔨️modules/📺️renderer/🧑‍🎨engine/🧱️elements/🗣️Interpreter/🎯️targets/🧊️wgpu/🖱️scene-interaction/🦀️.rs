@@ -253,10 +253,10 @@ fn process_scene_interaction(intent: &mut SceneInteractionIntent, input: &mut se
                 return Ok(SceneIntentProgress::Complete);
             };
             let result = match intent.event {
-                SceneIntentEvent::PointerDown { x, y, button, modifiers } => semio_renderer_wgpu_engine_board::paint2d::paint2d_pointer_button_into(scene, rect, x, y, true, button, modifiers.shift, modifiers.ctrl || modifiers.meta, input),
-                SceneIntentEvent::PointerUp { x, y, button, modifiers, .. } => semio_renderer_wgpu_engine_board::paint2d::paint2d_pointer_button_into(scene, rect, x, y, false, button, modifiers.shift, modifiers.ctrl || modifiers.meta, input),
-                SceneIntentEvent::PointerMove { x, y, .. } => semio_renderer_wgpu_engine_board::paint2d::paint2d_pointer_move_into(scene, rect, x, y, input),
-                SceneIntentEvent::Scroll { x, y, delta_y, .. } if delta_y.abs() >= 0.01 => semio_renderer_wgpu_engine_board::paint2d::paint2d_wheel_into(scene, rect, x, y, delta_y, input),
+                SceneIntentEvent::PointerDown { x, y, button, modifiers } => semio_renderer_wgpu_engine_board::paint2d::paint2d_pointer_button_into(scene, window_id, rect, x, y, true, button, modifiers.shift, modifiers.alt || modifiers.ctrl || modifiers.meta, input),
+                SceneIntentEvent::PointerUp { x, y, button, modifiers, .. } => semio_renderer_wgpu_engine_board::paint2d::paint2d_pointer_button_into(scene, window_id, rect, x, y, false, button, modifiers.shift, modifiers.alt || modifiers.ctrl || modifiers.meta, input),
+                SceneIntentEvent::PointerMove { x, y, .. } => semio_renderer_wgpu_engine_board::paint2d::paint2d_pointer_move_into(scene, window_id, rect, x, y, input),
+                SceneIntentEvent::Scroll { x, y, delta_y, .. } if delta_y.abs() >= 0.01 => semio_renderer_wgpu_engine_board::paint2d::paint2d_wheel_into(scene, window_id, rect, x, y, delta_y, input),
                 SceneIntentEvent::Scroll { .. } | SceneIntentEvent::PointerLeave => Ok(false),
             };
             result.map(|_| SceneIntentProgress::Complete)

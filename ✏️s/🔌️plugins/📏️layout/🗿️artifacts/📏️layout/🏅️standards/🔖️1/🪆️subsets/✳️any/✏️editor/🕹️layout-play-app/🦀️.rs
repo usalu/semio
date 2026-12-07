@@ -5,7 +5,7 @@ use super::*;
 /// 🧭️ Each render keeps its original preparation and child source owners until retirement.
 #[derive(semio_framework_value::RetireOwned)]
 pub enum LayoutPanelRenderWork {
-    Canvas(semio_s_artifact_layout_layout_editor_commands::canvas::paragraph_work::LayoutRenderWork),
+    Canvas(semio_s_artifact_layout_layout_engine::render_work::LayoutRenderWork),
     Inspection(inspection_panel::drawing_work::LayoutInspectorWork),
 }
 impl LayoutPanelRenderWork {
@@ -56,7 +56,7 @@ impl LayoutPlayApp {
             LAYOUT_PLAY_BODY_ARTIFACT => document_panel::render(document, &config, labels, &semio_plugin::TreeWindows::for_body(view_state, LAYOUT_PLAY_BODY_ARTIFACT)),
             LAYOUT_PLAY_BODY_CATALOGUE => catalogue_panel::render(&document.links, doc.parent_document_id(), &config.active_page_id, labels, &semio_plugin::TreeWindows::for_body(view_state, LAYOUT_PLAY_BODY_CATALOGUE)),
             LAYOUT_PLAY_BODY_INSPECTION => inspection_panel::render(document, &config, interaction, labels, &semio_plugin::TreeWindows::for_body(view_state, LAYOUT_PLAY_BODY_INSPECTION)),
-            LAYOUT_PLAY_BODY_PREFLIGHT => preflight_panel::render(document, labels, &semio_plugin::TreeWindows::for_body(view_state, LAYOUT_PLAY_BODY_PREFLIGHT)),
+            LAYOUT_PLAY_BODY_PREFLIGHT => preflight_panel::render(document, labels, &semio_plugin::TreeWindows::for_body(view_state, LAYOUT_PLAY_BODY_PREFLIGHT), super::ui_values_and_context_menus::layout_page_target_window(view_state)),
             _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "layout error text admission failed")),
         }
         .map(semio_plugin::built_to_component_tree)
@@ -68,6 +68,19 @@ impl LayoutPlayApp {
 mod host_event_birth_tests;
 
 impl ArtifactEditor for LayoutPlayApp {
+    fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
+        use semio_s_artifact_layout_layout_engine_export::PACKAGE_ORIGINAL_SOURCE_UNAVAILABLE;
+        use semio_ui_locale::LocalizedLabel;
+        static NOTICES: std::sync::OnceLock<[(&'static str, LocalizedLabel); 1]> = std::sync::OnceLock::new();
+        NOTICES.get_or_init(|| [(
+            PACKAGE_ORIGINAL_SOURCE_UNAVAILABLE,
+            LocalizedLabel::native(
+                "A linked original asset is unavailable for packaging.",
+                "Eine verknüpfte Originaldatei ist für die Paketerstellung nicht verfügbar.",
+            ),
+        )])
+    }
+
     /// 📚️ Artifact catalogue stamped by `PluginBuilder::editor` onto the navbar dropdown.
     fn examples() -> Vec<semio_plugin::ExampleSource> {
         vec![
@@ -93,6 +106,19 @@ impl ArtifactEditor for LayoutPlayApp {
     const DOCUMENT_SCHEMA: &'static str = semio_s_artifact_layout_layout_model::LAYOUT_DOCUMENT_SCHEMA;
 
 
+    fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, semio_framework_value::ValueError> {
+        use protocol::{DomainTopology, TopologyNode};
+        use semio_s_artifact_layout_layout_editor_commands::LAYOUT_GRANULARITY_ELEMENT;
+
+        let ordered = doc.snapshot.pages.iter().flat_map(|page| page.frames.iter()).map(|frame| TopologyNode {
+            id: frame.id().to_owned(),
+            granularity: LAYOUT_GRANULARITY_ELEMENT.into(),
+            parent: None,
+        }).collect();
+
+        Ok(protocol::InteractionTopology { domains: [(LAYOUT_INTERACTION_ELEMENTS.into(), DomainTopology { ordered })].into() })
+    }
+
     fn build_envelope_decode_owner_bundle() -> Option<store::os_store::owned_schema_decode::ArtifactEnvelopeDecodeOwnerBundle<Self::Snapshot, Self::Mutation>> {
         Some(semio_s_artifact_layout_layout_host::layout_envelope_decode_owner_bundle())
     }
@@ -108,6 +134,31 @@ impl ArtifactEditor for LayoutPlayApp {
 
     fn io() -> Option<semio_plugin::AppIo> {
         Some(semio_s_artifact_layout_layout_engine::layout_io())
+    }
+
+    fn clipboard_media_type() -> Option<MediaType> { Some(clipboard::media_type()) }
+
+    fn copy_fragment(doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, NoConfig>, interaction: &InteractionView<'_>) -> Result<semio_plugin::kernel::ClipboardFragment, semio_plugin::kernel::ClipboardError> {
+        let page = clipboard::window_page(doc.snapshot, cfg.window)?;
+        clipboard::copy(doc.snapshot, &page.id, &interaction.selection(LAYOUT_INTERACTION_ELEMENTS).ids)
+    }
+
+    fn cut_fragment(doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, NoConfig>, interaction: &InteractionView<'_>) -> Result<semio_plugin::kernel::ClipboardFragment, semio_plugin::kernel::ClipboardError> {
+        let page = clipboard::window_page(doc.snapshot, cfg.window)?;
+        let ids = clipboard::editable_selection(doc.snapshot, &page.id, &interaction.selection(LAYOUT_INTERACTION_ELEMENTS).ids)?;
+        clipboard::copy(doc.snapshot, &page.id, &ids)
+    }
+
+    fn cut_operations(doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, NoConfig>, interaction: &InteractionView<'_>) -> Vec<LayoutMutation> {
+        let Ok(page) = clipboard::window_page(doc.snapshot, cfg.window) else { return Vec::new() };
+        let Ok(ids) = clipboard::editable_selection(doc.snapshot, &page.id, &interaction.selection(LAYOUT_INTERACTION_ELEMENTS).ids) else { return Vec::new() };
+        delete_selection::apply_frame_ids(doc, &ids).map(|emit| emit.artifact_mutations).unwrap_or_default()
+    }
+
+    fn paste_emit(doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, NoConfig>, fragment: &semio_plugin::kernel::ClipboardFragment, placement: &semio_plugin::kernel::PastePlacement) -> Result<Emit<LayoutMutation, NoConfigMutation, Self::DraftMutation>, semio_plugin::kernel::ClipboardError> {
+        let page = clipboard::window_page(doc.snapshot, cfg.window)?;
+        let operation = doc.operation().map_err(semio_plugin::kernel::ClipboardError::Refused)?;
+        clipboard::paste(doc.snapshot, &page.id, fragment, placement, operation).map(Emit::mutations)
     }
 
     /// 🏷️ Supplied wholesale by `app_commands!`'s generated `command_id()`.
@@ -144,7 +195,7 @@ impl ArtifactEditor for LayoutPlayApp {
             HostEvent::TimeTravelFrozen { .. } => ToolAbortReason::Frozen,
             HostEvent::BaseMoved { .. } => ToolAbortReason::BaseMoved,
         };
-        Some(LayoutCommand::TranslateSelection(gumball::TranslateSelection { ids: Vec::new(), dx: 0.0, dy: 0.0, phase: Some("abort".into()), reason: Some(reason.as_str().into()) }))
+        Some(LayoutCommand::AbortTransform(gumball::TranslateSelection { ids: Vec::new(), dx: 0.0, dy: 0.0, phase: Some("abort".into()), reason: Some(reason.as_str().into()) }))
     }
 
     /// 🪧️ A history-edit reference chip names a frame by its kind, content and page ([`layout_entity_label`]).
@@ -209,6 +260,7 @@ impl ArtifactEditor for LayoutPlayApp {
     /// routed through this builder (`dispatch_import_media` → `build_artifact_reserved_media_job`);
     /// `copy`/`cut`/`paste` stay on the framework's own reserved factories.
     fn build_reserved_tool_job(source:&mut Option<ArtifactReservedToolJobRequest<EditorApp<Self>>>,body:&mut Option<Box<dyn semio_plugin::ArtifactReservedJob+Send>>,construction:&mut semio_framework_job::OriginalConstructionAdmission,cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+        if let Some(admitted) = semio_plugin::app::admit_editor_clipboard::<Self>(source, body, construction, cx)? { return Ok(admitted); }
         if body.is_some(){return semio_plugin::plugin_app_close_prelude::admit_reserved_work::<EditorApp<Self>,LayoutImportJob>(source,body,construction,cx)}
         let request=source.as_ref().ok_or_else(||Fault::from("layout import requires its original request"))?;
         if request.tool_id.as_str() != LAYOUT_IMPORT_TOOL_ID {
@@ -238,10 +290,17 @@ impl ArtifactEditor for LayoutPlayApp {
         _draft: &DraftView<'_, Self::Draft>,
         _engines: &EngineHandles,
     ) -> Result<Emit<LayoutMutation, NoConfigMutation, Self::DraftMutation>, Fault> {
+        if retained_command_factories::requires_blueprint_canvas(command) && !blueprint::owns_addressed_window(_view_state) {
+            return Ok(Emit::default());
+        }
         let gumball_verb = match command {
-            LayoutCommand::TranslateSelection(payload) => Some(payload.verb()),
-            LayoutCommand::RotateSelection(payload) => Some(payload.verb()),
-            LayoutCommand::ScaleSelection(payload) => Some(payload.verb()),
+            LayoutCommand::TranslateSelection(payload) => Some(gumball::command_verb(payload.verb())),
+            LayoutCommand::RotateSelection(payload) => Some(gumball::command_verb(payload.verb())),
+            LayoutCommand::ScaleSelection(payload) => Some(gumball::command_verb(payload.verb())),
+            LayoutCommand::StreamTranslateSelection(payload) => Some(gumball::LayoutGumballVerb { phase: Some("stream"), ..payload.verb() }),
+            LayoutCommand::StreamRotateSelection(payload) => Some(gumball::LayoutGumballVerb { phase: Some("stream"), ..payload.verb() }),
+            LayoutCommand::StreamScaleSelection(payload) => Some(gumball::LayoutGumballVerb { phase: Some("stream"), ..payload.verb() }),
+            LayoutCommand::AbortTransform(payload) => Some(gumball::LayoutGumballVerb { phase: Some("abort"), ..payload.verb() }),
             _ => None,
         };
         let mut emit = match (command, gumball_verb) {
@@ -249,10 +308,12 @@ impl ArtifactEditor for LayoutPlayApp {
             (LayoutCommand::DeleteSelection(payload), None) => delete_selection::apply(payload, doc, cfg, interaction)?,
             _ => command.dispatch(doc, cfg)?,
         };
-        if let (LayoutCommand::AddPage(_), Some(view)) = (command, _view_state) {
-            let mut config = blueprint::config::current(cfg);
-            config.active_page_id = format!("page-{}", doc.snapshot.pages.len() + 1);
-            emit.window_config_mutations.push(blueprint::config::addressed(view, config)?);
+        if matches!(command, LayoutCommand::AddPage(_) | LayoutCommand::CanvasDrop(_)) {
+            if let (Some(view), Some(page_id)) = (_view_state, add_page::created_page_id(&emit.artifact_mutations)) {
+                let mut config = blueprint::config::current(cfg);
+                config.active_page_id = page_id.to_owned();
+                emit.window_config_mutations.push(blueprint::config::addressed(view, config)?);
+            }
         }
         Ok(emit)
     }
@@ -308,16 +369,39 @@ impl ArtifactEditor for LayoutPlayApp {
         Self::render_body(body_key, doc, cfg, view_state, &LayoutWindowTransient::default(), &LayoutInteractionSnapshot::default())
     }
 
+    fn window_measures(doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, Vec<semio_plugin::WindowMeasure>> {
+        let Some(window_id) = view_state.window_id.as_deref() else { return HashMap::new() };
+        let kind = view_state.window_instances.iter().find(|window| window.id == window_id).map(|window| window.window_kind_id.as_str());
+        if !matches!(kind, Some(LAYOUT_PLAY_WINDOW_BLUEPRINT | semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::preview::LAYOUT_PLAY_WINDOW_PREVIEW)) {
+            return HashMap::new();
+        }
+        let config = blueprint::config::current(cfg);
+        let Some(selected) = doc.snapshot.pages.iter().find(|page| page.id == config.active_page_id).or_else(|| doc.snapshot.pages.first()) else { return HashMap::new() };
+        let items = doc.snapshot.pages.iter().map(|page| semio_plugin::MeasureSelectItem {
+            id: format!("layout-page-{}", page.id),
+            value: page.id.clone(),
+            label: page.name.clone(),
+        }).collect();
+        let measure = semio_plugin::WindowMeasure::Select {
+            id: "page".into(),
+            label: Some(layout_labels(view_state).page.as_str().into()),
+            value: selected.id.clone(),
+            items,
+            on_change: ActionDescriptor { controller_id: LAYOUT_PLAY_APP_ID.into(), action: "setActivePage".into(), args: None },
+        };
+        HashMap::from([(window_id.to_owned(), vec![measure])])
+    }
+
     fn window_engagements(_doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, WindowEngagement> {
         let config = blueprint::config::current(cfg);
         let labels = layout_labels(view_state);
         let Some(window_id) = view_state.window_id.clone() else { return HashMap::new() };
-        HashMap::from([(window_id, layout_window_engagement(&config, &LayoutWindowTransient::default(), "window", labels))])
+        HashMap::from([(window_id, layout_window_engagement(&config, "window", labels))])
     }
 
     type RenderWork=LayoutPanelRenderWork;
     fn uses_render_work(body_key:&str)->bool{matches!(body_key,LAYOUT_PLAY_BODY_BLUEPRINT|LAYOUT_PLAY_BODY_PREVIEW|LAYOUT_PLAY_BODY_INSPECTION)}
-    fn begin_render_work(body_key:&str,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<Self::RenderWork>,semio_framework_job::OriginalTurnFailure>{let demand=semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<Self::RenderWork>(),depth:1,..Default::default()};if cx.should_yield()||cx.is_cancelled()||!cx.retained_work_can_enter(demand){return Ok(None);}let work=if body_key==LAYOUT_PLAY_BODY_INSPECTION{LayoutPanelRenderWork::Inspection(inspection_panel::drawing_work::LayoutInspectorWork::new())}else{LayoutPanelRenderWork::Canvas(semio_s_artifact_layout_layout_editor_commands::canvas::paragraph_work::LayoutRenderWork::new())};cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;cx.consume_fuel(1);Ok(Some(work))}
+    fn begin_render_work(body_key:&str,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<Self::RenderWork>,semio_framework_job::OriginalTurnFailure>{let demand=semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<Self::RenderWork>(),depth:1,..Default::default()};if cx.should_yield()||cx.is_cancelled()||!cx.retained_work_can_enter(demand){return Ok(None);}let work=if body_key==LAYOUT_PLAY_BODY_INSPECTION{LayoutPanelRenderWork::Inspection(inspection_panel::drawing_work::LayoutInspectorWork::new())}else{LayoutPanelRenderWork::Canvas(semio_s_artifact_layout_layout_engine::render_work::LayoutRenderWork::new())};cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;cx.consume_fuel(1);Ok(Some(work))}
     fn render_work_demand(work:&Self::RenderWork,maximum_body_bytes:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{work.demand(maximum_body_bytes)}
     fn render_with_work_context(work:&mut Self::RenderWork,_owner:&semio_plugin::ArtifactInstanceOperationOwnerHandle,body_key:&str,_source:&std::sync::Arc<LayoutSnapshot>,doc:&ArtifactView<'_,LayoutSnapshot>,cfg:&ConfigView<'_,NoConfig>,view_state:&semio_plugin::ViewModel,transient:&semio_plugin::TransientView<'_,semio_plugin::NoTransient>,interaction:&InteractionView<'_>,cx:&mut semio_framework_job::StepContext<'_>)->semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree>{
         match work {
@@ -326,7 +410,7 @@ impl ArtifactEditor for LayoutPlayApp {
                 if !work.advance(doc,&config,cx)? { return Ok(None); }
                 work.render(doc.snapshot,&config,&LayoutInteractionSnapshot::from_interaction(interaction),layout_labels(view_state),&semio_plugin::TreeWindows::for_body(view_state,LAYOUT_PLAY_BODY_INSPECTION)).map(semio_plugin::built_to_component_tree).map(Some).map_err(Into::into)
             }
-            LayoutPanelRenderWork::Canvas(work) => {if cx.should_yield()||cx.is_cancelled(){return Ok(None);}if work.needs_inputs(){let mut config=blueprint::config::current(cfg);if body_key==LAYOUT_PLAY_BODY_BLUEPRINT{if let Some(utility)=view_state.active_utility_id.as_deref().filter(|utility|!utility.is_empty()){config.active_utility=utility.to_string();}}work.prepare(doc.snapshot,&config,&blueprint::transient::current(transient),&LayoutInteractionSnapshot::from_interaction(interaction),body_key==LAYOUT_PLAY_BODY_BLUEPRINT).map_err(|_|semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"layout original render preparation failed"))?;cx.consume_fuel(1);return Ok(None);}if !work.advance(doc.snapshot,Some(doc),cx)?{return Ok(None);}work.take_tree(view_state.locale).map(Some).map_err(Into::into)}
+            LayoutPanelRenderWork::Canvas(work) => {if cx.should_yield()||cx.is_cancelled(){return Ok(None);}if work.needs_inputs(){let mut config=blueprint::config::current(cfg);if body_key==LAYOUT_PLAY_BODY_BLUEPRINT{if let Some(utility)=view_state.active_utility_id.as_deref().filter(|utility|!utility.is_empty()){config.active_utility=utility.to_string();}}semio_s_artifact_layout_layout_editor_commands::canvas::prepare_render_work(work,doc.snapshot,&config,&blueprint::transient::current(transient),&LayoutInteractionSnapshot::from_interaction(interaction),body_key==LAYOUT_PLAY_BODY_BLUEPRINT).map_err(|_|semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"layout original render preparation failed"))?;cx.consume_fuel(1);return Ok(None);}if !work.advance(doc.snapshot,Some(doc),cx)?{return Ok(None);}let (surface, name) = if body_key == LAYOUT_PLAY_BODY_BLUEPRINT { (blueprint::LAYOUT_PLAY_SURFACE_BLUEPRINT, blueprint::canvas_name(view_state.locale)) } else { (LAYOUT_PLAY_SURFACE_PREVIEW, preview::canvas_name(view_state.locale)) }; work.take_tree(surface, name).map(Some).map_err(Into::into)}
         }
     }
 
@@ -347,21 +431,6 @@ impl ArtifactEditor for LayoutPlayApp {
         })();
         rendered.map(Some).map_err(Into::into)
         }
-
-    fn window_engagements_with_request_context(
-        doc: &ArtifactView<'_, LayoutSnapshot>,
-        cfg: &ConfigView<'_, NoConfig>,
-        view_state: &semio_plugin::ViewModel,
-        transient: &semio_plugin::TransientView<'_, semio_plugin::NoTransient>,
-        _interaction: &InteractionView<'_>,
-    ) -> HashMap<String, WindowEngagement> {
-        let mut engagements = Self::window_engagements(doc, cfg, view_state);
-        let Some(window_id) = view_state.window_id.as_ref() else { return HashMap::new() };
-        if let Some(engagement) = engagements.get_mut(window_id) {
-            *engagement = layout_window_engagement(&blueprint::config::current(cfg), &blueprint::transient::current(transient), "window", layout_labels(view_state));
-        }
-        engagements
-    }
 
     fn context_menu(
         request: &ContextMenuRequest,

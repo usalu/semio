@@ -5,7 +5,7 @@ import {isAbsolute,join,resolve} from "node:path";
 
 /** 🎟️ Correlates one snapshot parent and its one test-file child. */
 export type SnapshotTerminalRequestV1=Readonly<{version:1;token:string;scope?:"held"}>;
-/** 🧾️ Binds a successful child result to a held snapshot after its valid verdict. */
+/** 🧾️ Binds a successful child result to the held snapshot it ran on. */
 export type SnapshotTerminalV1=Readonly<{version:1;token:string;snapshotDigest:string;resultSha256:string;receiptsDigest?:string;receiptCount?:number}>;
 export const SNAPSHOT_TERMINAL_REQUEST_ENV_V1="SEMIO_SNAPSHOT_TERMINAL_REQUEST";
 const token=/^[a-f0-9]{32}$/u,digest=/^sha256:[a-f0-9]{64}$/u,hash=/^[a-f0-9]{64}$/u;
@@ -23,10 +23,10 @@ export function snapshotTerminalRequestOfV1(environment:Readonly<Record<string,s
  const wire=environment[SNAPSHOT_TERMINAL_REQUEST_ENV_V1];return wire===undefined?undefined:snapshotTerminalRequestV1(JSON.parse(wire));
 }
 
-/** ⚖️ Issues only a successful child result bound to the same consistent root and valid final verdict. */
-export function snapshotTerminalVerdictV1(request:SnapshotTerminalRequestV1,receipt:Readonly<{mode:string;consistent:boolean;digest:string}>,child:unknown,code:number,verdict:string):SnapshotTerminalV1{
+/** ⚖️ Issues only a successful child result bound to the same consistent root snapshot: the result belongs to the digest it names, so edits a peer makes to the live tree while the child ran (the live verdict of the run, information only) never withdraw it. */
+export function snapshotTerminalIssueV1(request:SnapshotTerminalRequestV1,receipt:Readonly<{mode:string;consistent:boolean;digest:string}>,child:unknown,code:number):SnapshotTerminalV1{
  const held=request.scope==="held",shape=object(child)&&(held?keys(child,"resultSha256,snapshotDigest,token,version"):keys(child,"receiptCount,receiptsDigest,resultSha256,snapshotDigest,token,version"));
- if(receipt.mode!=="root"||!receipt.consistent||!digest.test(receipt.digest)||code!==0||verdict!=="valid"||!shape||!object(child)||child.version!==1||child.token!==request.token||child.snapshotDigest!==receipt.digest||typeof child.resultSha256!=="string"||!hash.test(child.resultSha256)||!held&&(typeof child.receiptsDigest!=="string"||!hash.test(child.receiptsDigest)||!Number.isSafeInteger(child.receiptCount)||Number(child.receiptCount)<1))throw Error("Valid held root snapshot and matching successful child required");
+ if(receipt.mode!=="root"||!receipt.consistent||!digest.test(receipt.digest)||code!==0||!shape||!object(child)||child.version!==1||child.token!==request.token||child.snapshotDigest!==receipt.digest||typeof child.resultSha256!=="string"||!hash.test(child.resultSha256)||!held&&(typeof child.receiptsDigest!=="string"||!hash.test(child.receiptsDigest)||!Number.isSafeInteger(child.receiptCount)||Number(child.receiptCount)<1))throw Error("Held root snapshot and matching successful child required");
  return Object.freeze({version:1,token:request.token,snapshotDigest:receipt.digest,resultSha256:child.resultSha256,...held?{}:{receiptsDigest:child.receiptsDigest as string,receiptCount:Number(child.receiptCount)}});
 }
 
@@ -56,12 +56,12 @@ export async function writeSnapshotChildV1(request:SnapshotTerminalRequestV1,dir
  await writeFile(file(directory,request,"child"),JSON.stringify({version:1,token:request.token,snapshotDigest,resultSha256:createHash("sha256").update(result).digest("hex"),...receipts}),{flag:"wx",mode:0o600});
 }
 
-/** 📮️ The snapshot owner publishes the validated result after its final verdict. */
-export async function publishSnapshotTerminalV1(request:SnapshotTerminalRequestV1,directory:string,receipt:Readonly<{mode:string;consistent:boolean;digest:string}>,code:number,verdict:string):Promise<SnapshotTerminalV1>{
+/** 📮️ The snapshot owner publishes the validated result once the held snapshot is proven unchanged. */
+export async function publishSnapshotTerminalV1(request:SnapshotTerminalRequestV1,directory:string,receipt:Readonly<{mode:string;consistent:boolean;digest:string}>,code:number):Promise<SnapshotTerminalV1>{
  const path=file(directory,request,"child");
  try{
   const info=await lstat(path);if(!info.isFile()||info.isSymbolicLink()||info.nlink!==1||info.size>4096)throw Error("Bounded private snapshot child required");
-  const child=JSON.parse(await readFile(path,"utf8")),terminal=snapshotTerminalVerdictV1(request,receipt,child,code,verdict);
+  const child=JSON.parse(await readFile(path,"utf8")),terminal=snapshotTerminalIssueV1(request,receipt,child,code);
   await writeFile(file(directory,request,"terminal"),JSON.stringify(terminal),{flag:"wx",mode:0o600});return terminal;
  }finally{await rm(path,{force:true});}
 }

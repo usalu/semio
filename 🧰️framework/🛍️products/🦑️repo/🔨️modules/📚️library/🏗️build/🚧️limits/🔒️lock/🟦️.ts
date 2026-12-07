@@ -5,7 +5,7 @@ import {readLimitsFileV1} from "../📁️inventory/🟦️.ts";
 import {cargoLockMemberManifestsV1} from "../../../../../../../🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/members.ts";
 
 /** 🔒️ One difference between a `Cargo.toml` and the `Cargo.lock` that must resolve it: a typed code, the manifest, the item and the facts a message names. */
-export type LockFindingV1=Readonly<{code:"missing"|"member"|"version"|"dependency"|"stale"|"requirement"|"manifest"|"workspace-dependency";file:string;item:string;detail:Readonly<Record<string,string|number>>}>;
+export type LockFindingV1=Readonly<{code:"missing"|"member"|"version"|"dependency"|"stale"|"requirement"|"manifest"|"workspace-dependency"|"member-duplicate"|"path";file:string;item:string;detail:Readonly<Record<string,string|number>>}>;
 /** 🔌️ The seams of the lock check; tests replace the TOML reader. */
 export type LockPortsV1=Readonly<{toml?:(text:string)=>unknown}>;
 
@@ -71,7 +71,7 @@ type Lock=Readonly<{packages:readonly Table[];byName:ReadonlyMap<string,readonly
 const entryName=(entry:string):string=>entry.split(" ")[0]!;
 const entryVersion=(entry:string):string|undefined=>entry.split(" ")[1]?.replace(/^\(.*/u,"")||undefined;
 
-/** 🔒️ Compares every changed `Cargo.toml` with the `Cargo.lock` of its workspace without cargo, network or build: the lock must hold the package at its version, list exactly its declared dependencies (dev, build and target tables, `workspace = true` inherited, renames resolved) and hold a version that satisfies every registry requirement. A manifest that holds a `[workspace]` is checked for every member it lists. A workspace below an `untracked` package folder keeps its lock out of version control (`.gitignore`: nested workspace locks are never committed), so a missing lock there is no finding while an existing one is still checked. Nothing is written: the findings name the manifest, the item and the regeneration command. */
+/** 🔒️ Compares every changed `Cargo.toml` with the `Cargo.lock` of its workspace without cargo, network or build: the lock must hold the package at its version, list exactly its declared dependencies (dev, build and target tables, `workspace = true` inherited, renames resolved) and hold a version that satisfies every registry requirement. A manifest that holds a `[workspace]` is checked for every member it lists and refused when its `members` name one member twice; every `path` dependency (own or inherited) is followed to its manifest, which the same lock must hold, and a path with no manifest is a finding. A workspace below an `untracked` package folder keeps its lock out of version control (`.gitignore`: nested workspace locks are never committed), so a missing lock there is no finding while an existing one is still checked. Nothing is written: the findings name the manifest, the item and the regeneration command. */
 export function lockCheckV1(root:string,manifests:readonly string[],ports:LockPortsV1={}):readonly LockFindingV1[]{
  const parse=ports.toml??bunToml,findings:LockFindingV1[]=[],parsedFiles=new Map<string,Table|null>(),locks=new Map<string,Lock|null>(),reported=new Set<string>();
  const readPhysical=(file:string):unknown=>{
@@ -116,25 +116,41 @@ export function lockCheckV1(root:string,manifests:readonly string[],ports:LockPo
   return result;
  };
  const untracked=(workspace:string):boolean=>workspace.split("/").includes(rules.untracked);
- const check=(file:string,manifest:Table,workspace:string,space:Table|undefined):void=>{
+ const checked=new Set<string>(),duplicated=new Set<string>();
+ const duplicates=(file:string,holder:Table):void=>{
+  if(duplicated.has(file))return;
+  duplicated.add(file);
+  const seen=new Set<string>();
+  for(const entry of (table(holder.workspace)?.members as unknown[]|undefined)??[]){
+   if(typeof entry!=="string")continue;
+   const key=posix.normalize(posix.join(posix.dirname(file),entry)).replace(/\/+$/u,"");
+   if(seen.has(key))findings.push({code:"member-duplicate",file,item:entry,detail:{}});
+   seen.add(key);
+  }
+ };
+ const check=(file:string,manifest:Table,workspace:string,space:Table|undefined,home:string=workspace):void=>{
   const pack=table(manifest.package);
-  if(pack===undefined)return;
+  if(pack===undefined||checked.has(workspace+"|"+file)||checked.size>=rules.maximumMembers)return;
+  checked.add(workspace+"|"+file);
   const lock=lockOf(workspace),lockFile=posix.join(workspace,rules.lock);
   if(lock===undefined){if(!untracked(workspace)&&!reported.has(lockFile)){reported.add(lockFile);findings.push({code:"missing",file,item:workspace,detail:{lock:lockFile,command:command(workspace)}});}return;}
   const inherited=table(table(space?.workspace)?.package),name=String(pack.name),declared=table(pack.version)?.workspace===true?text(inherited?.version):text(pack.version);
   const candidates=(lock.byName.get(name)??[]).filter(one=>one.source===undefined),entry=candidates.find(one=>one.version===declared)??candidates[0];
   if(entry===undefined){findings.push({code:"member",file,item:name,detail:{version:declared??"?",lock:lockFile,command:command(workspace)}});return;}
   if(declared!==undefined&&entry.version!==declared){findings.push({code:"version",file,item:name,detail:{version:declared,locked:String(entry.version),lock:lockFile,command:command(workspace)}});return;}
-  const shared=table(table(space?.workspace)?.dependencies),want=new Map<string,{section:string;requirement?:string}>();
+  const shared=table(table(space?.workspace)?.dependencies),want=new Map<string,{section:string;requirement?:string}>(),paths:{dependency:string;path:string;from:string}[]=[];
   const collect=(owner:Table|undefined,prefix:string):void=>{
    for(const section of SECTIONS)for(const [key,value] of Object.entries(table(owner?.[section])??{})){
-    let spec=table(value)??{version:value};
+    const own=table(value)??{version:value};
+    let spec=own;
     if(spec.workspace===true){
      const base=shared?.[key];
-     if(base===undefined){findings.push({code:"workspace-dependency",file,item:`${name} -> ${key}`,detail:{dependency:key,workspace:workspace==="."?rules.manifest:posix.join(workspace,rules.manifest)}});want.set(text(spec.package)??key,{section:prefix+section});continue;}
+     if(base===undefined){findings.push({code:"workspace-dependency",file,item:`${name} -> ${key}`,detail:{dependency:key,workspace:home==="."?rules.manifest:posix.join(home,rules.manifest)}});want.set(text(spec.package)??key,{section:prefix+section});continue;}
      spec={...table(base)??{version:base},...spec};
     }
-    const real=text(spec.package)??key,requirement=spec.path===undefined&&spec.git===undefined?text(spec.version):undefined;
+    const real=text(spec.package)??key;
+    if(text(spec.path)!==undefined)paths.push({dependency:real,path:text(spec.path)!,from:text(own.path)!==undefined?posix.dirname(file):home});
+    const requirement=spec.path===undefined&&spec.git===undefined?text(spec.version):undefined;
     want.set(real,{section:prefix+section,...requirement===undefined?{}:{requirement}});
    }
   };
@@ -150,11 +166,20 @@ export function lockCheckV1(root:string,manifests:readonly string[],ports:LockPo
    if(versions.length>0&&!versions.some(version=>lockSatisfiesV1(version,fact.requirement!)))findings.push({code:"requirement",file,item:`${name} -> ${dependency}`,detail:{package:name,dependency,requirement:fact.requirement,locked:versions.join(", "),lock:lockFile,command:command(workspace)}});
   }
   for(const dependency of listed.keys())if(!want.has(dependency))findings.push({code:"stale",file,item:`${name} -> ${dependency}`,detail:{package:name,dependency,lock:lockFile,command:command(workspace)}});
+  for(const {dependency,path,from} of paths){
+   const target=posix.join(from,path),nestedFile=posix.join(target,rules.manifest);
+   if(target===".."||target.startsWith("../"))continue;
+   const nested=read(nestedFile);
+   if(nested===undefined){if(!existsSync(join(root,nestedFile)))findings.push({code:"path",file,item:`${name} -> ${dependency}`,detail:{package:name,dependency,path,target:nestedFile}});continue;}
+   const nestedHome=workspaceOf(nestedFile,nested);
+   check(nestedFile,nested,workspace,table(nested.workspace)!==undefined?nested:read(posix.join(nestedHome,rules.manifest)),nestedHome);
+  }
  };
  for(const file of [...new Set(manifests)].sort()){
   const manifest=read(file);
   if(manifest===undefined)continue;
   const workspace=workspaceOf(file,manifest),space=table(manifest.workspace)!==undefined?manifest:read(posix.join(workspace,rules.manifest));
+  if(space!==undefined)duplicates(table(manifest.workspace)!==undefined?file:posix.join(workspace,rules.manifest),space);
   check(file,manifest,workspace,space);
   if(table(manifest.workspace)!==undefined)for(const directory of members(workspace,manifest)){const path=posix.join(directory,rules.manifest),member=read(path);if(member!==undefined)check(path,member,workspace,manifest);}
  }

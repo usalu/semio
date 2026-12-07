@@ -432,7 +432,7 @@ pub struct FaultNotice {
 /// 🏢️ Framework-owned EN/DE notices of the refusal codes any app raises under a framework namespace (`app.command.*`,
 /// `mutation.*`, design §20.12) and of the host's guest admission (`plugin.channel-mismatch`, `{guest}`/`{host}`) — a shell tells them with the fault's own severity, before the app's own table. Fixture
 /// `🧫️fixtures/🧫️framework-notices/🔣️.json`; TS twin `FRAMEWORK_FAULT_NOTICE_LABELS`.
-pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 111] = [
+pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 112] = [
     ("app.command.unsupported", "This action is not available here.", "Diese Aktion ist hier nicht verfügbar."),
     ("app.command.invalid", "This action is not valid.", "Diese Aktion ist ungültig."),
     ("app.command.invalid-args", "The action's input is not valid.", "Die Eingabe der Aktion ist ungültig."),
@@ -540,6 +540,7 @@ pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 111] = [
     ("file-import.envelope", "This file is too large to open here, or it arrived damaged. Pick it again.", "Diese Datei ist zu groß, um sie hier zu öffnen, oder sie ist beschädigt angekommen. Wähle sie erneut aus."),
     ("file-import.chunk", "One part of this file is too large to transfer. Pick the file again.", "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus."),
     ("file-import.gap", "A part of this file arrived out of order. Pick the file again.", "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus."),
+    ("clipboard.copy.failed", "The selection could not be copied or cut. Check the selection and try again.", "Die Auswahl konnte nicht kopiert oder ausgeschnitten werden. Prüfe die Auswahl und versuche es erneut."),
     ("clipboard.copy.empty-selection", "Nothing is selected to copy or cut. Select something first.", "Es ist nichts zum Kopieren oder Ausschneiden ausgewählt. Wähle zuerst etwas aus."),
     ("clipboard.paste.empty", "The clipboard holds nothing this app can paste. Copy something here first.", "Die Zwischenablage enthält nichts, das diese App einfügen kann. Kopiere zuerst etwas."),
     ("clipboard.paste.incompatible", "The clipboard holds something this app cannot paste. Copy from this app or a compatible one.", "Die Zwischenablage enthält etwas, das diese App nicht einfügen kann. Kopiere aus dieser oder einer kompatiblen App."),

@@ -1,6 +1,6 @@
 import{checkScriptInvocation,createIssuedResourceControlV1,requireIssuedResourceControlInvocationV1,type ScriptInvocation}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import{checkResourceLeaseControl,type ResourceLeaseControl}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import{currentHostProbeV1,wholeHostProbeV1,readHostSampleV1,observeTreeMegabytesV1,hostCapacityDirectoryV1,newHostCapacityIdV1,verifyHostCapacityAttachmentV1,withHostCapacityV1,type HostCapacityPolicyV1,type HostCapacityPortsV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
+import{currentHostProbeV1,wholeHostProbeV1,readHostSampleV1,observeTreeMegabytesV1,hostCapacityDirectoryV1,newHostCapacityIdV1,verifyHostCapacityAttachmentV1,withHostCapacityV1,graphPlanRequestV1,type HostCapacityPolicyV1,type HostCapacityPortsV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import{currentAgentSessionV1,agentSessionAddressV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts";
 import{handoffCapacityV1,newCapacityChallengeV1}from"../🟦️.ts";
 type Worker<T>=Readonly<{pid:number;send:(message:unknown)=>unknown;listen:(handler:(message:unknown)=>void)=>()=>void;stop:()=>Promise<void>;gone:Promise<void>;result:Promise<T>}>;
@@ -10,7 +10,7 @@ export async function runIndependentCapacityWorkerV1<T>(original:ScriptInvocatio
  requireIssuedResourceControlInvocationV1(control,original);checkResourceLeaseControl(control);checkScriptInvocation(original);
  if(!Number.isSafeInteger(options.megabytes)||options.megabytes<1||!Number.isSafeInteger(options.timeoutMilliseconds)||options.timeoutMilliseconds<1||!options.policy.enabled||options.environment.SEMIO_HOST_CAPACITY==="off")throw Error("Independent graph capacity required");
  const environment={...options.environment};delete environment.SEMIO_HOST_CAPACITY_GRANT;delete environment.SEMIO_HOST_CAPACITY_PLAN;delete environment.SEMIO_HOST_CAPACITY_HANDOVER;
- const directory=hostCapacityDirectoryV1(environment),session=currentAgentSessionV1({environment}),request={id:newHostCapacityIdV1(),operation:"graph-plan",priority:"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:options.megabytes,minimumMegabytes:options.megabytes,perJobMegabytes:0,cpuPerJob:1,retainReservation:true} as const;
+ const directory=hostCapacityDirectoryV1(environment),session=currentAgentSessionV1({environment}),request=graphPlanRequestV1(newHostCapacityIdV1(),{wantedMegabytes:options.megabytes,minimumMegabytes:options.megabytes});
  let workerPid:number|undefined;
  return withHostCapacityV1({directory,environment,policy:options.policy,request,control,session:{address:agentSessionAddressV1(session),weight:session.budget.weight},sample:options.sample??(previous=>readHostSampleV1(options.policy,wholeHostProbeV1(currentHostProbeV1()),previous,undefined,environment)),observe:pid=>pid===workerPid?observeTreeMegabytesV1(pid):Promise.resolve(0),write:options.write,onWait:options.onWait},async grant=>{
   requireIssuedResourceControlInvocationV1(control,original);checkScriptInvocation(original);

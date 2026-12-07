@@ -45,7 +45,7 @@ test("runtime verification executes a neutral producer with the original process
   await mkdir(directory,{recursive:true});
   const environment={...await configureBuildEntry(root,checkout),SEMIO_BUILD_PARALLEL:"1"};
   await writeFile(join(root,".bazelrc"),await readFile(join(checkout,".bazelrc")));
-  const checkoutLock=Bun.JSONC.parse(await readFile(join(checkout,"bun.lock"),"utf8"));
+  const checkoutLock=Bun.JSONC.parse(await readFile(join(checkout,"bun.lock"),"utf8")) as {packages:Readonly<Record<string,unknown>>};
   const parsers=join(checkout,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/📦️parsers/package.json");
   const {devDependencies}=JSON.parse(await readFile(parsers,"utf8"));
   if(typeof checkoutLock!=="object"||checkoutLock===null||!("packages" in checkoutLock)||typeof checkoutLock.packages!=="object"||checkoutLock.packages===null)throw Error("Invalid checkout lock packages");

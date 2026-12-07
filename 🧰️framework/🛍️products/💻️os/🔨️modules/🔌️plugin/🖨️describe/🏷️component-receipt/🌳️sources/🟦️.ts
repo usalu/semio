@@ -5,8 +5,9 @@ import { createHash } from "node:crypto";
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
-import { cargoProvenanceRowsDigestV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts";
+import { orderedCargoProvenanceRowsV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts";
 import { noticeLanguagesV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+import { hostGuestContractSubjectsV1, isHostGuestContractPathV1 } from "../🤝️host-guest-contract/🟦️.ts";
 import { COMPONENT_RECEIPT_FILE, COMPONENT_RECEIPT_MAX_BYTES, parseComponentReceiptV1 } from "../🧬️schema/🟦️.ts";
 
 /** 🗂️ The source list's file name beside the receipt in a plugin module. */
@@ -35,10 +36,8 @@ export type ComponentSourceChangeV1 = Readonly<{ path: string; recorded: string 
 /** 🩺️ Activation's verdict on one staged module. */
 export type ComponentSourceVerdictV1 =
   | Readonly<{ kind: "current" }>
-  | Readonly<{ kind: "stale"; changedCount: number; changed: readonly ComponentSourceChangeV1[] }>
+  | Readonly<{ kind: "stale"; changedCount: number; changed: readonly ComponentSourceChangeV1[]; contractChangedCount: number; contractChanged: readonly string[] }>
   | Readonly<{ kind: "unattested"; reason: "receipt-missing" | "sources-missing" | "sources-unreadable" | "sources-unbound" }>;
-
-const rowOrder = (left: ComponentSourceRowV1, right: ComponentSourceRowV1): number => Buffer.compare(Buffer.from(left.join("\0")), Buffer.from(right.join("\0")));
 
 function admitRow(row: unknown): ComponentSourceRowV1 {
   if (!Array.isArray(row) || row.length !== 2) throw new Error("component source row must be [path, sha256]");
@@ -50,10 +49,11 @@ function admitRow(row: unknown): ComponentSourceRowV1 {
 
 /** 🌳️ Builds the source list of `rows` (any order, each path once), bound to the digest the receipt carries. */
 export function componentSourcesV1(rows: Iterable<readonly [string, string | null]>): ComponentSourcesV1 {
-  const admitted = [...rows].map(admitRow).sort(rowOrder);
-  if (admitted.length === 0 || admitted.length > MAXIMUM_ROWS) throw new Error(`component sources need 1 to ${MAXIMUM_ROWS} rows`);
+  const input = [...rows].map(admitRow);
+  if (input.length === 0 || input.length > MAXIMUM_ROWS) throw new Error(`component sources need 1 to ${MAXIMUM_ROWS} rows`);
+  const { rows: admitted, digest } = orderedCargoProvenanceRowsV1(input);
   for (let index = 1; index < admitted.length; index++) if (admitted[index - 1]![0] === admitted[index]![0]) throw new Error(`component source ${admitted[index]![0]} is listed twice`);
-  return Object.freeze({ schema: COMPONENT_SOURCES_SCHEMA_ID, sourceTreeDigest: cargoProvenanceRowsDigestV1(admitted), rows: Object.freeze(admitted) });
+  return Object.freeze({ schema: COMPONENT_SOURCES_SCHEMA_ID, sourceTreeDigest: digest, rows: Object.freeze(admitted) });
 }
 
 /** 🖋️ The one canonical encoding: schema key order, rows in digest order, one line, one trailing newline. */
@@ -84,14 +84,18 @@ export function componentSourceVerdictV1(receiptDigest: string | undefined, sour
   if (sources === "unreadable") return Object.freeze({ kind: "unattested", reason: "sources-unreadable" });
   if (sources.sourceTreeDigest !== receiptDigest) return Object.freeze({ kind: "unattested", reason: "sources-unbound" });
   const changed: ComponentSourceChangeV1[] = [];
+  const contract: string[] = [];
   let changedCount = 0;
   for (const [path, recorded] of sources.rows) {
     const current = live(path);
     if (current === recorded) continue;
     changedCount++;
+    if (isHostGuestContractPathV1(path)) contract.push(path);
     if (changed.length < MAXIMUM_CHANGES) changed.push(Object.freeze({ path, recorded, live: current ?? null }));
   }
-  return changedCount === 0 ? Object.freeze({ kind: "current" }) : Object.freeze({ kind: "stale", changedCount, changed: Object.freeze(changed) });
+  if (changedCount === 0) return Object.freeze({ kind: "current" });
+  const subjects = hostGuestContractSubjectsV1(contract);
+  return Object.freeze({ kind: "stale", changedCount, changed: Object.freeze(changed), contractChangedCount: subjects.count, contractChanged: subjects.paths });
 }
 
 /** #️⃣ The live digest of a regular file, null for absence and undefined for an unprovable observation. */

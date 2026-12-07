@@ -73,7 +73,7 @@ impl<J:InteractiveJob+'static,S:AdmittedWorkerJobSession<J>> WorkerJobSessionAdm
   self.binding=None;self.closing=false;self.stage=9;Self::metadata(cx)?;Ok(InteractiveJobCloseStep::Complete{progress:RetainedCloneProgress{copied_items:1,..Default::default()}})
  }
 }
-impl<J:InteractiveJob+'static,S:AdmittedWorkerJobSession<J>> Drop for WorkerJobSessionAdmission<J,S>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"worker session admission reached Drop before its same-source paid close")}}
+impl<J:InteractiveJob+'static,S:AdmittedWorkerJobSession<J>> Drop for WorkerJobSessionAdmission<J,S>{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"worker session admission reached Drop before its same-source paid close")}}
 #[cfg(test)]
 #[path="🧪️tests/🦀️.rs"]
 mod tests;

@@ -50,7 +50,7 @@ os.execv(os.environ["SCOPED_PROOF_RUSTC"], [os.environ["SCOPED_PROOF_RUSTC"], *s
 """)
         shim.chmod(0o700)
         profile = work / "profile.ndjson"
-        env = dict(base, SEMIO_HOST_CAPACITY_DIRECTORY=str(store),
+        env = dict(base, NODE_ENV="test", SEMIO_HOST_CAPACITY_DIRECTORY=str(store),
                    SEMIO_HOST_CAPACITY_PRIORITY="interactive", SEMIO_TOOL_REPO=str(repo),
                    SEMIO_SCHEDULER_DIRECTORY=str(store / "scheduler"), SEMIO_AGENT_SESSION_DIRECTORY=str(store / "sessions"),
                    SCOPED_PROOF_RUSTC=str(rustc), SCOPED_PROOF_PYTHON=sys.executable, SEMIO_PROFILE=str(profile))

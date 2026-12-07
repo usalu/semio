@@ -12,7 +12,10 @@ import sys
 import tempfile
 
 ticket = Path(__file__).resolve().parent
-checkout = next(path for path in ticket.parents if (path / "Cargo.toml").is_file())
+origin = next(path for path in ticket.parents if (path / "Cargo.toml").is_file())
+checkout = Path(os.environ.get("SEMIO_PROOF_HELD_SOURCE",origin)).resolve(strict=True)
+def logical(path):
+    return path.relative_to(origin if path.is_relative_to(ticket) else checkout)
 generated = ticket / "🗑️generated"
 volume, bun, dependencies = map(Path, sys.argv[1:4])
 mode = sys.argv[4] if len(sys.argv)>4 else "test"
@@ -54,6 +57,9 @@ if public_mode:
     extra=[ticket/"current-catalogue-fixture-door.ts",launcher,checkout/declaration["implementation"]["entries"]["build"]["script"]]
     if mode=="fresh-owner":
         extra.extend((ticket/"authored-owner-fixture-door.ts",ticket/"retire-authored-fixture-hosts.mjs",library/"🏗️build/⌨️command/🧰️utility/🟦️.ts"))
+        coordinates=graph/"📥️inference/📍️coordinates/📋️paths/🟨️.mjs"
+        query="import * as c from "+json.dumps(coordinates.as_uri())+";console.log(JSON.stringify(Object.entries(c).filter(([k])=>/^TARGET_.*_SCHEMA$/.test(k)).map(([,v])=>v)))"
+        extra.extend(library/name for name in json.loads(subprocess.check_output([bun,"-e",query])))
         watcher_pin=library/"🏗️build/🏡️resident/🔭️watch/🦀️rust/🔣️.json"
         extra.append(watcher_pin)
         extra.extend(watcher_pin.parent/row["source"] for row in json.loads(watcher_pin.read_bytes())["sources"])
@@ -216,20 +222,32 @@ with ExitStack() as cleanup:
     authority=set()
     while queue:
         path = queue.pop().resolve()
-        name = path.relative_to(checkout)
-        if str(name) in files or not path.is_file():
+        name = logical(path)
+        if str(name) in files:
+            continue
+        lock_bytes = None
+        if checkout != origin and name == Path("bun.lock") and not path.is_file():
+            if (checkout/"package.json").read_bytes() != (origin/"package.json").read_bytes():
+                raise ValueError("Held and installed Bun workspace declarations differ")
+            path = origin/name
+            lock_bytes = path.read_bytes()
+            lock_digest = hashlib.sha256(lock_bytes).hexdigest()
+            if dependencies.parent.name != "test-deps-"+lock_digest[:10]:
+                raise ValueError("Fixture dependencies must match the installed Bun lock")
+            print("Fixture dependency lock from installed checkout:",lock_digest,flush=True)
+        if not path.is_file():
             continue
         target = root / name
         assert len(str(target)) <= 256, target
-        data = path.read_bytes()
+        data = lock_bytes if lock_bytes is not None else path.read_bytes()
         files[str(name)] = hashlib.sha256(data).hexdigest()
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
         if mode=="cargo-capacity" and path.parent==shims:
             target.chmod(path.stat().st_mode & 0o777)
-        if captured_mode:
+        if captured_mode and (path.is_relative_to(checkout) or path.is_relative_to(ticket)):
             for parent in path.parents:
-                if parent==checkout or parent in authority:
+                if parent in (checkout,ticket,origin) or parent in authority:
                     break
                 authority.add(parent)
                 for declaration in ("📋️project.json","project.json","package.json"):
@@ -253,7 +271,35 @@ with ExitStack() as cleanup:
                 if not module.is_symlink():module.symlink_to(root/package.relative_to(checkout),target_is_directory=True)
                 queue.append(package/"package.json")
                 if entry is not None and entry.is_file():queue.append(entry)
-    focused=[str(root / entry.relative_to(checkout)) for entry in entries]
+    reference = os.environ.get("SEMIO_PROOF_FIXTURE_ROSTER")
+    if reference and checkout != origin:
+        selected = set(json.loads((checkout/".snapshot.json").read_bytes())["selection"]["entries"])
+        reference_inputs = json.loads(Path(reference).read_bytes())
+        supplements = {}
+        for name, digest in reference_inputs.items():
+            relative = Path(name)
+            if relative.is_absolute() or ".." in relative.parts:
+                raise ValueError("Relative fixture source required")
+            if name in files or relative.parts[0] == ".🧬semio":
+                continue
+            if relative.parts[0] in selected:
+                material = checkout/relative
+                if not material.is_file():
+                    continue
+                data = material.read_bytes()
+                digest = hashlib.sha256(data).hexdigest()
+            else:
+                data = (origin/relative).read_bytes()
+                if hashlib.sha256(data).hexdigest() != digest:
+                    raise ValueError("Supplemental fixture source changed: "+name)
+            target = root/relative
+            if len(str(target))>256: raise ValueError(target)
+            target.parent.mkdir(parents=True,exist_ok=True)
+            target.write_bytes(data)
+            supplements[name]=digest
+        files.update(supplements)
+        print("Authenticated supplemental fixture inputs:",len(supplements),flush=True)
+    focused=[str(root / logical(entry)) for entry in entries]
     if mode == "typecheck":
         config=json.loads((checkout/"tsconfig.json").read_bytes())
         config["include"]=[]
@@ -271,7 +317,7 @@ with ExitStack() as cleanup:
             command.extend(["-t","owned native worker selects and plans against the original graph and phase|the documented flags are exactly the flags"])
     environment={**os.environ,"SEMIO_TOOL_PYTHON":sys.executable,"SEMIO_WORKSPACE_ROOT":str(root),"REPO_ROOT":str(root)}
     if mode == "fresh-owner":
-        environment.setdefault("SEMIO_PROOF_AUTHORED_TOOL_CHECKOUT",str(checkout))
+        environment.setdefault("SEMIO_PROOF_AUTHORED_TOOL_CHECKOUT",str(origin))
     if public_mode:
         private=Path(cleanup.enter_context(tempfile.TemporaryDirectory(prefix="gp-",dir=volume/"n")))
         if captured_mode:
@@ -327,14 +373,14 @@ with ExitStack() as cleanup:
     if mode=="fresh-owner":
         def retire_fixture_host():
             after=report.with_name(report.stem+"-retirement.log")
-            script=root/(ticket/"retire-authored-fixture-hosts.mjs").relative_to(checkout)
+            script=root/logical(ticket/"retire-authored-fixture-hosts.mjs")
             with after.open("w") as notes:
-                subprocess.run([bun,script,root,private],cwd=root,env=environment,stdout=notes,stderr=subprocess.STDOUT,timeout=12,check=True)
+                subprocess.run([bun,script,root,private],cwd=root,env=environment,stdout=notes,stderr=subprocess.STDOUT,timeout=20,check=True)
         cleanup.callback(retire_fixture_host)
     print(f"{mode}: staged {len(files)} authored files under {root}",flush=True)
     (generated / f"physical-graph-{label}-inputs.json").write_text(json.dumps(files, ensure_ascii=False))
     with report.open("wb") as output:
         result = subprocess.run(command,cwd=root,env=environment,stdout=output,stderr=subprocess.STDOUT,
-                                timeout=260 if environment.get("SEMIO_PROOF_DASHBOARD_FLEET_REFUSAL")=="1" else 210 if environment.get("SEMIO_PROOF_NATIVE_EARLY_CATALOGUE")=="1" else 190 if mode=="fresh-owner" else 150 if public_mode else 60,check=False)
+                                timeout=515 if environment.get("SEMIO_PROOF_WARM_INPUTS")=="paired" else 365 if environment.get("SEMIO_PROOF_WARM_INPUTS")=="candidate" else 325 if environment.get("SEMIO_PROOF_WARM_INPUTS")=="baseline" else 260 if environment.get("SEMIO_PROOF_DASHBOARD_FLEET_REFUSAL")=="1" else 210 if environment.get("SEMIO_PROOF_NATIVE_EARLY_CATALOGUE")=="1" else 190 if mode=="fresh-owner" else 150 if public_mode else 60,check=False)
     print(len(files),result.returncode,report.read_text(errors="replace")[-1700:])
     sys.exit(result.returncode)

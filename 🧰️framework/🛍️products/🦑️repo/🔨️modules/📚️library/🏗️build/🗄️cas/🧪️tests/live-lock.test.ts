@@ -11,10 +11,10 @@ import {ownProcessIdentityV1} from "../../../../../../../🔨️modules/🏃️p
 import fixture from "./live-lock.json" with {type:"json"};
 const scratch=()=>mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"cas-owner-law-"));
 
-test("stale heartbeat cannot replace a live owner while dead owners recover",async()=>{
+test("a live owner that beat within the stale bound keeps the lock; a dead owner and a live owner that stopped beating are replaced",async()=>{
  const schema={type:"object",required:["cases"],properties:{cases:{type:"array",minItems:4,items:{type:"object",required:["name","alive","stale","takeover"],properties:{name:{type:"string"},alive:{type:"boolean"},stale:{type:"boolean"},takeover:{type:"boolean"}}}}}};
  expect(new Ajv().validate(schema,fixture)).toBe(true);const db=new Database(":memory:");
- try{for(const row of fixture.cases){const root=scratch(),directory=join(root,"v1"),lock=join(directory,"gc.lock");try{mkdirSync(directory);const now=Date.now(),identity=row.alive?ownProcessIdentityV1():{pid:2147483647,startMs:1};writeFileSync(lock,JSON.stringify({...identity,atMs:row.stale?now-CAS_POLICY_V1.lockStaleMs-1:now}));const observed=await collectCasV1({root,dryRun:true,now:()=>now});const takeover=observed.status!=="locked",oracle=db.query("select not ?1 as takeover").get(Number(row.alive)) as {takeover:number};expect(takeover,row.name).toBe(row.takeover);expect(Number(takeover),row.name).toBe(oracle.takeover);if(row.alive)expect(existsSync(lock)).toBe(true);}finally{rmSync(root,{recursive:true,force:true});}}}finally{db.close();}
+ try{for(const row of fixture.cases){const root=scratch(),directory=join(root,"v1"),lock=join(directory,"gc.lock");try{mkdirSync(directory);const now=Date.now(),identity=row.alive?ownProcessIdentityV1():{pid:2147483647,startMs:1};writeFileSync(lock,JSON.stringify({...identity,atMs:row.stale?now-CAS_POLICY_V1.lockStaleMs-1:now}));const observed=await collectCasV1({root,dryRun:true,now:()=>now});const takeover=observed.status!=="locked",oracle=db.query("select (not ?1) or ?2 as takeover").get(Number(row.alive),Number(row.stale)) as {takeover:number};expect(takeover,row.name).toBe(row.takeover);expect(Number(takeover),row.name).toBe(oracle.takeover);if(row.alive&&!row.takeover)expect(existsSync(lock)).toBe(true);}finally{rmSync(root,{recursive:true,force:true});}}}finally{db.close();}
 });
 
 test("a competing collector can identify the role after a heartbeat",async()=>{

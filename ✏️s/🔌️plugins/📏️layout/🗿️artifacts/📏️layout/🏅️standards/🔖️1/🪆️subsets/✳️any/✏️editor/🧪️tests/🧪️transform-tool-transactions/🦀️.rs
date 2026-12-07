@@ -122,11 +122,12 @@ async fn painted(app: &mut LayoutApp, id: &str) -> (f64, f64) {
 }
 
 fn stream(dx: f64, dy: f64) -> LayoutCommand {
-    LayoutCommand::TranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx, dy, phase: Some("stream".into()), reason: None })
+    LayoutCommand::StreamTranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx, dy, phase: Some("stream".into()), reason: None })
 }
 
 fn phase(phase: &str, reason: Option<&str>) -> LayoutCommand {
-    LayoutCommand::TranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx: 0.0, dy: 0.0, phase: Some(phase.into()), reason: reason.map(str::to_string) })
+    let payload = semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx: 0.0, dy: 0.0, phase: Some(phase.into()), reason: reason.map(str::to_string) };
+    if phase == "abort" { LayoutCommand::AbortTransform(payload) } else { LayoutCommand::TranslateSelection(payload) }
 }
 
 fn label(entry: &HistoryEntry, locale: semio_ui_locale::Locale) -> String {
@@ -151,12 +152,12 @@ async fn one_gumball_drag_is_one_edit_one_row_and_one_transaction() {
     let mut app = layout_app_with_registry().await;
     let before = origin(&app, "frame-1");
     for tick in 1..=3 {
-        let result = run(&mut app, stream(10.0, -2.0)).await;
+        let result = run(&mut app, stream(10.0 * f64::from(tick), -2.0 * f64::from(tick))).await;
         assert!(edit_rows(&result).is_empty(), "tick {tick} is no history row");
         assert_eq!(origin(&app, "frame-1"), before, "tick {tick} never moves the document");
         assert_eq!(painted(&mut app, "frame-1").await, (before.0 + 10.0 * f64::from(tick), before.1 - 2.0 * f64::from(tick)), "tick {tick} is previewed in the window");
     }
-    let result = run(&mut app, phase("commit", None)).await;
+    let result = run(&mut app, LayoutCommand::TranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx: 30.0, dy: -6.0, phase: Some("commit".into()), reason: None })).await;
     let rows = edit_rows(&result);
     assert_eq!(rows.len(), 1, "one gesture, one history row: {rows:?}");
     let transaction = rows[0].transaction.as_ref().expect("the row is keyed by its tool transaction");
@@ -201,7 +202,7 @@ async fn two_gestures_are_two_transactions() {
     let mut ids = Vec::new();
     for dx in [5.0, 8.0] {
         run(&mut app, stream(dx, 0.0)).await;
-        let rows = edit_rows(&run(&mut app, phase("commit", None)).await);
+        let rows = edit_rows(&run(&mut app, LayoutCommand::TranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx, dy: 0.0, phase: Some("commit".into()), reason: None })).await);
         assert_eq!(rows.len(), 1, "each gesture is one row: {rows:?}");
         ids.push(rows[0].transaction.clone().expect("a tool transaction").id);
     }
@@ -246,13 +247,13 @@ async fn one_shot_turns_and_scalings_are_one_transaction_each() {
 async fn a_streamed_drag_of_two_frames_is_one_transaction() {
     let mut app = layout_app_with_registry().await;
     let before = (origin(&app, "frame-1"), origin(&app, "frame-text-1"));
-    let tick = |dx: f64, phase: &str| LayoutCommand::TranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into(), "frame-text-1".into()], dx, dy: 1.0, phase: Some(phase.into()), reason: None });
+    let tick = |dx: f64, phase: &str| { let payload = semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into(), "frame-text-1".into()], dx, dy: 1.0, phase: Some(phase.into()), reason: None }; if phase == "stream" { LayoutCommand::StreamTranslateSelection(payload) } else { LayoutCommand::TranslateSelection(payload) } };
     run(&mut app, tick(4.0, "stream")).await;
-    run(&mut app, tick(4.0, "stream")).await;
-    let rows = edit_rows(&run(&mut app, tick(2.0, "commit")).await);
-    assert_eq!(rows.iter().map(|row| label(row, semio_ui_locale::Locale::En)).collect::<Vec<_>>(), vec!["Drag 2 frames by (10, 3)".to_string()], "one gesture, one row, the net leaf");
+    run(&mut app, tick(8.0, "stream")).await;
+    let rows = edit_rows(&run(&mut app, tick(10.0, "commit")).await);
+    assert_eq!(rows.iter().map(|row| label(row, semio_ui_locale::Locale::En)).collect::<Vec<_>>(), vec!["Drag 2 frames by (10, 1)".to_string()], "one gesture, one row, the net leaf");
     assert!(rows[0].transaction.is_some(), "the row is the gesture's transaction");
-    assert_eq!((origin(&app, "frame-1"), origin(&app, "frame-text-1")), ((before.0 .0 + 10.0, before.0 .1 + 3.0), (before.1 .0 + 10.0, before.1 .1 + 3.0)));
+    assert_eq!((origin(&app, "frame-1"), origin(&app, "frame-text-1")), ((before.0 .0 + 10.0, before.0 .1 + 1.0), (before.1 .0 + 10.0, before.1 .1 + 1.0)));
     reserved(&mut app, "undo", None).await;
     assert_eq!((origin(&app, "frame-1"), origin(&app, "frame-text-1")), before, "one undo restores both frames");
     app.close_fixture();
@@ -368,7 +369,7 @@ async fn document_rows(app: &mut LayoutApp) -> Vec<HistoryEntry> {
 /// ✋️ One gumball drag of `frame-1` by `(dx, 0)`, streamed and committed — one row.
 async fn gumball_drag(app: &mut LayoutApp, dx: f64) {
     run(app, stream(dx, 0.0)).await;
-    assert_eq!(edit_rows(&run(app, phase("commit", None)).await).len(), 1, "the drag is one row");
+    assert_eq!(edit_rows(&run(app, LayoutCommand::TranslateSelection(semio_s_artifact_layout_layout_editor_commands::gumball::TranslateSelection { ids: vec!["frame-1".into()], dx, dy: 0.0, phase: Some("commit".into()), reason: None })).await).len(), 1, "the drag is one row");
 }
 
 /// 🧮️ The fresh fold of a log of frame-selection leaves on the demo document.

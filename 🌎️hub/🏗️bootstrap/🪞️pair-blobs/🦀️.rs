@@ -2,7 +2,7 @@
 //!
 //! Carved out of `🏗️bootstrap/🦀️.rs`; mounted from its root with `#[path]`.
 
-use axum::body::Bytes;
+use axum::body::{Body, Bytes};
 use axum::extract::{OriginalUri, Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -195,24 +195,67 @@ pub fn canonical_pair_error_status(error: RebootstrapError) -> StatusCode {
 //#region Blobs
 const HUB_BLOB_MAX_BYTES: usize = db::storage::DB_IO_PAGE_BYTES * db::storage::DB_IO_OPERATION_PAGES;
 
-pub async fn db_io_pages_into_http_bytes(mut pages: db::storage::DbIoPages) -> Result<Bytes, db::DbError> {
-    if pages.len() > HUB_BLOB_MAX_BYTES {
-        while !pages.terminal_is_empty() {
-            pages.close_step()?;
-            semio_framework_async::yield_once().await;
-        }
-        return Err(db::DbError::LimitExceeded("hub blob response bytes"));
-    }
-    let mut body = Vec::with_capacity(pages.len());
-    for fragment in pages.fragments() {
-        body.extend_from_slice(fragment);
-    }
+async fn retire_http_blob_pages(pages: &mut db::storage::DbIoPages) -> Result<(), db::DbError> {
     while !pages.terminal_is_empty() {
         pages.close_step()?;
         semio_framework_async::yield_once().await;
     }
-    Ok(Bytes::from(body))
+    Ok(())
 }
+
+/// 📏️ Verifies the submitted original bytes before they enter the Space payload store.
+pub async fn verify_http_blob_upload(address: &db::ContentHash, bytes: &[u8]) -> Result<(), db::DbError> {
+    if bytes.len() > HUB_BLOB_MAX_BYTES { return Err(db::DbError::LimitExceeded("hub blob request bytes")); }
+    let mut hasher = semio_framework_hash::Hasher::new();
+    for fragment in bytes.chunks(db::storage::DB_IO_PAGE_BYTES) {
+        hasher.update(fragment);
+        semio_framework_async::yield_once().await;
+    }
+    if hasher.finalize().as_bytes() != &address.0 {
+        return Err(db::DbError::InvalidArgument("hub blob upload does not match the requested address".into()));
+    }
+    Ok(())
+}
+
+/// 📡️ Verifies the retained DB pages and sends them without coalescing the response.
+pub async fn db_io_pages_into_http_body(address: &db::ContentHash, mut pages: db::storage::DbIoPages) -> Result<(usize, Body), db::DbError> {
+    let len = pages.len();
+    if len > HUB_BLOB_MAX_BYTES {
+        retire_http_blob_pages(&mut pages).await?;
+        return Err(db::DbError::LimitExceeded("hub blob response bytes"));
+    }
+    let mut hasher = semio_framework_hash::Hasher::new();
+    let mut scanned = 0;
+    for index in 0..pages.page_count() {
+        let Some(fragment) = pages.page(index) else { break };
+        hasher.update(fragment);
+        scanned += fragment.len();
+        semio_framework_async::yield_once().await;
+    }
+    if scanned != len || hasher.finalize().as_bytes() != &address.0 {
+        retire_http_blob_pages(&mut pages).await?;
+        return Err(db::DbError::Corrupt("hub blob does not match the stored address".into()));
+    }
+    if len == 0 {
+        retire_http_blob_pages(&mut pages).await?;
+        return Ok((0, Body::empty()));
+    }
+    let body = Body::from_stream(futures::stream::try_unfold((pages, 0), |(mut pages, index)| async move {
+        if index == pages.page_count() { return Ok::<_, std::io::Error>(None); }
+        let fragment = pages.page(index).ok_or_else(|| std::io::Error::other("retained blob page is missing"))?;
+        let chunk = Bytes::copy_from_slice(fragment);
+        let next = index + 1;
+        if next == pages.page_count() {
+            retire_http_blob_pages(&mut pages).await.map_err(|error| std::io::Error::other(error.to_string()))?;
+        }
+        Ok(Some((chunk, (pages, next))))
+    }));
+    Ok((len, body))
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod blob_http_tests;
 
 //#endregion Blobs
 //#endregion 🔖️Rest

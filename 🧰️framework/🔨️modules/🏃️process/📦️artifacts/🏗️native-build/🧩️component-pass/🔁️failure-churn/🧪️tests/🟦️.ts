@@ -6,8 +6,8 @@ import {spawn} from "node:child_process";
 import {EventEmitter,once} from "node:events";
 import {blake3} from "@noble/hashes/blake3.js";
 import {sha256} from "@noble/hashes/sha2.js";
-import {admitWarmCargoRetryGraphV1,classifyCargoGraphObservationFailureV1,failedCompilerMessageFilesV1,failedDependencyDriftV1,failedPassConcurrentEditV1,retryableWarmComponentPassV1,runCargoPassAttemptsV1,watchWarmCargoAttemptV1} from "../🟦️.ts";
-import { concurrentEditOfV1, churnProtocolV1, retryOnConcurrentEditV1 } from "../../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+import {admitWarmCargoRetryGraphV1,cargoGraphLockDriftV1,classifyCargoGraphObservationFailureV1,observeCargoGraphSettlingLockV1,recompileSettlingCargoLockV1,failedCompilerMessageFilesV1,failedDependencyDriftV1,failedPassConcurrentEditV1,retryableWarmComponentPassV1,runCargoPassAttemptsV1,watchWarmCargoAttemptV1} from "../🟦️.ts";
+import { ConcurrentEditErrorV1, concurrentEditOfV1, churnProtocolV1, retryOnConcurrentEditV1 } from "../../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {terminateOwnedChildTree} from "../../../../../🪓️termination/🟦️.ts";
 import {watchCargoSourceDriftV1} from "../../../📥️source/👁️drift/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
@@ -293,6 +293,31 @@ for (const outcome of fixture.uncodedDiagnostic.outcomes) test(outcome.name, asy
 });
 
 
+for (const row of fixture.diagnosticRoots) test(row.name, async () => {
+  const repository = resolve("workspace");
+  const actual = resolve(repository, row.expected);
+  const files = failedCompilerMessageFilesV1({
+    manifest_path: resolve(repository, row.manifest),
+    target: { src_path: resolve(repository, row.target) },
+    message: { spans: [{ file_name: row.span, is_primary: true }] },
+  }, repository, resolve(repository, "hub"), true);
+  expect(files).toEqual([actual]);
+  const database = new Database(":memory:");
+  try {
+    const known = database.prepare<{ mtime: number }, [string, string]>("select 1 as mtime where ?1 = ?2");
+    const present = await failedPassConcurrentEditV1({
+      startedMs: 2, files, recheck: async () => {},
+      modifiedMs: path => known.get(actual, path)?.mtime,
+    });
+    expect(present).toBeUndefined();
+    const gone = await failedPassConcurrentEditV1({
+      startedMs: 2, files, recheck: async () => {},
+      modifiedMs: () => undefined,
+    });
+    expect(gone?.path).toBe(actual);
+  } finally { database.close(); }
+});
+
 test("only a stale locked Cargo unit graph requests fresh build admission", () => {
   const manifest = resolve("workspace", "Cargo.toml");
   const database = new Database(":memory:");
@@ -315,6 +340,36 @@ test("only a stale locked Cargo unit graph requests fresh build admission", () =
   } finally { database.close(); }
 });
 
+
+test("a stale hub lock observed mid-run is settled by its owner and the graph is observed again, bounded",async()=>{
+ const manifest=resolve("hub","Cargo.toml");
+ const drifted=(row:{stderr:string})=>classifyCargoGraphObservationFailureV1(new Error(row.stderr),manifest);
+ const stale=fixture.graphObservations.find(row=>row.replan)!,other=fixture.graphObservations.find(row=>!row.replan)!;
+ expect(cargoGraphLockDriftV1(drifted(stale))).toBe(true);
+ expect(cargoGraphLockDriftV1(drifted(other))).toBe(false);
+ expect(cargoGraphLockDriftV1(new Error(stale.stderr))).toBe(false);
+ let observed=0,settled=0;
+ const graph=await observeCargoGraphSettlingLockV1(async()=>{if(++observed<3)throw drifted(stale);return{units:["fresh"]};},async()=>{settled++;});
+ expect({graph,observed,settled}).toEqual({graph:{units:["fresh"]},observed:3,settled:2});
+ observed=0;settled=0;
+ await expect(observeCargoGraphSettlingLockV1(async()=>{observed++;throw drifted(stale);},async()=>{settled++;},2)).rejects.toBeInstanceOf(ConcurrentEditErrorV1);
+ expect({observed,settled}).toEqual({observed:3,settled:2});
+ observed=0;settled=0;
+ await expect(observeCargoGraphSettlingLockV1(async()=>{observed++;throw drifted(stale);},async()=>{settled++;},0)).rejects.toBeInstanceOf(ConcurrentEditErrorV1);
+ expect({observed,settled}).toEqual({observed:1,settled:0});
+ const unrelated=new Error(other.stderr);observed=0;settled=0;
+ await expect(observeCargoGraphSettlingLockV1(async()=>{observed++;throw unrelated;},async()=>{settled++;})).rejects.toBe(unrelated);
+ expect({observed,settled}).toEqual({observed:1,settled:0});
+});
+
+test("a compile pass that fails on a stale hub lock is recompiled after the owner settles it, bounded",async()=>{
+ const stale=fixture.graphObservations.find(row=>row.replan)!,other=fixture.graphObservations.find(row=>!row.replan)!;
+ const run=async(tails:readonly string[][],maximum?:number)=>{let compiled=0,settled=0;const outcome=await recompileSettlingCargoLockV1(async()=>{const tail=tails[Math.min(compiled++,tails.length-1)]!;return{exit:tail.length?101:0,stderrTail:tail};},async()=>{settled++;},maximum);return{outcome,compiled,settled};};
+ expect(await run([[stale.stderr],[stale.stderr],[]])).toEqual({outcome:{exit:0,stderrTail:[]},compiled:3,settled:2});
+ expect((await run([[stale.stderr]],2))).toMatchObject({compiled:3,settled:2,outcome:{exit:101}});
+ expect(await run([[stale.stderr]],0)).toMatchObject({compiled:1,settled:0});
+ expect(await run([[other.stderr]])).toMatchObject({compiled:1,settled:0});
+});
 
 test("only the first effect-free serial live grouped pass is eligible for a warm retry",async()=>{
  const rows=await Bun.file(new URL("./🔣️grouped-retry.json",import.meta.url)).json() as {name:string;generation:string;passes:number;packages:number;jobs:number;live:boolean;serial:boolean;first:boolean;effects:boolean;expected:boolean}[];

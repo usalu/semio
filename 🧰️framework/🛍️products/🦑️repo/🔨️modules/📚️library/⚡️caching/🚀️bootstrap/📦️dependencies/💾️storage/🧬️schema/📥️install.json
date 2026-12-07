@@ -2663,6 +2663,15 @@
             "retention": "self-managed"
           },
           {
+            "name": "consumer",
+            "kind": "directory",
+            "writer": {
+              "en": "Consumer records of the dependency registry (consumer/<id>.consumer.json): which checkout or snapshot lane root links which generation; the dependency collector never retires a generation a live consumer binds and forgets the record of a consumer whose root is gone.",
+              "de": "Verbraucher-Einträge der Abhängigkeitsregistratur (consumer/<ID>.consumer.json): welche Checkout- oder Snapshot-Lane-Wurzel welche Generation verlinkt; der Abhängigkeits-Sammler zieht nie eine Generation ein, die ein lebender Verbraucher bindet, und vergisst den Eintrag eines Verbrauchers, dessen Wurzel verschwunden ist."
+            },
+            "retention": "self-managed"
+          },
+          {
             "name": "bazel",
             "kind": "directory",
             "writer": {

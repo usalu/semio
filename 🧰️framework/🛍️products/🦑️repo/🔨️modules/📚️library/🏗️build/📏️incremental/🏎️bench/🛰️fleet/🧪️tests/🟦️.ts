@@ -9,10 +9,11 @@ import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {fleetDiskLawsV1,fleetFirstTaskV1,fleetHostV1,fleetReadyV1,fleetMemoryLawsV1,fleetOutcomeV1,fleetScenarioIssuesV1,fleetScenariosV1,fleetSchemaV1,fleetTwinV1,fleetWarmV1} from "../🟦️.ts";
 import {fleetLiveRunCommandV1,runFleetScenarioChildV1} from "../🏃️runner/🟦️.ts";
 import slo from "../../🎯️slo/🔣️.json" with {type:"json"};
+import {requirePinnedTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const oracle=join(import.meta.dir,"🐍️oracle/🐍️.py"),ajv=new Ajv({strict:false,allErrors:true}),schema=fleetSchemaV1 as unknown as {definitions:Record<string,unknown>};
 const check=(name:string)=>ajv.compile({$ref:`#/definitions/${name}`,definitions:schema.definitions} as never);
-const python=(op:string,cases:readonly unknown[]):any[]=>{const run=spawnSync(process.env.SEMIO_TEST_PYTHON_BINARY??"python3",["-I",oracle],{input:JSON.stringify({op,cases}),encoding:"utf8"});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout);};
+const python=(op:string,cases:readonly unknown[]):any[]=>{const run=spawnSync(requirePinnedTestToolV1("python"),["-I",oracle],{input:JSON.stringify({op,cases}),encoding:"utf8"});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout);};
 
 test("the scenario document matches its schema, every probe of the objective table names a declared scenario and every metric is declared",()=>{
  expect(check("Scenarios")(fleetScenariosV1)).toBe(true);

@@ -96,14 +96,15 @@ function editHealthCargoScopeV1(request:Readonly<{root:string;cwd:string;operati
  }
  const subcommand=args[index++];
  if(subcommand==="update"){
-  const tail=args.slice(index),flags=new Set<string>();let file:string|undefined;
+  const tail=args.slice(index),flags=new Set<string>();let file:string|undefined,packageName:string|undefined;
   for(let i=0;i<tail.length;i++){
    const arg=tail[i]!;
    if(arg==="--workspace"||arg==="--offline"){if(flags.has(arg))return undefined;flags.add(arg);continue;}
    if(arg==="--manifest-path"&&file===undefined){file=tail[++i];if(!file||file.startsWith("-"))return undefined;continue;}
+   if((arg==="-p"||arg==="--package")&&packageName===undefined){packageName=tail[++i];if(!packageName||!/^[A-Za-z0-9][A-Za-z0-9_-]*$/u.test(packageName))return undefined;continue;}
    return undefined;
   }
-  if(flags.size!==2||file===undefined)return undefined;
+  if(!flags.has("--offline")||flags.has("--workspace")===(packageName!==undefined)||file===undefined)return undefined;
   const absolute=resolve(request.cwd,file);
   if(inside(request.root,absolute)===undefined||absolute.split(sep).pop()!=="Cargo.toml"||!statSync(absolute).isFile())return undefined;
   return {version:1,proof:"cargo-workspace-lock",lanes:{typescript:{files:[],directories:[]}}};
@@ -142,7 +143,7 @@ function editHealthCargoScopeV1(request:Readonly<{root:string;cwd:string;operati
  }catch{return undefined;}
 }
 
-/** 🎯️ The proof an exact command gives the edit health wait: for `test-file` of existing regular test files with only inert flags, the complete import closure and member directories of the typescript lane (undefined when an import is unresolved, dynamic or truncated); for `cargo check|test|build|clippy` of named packages (`-p`, or the package of the manifest) the local crate closure of `Cargo.toml` files for both lanes (undefined for workspace wide selection, unknown flags, patched manifests or a package that is not found). Everything else is `undefined`: the wait then covers every broken lane.
+/** 🎯️ The proof an exact command gives the edit health wait: for `test-file` of existing regular test files with only inert flags, the complete import closure and member directories of the typescript lane (undefined when an import is unresolved, dynamic or truncated); for `cargo check|test|build|clippy` of named packages (`-p`, or the package of the manifest) the local crate closure of `Cargo.toml` files for both lanes (undefined for workspace wide selection, unknown flags, patched manifests or a package that is not found); for a strictly scoped offline workspace or named-package lock update, the TypeScript lane is disjoint. Everything else is `undefined`: the wait then covers every broken lane.
  * @see ../../../../../🤝️shared-worktree/🔁️replica/🚒️edit-health/🧬️schema/🔣️.json */
 export function snapshotEditHealthScopeV1(request:Readonly<{root:string;cwd:string;operation:readonly string[]}>):EditHealthScopeV1|undefined{
  try{

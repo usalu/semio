@@ -1,11 +1,199 @@
-[
-  {"name":"macos-script","platform":"darwin","kind":"script","namespace":"managed","runtime":true,"admitted":true},
-  {"name":"linux-workspace","platform":"linux","kind":"workspace","namespace":"managed","runtime":true,"admitted":true},
-  {"name":"windows-script","platform":"win32","kind":"script","namespace":"managed","runtime":true,"admitted":true},
-  {"name":"build-attached","platform":"darwin","kind":"build","namespace":"managed","runtime":true,"admitted":true},
-  {"name":"runtime-missing","platform":"linux","kind":"script","namespace":"managed","runtime":false,"admitted":false},
-  {"name":"unmanaged-root","platform":"win32","kind":"workspace","namespace":"unmanaged","runtime":true,"admitted":false},
-  {"name":"cold-root","platform":"darwin","kind":"script","namespace":"cold","runtime":true,"admitted":false},
-  {"name":"unattached-cache","platform":"linux","kind":"workspace","namespace":"detached","runtime":true,"admitted":false},
-  {"name":"foreign-link","platform":"win32","kind":"script","namespace":"invalid","runtime":true,"admitted":false}
-]
+{
+  "warmAdmission": [
+    {
+      "name": "macos-script",
+      "platform": "darwin",
+      "kind": "script",
+      "namespace": "managed",
+      "runtime": true,
+      "admitted": true
+    },
+    {
+      "name": "linux-workspace",
+      "platform": "linux",
+      "kind": "workspace",
+      "namespace": "managed",
+      "runtime": true,
+      "admitted": true
+    },
+    {
+      "name": "windows-script",
+      "platform": "win32",
+      "kind": "script",
+      "namespace": "managed",
+      "runtime": true,
+      "admitted": true
+    },
+    {
+      "name": "build-attached",
+      "platform": "darwin",
+      "kind": "build",
+      "namespace": "managed",
+      "runtime": true,
+      "admitted": true
+    },
+    {
+      "name": "drifted-contract",
+      "platform": "darwin",
+      "kind": "build",
+      "namespace": "drifted",
+      "runtime": true,
+      "admitted": false
+    },
+    {
+      "name": "runtime-missing",
+      "platform": "linux",
+      "kind": "script",
+      "namespace": "managed",
+      "runtime": false,
+      "admitted": false
+    },
+    {
+      "name": "unmanaged-root",
+      "platform": "win32",
+      "kind": "workspace",
+      "namespace": "unmanaged",
+      "runtime": true,
+      "admitted": false
+    },
+    {
+      "name": "cold-root",
+      "platform": "darwin",
+      "kind": "script",
+      "namespace": "cold",
+      "runtime": true,
+      "admitted": false
+    },
+    {
+      "name": "unattached-cache",
+      "platform": "linux",
+      "kind": "workspace",
+      "namespace": "detached",
+      "runtime": true,
+      "admitted": false
+    },
+    {
+      "name": "foreign-link",
+      "platform": "win32",
+      "kind": "script",
+      "namespace": "invalid",
+      "runtime": true,
+      "admitted": false
+    }
+  ],
+  "argv": {
+    "tail": [
+      "two words",
+      "a\"b",
+      "\\x\\",
+      "",
+      "ü/🧪",
+      "--cwd=literal",
+      "--exit"
+    ],
+    "stdin": "native stdin\n",
+    "marker": "path + quotes ✓",
+    "exitCode": 27
+  },
+  "opaqueTail": {
+    "unixBytes": [
+      97,
+      255,
+      98
+    ],
+    "following": [
+      "",
+      "--lang=de"
+    ],
+    "windowsWords": [
+      97,
+      55296,
+      98
+    ]
+  },
+  "registryHandoff": [
+    {
+      "name": "tested Cargo route",
+      "kind": "build",
+      "args": [
+        "--lang=en",
+        "test-file",
+        "--json",
+        "--",
+        "source.rs"
+      ],
+      "supported": true,
+      "provider": true
+    },
+    {
+      "name": "retained launcher alone",
+      "kind": null,
+      "args": [],
+      "supported": true,
+      "provider": false
+    },
+    {
+      "name": "other registered build",
+      "kind": "build",
+      "args": [
+        "tools",
+        "exec",
+        "--light",
+        "python"
+      ],
+      "supported": true,
+      "provider": false
+    },
+    {
+      "name": "script argv cannot acquire build authority",
+      "kind": "script",
+      "args": [
+        "test-file",
+        "source.rs"
+      ],
+      "supported": true,
+      "provider": false
+    },
+    {
+      "name": "unsupported loaded registry",
+      "kind": "build",
+      "args": [
+        "test-file",
+        "source.rs"
+      ],
+      "supported": false,
+      "provider": false
+    },
+    {
+      "name": "literal child operand grants no authority",
+      "kind": "build",
+      "args": [
+        "tools",
+        "exec",
+        "python",
+        "--",
+        "test-file"
+      ],
+      "supported": true,
+      "provider": false
+    }
+  ],
+  "launchError": {
+    "program": "absent-managed-runtime",
+    "exitCode": 2
+  },
+  "repositoryExecutable": [
+    {
+      "inherited": null,
+      "selected": "generations/one/repo"
+    },
+    {
+      "inherited": "bin/repo",
+      "selected": "generations/two/repo"
+    },
+    {
+      "inherited": "generations/previous/repo",
+      "selected": "generations/current/repo"
+    }
+  ]
+}

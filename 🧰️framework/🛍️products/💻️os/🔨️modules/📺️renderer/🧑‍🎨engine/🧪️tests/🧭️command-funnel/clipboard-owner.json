@@ -1,0 +1,18 @@
+[
+  {
+    "change": "document",
+    "expected": "refused"
+  },
+  {
+    "change": "window",
+    "expected": "refused"
+  },
+  {
+    "change": "focus",
+    "expected": "applied"
+  },
+  {
+    "change": "reopen",
+    "expected": "refused"
+  }
+]

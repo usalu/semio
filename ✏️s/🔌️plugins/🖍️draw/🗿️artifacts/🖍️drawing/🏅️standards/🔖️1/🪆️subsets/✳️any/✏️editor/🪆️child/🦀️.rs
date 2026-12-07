@@ -8,7 +8,4 @@ pub static DRAWING_CHILD_EDIT_PATH:LazyLock<ChildEditorRegistration<DrawingSnaps
 pub static DRAWING_CHILD_EDIT_FILL:LazyLock<ChildEditorRegistration<DrawingSnapshot>>=LazyLock::new(||registration("editFill"));
 pub static DRAWING_CHILD_PATCH_LAYER:LazyLock<ChildEditorRegistration<DrawingSnapshot>>=LazyLock::new(||registration("patchLayer"));
 
-/// 📖️ Genuine vector reads use an explicit read capability and never fabricate an edit command.
-pub static DRAWING_CHILD_VECTOR_READ:semio_plugin::app::vector_read::ChildVectorReadRegistration<DrawingSnapshot>=semio_plugin::app::vector_read::ChildVectorReadRegistration::new(semio_plugin::app::child_read::ChildReadCapability{artifact_kind:DRAWING_DIALECT.artifact_kind,standard:DRAWING_DIALECT.standard.0,subset:DRAWING_DIALECT.subset.0},&DRAWING_ADMITTER,&DRAWING_VECTOR_SOURCE);
-
 pub static DRAWING_CHILD_SET_ARTBOARD:LazyLock<ChildEditorRegistration<DrawingSnapshot>>=LazyLock::new(||registration("setArtboard"));

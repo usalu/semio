@@ -364,7 +364,13 @@ fn clipboard_recipient_can_close(cx:&semio_framework_job::StepContext<'_>,releas
 fn drive_clipboard_io_control(input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>,cx:&mut semio_framework_job::StepContext<'_>,cleanup:bool) -> Result<bool,semio_framework_job::OriginalTurnFailure> {
     for index in 0..input.original_clipboard_intents.len(){if let Some(intent)=input.original_clipboard_intents[index].as_ref(){
         validate_clipboard_source(intent.source,cx)?;
-        if cleanup||cx.is_cancelled(){let release=intent.text.as_ref().map_or(0,String::capacity)+match &intent.recipient{semio_ui_wgpu_input::ClipboardIntentRecipient::Write(window)|semio_ui_wgpu_input::ClipboardIntentRecipient::Window(window)=>window.capacity(),_=>0};let grant=cx.retained_grant();if cx.should_yield()||grant.maximum_items==0||grant.maximum_release_bytes<release||grant.maximum_depth<2{return Ok(true)}let intent=input.original_clipboard_intents[index].take().unwrap();deliver_clipboard_recipient(&intent.recipient,Err(semio_ui_action::BoundedActionFault::Structure),input);drop(intent);cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,released_bytes:release,..Default::default()})?;cx.consume_fuel(1);return Ok(true)}
+        if cleanup||cx.is_cancelled(){
+            let release=intent.text.as_ref().map_or(0,String::capacity)+match &intent.recipient{semio_ui_wgpu_input::ClipboardIntentRecipient::Write(window)|semio_ui_wgpu_input::ClipboardIntentRecipient::Window(window)=>window.capacity(),_=>0};
+            let bytes=if let semio_ui_wgpu_input::ClipboardIntentRecipient::Workspace(token)=&intent.recipient {if token.source!=intent.source||!input.accepts_workspace_clipboard_result(*token){return Err(semio_framework_value::ValueError::invariant("workspace clipboard recipient is stale").into())}std::mem::size_of::<Option<semio_ui_wgpu_input::WorkspaceClipboardResult>>()}else{0};
+            let grant=cx.retained_grant();if cx.retirement_should_yield()||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_release_bytes<release||grant.maximum_depth<2{return Ok(true)}
+            cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,released_bytes:release,..Default::default()})?;cx.consume_fuel(1);
+            let intent=input.original_clipboard_intents[index].take().unwrap();deliver_clipboard_recipient(&intent.recipient,Err(semio_ui_action::BoundedActionFault::Structure),input);drop(intent);return Ok(true)
+        }
         if !submit_clipboard_io(&mut input.original_clipboard_intents[index],cx)?{return Ok(true)}return Ok(true)
     }}
     if pump_clipboard_io_one(input,cx,cleanup)?{return Ok(true)}

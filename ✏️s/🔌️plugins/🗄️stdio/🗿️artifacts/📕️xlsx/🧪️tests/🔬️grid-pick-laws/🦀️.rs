@@ -1,4 +1,4 @@
-//! 🧭️ The xlsx grid's cells are pick targets of the `cells` selection domain: the table carries the domain, the `cell` granularity and the one `interactionSelect` activation, and every materialised row names its cells `Sheet!B2`, the ids copy, cut and paste read back. Oracle: the language-neutral `🖱️ui/🧪️tests/🧫️fixtures/📊️table-picks` fixture states the id shape and the verb.
+//! 🧭️ The xlsx grid's cells are pick targets of the `cells` selection domain: the table carries the domain, the `cell` granularity and the one `interactionSelect` activation, and every materialised row names its cells `rId1!B2`, the ids copy, cut and paste read back. Oracle: the language-neutral `🖱️ui/🧪️tests/🧫️fixtures/📊️table-picks` fixture states the id shape and the verb.
 
 extern crate semio_os_kernel as protocol;
 
@@ -18,11 +18,12 @@ fn descendants<'a>(node: &'a semio_plugin::BuiltNode, out: &mut Vec<&'a semio_pl
 }
 
 #[semio_framework_async_macros::async_test]
-async fn grid_cells_pick_into_the_cells_domain_under_sheet_bang_address_ids() {
+async fn grid_cells_pick_into_the_cells_domain_under_relationship_bang_address_ids() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture: serde_json::Value = serde_json::from_str(FIXTURE).expect("third-party JSON parser reads the table-picks fixture");
     let sheet_name = "Q1!Sales";
     let document = build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: sheet_name.into(), cells: vec![XlsxCell { row: 1, col: 1, value: XlsxCellValue::Number(10.0) }] }], ..Default::default() });
+    let relationship = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(&document).unwrap()[0].0.clone();
     let node = render(&document, Locale::En, &TreeWindows::unhosted(), UiPublicationRevision(7)).expect("grid render");
     semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node), |node| {
         let mut nodes = Vec::new();
@@ -41,7 +42,7 @@ async fn grid_cells_pick_into_the_cells_domain_under_sheet_bang_address_ids() {
         for (position, row) in rows.iter().enumerate() {
             assert_eq!(row.cell_ids.len(), row.cells.len(), "one pick id per materialised cell");
             let ids: Vec<&str> = row.cell_ids.iter().map(|id| id.as_str()).collect();
-            let expected: Vec<String> = ["A", "B", "C", "D", "E", "F", "G", "H"].iter().take(ids.len()).map(|letter| format!("{sheet_name}!{letter}{}", position + 1)).collect();
+            let expected: Vec<String> = ["A", "B", "C", "D", "E", "F", "G", "H"].iter().take(ids.len()).map(|letter| format!("{relationship}!{letter}{}", position + 1)).collect();
             assert_eq!(ids, expected.iter().map(String::as_str).collect::<Vec<_>>(), "row {} ids", position + 1);
         }
     });

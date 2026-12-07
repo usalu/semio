@@ -93,9 +93,15 @@ export function cargoProvenanceSourceV1(path: string, roots: CargoProvenanceRoot
   return insideV1(roots.repository, path) && !insideV1(roots.build, path) && !insideV1(roots.cargoHome, path) ? relative(resolve(roots.repository), resolve(path)).split(sep).join("/") : null;
 }
 
+/** 🗂️ Orders rows by their joined UTF-8 bytes and hashes the exact ordered JSON array. */
+export function orderedCargoProvenanceRowsV1<T extends readonly (string | null)[]>(rows: readonly T[]): { rows: T[]; digest: string } {
+  const ordered = rows.map(row => ({ row, key: Buffer.from(row.join("\0")) })).sort((left, right) => Buffer.compare(left.key, right.key)).map(entry => entry.row);
+  return { rows: ordered, digest: createHash("sha256").update(JSON.stringify(ordered)).digest("hex") };
+}
+
 /** #️⃣ SHA-256 of rows ordered by their UTF-8 bytes (fields joined by NUL) and serialized as one JSON array: equal rows give equal digests in every implementation. */
 export function cargoProvenanceRowsDigestV1(rows: readonly (readonly (string | null)[])[]): string {
-  return createHash("sha256").update(JSON.stringify([...rows].sort((left, right) => Buffer.compare(Buffer.from(left.join("\0")), Buffer.from(right.join("\0")))))).digest("hex");
+  return orderedCargoProvenanceRowsV1(rows).digest;
 }
 
 /** 🧭️ Selects invocation probes relevant to a component unit closure and the shared Cargo invocation. */

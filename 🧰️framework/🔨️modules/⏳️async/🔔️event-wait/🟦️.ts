@@ -78,19 +78,29 @@ export function sleepUnlessAborted(milliseconds: number, signal?: AbortSignal, a
  * @see ./🧪️tests/⏰️deadline/🔣️.json
  */
 export async function withDeadline<T>(milliseconds: number, signal: AbortSignal | undefined, work: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const deadline = openDeadline(milliseconds, signal);
+  try { return await work(deadline.signal); }
+  finally { deadline.release(); }
+}
+
+/**
+ * 🔓️ Opens a deadline whose lifetime can be transferred to a stream. Release it when the stream ends or is discarded.
+ * @see ./🧪️tests/⏰️deadline/🔣️.json
+ */
+export function openDeadline(milliseconds: number, signal?: AbortSignal): Readonly<{ signal: AbortSignal; release: () => void }> {
   const controller = new AbortController();
-  const forward = (): void => controller.abort(signal!.reason);
   let timer: ReturnType<typeof setTimeout> | undefined;
-  if (signal?.aborted) controller.abort(signal.reason);
-  else {
-    signal?.addEventListener("abort", forward, { once: true });
+  const unlink = followAbort(controller, signal);
+  const release = (): void => {
+    if (timer !== undefined) clearTimeout(timer);
+    unlink();
+    controller.signal.removeEventListener("abort", release);
+  };
+  if (!controller.signal.aborted) {
+    controller.signal.addEventListener("abort", release, { once: true });
     if (Number.isFinite(milliseconds)) timer = setTimeout(() => controller.abort(new DOMException("The operation timed out.", "TimeoutError")), Math.max(0, milliseconds));
   }
-  try { return await work(controller.signal); }
-  finally {
-    if (timer !== undefined) clearTimeout(timer);
-    signal?.removeEventListener("abort", forward);
-  }
+  return { signal: controller.signal, release };
 }
 //#endregion ⏰️WithDeadline
 

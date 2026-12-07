@@ -408,8 +408,8 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
  let lastResumeMs:number|undefined,lastGuardCancelMs:number|undefined,previous:HostWardenPreviousV1={level:"calm",calmTicks:0},nearCeiling=false,level:"calm"|"guard"|"danger"="calm",lastSubjectAt=ports.now(),lastCodeCheck=ports.now(),stopReason:HostWardenLoopResultV1["reason"]|undefined,quiet=false;
  const mode=():"observe"|"enforce"=>observeOnly?"observe":ports.mode();
  const exclusion=(rows:readonly HostWardenRowV1[]):Set<number>=>{const byPid=new Map(rows.map(row=>[row.pid,row] as const)),found=new Set<number>([process.pid]);for(let row=byPid.get(process.pid);row!==undefined&&!found.has(row.parent)&&row.parent>0;row=byPid.get(row.parent))found.add(row.parent);return found;};
- const signalTree=(rows:readonly HostWardenRowV1[],subject:Readonly<{pid:number;scope?:"process"|"group"|"tree"}>,names:readonly("SIGSTOP"|"SIGCONT"|"SIGKILL"|"SIGTERM")[]):readonly number[]=>{
-  const pids=planWardenSignalsV1(rows,subject,tables,exclusion(rows));
+ const signalTree=(rows:readonly HostWardenRowV1[],subject:Readonly<{pid:number;scope?:"process"|"group"|"tree";kind?:string}>,names:readonly("SIGSTOP"|"SIGCONT"|"SIGKILL"|"SIGTERM")[]):readonly number[]=>{
+  const pids=planWardenSignalsV1(rows,{pid:subject.pid,...subject.scope===undefined?{}:{scope:subject.scope},spareRoot:subject.kind==="granted"&&names.every(name=>name==="SIGSTOP"||name==="SIGCONT")},tables,exclusion(rows));
   for(const name of names)for(const pid of pids)ports.signal(pid,name);
   return pids;
  };
@@ -522,7 +522,7 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
     const excluded=stopped.size>0?exclusion(rows):undefined;
     const claimTable=readClaimsOfV1(directory,now),live=new Set(rows.map(row=>row.pid)),listed=(options.grants??(()=>readHostWardenGrantsV1(directory,options.hostPolicy===undefined?undefined:{policy:options.hostPolicy,nowMs:now})))().filter(grant=>live.has(grant.pid)),claimed=grantedWardenSubjectsV1(rows,applyWardenClaimsV1(found,claimTable,now,policy),listed,now,undefined,since),subjects=withHistory(await measure(flagUnadmitted(rows,markWardenSubjectsV1(rows,claimed,tables),listed,[...(options.waiters??(()=>readHostWardenWaitersV1(directory)))(),...[...claimTable.keys()].map(pid=>({pid}))].filter(entry=>live.has(entry.pid)),now),now),now).map(subject=>{
      if(!subject.suspended||excluded===undefined)return subject;
-     const members=planWardenSignalsV1(rows,{pid:subject.pid,scope:subject.scope??"tree"},tables,excluded).flatMap(pid=>stopped.get(pid)??[]);
+     const members=planWardenSignalsV1(rows,{pid:subject.pid,scope:subject.scope??"tree",spareRoot:subject.kind==="granted"},tables,excluded).flatMap(pid=>stopped.get(pid)??[]);
      if(members.some(row=>row.nonresidentKilobytes===undefined)){
       const footprint=members.reduce((sum,row)=>sum+row.memoryKilobytes,0);
       return {...subject,nonresidentMegabytes:null,stoppedFootprintMegabytes:Math.ceil(footprint/1024)};
@@ -557,14 +557,14 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
      if(effective==="enforce"){
       const start=subject.start??"",scope=subject.scope??"tree";
       if(action.action==="suspend"){
-       const byPid=new Map(rows.map(row=>[row.pid,row.start] as const));members.set(subject.id,planWardenSignalsV1(rows,{pid:subject.pid,scope},tables,exclusion(rows)).map(pid=>({pid,start:byPid.get(pid)??""})));
+       const byPid=new Map(rows.map(row=>[row.pid,row.start] as const));members.set(subject.id,planWardenSignalsV1(rows,{pid:subject.pid,scope,spareRoot:subject.kind==="granted"},tables,exclusion(rows)).map(pid=>({pid,start:byPid.get(pid)??""})));
        suspended.set(subject.id,{id:subject.id,pid:subject.pid,start,kind:subject.kind,sinceMs:now});
        try{writeJournal();}catch(error){forget(subject.id);ports.write(`[warden] journal failed, not suspended / Journal fehlgeschlagen, nicht angehalten: ${String((error as Error)?.message??error).split("\n")[0]}`);continue;}
        savePauses(suspended.get(subject.id)!,members.get(subject.id)!);
        since.set(subject.id,now);{const known=flaps.get(subject.id)??{suspends:[]};known.suspends.push(now);flaps.set(subject.id,known);}writeState(host,decision,subjects);
-       signalTree(rows,{pid:subject.pid,scope},["SIGSTOP"]);counters.suspended++;
+       signalTree(rows,{pid:subject.pid,scope,kind:subject.kind},["SIGSTOP"]);counters.suspended++;
       }else if(action.action==="resume"){
-       {const entry=suspended.get(subject.id);if(entry!==undefined)releaseEntry(entry,rows);else signalTree(rows,{pid:subject.pid,scope},["SIGCONT"]);}forget(subject.id);try{writeJournal();}catch{}since.delete(subject.id);counters.resumed++;{const known=flaps.get(subject.id)??{suspends:[]};known.resumedAtMs=now;flaps.set(subject.id,known);}lastResumeMs=now;writeState(host,decision,subjects);
+       {const entry=suspended.get(subject.id);if(entry!==undefined)releaseEntry(entry,rows);else signalTree(rows,{pid:subject.pid,scope,kind:subject.kind},["SIGCONT"]);}forget(subject.id);try{writeJournal();}catch{}since.delete(subject.id);counters.resumed++;{const known=flaps.get(subject.id)??{suspends:[]};known.resumedAtMs=now;flaps.set(subject.id,known);}lastResumeMs=now;writeState(host,decision,subjects);
       }else{
        if(action.reason==="guard")lastGuardCancelMs=now;
        const command=rows.find(row=>row.pid===subject.pid)?.command??"",buildScriptOutput=buildScriptOutputDirectoryV1(command);

@@ -1,18 +1,7 @@
-//! 🧭️ Raster viewer — the Navigator window: a read-only minimap of the same composited document the
-//! Composite window shows. The editor's own navigator window (`✏️editor/…/🪟️windows/🧭️navigator`) has
-//! no `☑️options`/utilities/interactions scoped to it — a purely read-only minimap already, ported here
-//! rather than dropped (this file imports nothing from the sibling editor surface,
-//! `policyViewerPurityBreaches` forbids it outright). Reuses `ImageWindowKit::render` (contract §2.6)
-//! for the actual pixel payload, under its own distinct window kind id (`ImageWindowKit::window_kind()`
-//! is reserved for the Composite window — reusing it verbatim here would collide on id/body_key).
+//! 🧭️ Read-only Raster Navigator window.
 
-use crate::modes::view::windows::composite;
-use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
-use semio_plugin::app::{ImageWindowKit, WindowKit};
-use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::SurfaceKind;
-use semio_plugin::UiAssemblyResult;
 use semio_plugin::WindowKindDefinition;
 use semio_plugin::WindowOptions;
 
@@ -22,19 +11,17 @@ pub const RASTER_VIEW_BODY_NAVIGATOR: &str = "raster.view.navigator";
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
-/// 🧱️ Stitched into the viewer manifest by `crate::viewer::raster::create_raster_viewer`. Own distinct
-/// id/body_key (`ImageWindowKit::window_kind()` is already claimed by the Composite window in this
-/// manifest) but the same `SurfaceKind::Canvas2d`/icon shape the kit itself declares.
+/// 🧱️ Declares the read-only Paint2d Navigator.
 pub fn definition() -> WindowKindDefinition {
     WindowKindDefinition {
         initial_utility_id: None,
         id: RASTER_VIEW_WINDOW_NAVIGATOR.into(),
         label: LocalizedLabel::native("Navigator", "Navigator"),
         body_key: RASTER_VIEW_BODY_NAVIGATOR.into(),
-        surface_kind: SurfaceKind::Canvas2d,
+        surface_kind: SurfaceKind::Paint2d,
         icon_id: "focus".into(),
         options: WindowOptions::default(),
-        actions: Vec::new(),
+        actions: navigation_actions(false),
         utilities: Vec::new(),
         interactions: Vec::new(),
         params_schema: None,
@@ -46,14 +33,16 @@ pub fn definition() -> WindowKindDefinition {
 }
 //#endregion 🔖️Definition
 
-//#region 🔖️Render
-/// 👁️ Same real composited pixels the Composite window shows — a navigator/minimap is a scaled-down
-/// view of the same content, not different content; the host renderer handles the scale-down
-/// presentation, not this pure snapshot read.
-pub fn render(document: &RasterSnapshot) -> UiAssemblyResult<BuiltNode> {
-    ImageWindowKit::render(&composite::composited_image_view(document))
+/// 🎛️ Internal renderer actions update only the addressed window configuration.
+pub fn navigation_actions(image: bool) -> Vec<semio_plugin::ActionDefinition> {
+    let mut ids = vec![("setCamera", "Set Camera", "Kamera festlegen"), ("setCameraZoom", "Set Camera Zoom", "Kamerazoom festlegen")];
+    if image { ids.push(("setCompositeViewport", "Set Viewport", "Ansichtsfenster festlegen")); }
+    ids.into_iter().map(|(id, en, de)| {
+        let mut action = semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::bounded_catalog(id, LocalizedLabel::native(en, de), semio_plugin::ActionKind::View) };
+        action.semantics.execution.interactive_job = semio_framework::InteractiveJobClassification::Migrated;
+        action
+    }).collect()
 }
-//#endregion 🔖️Render
 
 //#region 🧪️Tests
 #[cfg(test)]

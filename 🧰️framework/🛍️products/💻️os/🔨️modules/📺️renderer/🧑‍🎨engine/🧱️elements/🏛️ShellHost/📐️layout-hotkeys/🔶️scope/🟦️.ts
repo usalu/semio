@@ -15,12 +15,12 @@ import type { ShellCoreAfterTutorialOrchestration } from "../../🎥️tutorial-
 export function useScopeState({ core }: { readonly core: ShellCoreAfterTutorialOrchestration }) {
   const {
     scope, hostConfig, hostMode, mobile, ephemeral, dispatch, session, uiAppearance, uiLocale, uiTerminology,
-    uiKeybindingOverrides, hostAppId, appLabelsOverlay, shellLayout, extraWindowInstances, uiNamedLayouts,
-    commitUiPreferenceRef, extraWindowCounterRef, extraWindowInstancesRef, sessionRef, uiDevice, uiTheme, uiDriver,
+    uiKeybindingOverrides, hostAppId, appLabelsOverlay,
+    extraWindowCounterRef, extraWindowInstancesRef, sessionRef, uiDevice, uiTheme, uiDriver,
     backboneWorkerRef, shellActorIdRef, identity, identityRef, uiLocaleRef, dispatchDirectoryEventsRef,
     showTransientNoticeRef, presenceConnectedAtMsRef, presenceBeatTriggersRef, openDocumentSessionsRef,
     spaceDirectoryHistoriesRef, foldSpaceDirectoryRef, sharedSpaceAccessRef, loadedPluginsRef, reportRefreshFault,
-    canGoBack, canGoForward, canGoUp, goBack, goForward, goUp, focusedApp, focusedSpawnedId, refreshUi,
+    canGoBack, canGoForward, canGoUp, goBack, goForward, goUp, focusedSpawnedId, refreshUi,
     switchToPluginApp, switchSpawnedRole, noteShellCommand, onActionRef
   } = core;
   //#region FrameworkOsShell
@@ -179,5 +179,5 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterTutorialO
     [canGoBack, goBack],
     { overrides: uiKeybindingOverrides },
   );
-  return { canGoForward, goForward, uiKeybindingOverrides, canGoUp, goUp, dispatch, session, appLabelsOverlay, uiTerminology, uiLocale, extraWindowInstancesRef, extraWindowCounterRef, refreshUi, reportRefreshFault, sessionRef, loadedPluginsRef, openDocumentSessionsRef, sharedSpaceAccessRef, showTransientNoticeRef, uiLocaleRef, switchToPluginApp, switchSpawnedRole, focusedSpawnedId, noteShellCommand, focusedApp, uiNamedLayouts, shellLayout, extraWindowInstances, commitUiPreferenceRef };
+  return { canGoForward, goForward, uiKeybindingOverrides, canGoUp, goUp, dispatch, session, appLabelsOverlay, uiTerminology, uiLocale, extraWindowInstancesRef, extraWindowCounterRef, refreshUi, reportRefreshFault, sessionRef, loadedPluginsRef, openDocumentSessionsRef, sharedSpaceAccessRef, showTransientNoticeRef, uiLocaleRef, switchToPluginApp, switchSpawnedRole, focusedSpawnedId };
 }

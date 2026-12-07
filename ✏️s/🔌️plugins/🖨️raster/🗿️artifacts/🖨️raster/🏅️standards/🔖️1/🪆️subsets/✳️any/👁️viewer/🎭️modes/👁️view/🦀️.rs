@@ -1,6 +1,4 @@
-//! 👁️ Raster viewer — the `view` mode: Composite (full document) + Navigator (read-only minimap), the
-//! read-only counterpart of the editor's `edit` mode. Both windows render the same real composited
-//! pixels through `ImageWindowKit` (contract §2.6) — no editing chrome, no utilities.
+//! 👁️ Raster Viewer mode with an Image and a linked Navigator.
 
 use crate::modes::view::windows::{composite, navigator};
 use semio_plugin::{create_default_layout, Axis};

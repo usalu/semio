@@ -1,5 +1,6 @@
 """🔬 Audit current locked CLI graph and first-party source envelopes."""
 import hashlib,json,os,pathlib,subprocess,sys
+from urllib.parse import unquote
 ticket=pathlib.Path(__file__).resolve().parent
 root=pathlib.Path(sys.argv[2]).resolve(strict=True)
 label=sys.argv[3]
@@ -33,8 +34,27 @@ for i,u in enumerate(units):
  cfg[i]=cache[key]
 (out/f'{platform}-cfg.json').write_text(json.dumps(cfg))
 assert hashlib.sha256(lock.read_bytes()).digest()==hashlib.sha256((root/'Cargo.lock').read_bytes()).digest(), 'live lock changed'
+generated_map = ticket/'🗑️generated/native-envelope-gate/generated-map.json'
+if len(sys.argv) > 4:
+ release_log = pathlib.Path(sys.argv[4]).resolve(strict=True)
+ generated = {}
+ for line in release_log.read_text().splitlines():
+  if not line.startswith('{'): continue
+  try: row = json.loads(line)
+  except json.JSONDecodeError: continue
+  if row.get('reason') != 'build-script-executed': continue
+  package_id = row['package_id']
+  if not package_id.startswith('path+file://'): continue
+  source, _, package = package_id.removeprefix('path+file://').partition('#')
+  if not pathlib.Path(unquote(source)).is_relative_to(root): continue
+  physical = pathlib.Path(row['out_dir']).resolve(strict=True)
+  if not physical.is_dir(): raise ValueError(f'Generated output required: {physical}')
+  generated[package.split('@', 1)[0]] = str(physical)
+ if 'semio-framework-repo-cli' not in generated: raise ValueError('The registered producer has not yet reported actual CLI generated output')
+ generated_map = out/f'{platform}-generated.json'
+ generated_map.write_text(json.dumps(generated))
 env.update(SEMIO_NATIVE_SOURCE_AUDIT_STRICT='1',SEMIO_ISOLATED_BUN=str(pathlib.Path.home()/'Library/Caches/semio/runtimes/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun'))
-audit=[str(pathlib.Path.home()/'.local/bin/node'),'--import',str(ticket/'native-auditor-node-shim.mjs'),str(ticket/'audit-native-source-envelope.mjs'),str(out/f'{platform}-graph.json'),str(root),platform,arch,'--project-ui',str(out/f'{platform}-cfg.json'),str(ticket/'🗑️generated/native-envelope-gate/generated-map.json')]
+audit=[str(pathlib.Path.home()/'.local/bin/node'),'--import',str(ticket/'native-auditor-node-shim.mjs'),str(ticket/'audit-native-source-envelope.mjs'),str(out/f'{platform}-graph.json'),str(root),platform,arch,'--project-ui',str(out/f'{platform}-cfg.json'),str(generated_map)]
 with (out/f'{platform}-audit.json').open('wb') as stdout, (out/f'{platform}-audit.stderr').open('wb') as stderr:
  result=subprocess.run(audit,cwd='/private/tmp',env=env,stdout=stdout,stderr=stderr,timeout=180)
 print(json.dumps({'platform':platform,'target':target,'units':len(units),'path_units':len(cfg),'audit_exit':result.returncode,'lock_sha256':hashlib.sha256(lock.read_bytes()).hexdigest()}))

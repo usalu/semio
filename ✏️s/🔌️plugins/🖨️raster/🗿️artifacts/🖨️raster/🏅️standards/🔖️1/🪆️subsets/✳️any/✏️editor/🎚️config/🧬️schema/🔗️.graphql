@@ -1,14 +1,3 @@
-type RasterCamera {
-  x: Float! @state(class: CONFIG)
-  y: Float! @state(class: CONFIG)
-  zoom: Float! @state(class: CONFIG)
-}
-
-type RasterConfigViewportSize {
-  width: Float! @state(class: CONFIG)
-  height: Float! @state(class: CONFIG)
-}
-
 type RasterConfig {
   brushSize: Float! @state(class: CONFIG)
   brushOpacity: Float! @state(class: CONFIG)
@@ -21,8 +10,6 @@ type RasterConfig {
   filterAmount: Float! @state(class: CONFIG)
   imageGrid: RasterImageGrid! @state(class: CONFIG)
   pixelSelection: RasterPixelSelection @state(class: CONFIG)
-  compositeViewport: RasterConfigViewportSize @state(class: CONFIG)
-  camera: RasterCamera! @state(class: CONFIG)
 }
 
 type RasterPixelSelection {

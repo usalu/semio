@@ -403,6 +403,9 @@ test("worker memory: a calm record is shown per worker and raises no finding, th
  expect(report.findings.find(row=>row.subject==="old")!.text).toContain("last record 61 s old");
  expect(ids({...facts,workers:{offlineSeconds:600,rows:[workerRow("none","offline")]}})).toEqual(["worker-offline-down:warn:none","workers-missing:warn:fleet"]);
  expect(ids({...facts,memory:undefined})).toEqual([]);
+ expect(ids({...facts,sources:[{id:"memory",ok:false,milliseconds:5000,error:"reader timed out"}]})).toEqual([
+  "source-failed:warn:memory","worker-warden-absent:warn:off","worker-warden-absent:warn:old",
+ ]);
  const lines=formatFleetReportV1("en",report);
  expect(lines).toContain("  calm macos: ready, stage tools (1/5), attempt 1, record 3 s, machine 2 s; memory free 7000 MB, swap 100 MB, compressed 900 MB, calm (enforce), interventions s/r/c 0/0/0");
  expect(lines).toContain("  none macos: ready, stage tools (1/5), attempt 1, record 3 s, machine 2 s; memory -");

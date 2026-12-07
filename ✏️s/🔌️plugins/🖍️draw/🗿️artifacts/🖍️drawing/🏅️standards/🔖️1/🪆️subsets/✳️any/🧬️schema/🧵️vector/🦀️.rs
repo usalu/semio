@@ -37,6 +37,9 @@ impl VectorGraphSourceV1 for DrawingSnapshot{
 }
 pub struct DrawingVectorSource;
 pub static DRAWING_VECTOR_SOURCE:DrawingVectorSource=DrawingVectorSource;
+
+/// 📖️ Read-only child capability for the canonical Drawing vector source.
+pub static DRAWING_CHILD_VECTOR_READ:semio_plugin::app::vector_read::ChildVectorReadRegistration<crate::snapshot::DrawingSnapshot>=semio_plugin::app::vector_read::ChildVectorReadRegistration::new(semio_plugin::app::child_read::ChildReadCapability{artifact_kind:crate::DRAWING_DIALECT.artifact_kind,standard:crate::DRAWING_DIALECT.standard.0,subset:crate::DRAWING_DIALECT.subset.0},&crate::validation::DRAWING_ADMITTER,&DRAWING_VECTOR_SOURCE);
 impl EmbeddedChildVectorSourceV1 for DrawingVectorSource{
  fn read_demand(&self)->RetirementDemand{RetirementDemand{copy_bytes:std::mem::size_of::<VectorGraphAdvance<'static>>()*2+std::mem::size_of::<ChildAdmissionSource<'static>>(),depth:1,..Default::default()}}
  fn read<'a>(&self,source:ChildAdmissionSource<'a>,g:RetainedCloneGrant)->Result<VectorGraphAdvance<'a>,ValueError>{let d=self.read_demand();if !retained_clone_grant_admits(g,d){return Ok(VectorGraphAdvance{progress:Default::default(),done:false,graph:None})}let progress=RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()};let graph=source.get().downcast_ref::<DrawingSnapshot>().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"Drawing vector source requires its genuine native snapshot").with_retained_progress(progress))?;Ok(VectorGraphAdvance{progress,done:true,graph:Some(graph)})}

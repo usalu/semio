@@ -8,7 +8,7 @@ import {afterAll} from "bun:test";
 import {closeSync,ftruncateSync,mkdirSync,mkdtempSync,openSync,realpathSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {relative,sep} from "node:path";
-import {CLEAN_BUILD_ARTIFACT_MAX_BYTES,CLEAN_OVERSIZED_IGNORED_FILE_MAX_BYTES,cleanBuildArtifactRemovals,cleanCollectMisplaced,cleanCollectRootTransient,cleanCollectRustIncrementalRemovals,cleanCollectWindowsIllegal,cleanDedupePreferDeepest,cleanDiscoverTicketFolders,cleanDiscoverTicketRoots,cleanGitignoredMapForTicketRoots,cleanOversizedIgnoredRemovals,cleanPathBytes,cleanTicketGeneratedOutputRemovals,cleanWalkDirs} from "../🟦️.ts";
+import {CLEAN_BUILD_ARTIFACT_MAX_BYTES,CLEAN_OVERSIZED_IGNORED_FILE_MAX_BYTES,cleanBuildArtifactRemovals,cleanCollectMisplaced,cleanCollectRootTransient,cleanCollectRustIncrementalRemovals,cleanCollectWindowsIllegal,cleanDedupePreferDeepest,cleanDiscoverTicketFolders,cleanDiscoverTicketRoots,cleanOversizedIgnoredRemovals,cleanPathBytes,cleanTicketGeneratedOutputRemovals,cleanWalkDirs} from "../🟦️.ts";
 import type {CleanRemoval} from "../../🛡️protection/🟦️.ts";
 import corpus from "./🔣️.json";
 import schema from "./🧬️schema/🔣️.json";
@@ -54,13 +54,10 @@ test("build artifacts are Cargo target directories with a cache tag, skipping ti
 });
 for(const[index,row]of corpus.dedupe.entries())test("deepest dedupe "+index,()=>{expect(cleanDedupePreferDeepest(row.rows as CleanRemoval[]).map(item=>item.path).sort()).toEqual([...row.expected].sort());});
 const ignoredRepo=():string=>{const root=scratch();roots.push(root);git(root,"init","-q");for(const[path,text]of Object.entries(corpus.git.files)){const size=(corpus.git.sizes as Record<string,number>)[path];make(root,path,size!==undefined?{size}:{text:text??""});}return root;};
-const ignoredMap=(root:string,ticketRoots:string[]):Record<string,string[]>=>Object.fromEntries([...cleanGitignoredMapForTicketRoots(root,ticketRoots.map(path=>absolute(root,path))).entries()].map(([folder,list])=>[posix(relative(root,folder)),list.map(path=>posix(relative(root,path))).sort()]));
-test("ignored files above the size limit are listed with ticket files kept apart",()=>{
+test("oversized ignored paths preserve exact spelling and exclude ticket-owned files",()=>{
  if(sparse)return;
  expect(rowsOf(cleanOversizedIgnoredRemovals(ignoredRepo(),[]))).toEqual(expectedRows(corpus.git.oversized));
 });
-test("ignored files of ASCII-named ticket folders are mapped to their folder",()=>{expect(ignoredMap(ignoredRepo(),corpus.git.asciiRoots)).toEqual(corpus.git.asciiMap);});
-test.failing("ignored files of emoji-named ticket folders are mapped to their folder",()=>{expect(ignoredMap(ignoredRepo(),corpus.git.ticketRoots)).toEqual(corpus.git.ignoredMap);});
 test.skipIf(process.platform==="win32")("windows-illegal names are found on disk and in the index",()=>{
  const root=scratch();roots.push(root);git(root,"init","-q");
  for(const[path,text]of Object.entries(corpus.illegal.files))make(root,path,{text});

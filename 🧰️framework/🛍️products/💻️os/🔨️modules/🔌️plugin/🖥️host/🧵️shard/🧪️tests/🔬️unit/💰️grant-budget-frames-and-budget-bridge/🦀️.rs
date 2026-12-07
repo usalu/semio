@@ -20,44 +20,25 @@ async fn a_grants_budget_is_what_the_turn_actually_executes_under() {
     let (transport, probe) = LoopbackTransport::paired().await;
     let mut shard = ShardLoop::new(Arc::new(GuestRuntimes::Recording(runtime.clone())), ShardTransports::Loopback(transport),semio_plugin_host_shard::test_identity_issuer()).await;
     shard.register(actor, instance);
+    let mut kernel = KernelDriver::new(probe);
 
     let mut first_budget = semio_framework_actor::lane_defaults::budget_for(semio_framework_actor::Lane::Interactive);
     first_budget.fuel = 111_111;
-    let envelope = Envelope {
-        to: actor,
-        from: semio_framework_actor::Origin::Kernel,
-        lane: semio_framework_actor::Lane::Interactive,
-        seq: 1,
-        deadline_ms: None,
-        coalesce: None,
-        cancel_of: None,
-        payload: Payload::Event { bytes: serde_json::to_vec(&Event::Wake).unwrap() },
-    };
-    let mut bytes = Vec::new();
-    ShardFrame::Grant { retained: original_retained_turn(), retained_policy: original_retained_turn().grant, work_fuel: original_retained_turn().work.fuel, deadline_us: original_retained_turn().work.absolute_deadline_us, actor, budget: first_budget, envelopes: vec![envelope] }.pack_encode(&mut bytes).await.expect("declared original frame authority");
-    probe.push_inbound(bytes).await;
-    pump(&mut shard).await.expect("pump 1");
+    kernel.set_budget(actor, semio_framework_actor::Lane::Interactive, first_budget);
+    kernel.event(actor, 1, &Event::Wake).await;
+    let first = kernel.pump(&mut shard).await.expect("pump 1");
+    assert!(first.calls() >= 2, "every continued crossing runs under the same grant budget");
     assert_eq!(runtime.last_turn_budget.lock().unwrap().expect("execute_turn must have been called").fuel, 111_111, "the FIRST Grant's own fuel must reach execute_turn, not a constant");
 
     let mut second_budget = semio_framework_actor::lane_defaults::budget_for(semio_framework_actor::Lane::Background);
     second_budget.fuel = 222_222;
-    let envelope2 = Envelope {
-        to: actor,
-        from: semio_framework_actor::Origin::Kernel,
-        lane: semio_framework_actor::Lane::Interactive,
-        seq: 2,
-        deadline_ms: None,
-        coalesce: None,
-        cancel_of: None,
-        payload: Payload::Event { bytes: serde_json::to_vec(&Event::Wake).unwrap() },
-    };
-    let mut bytes2 = Vec::new();
-    ShardFrame::Grant { retained: original_retained_turn(), retained_policy: original_retained_turn().grant, work_fuel: original_retained_turn().work.fuel, deadline_us: original_retained_turn().work.absolute_deadline_us, actor, budget: second_budget, envelopes: vec![envelope2] }.pack_encode(&mut bytes2).await.expect("declared original frame authority");
-    probe.push_inbound(bytes2).await;
-    pump(&mut shard).await.expect("pump 2");
+    kernel.set_budget(actor, semio_framework_actor::Lane::Interactive, second_budget);
+    kernel.event(actor, 2, &Event::Wake).await;
+    let second = kernel.pump(&mut shard).await.expect("pump 2");
+    assert!(second.calls() >= 2);
     assert_eq!(runtime.last_turn_budget.lock().unwrap().expect("execute_turn must have been called again").fuel, 222_222, "a DIFFERENT second Grant's fuel must reach execute_turn too — proving it travels per-Grant, not a fixed constant");
 
-    let _ = probe.take_outbound().await;
+    kernel.take_terminals().await;
 }
 
 /// 🎯️ Same property for job stepping: `step_job`'s `JobBudget` comes from the SAME actor's last
@@ -75,29 +56,22 @@ async fn job_step_uses_the_owning_actors_last_granted_budget() {
     let (transport, probe) = LoopbackTransport::paired().await;
     let mut shard = ShardLoop::new(Arc::new(GuestRuntimes::Recording(runtime.clone())), ShardTransports::Loopback(transport),semio_plugin_host_shard::test_identity_issuer()).await;
     shard.register(actor, instance);
+    let mut kernel = KernelDriver::new(probe);
 
     let mut budget = semio_framework_actor::lane_defaults::budget_for(semio_framework_actor::Lane::Maintenance);
     budget.fuel = 333_333;
-    let mut bytes = Vec::new();
-    ShardFrame::Grant { retained: original_retained_turn(), retained_policy: original_retained_turn().grant, work_fuel: original_retained_turn().work.fuel, deadline_us: original_retained_turn().work.absolute_deadline_us, actor, budget, envelopes: vec![] }.pack_encode(&mut bytes).await.expect("declared original frame authority");
-    probe.push_inbound(bytes).await;
-    assert_eq!(pump(&mut shard).await.expect("budget grant pump"), 0, "an empty Grant updates authority without driving a guest");
+    kernel.set_budget(actor, semio_framework_actor::Lane::Maintenance, budget);
+    kernel.set_authority(actor, semio_framework_actor::Lane::Maintenance, semio_framework_actor::RetainedTurnInput { work: semio_framework_actor::OriginalActorTurnWork { fuel: 333_333, ..crate::kernel_driver::kernel_authority().work }, ..crate::kernel_driver::kernel_authority() });
     let turn = test_job_turn(actor, 999, 0, 0);
     let request = JobReplayRequest::from_spawn("grant-budget", &[]);
     shard.running_jobs.insert((actor.0, turn.job));
     shard.job_turns.insert((actor.0, turn.job), turn);
     shard.job_authorities.insert((actor.0, turn.job), JobAuthority { turn, request });
     shard.job_placement.insert((actor.0, turn.job), JobPlacement::Inline);
-    let job_bytes = {
-        let envelope = Envelope { to: actor, from: semio_framework_actor::Origin::Kernel, lane: semio_framework_actor::Lane::Maintenance, seq: 2, deadline_ms: None, coalesce: None, cancel_of: None, payload: Payload::JobStep { turn } };
-        let mut out = Vec::new();
-        ShardFrame::Envelope(envelope).pack_encode(&mut out).await.expect("declared original frame authority");
-        out
-    };
-    probe.push_inbound(job_bytes).await;
-    assert_eq!(pump(&mut shard).await.expect("job step pump"), 1, "the following pump drives the retained job authority");
-    assert_eq!(runtime.last_job_budget.lock().unwrap().expect("step_job must have been called").fuel, 333_333, "step_job must run under the SAME actor's last granted budget, not a deleted JOB_STEP_BUDGET constant");
-    let _ = probe.take_outbound().await;
+    kernel.input(actor, semio_framework_actor::Lane::Maintenance, 2, Payload::JobStep { turn }).await;
+    assert_eq!(kernel.pump(&mut shard).await.expect("job step pump").driven, 1, "the one-input grant carries its budget and drives the retained job authority");
+    assert_eq!(runtime.last_job_budget.lock().unwrap().expect("step_job must have been called").fuel, 333_333, "step_job must run under the work fuel the SAME actor's last grant issued, not a deleted JOB_STEP_BUDGET constant");
+    kernel.take_terminals().await;
 }
 
 /// 🎟️ An actor without an actual issued turn has no execution authority.
@@ -146,7 +120,8 @@ async fn register_frame_is_accepted_without_error_and_has_no_local_side_effect()
     probe.push_inbound(bytes).await;
     let mut shard = ShardLoop::new(Arc::new(GuestRuntimes::Mock(mock)), ShardTransports::Loopback(transport),semio_plugin_host_shard::test_identity_issuer()).await;
     let driven = pump(&mut shard).await.expect("pump must not error on a Register frame");
-    assert_eq!(driven, 1, "Register consumes one bounded authority opportunity without instantiating locally");
+    assert_eq!(driven, 0, "Register has no issued Kernel input, so it waits without consuming an authority opportunity");
+    assert!(shard.has_pending_work(), "the admitted Register authority stays owned until its input is issued");
     assert!(!shard.is_registered(actor).await, "Register never instantiates locally — see its own doc");
 }
 //#endregion 🔖️RegisterUnregisterFrames

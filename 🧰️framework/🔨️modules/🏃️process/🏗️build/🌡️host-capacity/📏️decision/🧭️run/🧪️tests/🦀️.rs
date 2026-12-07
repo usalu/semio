@@ -177,12 +177,35 @@ fn queued_since_is_carried_to_the_wire_and_a_future_time_is_refused() {
     let cwd = std::env::temp_dir();
     let args = |extra: &str| ["--memory=1024", extra, "--", "tool"].map(OsString::from).to_vec();
     let plain = prepare(&args("--cpu=1"), &cwd, "fixture-1234", None, &policy).unwrap();
-    let again = prepare(&args("--queued-since=1799999000000"), &cwd, "fixture-1234", None, &policy).unwrap();
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
+    let recent = now - 1000;
+    let again = prepare(&args(&format!("--queued-since={recent}")), &cwd, "fixture-1234", None, &policy).unwrap();
     let wire = |prepared: &Prepared| serde_json::from_str::<Value>(&prepared.request.wire().unwrap()).unwrap();
     assert!(wire(&plain).get("queuedSinceMs").is_none());
     let mut expected = wire(&plain);
-    expected["queuedSinceMs"] = 1799999000000u64.into();
+    expected["queuedSinceMs"] = recent.into();
     assert_eq!(wire(&again), expected);
     assert_eq!(prepare(&args("--queued-since=99999999999999"), &cwd, "fixture-1234", None, &policy).err(), Some(Error::Positive("--queued-since")));
     assert_eq!(prepare(&args("--queued-since=0"), &cwd, "fixture-1234", None, &policy).err(), Some(Error::Positive("--queued-since")));
+}
+
+#[test]
+fn graph_plan_bookings_accept_only_what_the_sizing_allows() {
+    let policy = policy();
+    let cases: Vec<Value> = serde_json::from_str(include_str!("graph-paid.json")).unwrap();
+    for row in cases {
+        let name = row["name"].as_str().unwrap();
+        let amount = |key: &str| row[key].as_u64();
+        let accepted = Request::graph_plan("graph-1234", GraphPlanSizing {
+            wanted_megabytes: amount("asked").unwrap(), minimum_megabytes: amount("minimum"), floor_megabytes: amount("floor"),
+            queued_since_ms: amount("since"), expected_milliseconds: amount("expectedMs"),
+        }).and_then(|request| {
+            if let Some(label) = row.get("label") {
+                assert_eq!(&serde_json::from_str::<Value>(&request.wire()?).unwrap()["label"], label, "{name}");
+            }
+            assert_eq!(request.minimum_booking()?, amount("floor").or(amount("minimum")).or(amount("asked")).unwrap(), "{name}");
+            request.graph_plan_booking(16384, amount("paid").unwrap(), &policy)
+        }).is_ok();
+        assert_eq!(accepted, row["accepted"], "{name}");
+    }
 }

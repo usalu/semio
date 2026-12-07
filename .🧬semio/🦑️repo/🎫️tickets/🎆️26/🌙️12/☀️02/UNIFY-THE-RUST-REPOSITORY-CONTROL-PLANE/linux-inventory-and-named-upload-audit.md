@@ -1,0 +1,11 @@
+# Linux Inventory Law
+
+The expanded native filename inventory test was cross-built with the ticket shared entry cache and run under managed capacity in an isolated Linux 6.18.60-0-virt ARM64 guest. One named test passed. The test executable SHA-256 was `b1027a6d89986694306ef7ae97b5c93b3cae32b807a5fe07f71d01bb60b59dd4`. The build log and guest serial are `🗑️generated/linux-inventory-test-build.log` and `🗑️generated/routes/linux-inventory-native-names.serial`. Drivers are `build-linux-inventory-test.py` and `run-linux-inventory-guest.py`.
+
+# Named Fleet Upload
+
+A signed observation selected g1-m15 as compatible, idle, fresh, cut-covered and ready, with 4781 MiB free and no published availableMegabytes. The normal public command exited 2 after its 60-second action upload phase timed out; worker execution did not start. Placement and output receipts are `🗑️generated/routes/named-profile-legacy-telemetry-placement.json` and `🗑️generated/routes/named-profile-legacy-telemetry-public.log`. This does not qualify the updated placement policy.
+
+A later independent signed probe returned 200 for cache health and status and 503 Busy with Retry-After 1 for a CAS read. This suggests contention but does not prove which call stalled during the upload. The current action shipping path first computes and checks content digests, then uploads missing blobs; for this test-file command absent an overlay its input consists of request JSON plus the serialized directory, command and action, not the checkout. The request size was not retained, so it cannot be measured exactly after staging cleanup. A normal retry uses the CAS missing check and may reuse retained blobs; its nonce creates a fresh request digest and lease. The timeout receipt does not establish that the specific attempt reached CAS.
+
+At 08:06 CET the fresh signed preflight selected g1-m18 with 5,177 MiB free. The ordinary named macOS Test File request reached the fleet content store and returned HTTP 507 before worker execution. The service reported 12.52 GiB free against a 12.52 GiB hard reserve. This identifies a concrete storage admission failure for this run; the earlier timeout is a separate observation. [Placement](🗑️generated/routes/named-profile-0806-placement.json) · [Public refusal](🗑️generated/routes/named-profile-0806-public.log)

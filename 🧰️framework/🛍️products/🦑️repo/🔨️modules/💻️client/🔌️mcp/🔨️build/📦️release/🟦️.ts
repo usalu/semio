@@ -1,6 +1,6 @@
 import {nativeRepoPublicationV1} from "../📍️publication/🟦️.ts";
 import {createHash} from "node:crypto";
-import {lstat,mkdtemp,realpath,rm,writeFile} from "node:fs/promises";
+import {lstat,mkdir,mkdtemp,realpath,rm,writeFile} from "node:fs/promises";
 import {basename,dirname,join,normalize,relative,resolve} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {
@@ -75,7 +75,10 @@ export async function verifyFrozenRepoReleaseSourceV1(cut:SourceCut,source:strin
   }
   await control.yieldContinuation();
  }});
- if(!verified.ok||verified.extra.length||verified.digest!==cut.digest)throw Error("Frozen release source changed before publication");
+ if(!verified.ok||verified.extra.length||verified.digest!==cut.digest){
+  const describe=(rows:readonly string[])=>rows.length===0?"0":`${rows.length} (${rows.slice(0,4).map(row=>JSON.stringify(row.slice(0,256))).join(", ")})`;
+  throw Error(`Frozen release source changed before publication. Digest match ${verified.digest===cut.digest}. Changed ${describe(verified.changed)}. Extra ${describe(verified.extra)}.`);
+ }
  checkResourceLeaseControl(control);
  if(observed)profileMarkV1("repo.release-source.native-observed",JSON.stringify({files:observed}));
  return observed;
@@ -91,6 +94,7 @@ export async function stageFrozenRepoReleaseV1(options:Readonly<{cut:SourceCut;f
  if(dirname(cut.root)!==checkoutSnapshotBaseV1(cut.origin)||seal.digest!==cut.digest)throw Error("Exact frozen checkout state required");
  const file=await lstat(source);
  if(!file.isFile()||file.nlink!==1||file.size!==facts.binary.bytes)throw Error("Frozen release executable extent differs from compiler capture");
+ await mkdir(cut.state,{recursive:true});
  const scratch=await mkdtemp(join(cut.state,"fr-"));
  try{
   const receipt=join(scratch,receiptName),text=JSON.stringify(facts)+"\n";
@@ -115,7 +119,7 @@ export async function buildFrozenRepoReleaseV1(options:Readonly<{workspace:strin
  const leaseDirectory=repositoryLeaseDirectoryV1(workspace);
  const check=()=>checkResourceLeaseControl(control);
  publishRepoUiRustInputsV1(workspace,projectRepoUiRustInputsV1(workspace),check);
- const cut=await captureFrozenRepoReleaseSourceV1(workspace,invocation,control,prior);
+ const cut=await captureFrozenRepoReleaseSourceV1(workspace,tail,invocation,control,prior);
  const sourceManifest=join(cut.root,tail);
  if(relative(await realpath(cut.root),await realpath(sourceManifest))!==normalize(tail))throw Error("Release Cargo manifest must be physically contained in the frozen checkout");
  let result:Readonly<{receipt:PublishedCargoExecutableReceiptV1;facts:ReleaseFacts}>|undefined;

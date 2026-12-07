@@ -3,7 +3,7 @@ use super::*;
 use semio_framework_io_ports::{ChildAdmissionRead,erase_child_admission_source};
 use semio_framework_value::retained_clone::RetainedCloneGrant;
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
-use semio_s_artifact_draw_drawing_editor::child_editor::DRAWING_CHILD_VECTOR_READ;
+use semio_s_artifact_draw_drawing_model::vector_source::DRAWING_CHILD_VECTOR_READ;
 #[test]fn layout_plan_retains_actual_drawing_sources_and_publishes_one_item_per_turn(){
  let corpus:serde_json::Value=serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../🎬️scene/🧵️drawing/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let transport:serde_json::Value=serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../🧬️schema/🧬️mutations/🖊️set-page-background-drawing/🧪️tests/🔣️transport.json")).unwrap();
  for row in corpus["cases"].as_array().unwrap(){let mut snapshot=semio_s_artifact_layout_layout_model::io::text::snapshot::snapshot_wire_codec::default_document();snapshot.pages[0].frames.clear();snapshot.pages[0].parent_page_id=None;snapshot.pages[0].layers.clear();snapshot.background_drawing=Some(semio_framework_pack_json::from_json_str(&transport["cases"][0]["input"]["SetPageBackgroundDrawing"]["drawing"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());

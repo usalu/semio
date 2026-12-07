@@ -51,9 +51,10 @@ const registryAuthority=current&&process.env.SEMIO_PROOF_NATIVE_OWNER_REGISTRY==
 const projectMarker=projectAssembly?"graph.native-project-assembly.served":"graph.native-project.served";
 
 const directIngress=nativeIngress||directGraph||projectIngress;
+const borrowedCurrent=process.env.SEMIO_PROOF_NATIVE_BORROWED_CURRENT;
 const queryEnvironment=(language:"en"|"de",nativeWorker=true,currentWorker="native",baseline=false)=>({
  ...process.env,
- ...directIngress?{SEMIO_HOST_CAPACITY_GRANT:undefined,SEMIO_HOST_CAPACITY_PLAN:undefined,SEMIO_RUN_DIRECTORY:undefined,SEMIO_RUN_ID:undefined}:{},
+ ...directIngress?{...borrowedCurrent?{}:{SEMIO_HOST_CAPACITY_GRANT:undefined,SEMIO_HOST_CAPACITY_PLAN:undefined},SEMIO_RUN_DIRECTORY:undefined,SEMIO_RUN_ID:undefined}:{},
  ...projectIngress?{SEMIO_BUILD_GRAPH_POLICY:undefined,SEMIO_BUILD_REUSE_GRAPH:undefined}:{},
  SEMIO_PROOF_PROJECT_WORKER:!current&&nativeWorker?process.env.SEMIO_PROOF_PROJECT_WORKER:undefined,
  SEMIO_PROOF_CURRENT_CATALOGUE:current?currentWorker:undefined,SEMIO_PROOF_CATALOGUE_BASELINE:baseline?"1":undefined,
@@ -403,6 +404,91 @@ test("actual public native catalogue queries consume the owned generation store"
   return (await loadGenerationGraphV1(generationHostV1(root,original,phase,registry),{policy:"current"})).graph;
  },{owner:"catalogue-fixture-reference",maximumElapsedMilliseconds:20000,arguments:["graph"]});
  expect(graph.projects.p0.targets.build.inputs).toEqual(portable);
+ if(borrowedCurrent){
+  if(!capturedProof||!process.env.SEMIO_HOST_CAPACITY_GRANT||!process.env.SEMIO_HOST_CAPACITY_PLAN)throw Error("Physical inherited grant required by this Graph fixture");
+  if(borrowedCurrent!=="baseline"&&borrowedCurrent!=="candidate")throw Error("Supported borrowed Graph fixture actor required");
+  const candidate=borrowedCurrent==="candidate",carried=process.env.SEMIO_HOST_CAPACITY_GRANT,plan=JSON.parse(process.env.SEMIO_HOST_CAPACITY_PLAN);
+  expect(plan.id).toBe(carried);
+  const {hostCapacityDirectoryV1}=await from("🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts");
+  const capacity=hostCapacityDirectoryV1(),grantPath=join(capacity,"grants",carried+".json");
+  const grant=JSON.parse(await readFile(grantPath,"utf8"));
+  expect(grant.id).toBe(carried);
+  expect(grant.pid).not.toBe(process.pid);
+  if(candidate)expect(await readFile(join(capacity,"ledger.version"),"utf8")).toBe("repo-capacity-ledger-v1\n");
+  const sameGrant=async()=>{
+   const held=JSON.parse(await readFile(grantPath,"utf8"));
+   expect([held.id,held.pid,held.startMs,held.reservedMegabytes]).toEqual([grant.id,grant.pid,grant.startMs,grant.reservedMegabytes]);
+  };
+  const names=[...new Set(Object.values(graph.projects as Record<string,{targets:Record<string,unknown>}>).flatMap(row=>Object.keys(row.targets)))].sort();
+  const options=["--tool=semio","--graph-policy=current"];
+  for(const [args,language,expected,marker] of [
+   [["show","project","p2","--json"],"de",graph.projects.p2,"graph.native-current-project.ingress-served"],
+   [["graph","--json"],"en",graph,"graph.native-current.ingress-served"],
+   [["show","targets","--json"],"de",names,"graph.native-current-catalogue.ingress-served"],
+   [["show","projects","--json"],"en",Object.keys(graph.projects).sort(),"graph.native-current-catalogue.ingress-served"],
+  ] as const){
+   const answer=query([...args,...options],language);
+   const notes=answer.stderr.toString();
+   expect(answer.exitCode,notes).toBe(0);
+   expect(JSON.parse(answer.stdout.toString())).toEqual(expected);
+   expect(notes.includes("door.runtime")).toBe(!candidate);
+   expect(notes.includes(marker)).toBe(candidate);
+   expect(notes.includes("graph.native-current.borrowed")).toBe(candidate);
+   await sameGrant();
+  }
+  if(candidate){
+   const {withRepositoryCacheStoreV1}=await from(library+"/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts");
+   await workspace.invoke(async original=>{
+    const phase=createIssuedResourceControlV1(original,"test:borrowed-graph-diagnostics",0);
+    await withRepositoryCacheStoreV1(root,"diagnostics",original,phase,async store=>{await store.recheck();});
+   },{owner:"borrowed-graph-report-fixture",maximumElapsedMilliseconds:20000,arguments:["graph"]});
+   const request=["graph",...options,"--file=borrowed-report.json"],marker="graph.native-current.ingress-served";
+   const saved=query(request,"de"),notes=saved.stderr.toString(),report=saved.stdout.toString().trim();
+   expect(saved.exitCode,notes).toBe(0);
+   expect(notes).toContain(marker);
+   expect(notes).toContain("graph.native-current.borrowed");
+   expect(notes).not.toContain("door.runtime");
+   expect(report.startsWith(root+"/")).toBe(true);
+   expect(await readFile(report,"utf8")).toBe(JSON.stringify(graph,null,2)+"\n");
+   await verifyReportWaitV1(request.map(word=>word.startsWith("--file=")?"--file=borrowed-cancelled.json":word),
+    join(dirname(report),"borrowed-cancelled.json"),marker,{native:true});
+   await sameGrant();
+   const badPlan={...plan,cpu:plan.cpu+1};
+   const refused=Bun.spawnSync([gate,"--repo",root,"show","projects","--json",...options],{
+    cwd:root,env:{...queryEnvironment("de"),SEMIO_HOST_CAPACITY_PLAN:JSON.stringify(badPlan)},stdout:"pipe",stderr:"pipe",timeout:40000,
+   });
+   expect(refused.stderr.toString()).not.toContain("graph.native-current.borrowed");
+   expect(refused.stderr.toString()).toContain("door.runtime");
+   await sameGrant();
+   const sdk=process.env.SEMIO_PROOF_NATIVE_CURRENT_SDK;
+   if(sdk){
+    const [{Client},{StdioClientTransport}]=await Promise.all([
+     import(pathToFileURL(join(sdk,"dist/esm/client/index.js")).href),import(pathToFileURL(join(sdk,"dist/esm/client/stdio.js")).href),
+    ]);
+    const client=new Client({name:"borrowed-current-graph",version:"1"});
+    let session:string|undefined;
+    try{
+     await client.connect(new StdioClientTransport({command:gate,args:["mcp","codex","--repo",root],cwd:root,env:queryEnvironment("en")}));
+     const body=(await client.callTool({name:"show_project",arguments:{name:"p2",agent:"borrowed-graph-proof",language:"de",tool:"semio"}},undefined,{timeout:45000})).structuredContent;
+     session=body?.agent?.session;
+     expect(body?.ok,JSON.stringify(body)).toBe(true);
+     expect(body?.data).toEqual(graph.projects.p2);
+     expect(body?.stderr).toContain("graph.native-current.borrowed");
+     expect(body?.stderr).toContain("graph.native-current-project.ingress-served");
+     expect(body?.stderr).not.toContain("door.runtime");
+     await sameGrant();
+     console.log(JSON.stringify({mcp:"show_project",borrowed:true,durationMs:body?.durationMs}));
+    }finally{
+     await client.close();
+     if(session){
+      const ended=Bun.spawnSync([gate,"--repo",root,"--lang=en","session","close",session,"--json"],{cwd:root,env:queryEnvironment("en"),stdout:"pipe",stderr:"pipe",timeout:15000});
+      expect(ended.exitCode,ended.stderr.toString()).toBe(0);
+     }
+    }
+   }
+  }
+  return;
+ }
  const staleReport=process.env.SEMIO_PROOF_NATIVE_STALE_REPORT;
  if(staleReport){
   if(!capturedProof||!["project-baseline","graph-baseline","project-candidate","graph-candidate","catalogue-candidate"].includes(staleReport))throw Error("Exact private stale report mode required");

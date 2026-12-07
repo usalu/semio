@@ -3,27 +3,15 @@
 use super::*;
 
 //#region 🔖️WindowEngagement
-pub(super) fn layout_window_engagement(config: &LayoutWindowConfig, transient: &LayoutWindowTransient, label: &str, labels: &LayoutLabels) -> WindowEngagement {
+pub(super) fn layout_window_engagement(config: &LayoutWindowConfig, label: &str, labels: &LayoutLabels) -> WindowEngagement {
     WindowEngagement {
         session_active: Some(false),
         options: None,
-        input: Some(WindowEngagementInput {
-            id: Some(format!("layout-engagement-{label}")),
-            value: Some(transient.engagement_input.clone()),
-            placeholder: Some("undo, redo, export png".into()),
-            disabled: None,
-            on_change: Some(ActionDescriptor { controller_id: LAYOUT_PLAY_APP_ID.into(), action: "engagementInput".into(), args: None }),
-            on_submit: Some(ActionDescriptor { controller_id: LAYOUT_PLAY_APP_ID.into(), action: "engagementSubmit".into(), args: None }),
-            on_repeat_last: None,
-            on_abort: None,
-        }),
+        input: None,
         control: None,
         controls: None,
         status: Some(vec![WindowEngagementStatus { id: format!("layout-status-{label}"), text: format!("{} {}", labels.page.as_str(), config.active_page_id) }]),
-        possible_engagements: Some(vec![
-            WindowEngagementPossible { id: "layout.eng.undo".into(), label: labels.undo.into(), detail: None, action: Some(ActionDescriptor { controller_id: LAYOUT_PLAY_APP_ID.into(), action: "undo".into(), args: None }) },
-            WindowEngagementPossible { id: "layout.eng.redo".into(), label: labels.redo.into(), detail: None, action: Some(ActionDescriptor { controller_id: LAYOUT_PLAY_APP_ID.into(), action: "redo".into(), args: None }) },
-        ]),
+        possible_engagements: None,
         requested_utility: None,
     }
 }

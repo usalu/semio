@@ -1,0 +1,55 @@
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🦀️.rs
+@@ -190,7 +190,7 @@
+ 
+ fn close_recipient(control:&mut NativeDecodeControl<'_>,demand:RetirementDemand,grant:RetainedCloneGrant,last_work:&mut u128)->Result<Option<RetainedCloneStep>,OriginalRetirementFailure>{
+  match control.with_allocated_effect_reported(quoted(demand,grant),RetainedHistorySourceDecode::work_demand(grant),|control,effect|control.close_retirement_recipient(effect.grant().maximum_copy_bytes,effect)){
+-  Ok(Some((poll,spent)))=>{let idle=poll.work()==0&&match &poll{RetainedWorkPoll::Pending{..}=>true,RetainedWorkPoll::Complete(turn)=>matches!(&turn.result,Ok(RetainedCloneStep::Progress(progress)) if *progress==RetainedCloneProgress::default())};let step=polled(poll,last_work);*last_work=spent;if idle{Ok(None)}else{step.map(Some)}},
++  Ok(Some((poll,spent)))=>{let step=polled(poll,last_work);*last_work=spent;step.map(Some)},
+   Ok(None)=>Ok(None),
+   Err(error)=>Err(OriginalRetirementFailure::from_work_refusal(error)),
+  }
+@@ -418,7 +418,8 @@
+         let (result, issued) = with_control(&mut self.receipt, &mut self.recipient, &mut self.allocation, self.maximum, turn, grant, false, work, &mut self.last_native_work, |control| {
+             if control.has_retirement_pending_close()||finish_storage {
+                 let raw = close_recipient(control,demand,grant,last_work);
+-                if matches!(raw, Ok(None)) { *block = "close-blocked"; return (Ok(RetainedHistorySourceStep::Blocked), None); }
++                let idle = match &raw { Ok(None) => true, Ok(Some(RetainedCloneStep::Progress(progress))) => *progress == RetainedCloneProgress::default(), _ => false };
++                if idle { *block = "close-blocked"; return (Ok(RetainedHistorySourceStep::Blocked), None); }
+                 let progress = match &raw {
+                     Ok(step) => step.as_ref().map_or_else(Default::default, |step| step.progress()),
+                     Err(error) => error.retained_progress(),
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🧩️composition-and-retained-decode/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🧪️tests/🔬️unit/🧩️composition-and-retained-decode/🦀️.rs
+@@ -298,7 +298,7 @@
+     let mut decode = RetainedHistoryDecode::new((0, bytes.len()), limits, false, allocation).expect("admit retained decode");
+     let turn = FlaggedTurn::new();
+     let mut history = None;
+-    let (mut passes, mut starved) = (0usize, 0usize);
++    let (mut passes, mut starved, mut idle) = (0usize, 0usize, 0usize);
+     let step = 'settled: loop {
+         passes += 1;
+         assert!(passes <= 64, "the close starved after {starved} unfunded steps in {passes} passes: {}", decode.diagnostic(loan.maximum_copy_bytes));
+@@ -315,15 +315,19 @@
+             let progress = decode.take_receipt().map_or_else(RetainedCloneProgress::default, |(_, progress)| progress);
+             if unfunded {
+                 starved += 1;
+-                assert!(!(step == RetainedHistorySourceStep::Progress && progress == RetainedCloneProgress::default()), "an unfunded close must end the pass as Blocked: {}", decode.diagnostic(remaining.maximum_copy_bytes));
+-                assert!(decode.diagnostic(remaining.maximum_copy_bytes).contains("blocked_by=close-blocked"), "the unfunded close must name its reason: {}", decode.diagnostic(remaining.maximum_copy_bytes));
+-                assert_eq!(decode.demands(remaining.maximum_copy_bytes).expect("quote after the step"), stored, "the live quote is unchanged by the unfunded step");
++                if progress == RetainedCloneProgress::default() {
++                    assert_eq!(step, RetainedHistorySourceStep::Blocked, "a close step without a receipt must end the pass as Blocked: {}", decode.diagnostic(remaining.maximum_copy_bytes));
++                    assert!(decode.diagnostic(remaining.maximum_copy_bytes).contains("blocked_by=close-blocked"), "the idle close must name its reason: {}", decode.diagnostic(remaining.maximum_copy_bytes));
++                    assert_eq!(decode.demands(remaining.maximum_copy_bytes).expect("quote after the step"), stored, "the live quote is unchanged by an idle close step");
++                    idle += 1;
++                }
+             }
+             if matches!(step, RetainedHistorySourceStep::Ready | RetainedHistorySourceStep::Fault) { break 'settled step }
+             if progress == RetainedCloneProgress::default() { break }
+             spent = spent.checked_add(progress).expect("pass progress fits");
+         }
+     };
++    assert!(idle > 0, "no starved close step ended without a receipt, so the idle shape was never exercised");
+     assert_eq!(step, RetainedHistorySourceStep::Ready, "{:?}", decode.fault());
+     assert_eq!(history, Some(log));
+ }

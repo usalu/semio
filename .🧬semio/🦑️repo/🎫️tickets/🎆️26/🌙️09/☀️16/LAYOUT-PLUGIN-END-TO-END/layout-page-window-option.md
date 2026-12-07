@@ -1,0 +1,9 @@
+# Layout Page Window Option
+
+The editor Page window measure is published only for the actual addressed Blueprint or Preview window instance. It uses that window's config, actual page IDs and names, and the same first-page fallback as the canvas. Its localized label uses the existing English/German terminology, and its `setActivePage` action receives the selected `value` through the existing typed argument bridge. The renderer qualifies measure IDs by window and attaches the actual `windowId`; the existing config reducer addresses the corresponding concrete owner. Runtime refresh and duplicate-window behavior still require browser verification.
+
+The language-neutral fixture and JSON schema cover both kinds, stale page fallback, and an unrelated window. Managed Bun checked the schema with Ajv and the four selection cases independently using SQLite. The real app-level test was authored before the hook; it has not been run, and Rust source parsing is not a type check.
+
+The separate read-only Layout viewer currently declares no actions, has only a Noop command and NoConfig, and hardcodes its first page in Preview rendering. A genuine viewer Page option therefore requires its own addressed viewer window config, view-only action/command and rendering path; that is not implemented by the editor option.
+
+The viewer cannot reuse the editor-owned window config without violating the viewer purity boundary. A viewer Page-only owner is a legitimate narrower model, but its complete implementation must additionally register the viewer window config owner, a view-only command decoder and window-targeted mutation, a retained tool-job factory with original admission/retirement, and the action in the viewer manifest. The existing BIM viewer provides those primitives, but they are not a generic drop-in. No partial viewer action or fabricated mutation was added.

@@ -118,7 +118,7 @@ export function renderBuildDoorRefusalV1(route:Extract<BuildDoorRouteV1,{kind:"r
 }
 
 /** 🪛️ What the front door needs from its process: output, exit code and the loader of one light command. */
-export type BuildDoorPortsV1=Readonly<{snapshot?:(operation:readonly string[])=>Promise<number|undefined>;write:(line:string)=>void;error:(line:string)=>void;exit:(code:number)=>void;load:(operation:string)=>Promise<Readonly<Record<string,unknown>>>;dashboard?:(root:string,args:readonly string[],environment:NodeJS.ProcessEnv)=>Promise<number>;restart?:(run:()=>Promise<void>,argv:readonly string[],environment:NodeJS.ProcessEnv,canRestart:()=>boolean)=>Promise<void>}>;
+export type BuildDoorPortsV1=Readonly<{claim?:()=>Promise<void>;snapshot?:(operation:readonly string[])=>Promise<number|undefined>;write:(line:string)=>void;error:(line:string)=>void;exit:(code:number)=>void;load:(operation:string)=>Promise<Readonly<Record<string,unknown>>>;dashboard?:(root:string,args:readonly string[],environment:NodeJS.ProcessEnv)=>Promise<number>;restart?:(run:()=>Promise<void>,argv:readonly string[],environment:NodeJS.ProcessEnv,canRestart:()=>boolean)=>Promise<void>}>;
 
 /** 🖥️ The ports of the real process. */
 export function buildDoorProcessPortsV1():BuildDoorPortsV1{
@@ -159,6 +159,7 @@ export async function runBuildDoorV1(root:string,typed:readonly string[],environ
  const route=plan.route,localized={...environment,SEMIO_LANGUAGE:plan.language};
  if(route.kind==="help"){ports.write(buildHelpForArgumentsV1(route.args,localized));return "handled";}
  if(route.kind==="refused"){ports.error(renderBuildDoorRefusalV1(route,plan.language,rules));ports.exit(rules.refusedExitCode);return "handled";}
+ if(route.kind==="full")await ports.claim?.();
  if(ports.snapshot){
   const code=await ports.snapshot(buildDoorOperationV1(typed,environment,sources.catalogue,rules));
   if(code!==undefined){ports.exit(code);return "handled";}

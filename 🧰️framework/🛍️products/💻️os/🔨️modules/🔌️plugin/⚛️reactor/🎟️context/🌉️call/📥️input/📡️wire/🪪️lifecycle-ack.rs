@@ -222,7 +222,7 @@ mod tests {
         let mut retirement = RetainedCloneProgress::default();
         for _ in 0..128 {
             if owner.terminal_is_empty() { break; }
-            caller.retirement_turn(stock, |cx| super::super::retire_step(&mut owner, cx)).unwrap();
+            caller.retirement_turn(stock, |cx| semio_plugin_abi::actor_input_receipt::retire_step(&mut owner, cx)).unwrap();
             retirement = retirement.checked_add(caller.receipt()).unwrap();
         }
         assert!(owner.terminal_is_empty());

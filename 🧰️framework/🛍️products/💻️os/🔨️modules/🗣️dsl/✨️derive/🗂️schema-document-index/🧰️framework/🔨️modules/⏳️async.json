@@ -1,0 +1,8 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/⏳️async",
+  "documents": {
+    "framework/async/publication-claim-return/schema.json": "🧰️framework/🔨️modules/⏳️async/♻️cancel-return/📬️claim/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/async/worker-parking/schema.json": "🧰️framework/🔨️modules/⏳️async/🔔️worker-parking/🧬️schema/🔣️.json"
+  }
+}

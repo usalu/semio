@@ -1,0 +1,24 @@
+{
+  "blobs": [
+    {
+      "class": "unreferenced",
+      "bytes": 3,
+      "eligible": true
+    },
+    {
+      "class": "pinned",
+      "bytes": 5,
+      "eligible": false
+    },
+    {
+      "class": "leased",
+      "bytes": 7,
+      "eligible": false
+    },
+    {
+      "class": "young",
+      "bytes": 11,
+      "eligible": false
+    }
+  ]
+}

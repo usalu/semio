@@ -83,7 +83,7 @@ test("a compile under a grant that grew after the process started plans with the
  const directory=mkdtempSync(join(output,"grant-")),grants=join(directory,"grants");mkdirSync(grants,{recursive:true});
  const plan={version:1,id:"abcdefgh",jobs:1,cpu:1,memoryMegabytes:2048,fixedMegabytes:1536,floorMegabytes:4096},environment={SEMIO_HOST_CAPACITY_DIRECTORY:directory,SEMIO_HOST_CAPACITY_GRANT:"abcdefgh",SEMIO_HOST_CAPACITY_PLAN:JSON.stringify(plan)};
  const before=await readCompileUnitsHostV1({environment,cores:10});expect([before.grantedJobs,before.grantedMegabytes],"without a readable row the carried plan holds").toEqual([1,2048]);
- writeFileSync(join(grants,"abcdefgh.json"),JSON.stringify({id:"abcdefgh",operation:"run",jobs:4,cpu:4,reservedMegabytes:9728,admittedAtMs:1,observedMegabytes:3000,pid:process.pid,bootAtMs:1,grownAtMs:2}));
+ writeFileSync(join(grants,"abcdefgh.json"),JSON.stringify({id:"abcdefgh",operation:"run",jobs:4,cpu:4,reservedMegabytes:9728,admittedAtMs:1,observedMegabytes:3000,pid:process.pid,startMs:1,bootAtMs:1,grownAtMs:2}));
  const after=await readCompileUnitsHostV1({environment,cores:10});expect([after.grantedJobs,after.grantedMegabytes],"the grown row is followed").toEqual([4,8192]);
  const measured=new Map(Array.from({length:16},(_,index)=>[`u${index}`,[{peakRssBytes:900*1048576}]] as const)),one=await readCompileUnitsHostV1({environment:{SEMIO_HOST_CAPACITY_PLAN:JSON.stringify(plan)},cores:10,history:measured});
  const decision=planCompileUnitsV1({...one,availableMegabytes:20000,pressure:"normal"});

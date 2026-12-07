@@ -19,6 +19,7 @@ path = "../../🦀️.rs"
 testkit = ["dep:semio-framework-job", "semio-framework-job/testkit"]
 
 [dependencies]
+semio-framework-hash = { workspace = true }
 semio-framework-2d-text-font = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📦️packages/🦀️rust" }
 semio-framework-job = { workspace = true, optional = true }
 semio-framework-value = { workspace = true }

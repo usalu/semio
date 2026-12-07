@@ -1,0 +1,109 @@
+{
+  "page": [
+    180,
+    100
+  ],
+  "margins": {
+    "left": 10,
+    "top": 12,
+    "right": 30,
+    "bottom": 8
+  },
+  "columns": {
+    "count": 3,
+    "gutter": 10
+  },
+  "guides": [
+    [
+      16,
+      25,
+      30,
+      0
+    ],
+    [
+      70,
+      26,
+      13,
+      5
+    ]
+  ],
+  "expected": [
+    [
+      "layout.page-bg",
+      [
+        0,
+        0
+      ],
+      [
+        180,
+        0
+      ]
+    ],
+    [
+      "layout.guide.margin",
+      [
+        10,
+        12
+      ],
+      [
+        150,
+        12
+      ]
+    ],
+    [
+      "layout.guide.guide",
+      [
+        16,
+        25
+      ],
+      [
+        46,
+        25
+      ]
+    ],
+    [
+      "layout.guide.guide",
+      [
+        70,
+        26
+      ],
+      [
+        83,
+        26
+      ]
+    ],
+    [
+      "layout.guide.column",
+      [
+        10,
+        12
+      ],
+      [
+        50,
+        12
+      ]
+    ],
+    [
+      "layout.guide.column",
+      [
+        60,
+        12
+      ],
+      [
+        100,
+        12
+      ]
+    ],
+    [
+      "layout.guide.column",
+      [
+        110,
+        12
+      ],
+      [
+        150,
+        12
+      ]
+    ]
+  ]
+}

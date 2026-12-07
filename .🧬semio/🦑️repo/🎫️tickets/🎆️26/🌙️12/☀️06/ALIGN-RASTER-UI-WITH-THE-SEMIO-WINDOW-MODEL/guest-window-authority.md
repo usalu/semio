@@ -1,0 +1,11 @@
+# Guest Window Authority
+
+Window actions arrive as an exact `ActionAddress`; the original manifest receiver validates its window id and kind and projects the request view before dispatch. The mounted typed-command path captures the window-config authority from that view and retains it through publication.
+
+The pending typed-command preparation previously initialized only the origin window. Raster's Navigator command instead declares the Composite named in its payload, so a first gesture against an uninitialized target could reach capture without its partition. Preparation now validates and initializes that exact typed target. The mounted regression exercises the Navigator command bridge before either Composite has been addressed.
+
+The separately observed live Composite-origin publication refusal remains unexplained; the target initialization change does not establish its cause. The nested test file is not resolved by `repo test-file`; a package-filtered `repo cargo test` was cancelled while compiling to avoid competing with publication. No test result was obtained.
+
+Raster now declares exact origin targets for Composite viewport and selection-merge updates and Composite or Navigator camera updates. Navigator recenter still names its explicit Composite target. A language-neutral bridge fixture checks focused-window disagreement and rejects invalid origin kinds. Window partition initialization no longer reports success on the same turn that an in-flight insertion completes; the next turn verifies the requested id, including when another window's birth was in flight. A syntax-only `repo exec` attempt did not finish its graph plan and was cancelled; these changes have not been compiled or tested.
+
+The republished Component exposed the root cause: Raster's original native registration declared no persisted Window owners even though the legacy constructor registered Composite and Navigator. The original declaration now composes both concrete config registrations and preserves its Composite transient registration. Its adjacent fixture verifies the exact original registration types and concrete kind ids. Both changed Rust files passed a syntax-only `repo tools exec --light` rustfmt parse; no build was started.

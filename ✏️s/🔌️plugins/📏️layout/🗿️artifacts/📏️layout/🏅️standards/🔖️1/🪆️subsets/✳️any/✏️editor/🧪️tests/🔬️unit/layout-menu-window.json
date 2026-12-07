@@ -1,0 +1,53 @@
+{
+  "pageRoutes": [
+    {
+      "focused": "preview-second",
+      "addressed": "blueprint-first",
+      "expected": "preview-second"
+    },
+    {
+      "focused": "closed-elsewhere",
+      "addressed": "preview-second",
+      "expected": "preview-second"
+    },
+    {
+      "focused": null,
+      "addressed": null,
+      "expected": "blueprint-first"
+    },
+    {
+      "focused": null,
+      "addressed": null,
+      "omitBlueprint": true,
+      "expected": "preview-second"
+    },
+    {
+      "focused": null,
+      "addressed": null,
+      "omitBlueprint": true,
+      "omitPreview": true,
+      "expected": null
+    }
+  ],
+  "previewMenu": [
+    {
+      "surface": "semantic-preview",
+      "activePreview": false,
+      "selection": []
+    },
+    {
+      "surface": "semantic-preview",
+      "activePreview": false,
+      "selection": [
+        "frame-1"
+      ]
+    },
+    {
+      "surface": "runtime-canvas",
+      "activePreview": true,
+      "selection": [
+        "frame-1"
+      ]
+    }
+  ]
+}

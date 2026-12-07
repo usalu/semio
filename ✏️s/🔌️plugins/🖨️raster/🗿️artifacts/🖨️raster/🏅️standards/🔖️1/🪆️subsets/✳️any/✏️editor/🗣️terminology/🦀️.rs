@@ -16,6 +16,7 @@ semio_ui_locale::app_labels! {
         bilinear: native_en "Bilinear sampling", native_de "Bilineare Abtastung", reuse_en "Bilinear sampling", reuse_de "Bilineare Abtastung";
         resize_pixels: native_en "Resize Pixels", native_de "Pixelgröße ändern", reuse_en "Resize Pixels", reuse_de "Pixelgröße ändern";
         crop_pixels: native_en "Crop Pixels", native_de "Pixel zuschneiden", reuse_en "Crop Pixels", reuse_de "Pixel zuschneiden";
+        crop_to_selection: native_en "Crop to Selection", native_de "Auf Auswahl zuschneiden", reuse_en "Crop to Selection", reuse_de "Auf Auswahl zuschneiden";
         invert_pixels: native_en "Invert Pixels", native_de "Pixel invertieren", reuse_en "Invert Pixels", reuse_de "Pixel invertieren";
         grayscale: native_en "Grayscale", native_de "Graustufen", reuse_en "Grayscale", reuse_de "Graustufen";
         clear_pixels: native_en "Clear Pixels", native_de "Pixel leeren", reuse_en "Clear Pixels", reuse_de "Pixel leeren";
@@ -28,6 +29,10 @@ semio_ui_locale::app_labels! {
         blur: native_en "Blur", native_de "Weichzeichnen", reuse_en "Blur", reuse_de "Weichzeichnen";
         sharpen: native_en "Sharpen", native_de "Schärfen", reuse_en "Sharpen", reuse_de "Schärfen";
         fill_selection: native_en "Fill Selection", native_de "Auswahl füllen", reuse_en "Fill Selection", reuse_de "Auswahl füllen";
+        select_all: native_en "Select All", native_de "Alles auswählen", reuse_en "Select All", reuse_de "Alles auswählen";
+        select_none: native_en "Deselect", native_de "Auswahl aufheben", reuse_en "Deselect", reuse_de "Auswahl aufheben";
+        select_invert: native_en "Invert Selection", native_de "Auswahl umkehren", reuse_en "Invert Selection", reuse_de "Auswahl umkehren";
+        mask_from_selection: native_en "Mask From Selection", native_de "Maske aus Auswahl", reuse_en "Mask From Selection", reuse_de "Maske aus Auswahl";
         rotate_clockwise: native_en "Rotate 90° Clockwise", native_de "90° im Uhrzeigersinn drehen", reuse_en "Rotate 90° Clockwise", reuse_de "90° im Uhrzeigersinn drehen";
         rotate_counterclockwise: native_en "Rotate 90° Counterclockwise", native_de "90° gegen den Uhrzeigersinn drehen", reuse_en "Rotate 90° Counterclockwise", reuse_de "90° gegen den Uhrzeigersinn drehen";
         brightness: native_en "Brightness", native_de "Helligkeit", reuse_en "Brightness", reuse_de "Helligkeit";
@@ -72,6 +77,12 @@ semio_ui_locale::app_labels! {
         brush_prefix: native_en "Brush", native_de "Pinsel", reuse_en "Brush", reuse_de "Pinsel";
         eraser: native_en "Eraser", native_de "Radiergummi", reuse_en "Eraser", reuse_de "Radiergummi";
         brush_size: native_en "Size", native_de "Größe", reuse_en "Size", reuse_de "Größe";
+        zoom: native_en "Zoom", native_de "Zoom", reuse_en "Zoom", reuse_de "Zoom";
+        selection_merge: native_en "Selection mode", native_de "Auswahlmodus", reuse_en "Selection mode", reuse_de "Auswahlmodus";
+        selection_replace: native_en "Replace", native_de "Ersetzen", reuse_en "Replace", reuse_de "Ersetzen";
+        selection_add: native_en "Add", native_de "Hinzufügen", reuse_en "Add", reuse_de "Hinzufügen";
+        selection_subtract: native_en "Subtract", native_de "Abziehen", reuse_en "Subtract", reuse_de "Abziehen";
+        selection_intersect: native_en "Intersect", native_de "Schnittmenge", reuse_en "Intersect", reuse_de "Schnittmenge";
         paint_target: native_en "Edit target", native_de "Bearbeitungsziel", reuse_en "Edit target", reuse_de "Bearbeitungsziel";
         paint_pixels: native_en "Pixels", native_de "Pixel", reuse_en "Pixels", reuse_de "Pixel";
         paint_mask: native_en "Mask", native_de "Maske", reuse_en "Mask", reuse_de "Maske";

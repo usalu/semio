@@ -363,7 +363,7 @@ fn paint2d_probe_scene() -> Paint2dScene {
         brush_color: "#e07020".into(),
         brush_hardness: 0.25,
         paint_target:"pixels".into(),mask_value:255,fill_tolerance:24,pixel_selection_json:None,
-        editing_options: Paint2dEditingOptions { filter_kind: "brightness".into(), filter_amount: 0.0, image_grid: Paint2dImageGrid { x: 0, y: 0, width: 512, height: 512, bilinear: true } },selection_cancellation:None,
+        editing_options: Paint2dEditingOptions { filter_kind: "brightness".into(), filter_amount: 0.0, image_grid: Paint2dImageGrid { x: 0, y: 0, width: 512, height: 512, bilinear: true } },selection_cancellation:None, selection_merge: None, composite_window_id: None, composite_camera_json: None,
         view_mode: "composite".into(),
         composite_viewport_json: None,
         lanes: Vec::new(),
@@ -418,4 +418,23 @@ fn paint2d_absent_pixel_selection_emits_no_coverage_lane(){
     assert!(spine.pixel_selection_json.is_none());
     assert_eq!(lanes.len(),2);
     assert!(!spine.lanes.iter().any(|lane|lane.lane=="pixelSelection"));
+}
+
+#[test]
+fn paint2d_window_selection_merge_is_projected_and_validated() {
+    let contract: serde_json::Value = serde_json::from_str(include_str!("../../🎬️scenes/🖼️plane/🎨️paint2d-scene/🎯️selection-merge/🧬️schema/🔣️.json")).unwrap();
+    let mut scene = paint2d_probe_scene();
+    for mode in contract["enum"].as_array().unwrap() {
+        let mode = mode.as_str().unwrap();
+        scene.selection_merge = Some(mode.into());
+        let value = scene.to_value();
+        assert_eq!(Paint2dScene::from_value(value).unwrap(), scene);
+        let wire = serde_json::to_value(&scene).unwrap();
+        assert_eq!(wire["selectionMerge"], mode);
+        assert_eq!(serde_json::from_value::<Paint2dScene>(wire).unwrap(), scene);
+        assert_eq!(scene.split_lanes().0.selection_merge.as_deref(), Some(mode));
+    }
+    scene.selection_merge = Some("toggle".into());
+    assert!(Paint2dScene::from_value(scene.to_value()).is_err());
+    assert!(serde_json::from_value::<Paint2dScene>(serde_json::to_value(&scene).unwrap()).is_err());
 }

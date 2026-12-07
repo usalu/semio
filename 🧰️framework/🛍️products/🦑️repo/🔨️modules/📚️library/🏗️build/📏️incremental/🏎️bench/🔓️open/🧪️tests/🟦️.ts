@@ -9,10 +9,11 @@ import slo from "../../🎯️slo/🔣️.json" with {type:"json"};
 import {benchJudgeV1,benchSeriesV1,benchSloIssuesV1,benchSelectV1,type BenchSloSetV1,type BenchSloV1} from "../../🟦️.ts";
 import {openEnvironmentV1,openLineFromOutputV1,openOutcomeV1,openPolicyV1,openScenarioIssuesV1,openScenariosV1,openSchemaV1,openValuesV1} from "../🟦️.ts";
 import {openArgumentsV1,runFirstOpenScenarioV1} from "../🏃️runner/🟦️.ts";
+import {requirePinnedTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const oracle=join(import.meta.dir,"🐍️oracle/🐍️.py"),ajv=new Ajv({strict:false,allErrors:true}),schema=openSchemaV1 as unknown as {definitions:Record<string,unknown>};
 const check=(name:string)=>ajv.compile({$ref:`#/definitions/${name}`,definitions:schema.definitions} as never);
-const python=(op:string,cases:readonly unknown[]):any[]=>{const run=spawnSync(process.env.SEMIO_TEST_PYTHON_BINARY??"python3",["-I",oracle],{input:JSON.stringify({op,cases}),encoding:"utf8"});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout);};
+const python=(op:string,cases:readonly unknown[]):any[]=>{const run=spawnSync(requirePinnedTestToolV1("python"),["-I",oracle],{input:JSON.stringify({op,cases}),encoding:"utf8"});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout);};
 const root=(at:string=import.meta.dir):string=>existsSync(join(at,"rust-toolchain.toml"))?at:root(join(at,".."));
 const set=slo as unknown as BenchSloSetV1,floor=set.slos.find(row=>row.probe==="first-open-dag-editor")!,scenario=openScenariosV1.scenarios[0]!;
 const judged=(objective:Pick<BenchSloV1,"goal"|"gate">,rate:number)=>benchJudgeV1({...floor,...objective},"neutral",benchSeriesV1({probe:floor.probe,tool:"neutral",lane:null,status:"measured",reason:null,samples:[{index:0,ok:true,exit:null,values:{fuelPerSecond:rate},startKind:null,loadPerCore:0.1}]})).status;

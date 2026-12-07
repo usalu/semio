@@ -290,3 +290,15 @@ fn a_read_of_a_guest_that_does_not_hold_the_document_answers_from_the_stored_pai
     let router = RoutingArtifactChannel::new(Arc::new(WorkspaceCatalog::fixed(note_and_cad_catalog())), None, "agent:test#sess".to_string(), unbound_plugin_artifacts(), None, crate::test_host_driver_policy(), serde_json::from_str(include_str!("../../../../🎚️config/💡️host-operation-policy.json")).expect("explicit host funding policy")).with_folder(Some(dir.path().to_path_buf()));
     assert!(router.unloaded_read(&[AppCommand::ReadArtifact], None, false).is_none(), "an unbound session has no stored pair to answer from");
 }
+
+/// 📄️ An app that declares the natural-file save command offers its plain file port ahead of the `artifact:out` archive; the rows are language-agnostic.
+#[test]
+fn natural_file_apps_offer_the_native_port_before_the_archive() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/natural-file-ports.json")).expect("neutral natural file port rows");
+    for row in fixture["rows"].as_array().expect("rows") {
+        let strings = |key: &str| -> Vec<String> { row[key].as_array().expect(key).iter().map(|value| value.as_str().expect(key).to_string()).collect() };
+        let commands = strings("commands");
+        let command_ids: Vec<&str> = commands.iter().map(String::as_str).collect();
+        assert_eq!(semio_os_mcp_plugin_runtime::artifact_app_frames::media_out_port_ids(strings("declared"), &command_ids), strings("ports"), "{}", row["id"]);
+    }
+}

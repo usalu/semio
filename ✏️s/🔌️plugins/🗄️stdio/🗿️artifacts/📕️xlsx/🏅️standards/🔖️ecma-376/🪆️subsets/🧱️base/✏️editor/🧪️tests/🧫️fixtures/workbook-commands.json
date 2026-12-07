@@ -1,0 +1,99 @@
+[
+  {
+    "action": "add-worksheet",
+    "args": {
+      "name": "Numbers"
+    },
+    "sheets": [
+      "Sheet 0",
+      "Numbers"
+    ]
+  },
+  {
+    "action": "rename-worksheet",
+    "args": {
+      "name": "Numbers",
+      "newName": "Zahlen"
+    },
+    "sheets": [
+      "Sheet 0",
+      "Zahlen"
+    ]
+  },
+  {
+    "action": "move-worksheet",
+    "args": {
+      "name": "Zahlen",
+      "position": 1
+    },
+    "sheets": [
+      "Zahlen",
+      "Sheet 0"
+    ]
+  },
+  {
+    "action": "move-worksheet",
+    "args": {
+      "name": "Sheet 0",
+      "position": 0
+    },
+    "sheets": [
+      "Zahlen",
+      "Sheet 0"
+    ],
+    "refused": true
+  },
+  {
+    "action": "move-worksheet",
+    "args": {
+      "name": "Sheet 0",
+      "position": 3
+    },
+    "sheets": [
+      "Zahlen",
+      "Sheet 0"
+    ],
+    "refused": true
+  },
+  {
+    "action": "add-worksheet",
+    "args": {
+      "name": "sheet 0"
+    },
+    "sheets": [
+      "Zahlen",
+      "Sheet 0"
+    ],
+    "refused": true
+  },
+  {
+    "action": "add-worksheet",
+    "args": {
+      "name": "Bad/Name"
+    },
+    "sheets": [
+      "Zahlen",
+      "Sheet 0"
+    ],
+    "refused": true
+  },
+  {
+    "action": "remove-worksheet",
+    "args": {
+      "name": "Zahlen"
+    },
+    "sheets": [
+      "Sheet 0"
+    ]
+  },
+  {
+    "action": "remove-worksheet",
+    "args": {
+      "name": "Sheet 0"
+    },
+    "sheets": [
+      "Sheet 0"
+    ],
+    "refused": true
+  }
+]

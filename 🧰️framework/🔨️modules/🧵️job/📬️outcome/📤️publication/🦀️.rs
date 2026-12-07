@@ -82,4 +82,4 @@ impl RetainedJobPublication{
 
 }
 impl Default for RetainedJobPublication{fn default()->Self{Self::new()}}
-impl Drop for RetainedJobPublication{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"publication reached Drop before original physical retirement");}}
+impl Drop for RetainedJobPublication{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"publication reached Drop before original physical retirement");}}

@@ -1,0 +1,11 @@
+# Hub Release Test Crate Audit
+
+The retained Hub Cargo log reports both test-named crates as ordinary library artifacts with optimized profile, profile.test=false and rlib outputs. Their names reflect their current source location and carving, not execution of Cargo test harnesses.
+
+The MP4 artifact and viewer manifests list semio-s-artifact-stdio-mp4-tests in ordinary dependencies. The artifact root uses it unconditionally for STDIO_MP4_DOCUMENT_SCHEMA, definition, native_codec, native_codecs, contribution, MP4_DIALECT, artifact_kind, assembly, declaration, io_registry, IO and editor modules. The viewer also reexports dialect, schema, IO and editor modules. The terrain artifact and editor list the relocated-engine crate in ordinary dependencies; production exports include IO, binary, glTF and OBJ serializers, GIS3D view/windows/config and viewer modules. Moving either dependency wholesale to dev-dependencies breaks runtime API.
+
+In the two inspected crate mirrors, actual test modules, including relocated-engine, snapshot, diff and operations tests, are gated by #[cfg(test)]. No direct fixture include or load appears in those two mirror files; this is not a complete audit of transitive runtime sources.
+
+The root semio-hub manifest unconditionally depends on semio-hub-gis and uses GisMapInferenceBindingV1; separating inference from GIS plugin assembly is a possible reuse boundary. However, the root also depends on semio-hub-native-openable, whose static provider requires stdio+GIS+VCS codec receipts and validates complete factories. The full feature-free stdio catalog directly depends on MP4 and many other artifacts, and the GIS composition directly depends on terrain and its editor/viewer registrations. Splitting the inference binding alone will not establish a smaller Hub closure.
+
+A future optimization would separate host-native inference and codec/factory contracts from full UI/plugin assembly, preserving trusted-catalog identity, factory coverage, schema and runtime behavior; retain product-specific modules only where each factory actually needs them. It must compare the exact requested five-module catalog, validate all expected factories and behavior, and measure closure and warm reuse. No existing root selection or feature flag was established as equivalent, and no package rename or Cargo change was made.

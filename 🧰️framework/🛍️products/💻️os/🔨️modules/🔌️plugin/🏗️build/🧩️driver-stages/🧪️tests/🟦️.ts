@@ -8,6 +8,7 @@ import supportSchema from "./📐️describe-support.json" with {type:"json"};
 import {Database} from "bun:sqlite";
 import argsCases from "./🔣️component-args.json" with {type:"json"};
 import argsSchema from "./📐️component-args.json" with {type:"json"};
+import lockAdmission from "./🔣️lock-admission.json" with {type:"json"};
 
 const driver = readFileSync(new URL("../🟦️.ts", import.meta.url), "utf8");
 const script = readFileSync(new URL("../📜️script.ts", import.meta.url), "utf8");
@@ -66,13 +67,13 @@ test("a requested prototype snapshot uses the same proved source root as a relea
   const entry = body("buildComponentClosureV1");
   expect(entry).toContain("snapshotSources: options.snapshotSources");
   const rooted = driver.split("async function runRepositoryComponentDriverV1")[1]!.split("\n}\n")[0]!;
-  expect(rooted).toContain('mode !== "release" && !options.snapshotSources');
+  expect(rooted).toContain('mode !== "release" && !options.snapshotSources && declared === repoRoot');
   expect(rooted).toContain('typeof options.snapshotSources === "string"');
   expect(rooted).toContain('declared !== repoRoot && requested !== undefined && requested !== declared');
   expect(rooted).toContain('const root = requested ??');
   expect(rooted).toContain('checkoutSnapshotOfV1(requested, repoRoot)');
   expect(rooted).toContain('lstatSync(requested).isDirectory()');
-  const capture = rooted.indexOf("captureCheckoutSnapshotV1(");
+  const capture = rooted.indexOf("captureRepositoryComponentSnapshotV1(");
   const proof = rooted.indexOf("requireCheckoutSnapshotRootV1(root, repoRoot)");
   const run = rooted.indexOf("runRepositoryComponentDriverRootedV1(repoRoot,root");
   expect(capture).toBeGreaterThan(0);
@@ -107,8 +108,60 @@ test("describe forwards the retained snapshot to the proved write-mode driver",(
  const entry=body("describeComponentsV1");
  expect(entry).toContain('describeMode:"write"');
  expect(entry).toContain("{snapshotSources:snapshotRoot}");
+ expect(entry).toContain("snapshotSettle:componentSnapshotLockSettlementV1(");
+ expect(body("buildComponentClosureV1")).toContain("componentSnapshotLockSettlementV1(repoRoot,pluginIds,mode,livePlan)");
  const rooted=driver.split("async function runRepositoryComponentDriverV1")[1]!.split("\n}\n")[0]!;
  for(const proof of ["requested !== declared","checkoutSnapshotOfV1(requested, repoRoot)","holdCheckoutSnapshotV1(repoRoot, basename(root))","requireCheckoutSnapshotRootV1(root, repoRoot)"])expect(rooted).toContain(proof);
+});
+
+test("selected and uncertain lock plans retain the admitted Cargo resolver",async()=>{
+ const signature="function componentSnapshotLockSettlementV1",start=driver.indexOf(signature),end=driver.indexOf("\n/** ",start);
+ const code=new Bun.Transpiler({loader:"ts"}).transformSync(driver.slice(start,end));
+ const db=new Database(":memory:");
+ const pass={passes:[{manifest:"/live/plugin/Cargo.toml"}]},ensure=async()=>({}),signal=new AbortController().signal;
+ try{for(const row of lockAdmission){
+  const calls:string[]=[];
+  const run=new Function("componentSnapshotPlanV1","settleSnapshotCargoLocksV1","relative","sep","DESCRIPTOR_EMITTER_MANIFEST_V1","cargoWorkspaceForManifest",code+";return componentSnapshotLockSettlementV1")(
+   ()=>{if(row.plan==="unresolved")throw Error("uncertain plan");return row.plan==="jobs"?{...pass,jobs:[{}]}:pass;},
+   async(input:{ensure?:unknown;scope?:unknown})=>{
+    expect(input.ensure).toBe(ensure);
+    calls.push(input.scope?"selected":"all");
+    if(row.fails)throw Error("lock resolution failed");
+    return [];
+   },
+   (_root:string,manifest:string)=>manifest.slice(6),"/","Cargo.toml",()=>({manifest:"Cargo.toml"}));
+  const pending=run("/live",new Set(["layout"]),"prototype",pass)(ensure)({stage:"/capture",files:[],signal});
+  if(row.fails)await expect(pending).rejects.toThrow("lock resolution failed");
+  else expect(await pending).toEqual([]);
+  const oracle=db.query("SELECT CASE WHEN ?='selected' THEN 'selected' ELSE 'all' END AS scope").get(row.plan) as {scope:string};
+  expect(calls).toEqual([oracle.scope]);expect(calls).toEqual([row.scope]);expect(calls.length).toBe(row.calls);
+ }}finally{db.close();}
+});
+
+test("the component capture owns the Cargo registry before running staged Cargo",async()=>{
+ const signature="async function captureRepositoryComponentSnapshotV1",start=driver.indexOf(signature),end=driver.indexOf("\n/** ",start);
+ const code=new Bun.Transpiler({loader:"ts"}).transformSync(driver.slice(start,end));
+ const names=["scriptInvocationEnvironment","withRepositoryCompilerStoreV1","readNativeStorageReservationPolicyV1","requireNativeStoragePathV1","acquireQueuedResourceLease","randomBytes","captureCheckoutSnapshotV1","withCompilerWorkspaceSharedWriteV1","stagedCargoLockEnsurerV1","captureOwnedCommandResultV1","settleSnapshotCargoLocksV1"];
+ const root="/live",stage="/stage",home="/rust/Cargo",signal=new AbortController().signal,control={signal},writer={signal};
+ for(const {fails} of lockAdmission.filter(row=>row.scope==="selected")){
+  const calls:string[]=[];
+  const run=new Function(...names,code+";return captureRepositoryComponentSnapshotV1")(
+   (_inv:unknown,env:unknown)=>env,
+   async(workspace:string,_mode:unknown,original:unknown,_env:unknown,body:Function)=>{expect(workspace).toBe(root);expect(original).toBe(control);calls.push("store");return body({environment:{CARGO_HOME:home},storage:{backing:{root:"/rust"}},control},control);},
+   ()=>({leaseDirectory:"/leases"}),
+   (storage:string,path:string)=>{expect(storage).toBe("/rust");expect(path).toBe(home);},
+   async(lease:{resource:string;mode:string;control:unknown;signal:AbortSignal})=>{expect(lease).toMatchObject({resource:"cargo:registry:"+home,mode:"shared",control,signal});calls.push("registry");return {release:()=>calls.push("release")};},
+   ()=>({toString:()=>"owner"}),
+   async(request:{workspace:string;signal:AbortSignal;settle:Function})=>{expect(request.workspace).toBe(root);expect(request.signal).toBe(signal);calls.push("capture");await request.settle({stage,signal});return {root:stage};},
+   async(_storage:unknown,_leases:unknown,original:unknown,body:Function,operation:string)=>{expect(original).toBe(control);expect(operation).toBe("offline-workspace-lock");calls.push("writer");return body(writer);},
+   (cargo:Function)=>()=>cargo(["update","--offline"],stage,signal),
+   async(program:string,args:string[],cwd:string,options:{env:unknown;control:unknown})=>{expect(program).toBe("cargo");expect(args).toEqual(["update","--offline"]);expect(cwd).toBe(stage);expect(options.control).toBe(writer);expect(options.env).toEqual({CARGO_HOME:home,CARGO_NET_OFFLINE:"true"});calls.push("cargo");if(fails)throw Error("staged Cargo failed");return {signal:null,status:0,stdout:"",stderr:""};},
+   async(input:{stage:string;ensure:Function})=>{expect(input.stage).toBe(stage);await input.ensure();return [];});
+  const pending=run(root,"prototype",{invocation:{},control,environment:{}},{});
+  if(fails)await expect(pending).rejects.toThrow("staged Cargo failed");
+  else expect(await pending).toBe(stage);
+  expect(calls).toEqual(["store","registry","capture","writer","cargo","release"]);
+ }
 });
 
 test("describe publishes support before preparation only for browser",async()=>{
@@ -121,4 +174,27 @@ test("describe publishes support before preparation only for browser",async()=>{
  }}finally{db.close();}
  const calls:string[]=[];await expect(runComponentDescribeV1({version:1,facet:"browser"},{support:async()=>{throw Error("support failed");},prepare:async()=>{calls.push("prepare");},build:async()=>{calls.push("build");}})).rejects.toThrow("support failed");expect(calls).toEqual([]);
  const entry=body("describeComponentsV1");expect(entry).toContain("new SupportScript(");expect(entry).toContain("repoRoot,invocation).run([])");
+});
+
+test("describe forwards the verified prototype emitter into the normal descriptor writer", () => {
+  const entry=body("describeComponentsV1");
+  expect(entry).toContain("descriptorEmitterPinArgumentsV1(publishedEmitter,mode,process.platform)");
+  expect(entry).toContain('describeMode:"write"');
+  expect(entry).toContain("...(emitterPin===undefined?{}:{emitterPin})");
+  const rooted=driver.slice(driver.indexOf("async function runRepositoryComponentDriverRootedV1"));
+  expect(rooted.indexOf("await ensurePinnedDescriptorEmitterV1(")).toBeGreaterThan(rooted.indexOf('if(mode!=="prototype"'));
+});
+
+test("managed source selects manifest and plan before the runtime driver",()=>{const entry=body("buildComponentClosureV1");expect(script).toContain("authority.sourceRoot");expect(entry).toContain("componentSnapshotPlanV1(repoRoot,sourceRoot,pluginIds,mode)");expect(driver).toContain("snapshotTargets?componentStageTargetV1(sourceRoot,toSource(row.manifest))");expect(driver).toContain("workspace:repoRoot,invocation:options.invocation");});
+
+
+test("the actual prototype runtime gate uses the declared or requested source",async()=>{
+ const rows=JSON.parse(readFileSync(new URL("./🔣️source-gate.json",import.meta.url),"utf8"));
+ expect(new Ajv({strict:true,allowUnionTypes:true}).compile({type:"array",items:{type:"object",additionalProperties:false,required:["name","declared","requested","expected","proof","settles"],properties:{name:{type:"string"},declared:{type:"string"},requested:{type:["string","boolean","null"]},expected:{type:"string"},proof:{type:"boolean"},settles:{type:"boolean"}}}})(rows)).toBe(true);
+ const source="async function runRepositoryComponentDriverV1"+driver.split("async function runRepositoryComponentDriverV1")[1]!.split("\n}\n")[0]+"\n}";
+ const code=new Bun.Transpiler({loader:"ts"}).transformSync(source), names=["readNativeCallerAuthorityV1","runRepositoryComponentDriverRootedV1","checkoutSnapshotOfV1","lstatSync","captureRepositoryComponentSnapshotV1","holdCheckoutSnapshotV1","basename","requireCheckoutSnapshotRootV1","isConcurrentEditV1","forgetCheckoutSnapshotStepV1"];
+ for(const row of rows){const seen:string[]=[],settle=()=>async()=>{seen.push("settle");return [];},run=new Function(...names,code+";return runRepositoryComponentDriverV1")(()=>({sourceRoot:row.declared}),async(_workspace:string,root:string)=>{seen.push("run:"+root);return root;},()=>true,()=>({isDirectory:()=>true}),async(_workspace:string,_mode:unknown,_options:unknown,_request:unknown,reconcile?:typeof settle)=>{await reconcile?.()();return "/snapshot";},async()=>{seen.push("hold");},(path:string)=>path,async()=>{seen.push("proof");return {digest:"digest"};},()=>false,async()=>{});
+  expect(await run("/live","prototype",{}, {invocation:{capabilities:{}},environment:{},control:{},log:()=>{},snapshotSettle:settle,...(row.requested===null?{}:{snapshotSources:row.requested})})).toBe(row.expected);
+  expect(seen.includes("proof")).toBe(row.proof);expect(seen.includes("settle")).toBe(row.settles);expect(seen.at(-1)).toBe("run:"+row.expected);
+ }
 });

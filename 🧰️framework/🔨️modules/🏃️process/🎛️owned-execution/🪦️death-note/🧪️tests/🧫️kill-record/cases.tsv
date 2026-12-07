@@ -1,0 +1,4 @@
+1796506829334	4242	1	-4711	SIGTERM	deadline	cargo build --release
+1796506829999	4243	4242	4711	SIGKILL	grace after timeout ended	bun run "a\\b" ü
+1796506830000	4244	1			repo service host stop	repo\ttool
+1796506830001	4245	1	99	SIGINT	cancellation	x

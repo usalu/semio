@@ -1,6 +1,7 @@
 """🧷 Reconcile each platform release input with its snapshot row."""
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -22,6 +23,9 @@ def verify_case(root, case):
         rows += rows
     expected_cut = digest(rows)
     checkout = root / ".cache/s" / expected_cut[:12]
+    if case.startswith("short-"):
+        checkout=root/"base/o"/sha256(str(root).encode()).hexdigest()[:4]/"c"/expected_cut[:12]
+        if case=="short-foreign":checkout=checkout.parent.parent/"foreign"/checkout.name
     checkout.mkdir(parents=True)
     (checkout / "extra").write_bytes(contents)
     if case == "symlink":
@@ -39,16 +43,17 @@ def verify_case(root, case):
     try:
         result = verify_platform_source(checkout, seal)
     except ValueError:
-        if case == "sealed":
+        if case in ("sealed","short-sealed"):
             raise
     else:
-        assert case == "sealed", case
+        assert case in ("sealed","short-sealed"), case
         assert result["lock"] == expected_member and result["sourceDigest"] == expected_cut
     print("PASS", case)
 
 
 if __name__ == "__main__":
     generated = Path(__file__).resolve().parent / "🗑️generated"
-    for case in ("sealed", "absent-row", "conflicting-row", "duplicate-row", "symlink"):
+    for case in ("sealed", "absent-row", "conflicting-row", "duplicate-row", "symlink","short-sealed","short-foreign"):
         with TemporaryDirectory(prefix="source-proof-", dir=generated) as scratch:
+            if case.startswith("short-"):os.environ["SEMIO_LAND_CACHE"]=str(Path(scratch)/"base")
             verify_case(Path(scratch), case)

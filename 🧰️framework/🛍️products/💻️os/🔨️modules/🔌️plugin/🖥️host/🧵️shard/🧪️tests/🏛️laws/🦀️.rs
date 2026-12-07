@@ -1,6 +1,10 @@
 //! 🏛️ Shard laws: the loop, lifecycle, identity, transport and executor laws over the real shard crates.
 
 #[cfg(test)]
+#[path = "../🔬️unit/🧭️kernel-driver/🦀️.rs"]
+mod kernel_driver;
+
+#[cfg(test)]
 #[path = "../🔬️unit/🦀️.rs"]
 mod unit;
 

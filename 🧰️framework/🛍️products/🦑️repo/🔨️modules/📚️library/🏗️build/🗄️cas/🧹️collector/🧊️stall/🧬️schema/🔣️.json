@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CAS collector lock holder state",
+  "definitions": {
+    "HolderFacts": {
+      "type": "object",
+      "required": [
+        "known",
+        "alive",
+        "beatAgeMilliseconds",
+        "staleMilliseconds"
+      ],
+      "properties": {
+        "known": {
+          "type": "boolean",
+          "description": "the lock file names a process identity"
+        },
+        "alive": {
+          "type": "boolean",
+          "description": "that process identity is still running"
+        },
+        "beatAgeMilliseconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "staleMilliseconds": {
+          "type": "number",
+          "minimum": 1
+        }
+      }
+    },
+    "HolderState": {
+      "enum": [
+        "live",
+        "dead",
+        "stalled",
+        "unnamed-fresh",
+        "unnamed-stale"
+      ]
+    },
+    "BeatFacts": {
+      "type": "object",
+      "required": [
+        "progress",
+        "last",
+        "atMilliseconds",
+        "lastAtMilliseconds",
+        "everyMilliseconds"
+      ],
+      "properties": {
+        "progress": {
+          "type": "number"
+        },
+        "last": {
+          "type": "number"
+        },
+        "atMilliseconds": {
+          "type": "number"
+        },
+        "lastAtMilliseconds": {
+          "type": "number"
+        },
+        "everyMilliseconds": {
+          "type": "number",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

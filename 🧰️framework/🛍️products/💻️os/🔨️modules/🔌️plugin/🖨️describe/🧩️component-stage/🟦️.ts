@@ -1,3 +1,4 @@
+import {descriptorEmitterPinArgumentsV1} from "../🛠️emitter/📋️contract/🟦️.ts";
 import {withDescriptorEmitterTaskV1} from "../🛠️emitter/🟦️.ts";
 import type {ScriptInvocation} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {readArtifactBytesV1} from "../../🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
@@ -143,10 +144,14 @@ export function settleComponentDescriptorV1(repoRoot: string, target: ComponentS
   return drift;
 }
 
-const COMPONENTS_DESCRIBE_USAGE_V1 = "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>]";
+const COMPONENTS_DESCRIBE_USAGE_V1 = "usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] [--published-emitter <binary:receipt:index>]";
 
 /** 🎛️ Parses a component selection, delivery facet and optional source and storage requirements. */
-export function componentsDescribeArgumentsV1(segments: readonly string[]): Readonly<{ all: boolean; pluginIds: readonly string[]; profile: ComponentProfileV1; facet: "model" | "browser"; snapshotRoot?: string; snapshotSources?: true; minimumLaneFreeBytes?: number }> {
+export function componentsDescribeArgumentsV1(segments: readonly string[]): Readonly<{ all: boolean; pluginIds: readonly string[]; profile: ComponentProfileV1; facet: "model" | "browser"; snapshotRoot?: string; snapshotSources?: true; minimumLaneFreeBytes?: number; publishedEmitter?: string }> {
+  const emitterFlag = segments.indexOf("--published-emitter");
+  const publishedEmitter = emitterFlag === -1 ? undefined : segments[emitterFlag + 1];
+  if (emitterFlag !== -1 && !publishedEmitter) throw new Error(COMPONENTS_DESCRIBE_USAGE_V1);
+  if (emitterFlag !== -1) segments = [...segments.slice(0, emitterFlag), ...segments.slice(emitterFlag + 2)];
   const captureFlag = segments.indexOf("--snapshot-sources"), snapshotFlag = segments.indexOf("--snapshot-root"), snapshotRoot = snapshotFlag === -1 ? undefined : segments[snapshotFlag + 1];
   if (captureFlag !== -1 && snapshotFlag !== -1) throw new Error(COMPONENTS_DESCRIBE_USAGE_V1);
   if (captureFlag !== -1) segments = [...segments.slice(0, captureFlag), ...segments.slice(captureFlag + 1)];
@@ -166,6 +171,7 @@ export function componentsDescribeArgumentsV1(segments: readonly string[]): Read
   }
   const flag = segments.indexOf("--profile");
   const profile = flag === -1 ? buildModePolicy(readBuildMode(process.env.SEMIO_BUILD_MODE)).cargoProfile : componentProfileV1(segments[flag + 1]);
+  if (publishedEmitter !== undefined) descriptorEmitterPinArgumentsV1(publishedEmitter, profile, process.platform);
   const withoutProfile = flag === -1 ? segments : [...segments.slice(0, flag), ...segments.slice(flag + 2)];
   const facetFlag = withoutProfile.indexOf("--facet");
   const facet = facetFlag === -1 ? "model" : withoutProfile[facetFlag + 1];
@@ -173,7 +179,7 @@ export function componentsDescribeArgumentsV1(segments: readonly string[]): Read
   const rest = facetFlag === -1 ? withoutProfile : [...withoutProfile.slice(0, facetFlag), ...withoutProfile.slice(facetFlag + 2)];
   const all = rest.length === 1 && rest[0] === "--all";
   if (!all && (rest.length === 0 || rest.some((value) => !/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value)))) throw new Error(COMPONENTS_DESCRIBE_USAGE_V1);
-  return Object.freeze({ all, pluginIds: Object.freeze(all ? [] : [...rest]), profile, facet, ...(snapshotRoot === undefined ? {} : { snapshotRoot }), ...(captureFlag === -1 ? {} : { snapshotSources: true as const }), ...(minimumLaneFreeBytes === undefined ? {} : { minimumLaneFreeBytes }) });
+  return Object.freeze({ all, pluginIds: Object.freeze(all ? [] : [...rest]), profile, facet, ...(snapshotRoot === undefined ? {} : { snapshotRoot }), ...(captureFlag === -1 ? {} : { snapshotSources: true as const }), ...(minimumLaneFreeBytes === undefined ? {} : { minimumLaneFreeBytes }), ...(publishedEmitter === undefined ? {} : { publishedEmitter }) });
 }
 
 /** 🔁️ The rotating profile-independence sample: `count` components chosen by `seed`, deterministic for one catalog. */

@@ -52,8 +52,10 @@ test("captures explicitly attached packages by version and refuses unattached an
 
 /** ▶️ Runs the captured entry of the fixture workspace through the real stream loader. */
 async function runLoaderV1(workspace:string,text:string,sha:string,language:string):Promise<Record<string,Outcome>|string>{
- const child=spawn(process.execPath,["--eval",buildSourceClosureStreamLoaderV1,"--",sha],{cwd:workspace,stdio:["ignore","pipe","pipe","pipe"],env:{...process.env,SEMIO_LANGUAGE:language}});let out="",err="";child.stdout!.on("data",data=>out+=data);child.stderr!.on("data",data=>err+=data);(child.stdio[3] as NodeJS.WritableStream).end(text);
- await new Promise(resolve=>child.on("close",resolve));const line=out.split("\n").find(row=>row.startsWith("RESULT "));return line?JSON.parse(line.slice(7)):err;
+ const hook="build.onResolve({filter:/.*/},item=>{if(item.path.startsWith('semio-capture/')",trace="build.onResolve({filter:/.*/},item=>{console.error('OBS',JSON.stringify(item));if(item.path.startsWith('semio-capture/')";
+ const selected=process.env.SEMIO_CAPTURED_ROUTE_DEBUG==="1"?buildSourceClosureStreamLoaderV1.replace(hook,trace):buildSourceClosureStreamLoaderV1;
+ const child=spawn(process.execPath,["--eval",selected,"--",sha],{cwd:workspace,stdio:["ignore","pipe","pipe","pipe"],env:{...process.env,SEMIO_LANGUAGE:language}});let out="",err="";child.stdout!.on("data",data=>out+=data);child.stderr!.on("data",data=>err+=data);(child.stdio[3] as NodeJS.WritableStream).end(text);
+ await new Promise(resolve=>child.on("close",resolve));if(process.env.SEMIO_CAPTURED_ROUTE_DEBUG==="1")console.error(err);const line=out.split("\n").find(row=>row.startsWith("RESULT "));return line?JSON.parse(line.slice(7)):err;
 }
 
 /** 🧪️ Every derived site class resolves, and every undeclared one is refused with a named English and German text. */
@@ -73,8 +75,12 @@ ${fixture.cases.map(row=>` await t(${JSON.stringify(row.name)},async()=>(${row.e
   expect(imports.get(fixture.entry)!["fake-pkg"]).toBe("installed:fake-pkg@1.2.3");expect(imports.get(fixture.entry)!["@scoped/lib/main.js"]).toBe("installed:@scoped/lib@0.0.1");expect(imports.get(fixture.entry)!["semio-root:computed/a.mjs"]).toBe("computed/a.mjs");expect(files.map(file=>file.path)).not.toContain("computed/b.mjs");
   for(const[path,value]of Object.entries(fixture.late))put(path,value);
   const native=createRequire(join(area,fixture.entry));expect(native("fake-pkg").value).toBe("fake-1.2.3");
+  const runtime=join(area,"runtime");
+  put("runtime/node_modules/fake-pkg/package.json", JSON.stringify({name:"fake-pkg",version:"9.9.9",main:"index.js"}));
+  put("runtime/node_modules/fake-pkg/index.js",'module.exports={value:"foreign-9.9.9"};');
+  expect(createRequire(join(runtime,"entry.ts"))("fake-pkg").value).toBe("foreign-9.9.9");
   for(const language of["en","de"]as const){
-   const result=await runLoaderV1(area,text,sha,language);expect(typeof result,String(result)).toBe("object");
+   const result=await runLoaderV1(runtime,text,sha,language);expect(typeof result,String(result)).toBe("object");
    for(const row of fixture.cases){const actual=(result as Record<string,Outcome>)[row.name]!;expect(actual,row.name).toBeDefined();
     if(row.outcome==="ok"){expect(actual,row.name).toEqual({status:"ok",value:row.value});}
     else{expect(actual.status,row.name).toBe("refused");const message=(actual as{message:string}).message;expect(message,row.name).toContain(prefix(row.code!,language));expect(message,row.name).not.toContain(prefix(row.code!,language==="en"?"de":"en"));expect(message,row.name).toContain("Fix:".replace("Fix:",language==="en"?"Fix:":"Behebung:"));}}

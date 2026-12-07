@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "escapedGraphKey": "\\u0067raph",
+  "escapedRequestFields": ["operation", "target", "hash"],
+  "graph": {
+    "version": 1,
+    "projects": {
+      "app": {
+        "name": "app",
+        "root": "app",
+        "targets": {
+          "build": {
+            "execution": {
+              "kind": "noop"
+            },
+            "inputs": [
+              "{projectRoot}/input.txt",
+              {
+                "env": "MODE"
+              }
+            ],
+            "configurations": {
+              "dev": {
+                "execution": {}
+              }
+            }
+          }
+        }
+      },
+      "lib": {
+        "name": "lib",
+        "root": "lib",
+        "targets": {
+          "build": {
+            "execution": {
+              "kind": "noop"
+            }
+          }
+        }
+      }
+    },
+    "dependencies": [
+      {
+        "source": "app",
+        "target": "lib",
+        "type": "static"
+      }
+    ],
+    "admission": {
+      "selection": {
+        "kind": "tasks",
+        "tasks": [
+          {
+            "project": "app",
+            "target": "build"
+          }
+        ],
+        "excludeDependencies": true
+      },
+      "registry": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "closure": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  },
+  "rows": [
+    {
+      "id": "selected",
+      "change": "exact",
+      "target": "app:build",
+      "accept": true
+    },
+    {
+      "id": "configuration",
+      "change": "configuration",
+      "target": "app:build:dev",
+      "accept": true
+    },
+    {
+      "id": "foreign-configuration",
+      "change": "configuration",
+      "target": "app:build:prod",
+      "accept": false
+    },
+    {
+      "id": "plain-request-for-configured-graph",
+      "change": "configuration",
+      "target": "app:build",
+      "accept": false
+    },
+    {
+      "id": "whole",
+      "change": "all",
+      "target": "app:build",
+      "accept": false
+    },
+    {
+      "id": "owner-slice",
+      "change": "owners",
+      "target": "app:build",
+      "accept": false
+    },
+    {
+      "id": "compound",
+      "change": "compound",
+      "target": "app:build",
+      "accept": false
+    },
+    {
+      "id": "with-task-dependencies",
+      "change": "dependencies",
+      "target": "app:build",
+      "accept": false
+    },
+    {
+      "id": "missing-admission",
+      "change": "missing",
+      "target": "app:build",
+      "accept": false
+    },
+    {
+      "id": "foreign-owner",
+      "change": "exact",
+      "target": "lib:build",
+      "accept": false
+    },
+    {
+      "id": "leaf-not-in-graph",
+      "change": "bad-edge",
+      "target": "app:build",
+      "accept": false
+    },
+    {
+      "id": "rewritten-project-name",
+      "change": "bad-name",
+      "target": "app:build",
+      "accept": false
+    },
+    {
+      "id": "ambiguous-root",
+      "change": "bad-root",
+      "target": "app:build",
+      "accept": false
+    },
+    {
+      "id": "wrong-hash",
+      "change": "wrong-hash",
+      "target": "app:build",
+      "accept": false
+    },
+    {
+      "id": "wrong-size",
+      "change": "wrong-size",
+      "target": "app:build",
+      "accept": false
+    },
+    {
+      "id": "cancelled",
+      "change": "cancelled",
+      "target": "app:build",
+      "accept": false
+    },
+    {
+      "id": "external-dependency-external-edge",
+      "change": "external-edge",
+      "target": "app:build",
+      "accept": true
+    },
+    {
+      "id": "external-dependency-missing-external-source",
+      "change": "missing-external-source",
+      "target": "app:build",
+      "accept": false
+    }
+  ],
+  "expected": [
+    {
+      "kind": "file",
+      "exclude": false,
+      "pattern": "app/input.txt"
+    },
+    {
+      "kind": "environment",
+      "name": "MODE"
+    }
+  ],
+  "externalNodes": {
+    "npm:outside": {
+      "type": "npm",
+      "name": "npm:outside",
+      "data": {
+        "version": "1.0.0"
+      }
+    }
+  }
+}

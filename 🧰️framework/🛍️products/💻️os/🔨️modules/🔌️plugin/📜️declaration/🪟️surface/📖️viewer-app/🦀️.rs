@@ -148,6 +148,9 @@ impl<V: ArtifactViewer> ArtifactApp for ViewerApp<V> {
     fn retained_window_config_target<'a>(verb: &str, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         V::retained_window_config_target(verb, view)
     }
+    fn retained_typed_window_config_target<'a>(verb: &str, command: &'a Self::Command, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+        V::retained_typed_window_config_target(verb, command, view)
+    }
     fn retained_window_transient_target<'a>(command: &'a Self::Command, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         V::retained_window_transient_target(command, view)
     }
@@ -264,8 +267,30 @@ impl<V: ArtifactViewer> ArtifactApp for ViewerApp<V> {
     async fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, ValueError> {
         V::interaction_topology(doc, cfg)
     }
+    fn linked_render_window<'a>(body_key: &str, view_state: &'a ViewModel) -> Option<&'a str> {
+        V::linked_render_window(body_key, view_state)
+    }
+
     async fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel) -> UiAssemblyResult<ComponentTree> {
         V::render(body_key, doc, cfg, view_state)
+    }
+    type RenderWork = V::RenderWork;
+    fn uses_render_work(body_key: &str) -> bool { V::uses_render_work(body_key) }
+    fn begin_render_work(body_key: &str, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<Self::RenderWork>, semio_framework_job::OriginalTurnFailure> { V::begin_render_work(body_key, cx) }
+    fn render_work_demand(work: &Self::RenderWork, maximum_body_bytes: usize) -> Result<semio_framework_value::RetirementDemand, ValueError> { V::render_work_demand(work, maximum_body_bytes) }
+    async fn render_with_work_context(
+        work: &mut Self::RenderWork,
+        owner: &ArtifactInstanceOperationOwnerHandle,
+        body_key: &str,
+        source: &std::sync::Arc<Self::Snapshot>,
+        doc: &ArtifactView<'_, Self::Snapshot>,
+        cfg: &ConfigView<'_, Self::Config>,
+        view_state: &ViewModel,
+        transient: &TransientView<'_, Self::Transient>,
+        interaction: &InteractionView<'_>,
+        cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> semio_plugin_ownership::sdk_fault::OriginalRenderResult<ComponentTree> {
+        V::render_with_work_context(work, owner, body_key, source, doc, cfg, view_state, transient, interaction, cx)
     }
     async fn render_with_peers(
         owner: &ArtifactInstanceOperationOwnerHandle,

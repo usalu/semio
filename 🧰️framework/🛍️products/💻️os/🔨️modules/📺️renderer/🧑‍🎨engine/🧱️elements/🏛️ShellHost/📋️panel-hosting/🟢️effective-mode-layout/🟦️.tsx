@@ -1,14 +1,18 @@
 /** 🟢️ The effective mode layout phase of usePanelHosting. */
-import { useCallback, useEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { windowLayoutWindowIdsV1 } from "@semio-tech/framework";
+import { reconcileClipboardWindowMounts } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 import type { WindowLayoutNode } from "@semio-tech/ui-layout";
 import { LAYOUT_CHANGE_SETTLE_MS, classifyWindowLayoutChange, resolveFrameworkLayoutSeed } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { shellLabelTextV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
+import { spawnedShellLayoutToGuestV1, spawnedWindowKindOfInstanceV1 } from "../../🪟️spawned-program/🟦️.ts";
+import type { ShellCoreAfterDockAssembly } from "../../🏗️dock-assembly/🟦️.ts";
+import { partitionSessionWindows, sessionWindowInstances } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { withLocalizedWindowKindLabels } from "../../🧱️built-node-stores/🟦️.ts";
 import type { useBrandState } from "../🔶️brand/🟦️.tsx";
 
 /** 🔵 Builds effectiveModeLayout, handleActiveWindowChange, layoutChangeSettleTimeoutRef, layoutChangeClassificationRef of usePanelHosting. */
-export function useEffectiveModeLayoutState({ shellLayout, session, appLabelsOverlay, uiTerminology, uiLocale, effectiveModeLayoutRef, mountedWindowIdsRef, sessionRef, unmountedSkippedWindowBodiesRef, refreshUi, dropForRetiredInstance, dispatch, noteShellCommand }: Pick<ReturnType<typeof useBrandState>, "shellLayout" | "session" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "effectiveModeLayoutRef" | "mountedWindowIdsRef" | "sessionRef" | "unmountedSkippedWindowBodiesRef" | "refreshUi" | "dropForRetiredInstance" | "dispatch" | "noteShellCommand">) {
+export function useEffectiveModeLayoutState({ shellLayout, session, extraWindowInstances, appLabelsOverlay, uiTerminology, uiLocale, effectiveModeLayoutRef, mountedWindowIdsRef, sessionRef, unmountedSkippedWindowBodiesRef, refreshUi, dropForRetiredInstance, dispatch, noteShellCommand, activeSpawnedEntry, activeSpawnedApp, spawnedWorkspacesRef, mountedWindowOwnersRef }: Pick<ReturnType<typeof useBrandState>, "shellLayout" | "session" | "extraWindowInstances" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "effectiveModeLayoutRef" | "mountedWindowIdsRef" | "sessionRef" | "unmountedSkippedWindowBodiesRef" | "refreshUi" | "dropForRetiredInstance" | "dispatch" | "noteShellCommand" | "activeSpawnedEntry" | "activeSpawnedApp"> & Pick<ShellCoreAfterDockAssembly, "spawnedWorkspacesRef" | "mountedWindowOwnersRef">) {
   const effectiveModeLayout = useMemo(
     () =>
       shellLayout ??
@@ -16,26 +20,49 @@ export function useEffectiveModeLayoutState({ shellLayout, session, appLabelsOve
     [appLabelsOverlay, session, shellLayout, uiTerminology, uiLocale],
   );
   effectiveModeLayoutRef.current = effectiveModeLayout;
-  mountedWindowIdsRef.current = useMemo(() => windowLayoutWindowIdsV1(effectiveModeLayout), [effectiveModeLayout]);
+  const mountedWindowIds = useMemo(() => windowLayoutWindowIdsV1(effectiveModeLayout), [effectiveModeLayout]);
+  mountedWindowIdsRef.current = mountedWindowIds;
+  useLayoutEffect(() => {
+    mountedWindowOwnersRef.current = reconcileClipboardWindowMounts(mountedWindowOwnersRef.current, mountedWindowIds);
+  }, [mountedWindowIds, mountedWindowOwnersRef]);
+  const lastTopologyRef = useRef<{ readonly owner: string; readonly mounted: ReadonlySet<string> } | null>(null);
   useEffect(() => {
     const live = sessionRef.current;
-    const skipped = unmountedSkippedWindowBodiesRef.current;
-    if (!live || skipped.size === 0) return;
+    if (!live || activeSpawnedEntry) {
+      lastTopologyRef.current = null;
+      return;
+    }
     const mounted = mountedWindowIdsRef.current;
-    const windowBodies = [...skipped].filter(([windowId]) => mounted.has(windowId)).map(([, bodyKey]) => bodyKey);
-    if (windowBodies.length === 0) return;
+    const owner = `${live.pluginId}:${live.app.id}:${live.instanceId}`;
+    const previous = lastTopologyRef.current;
+    lastTopologyRef.current = { owner, mounted };
+    const topologyChanged = previous?.owner === owner && (previous.mounted.size !== mounted.size || [...previous.mounted].some((id) => !mounted.has(id)));
+    const skipped = unmountedSkippedWindowBodiesRef.current;
+    const windowBodies = new Set([...skipped].filter(([windowId]) => mounted.has(windowId)).map(([, bodyKey]) => bodyKey));
+    if (topologyChanged) {
+      const { fetched } = partitionSessionWindows(sessionWindowInstances(live.app, extraWindowInstances), mounted);
+      for (const window of fetched) windowBodies.add(window.bodyKey);
+    }
+    if (windowBodies.size === 0) return;
     unmountedSkippedWindowBodiesRef.current = new Map([...skipped].filter(([windowId]) => !mounted.has(windowId)));
-    void refreshUi(live, { kind: "partial", windowBodies }).catch((error) => {
-      if (!dropForRetiredInstance(live, "remounted window refresh", error)) console.error("[os-shell] remounted window refresh failed", error);
+    void refreshUi(live, { kind: "partial", windowBodies: [...windowBodies] }).catch((error) => {
+      if (!dropForRetiredInstance(live, "window topology refresh", error)) console.error("[os-shell] window topology refresh failed", error);
     });
-  }, [dropForRetiredInstance, effectiveModeLayout, refreshUi]);
+  }, [dropForRetiredInstance, effectiveModeLayout, extraWindowInstances, refreshUi, activeSpawnedEntry]);
 
   const handleActiveWindowChange = useCallback(
     (value: string | null) => {
+      if (activeSpawnedEntry) {
+        const workspace = spawnedWorkspacesRef.current.read(activeSpawnedEntry);
+        if (!workspace) return;
+        const guest = value === null ? null : spawnedWindowKindOfInstanceV1(value, [activeSpawnedEntry.id]);
+        if (value !== null && (guest === null || !workspace.windows.some(window => window.id === guest))) return;
+        spawnedWorkspacesRef.current.replace(activeSpawnedEntry, workspace.generation, workspace.layout, guest, workspace.nextWindowOrdinal);
+      }
       dispatch({ type: "SET_ACTIVE_WINDOW_ID", value });
       if (value) noteShellCommand("shell.windowActivate", shellLabelTextV1("ui.shellCommand.windowActivate"), { windowId: value });
     },
-    [noteShellCommand],
+    [noteShellCommand, activeSpawnedEntry, spawnedWorkspacesRef],
   );
 
   const layoutChangeSettleTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -52,6 +79,15 @@ export function useEffectiveModeLayoutState({ shellLayout, session, appLabelsOve
   );
   const handleModeLayoutChange = useCallback(
     (value: WindowLayoutNode) => {
+      if (activeSpawnedEntry && activeSpawnedApp) {
+        const workspace = spawnedWorkspacesRef.current.read(activeSpawnedEntry);
+        if (!workspace) return;
+        const guestLayout = spawnedShellLayoutToGuestV1(activeSpawnedEntry.id, value, activeSpawnedApp.windowKinds);
+        if (!guestLayout) return;
+        const mounted = windowLayoutWindowIdsV1(guestLayout);
+        const active = workspace.activeWindowId !== null && mounted.has(workspace.activeWindowId) ? workspace.activeWindowId : null;
+        spawnedWorkspacesRef.current.replace(activeSpawnedEntry, workspace.generation, guestLayout, active, workspace.nextWindowOrdinal);
+      }
       dispatch({ type: "SET_SHELL_LAYOUT", value });
       const classification = classifyWindowLayoutChange(layoutChangePreviousRef.current, value);
       layoutChangePreviousRef.current = value;
@@ -65,7 +101,7 @@ export function useEffectiveModeLayoutState({ shellLayout, session, appLabelsOve
         else if (finalClassification === "rearrange") noteShellCommand("shell.windowMove", shellLabelTextV1("ui.shellCommand.windowMove"));
       }, LAYOUT_CHANGE_SETTLE_MS);
     },
-    [noteShellCommand],
+    [noteShellCommand, activeSpawnedEntry, activeSpawnedApp, spawnedWorkspacesRef],
   );
   return { effectiveModeLayout, handleActiveWindowChange, handleModeLayoutChange };
 }

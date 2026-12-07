@@ -1,0 +1,163 @@
+--- 🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🟦️.ts
++++ 🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🟦️.ts
+@@ -64,30 +64,52 @@
+ }
+ 
+ 
+-/** 📝️ Where the requests to stop a service are noted before the signal is sent, so the death of the stopped process can name who asked. */
+-export function stopRequestDirectoryV1(base:string=tmpdir(),uid:number|undefined=process.getuid?.()):string{return join(base,"semio-repo",String(uid??"user"),"stop-requests");}
++/** 📝️ Where every signal a repo tool sends is noted before it is sent (the stop requests of services and the kill records of process trees), so the death of the target can name who sent it. */
++export function stopRequestDirectoryV1(base:string=tmpdir(),uid:number|undefined=process.getuid?.()):string{return join(base,"semio-repo",String(uid??"user"),policy.killRecordDirectory);}
+ 
+-/** 📝️ Notes that this process is about to stop services (`reason`, for example `repo service host stop`), with its pid, parent and command line; best effort, old notes are removed. */
+-export function recordStopRequestV1(reason:string,directory:string=stopRequestDirectoryV1(),now:number=Date.now()):void{
++/** 🧾️ One signal sent by this repo's tooling: when, by which pid (and its parent and command), why, and to whom (`target`: a pid, or minus the pid of a process group; absent for a service stop). The key order is the one of the fixture every implementation (Rust, TypeScript, Python oracle) writes byte for byte.
++ * @see ./🧪️tests/🧫️kill-record/🔣️.json */
++export type KillRecordV1=Readonly<{version:1;at:number;pid:number;ppid:number;command:string;reason:string;target?:number;signal?:string}>;
++
++/** 🧾️ The line of one record: JSON with the key order of the type, no spaces. */
++export function killRecordLineV1(row:KillRecordV1):string{return JSON.stringify({version:1,at:row.at,pid:row.pid,ppid:row.ppid,command:row.command,reason:row.reason,target:row.target,signal:row.signal});}
++
++/** 🏷️ The kind of a free-text reason (`cancellation`, `deadline`, `timeout`, `interrupt`, `warden-cancel`, `lease-revoke`, `parent-exit`), `other` when none of the declared patterns fits. */
++export function killReasonKindV1(reason:string):string{return (policy.reasonKinds as readonly (readonly [string,string])[]).find(([pattern])=>new RegExp(pattern,"u").test(reason))?.[1]??"other";}
++
++/** 📝️ Notes that this process is about to send `signal` to `target` for `reason`, or (without target) to stop services; best effort, old notes are removed. Returns the record written. */
++export function recordKillV1(input:Readonly<{reason:string;target?:number;signal?:string}>,directory:string=stopRequestDirectoryV1(),now:number=Date.now()):KillRecordV1|undefined{
+  try{
+   mkdirSync(directory,{recursive:true,mode:0o700});
+   for(const name of readdirSync(directory)){const at=Number(name.split("-")[0]);if(Number.isFinite(at)&&now-at>policy.stopRequestWindowMilliseconds*10)rmSync(join(directory,name),{force:true});}
+-  writeFileSync(join(directory,now+"-"+process.pid+".json"),JSON.stringify({version:1,at:now,pid:process.pid,ppid:process.ppid,reason,command:process.argv.join(" ").slice(0,300)}));
+- }catch{}
++  const row:KillRecordV1={version:1,at:now,pid:process.pid,ppid:process.ppid,command:process.argv.join(" ").slice(0,300),reason:input.reason,...input.target===undefined?{}:{target:input.target},...input.signal===undefined?{}:{signal:input.signal}};
++  writeFileSync(join(directory,now+"-"+process.pid+"-"+(killSequence++)+".json"),killRecordLineV1(row));
++  return row;
++ }catch{return undefined;}
+ }
++let killSequence=0;
+ 
+-/** 🔎️ The newest request to stop services noted within the window before `now` (a death that follows a `repo service host stop` was asked for by it), as one sentence fragment naming the reason, pid and time; undefined when none. */
++/** 📝️ Notes that this process is about to stop services (`reason`, for example `repo service host stop`). */
++export function recordStopRequestV1(reason:string,directory:string=stopRequestDirectoryV1(),now:number=Date.now()):void{recordKillV1({reason},directory,now);}
++
++const readKillRecords=(directory:string,from:number,to:number):KillRecordV1[]=>readdirSync(directory).flatMap(name=>{try{const row=JSON.parse(readFileSync(join(directory,name),"utf8")) as KillRecordV1;return row.at>=from&&row.at<=to?[row]:[];}catch{return [];}}).sort((left,right)=>right.at-left.at);
++const describeKill=(row:KillRecordV1,now:number):string=>`${row.reason} [${killReasonKindV1(row.reason)}${row.signal===undefined?"":", "+row.signal}] (pid ${row.pid}, ${row.command.slice(0,80)}, ${Math.round((now-row.at)/1000)} s earlier)`;
++
++/** 🔎️ The newest request to stop services (a record without target) noted within the window before `now`, as one sentence fragment naming the reason, pid and time; undefined when none. */
+ export function stopRequestSenderV1(directory:string=stopRequestDirectoryV1(),now:number=Date.now()):string|undefined{
+- try{
+-  let newest:{at:number;pid:number;reason:string}|undefined;
+-  for(const name of readdirSync(directory)){
+-   const row=JSON.parse(readFileSync(join(directory,name),"utf8")) as {at:number;pid:number;reason:string};
+-   if(now-row.at>=0&&now-row.at<=policy.stopRequestWindowMilliseconds&&(newest===undefined||row.at>newest.at))newest=row;
+-  }
+-  return newest===undefined?undefined:newest.reason+" (pid "+newest.pid+", "+Math.round((now-newest.at)/1000)+" s earlier)";
+- }catch{return undefined;}
++ try{const row=readKillRecords(directory,now-policy.stopRequestWindowMilliseconds,now).find(found=>found.target===undefined);return row===undefined?undefined:describeKill(row,now);}catch{return undefined;}
+ }
+ 
++/** 🔎️ The newest kill record within the window before `now` that targets `pid` or its process group (`-pid`): who sent which signal and why, so the death note of exactly this pid names its sender; undefined when no record names it. */
++export function killSenderV1(pid:number,directory:string=stopRequestDirectoryV1(),now:number=Date.now()):string|undefined{
++ try{const row=readKillRecords(directory,now-policy.stopRequestWindowMilliseconds,now).find(found=>found.target===pid||found.target===-pid);return row===undefined?undefined:describeKill(row,now);}catch{return undefined;}
++}
++
++/** 🕵️ Every kill record (with a target) written between `from` and `to`, newest first and at most `killRecordSenderLimit`, as sentences: the candidates for a death whose victim pid is unknown, such as a build script below a killed cargo group. */
++export function killSendersBetweenV1(from:number,to:number=Date.now(),directory:string=stopRequestDirectoryV1()):readonly string[]{
++ try{return readKillRecords(directory,from,to).filter(row=>row.target!==undefined).slice(0,policy.killRecordSenderLimit).map(row=>describeKill(row,to)+" -> "+row.target);}catch{return [];}
++}
++
+ /** 🛡️ The newest alarm of the host memory warden (`warden/alarms.jsonl` of the host capacity directory) that cancelled or suspended exactly `pid` within the window before `now`, so a death by SIGKILL or SIGSTOP names the warden, the alarm id, the reason and the trigger instead of an unattributed signal; undefined when no alarm names the pid or the log is unreadable.
+  * @see ../../🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json */
+ export function wardenKillSenderV1(pid:number,file:string=join(hostCapacityDirectoryV1(),"warden","alarms.jsonl"),now:number=Date.now(),earliest:number=0):WardenKillV1|undefined{
+--- 🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🧪️tests/🟦️.ts
++++ 🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🧪️tests/🟦️.ts
+@@ -4,7 +4,11 @@
+ import {mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+-import {deathCauseV1,findCrashReportV1,ownedDeathNoteV1,recordStopRequestV1,stopRequestSenderV1,wardenKillSenderV1,windowsDeathStatusV1} from "../🟦️.ts";
++import {readFileSync} from "node:fs";
++import {spawnSync} from "node:child_process";
++import {fileURLToPath} from "node:url";
++import {deathCauseV1,findCrashReportV1,killReasonKindV1,killRecordLineV1,killSenderV1,killSendersBetweenV1,ownedDeathNoteV1,recordKillV1,recordStopRequestV1,stopRequestSenderV1,wardenKillSenderV1,windowsDeathStatusV1} from "../🟦️.ts";
++import {ownedKillRecorderV1} from "../../../🪓️termination/🟦️.ts";
+ import {runOwnedCommand} from "../../🟦️.ts";
+ 
+ const report=(pid:number,type="EXC_BREAKPOINT")=>`{"app_name":"bun"}\n{"pid" : ${pid},"exception" : {"type":"${type}","signal":"SIGKILL"},"termination":{"namespace":"FOUNDATION","code":1}}`;
+@@ -103,3 +107,39 @@
+   expect(wardenKillSenderV1(9,file,now)).toBeUndefined();expect(wardenKillSenderV1(10,file,now)).toBeUndefined();expect(wardenKillSenderV1(7,file,now+10*60_000)).toBeUndefined();expect(wardenKillSenderV1(7,join(directory,"none.jsonl"),now)).toBeUndefined();
+  }finally{rmSync(directory,{recursive:true,force:true});}
+ });
++
++const here=(name:string)=>fileURLToPath(new URL("./🧫️kill-record/"+name,import.meta.url));
++
++test("a kill record is the same JSON line in TypeScript, Rust and the Python oracle, byte for byte",()=>{
++ const cases=readFileSync(here("cases.tsv"),"utf8").split("\n").filter(Boolean),expected=readFileSync(here("expected.jsonl"),"utf8").split("\n").filter(Boolean);
++ const python=["python3","python"].find(name=>spawnSync(name,["-c","pass"]).status===0),oracle=python?spawnSync(python,["-I","-X","utf8",here("🐍️.py"),here("cases.tsv")],{encoding:"utf8"}).stdout.split("\n").filter(Boolean):expected;
++ expect(cases).toHaveLength(expected.length);expect(oracle).toEqual(expected);
++ cases.forEach((line,at)=>{
++  const [time,pid,ppid,target,signal,reason,command]=line.split("\t");
++  expect(killRecordLineV1({version:1,at:Number(time),pid:Number(pid),ppid:Number(ppid),command:command!.replaceAll("\\t","\t"),reason:reason!,...target?{target:Number(target)}:{},...signal?{signal}:{}}),line).toBe(expected[at]!);
++ });
++});
++
++test("the death note of a target names the sender, signal, reason, command and time of the record that targets its pid or its group, and nothing else",()=>{
++ const directory=mkdtempSync(join(tmpdir(),"kill-records-")),now=1_000_000_000_000;
++ try{
++  recordKillV1({reason:"deadline",target:-4711,signal:"SIGTERM"},directory,now-5_000);
++  recordKillV1({reason:"cancellation",target:99,signal:"SIGKILL"},directory,now-9_000);
++  recordStopRequestV1("repo service host stop",directory,now-1_000);
++  expect(killSenderV1(4711,directory,now)).toContain("deadline [deadline, SIGTERM] (pid "+process.pid);
++  expect(killSenderV1(4711,directory,now)).toContain("5 s earlier");expect(killSenderV1(99,directory,now)).toContain("cancellation [cancellation, SIGKILL]");
++  expect(killSenderV1(5,directory,now)).toBeUndefined();expect(killSenderV1(4711,directory,now+10*60_000)).toBeUndefined();
++  expect(stopRequestSenderV1(directory,now)).toContain("repo service host stop");
++  expect(killSendersBetweenV1(now-6_000,now,directory)).toEqual([expect.stringContaining("-> -4711")]);
++  expect(killSendersBetweenV1(now-10_000,now,directory)).toHaveLength(2);
++  const [en]=ownedDeathNoteV1({label:"cargo",pid:4711,signal:"SIGTERM",status:null,stderrTail:"x",sender:killSenderV1(4711,directory,now)!}).split("\n");
++  expect(en).toContain("by deadline [deadline, SIGTERM]");expect(en).not.toContain("nobody here stopped it");
++ }finally{rmSync(directory,{recursive:true,force:true});}
++});
++
++test("every signal an owned command sends leaves one record through the recorder, and a free-text reason has a kind",()=>{
++ const rows:Parameters<typeof recordKillV1>[0][]=[];
++ ownedKillRecorderV1("cargo",()=>"timeout 5000ms",()=>undefined,input=>{rows.push(input);return undefined;})({pid:4711},"SIGTERM");
++ expect(rows).toEqual([{reason:"timeout 5000ms",target:4711,signal:"SIGTERM"}]);
++ for(const [reason,kind] of [["cancelled","cancellation"],["deadline","deadline"],["timeout 5 ms","timeout"],["SIGTERM","interrupt"],["host warden cancel","warden-cancel"],["lease revoked","lease-revoke"],["owner exited","parent-exit"],["whatever","other"]] as const)expect(killReasonKindV1(reason),reason).toBe(kind);
++});
+--- /dev/null
++++ 🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🧪️tests/🧫️kill-record/cases.tsv
+@@ -0,0 +1,4 @@
++1796506829334	4242	1	-4711	SIGTERM	deadline	cargo build --release
++1796506829999	4243	4242	4711	SIGKILL	grace after timeout ended	bun run "a\\b" ü
++1796506830000	4244	1			repo service host stop	repo\ttool
++1796506830001	4245	1	99	SIGINT	cancellation	x
+--- /dev/null
++++ 🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🧪️tests/🧫️kill-record/expected.jsonl
+@@ -0,0 +1,4 @@
++{"version":1,"at":1796506829334,"pid":4242,"ppid":1,"command":"cargo build --release","reason":"deadline","target":-4711,"signal":"SIGTERM"}
++{"version":1,"at":1796506829999,"pid":4243,"ppid":4242,"command":"bun run \"a\\\\b\" ü","reason":"grace after timeout ended","target":4711,"signal":"SIGKILL"}
++{"version":1,"at":1796506830000,"pid":4244,"ppid":1,"command":"repo\ttool","reason":"repo service host stop"}
++{"version":1,"at":1796506830001,"pid":4245,"ppid":1,"command":"x","reason":"cancellation","target":99,"signal":"SIGINT"}
+--- /dev/null
++++ 🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🧪️tests/🧫️kill-record/🐍️.py
+@@ -0,0 +1,9 @@
++#!/usr/bin/env python3
++"""🐍️ Independent oracle of the kill record: the JSON line of every row of `cases.tsv` (at, pid, ppid, target, signal, reason, command; an empty target or signal is absent, `\\t` in a command is a tab). Usage: oracle.py <cases.tsv>"""
++import json,sys
++for row in open(sys.argv[1],encoding="utf8").read().splitlines():
++    at,pid,ppid,target,signal,reason,command=row.split("\t")
++    record={"version":1,"at":int(at),"pid":int(pid),"ppid":int(ppid),"command":command.replace("\\t","\t"),"reason":reason}
++    if target:record["target"]=int(target)
++    if signal:record["signal"]=signal
++    print(json.dumps(record,separators=(",",":"),ensure_ascii=False))
+--- 🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🧬️schema/🔣️.json
++++ 🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🧬️schema/🔣️.json
+@@ -26,6 +26,9 @@
+         },
+         "windowsDumpDirectory": "CrashDumps",
+         "stopRequestWindowMilliseconds": 180000,
++        "killRecordDirectory": "stop-requests",
++        "killRecordSenderLimit": 3,
++        "reasonKinds": [["^cancel", "cancellation"], ["^deadline", "deadline"], ["^timeout", "timeout"], ["^SIG(INT|TERM)$", "interrupt"], ["warden", "warden-cancel"], ["lease", "lease-revoke"], ["parent|owner", "parent-exit"]],
+         "wardenAlarmWindowMilliseconds": 120000
+       }
+     },

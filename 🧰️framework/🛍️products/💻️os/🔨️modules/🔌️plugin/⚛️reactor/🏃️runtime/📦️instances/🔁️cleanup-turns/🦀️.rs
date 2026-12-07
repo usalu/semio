@@ -508,6 +508,21 @@ pub fn plugin_deferred_live_cleanup_runnable<PA: PluginApp>(runtime: &PluginRunt
 pub fn plugin_live_cleanup_under_pressure<PA: PluginApp + 'static>(runtime: &PluginRuntime<PA>) -> bool {
     runtime.live_cleanup_pressure.get()
 }
+/// 🍽️ Whether any live instance still holds a maintenance frontier its cleanup pump has not retired, so a turn whose retained command waits may repeat the pump step; a contended instance counts as holding work.
+pub fn plugin_live_cleanup_has_work<PA: PluginApp>(runtime: &PluginRuntime<PA>) -> bool {
+    let Ok(instances) = runtime.instances.try_borrow() else { return false };
+    let mut cursor = 0;
+    while let Some((index, _, cell)) = instances.next_entry_from(cursor) {
+        if index < cursor { break; }
+        cursor = index + 1;
+        match cell.instance.try_lock() {
+            Ok(instance) => if !instance.app.maintenance_terminal_is_empty() { return true },
+            Err(std::sync::TryLockError::WouldBlock) => return true,
+            Err(std::sync::TryLockError::Poisoned(_)) => {}
+        }
+    }
+    false
+}
 /// 🌡️ Maintenance steps one reactor turn may spend on pressured instances. A live commit cadence
 /// displaces three or more owners per commit and at most one commit lands per turn, so this
 /// burst drains faster than any cadence fills while the fair single step stays the idle cost.

@@ -1,6 +1,6 @@
 //! 🚪️ Native claim commands backed by the common file claim journal.
 
-use super::{file_claims as claims, machine_state, run_record::{machine_path, Run}, session_store as sessions, store_gate, version};
+use super::{file_claims as claims, run_record::{machine_path, Run}, session_store as sessions, store_gate, version};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -122,7 +122,7 @@ fn current_identity(cwd: &Path, env: sessions::Environment<'_>) -> Option<String
         if has_marker && marker.is_none() { marker = Some(directory); }
     }
     let worktree = sessions::worktree(combined.or(git).or(marker)?);
-    let ancestry = if sessions::has_client_environment(env) { Vec::new() } else { sessions::system_ancestry() };
+    let ancestry = if sessions::has_client_environment(env) { Vec::new() } else { sessions::system_ancestry(semio_framework_repo_workspace::spawn_command) };
     let (derived, anchor) = sessions::derive(&json!({"environment":sessions::client_environment(env),"ancestry":ancestry})).ok()?;
     let name = sessions::text(&derived["agent"]["id"]).to_owned();
     let record = sessions::open(&registry, &worktree, derived, anchor, None, now);

@@ -386,6 +386,8 @@ async fn bundle_contributes_draw_for_flow_and_procedural3d_play() {
     use flow_extension_sdk::build_manifest_json;
     use semio_plugin::{extension_activate, extension_invoke, extension_manifest, install_extension_bundle, ExtensionBundle};
 
+    let mut original_caller = semio_plugin::app::OriginalFixtureCaller::admit().expect("original extension fixture caller");
+    let mut cx = original_caller.context();
     let manifest_json = build_manifest_json("draw", "Draw", "0.1.0", &neural_engine::ColdOwner::new(module_registry()), vec!["onStartup".into()], vec![], vec![], vec![]);
     let flow_topic = flow_extension_sdk::flow_extension_topic_contribution("flow-play", "draw", "Draw", "draw", &manifest_json);
     let procedural3d_topic = flow_extension_sdk::flow_extension_topic_contribution("procedural3d-play", "draw", "Draw", "draw", &manifest_json);
@@ -402,5 +404,8 @@ async fn bundle_contributes_draw_for_flow_and_procedural3d_play() {
     let _ = extension_manifest().await;
     extension_activate().await.expect("activate");
     let _ = extension_invoke;
-    semio_plugin::plugin_runtime::extension_dispose_cold().unwrap();
+    semio_plugin::plugin_runtime::extension_dispose_cold(&mut cx).unwrap();
+    let fuel = cx.fuel_remaining();
+    drop(cx);
+    original_caller.retire(fuel).expect("original extension fixture source close");
 }

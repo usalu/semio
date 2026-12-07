@@ -22,7 +22,7 @@ assert.ok(loadFleetSignerV1(root,"submit"),"this checkout must hold its enrolled
 assert.equal(resolveRemoteExecutionEndpointV1({root,environment})?.endpointFrom,"fleet-facts");
 const replica=fleetCheckoutReplicaV1(root);
 assert.ok(replica,"this checkout must hold a replica");
-if(!(await replica.peers?.(platform)??[]).includes(worker)){
+if(!(await replica.peers?.(platform,AbortSignal.timeout(15_000),worker)??[]).includes(worker)){
  console.log(JSON.stringify({kind:"not-ready",worker,platform}));
  process.exit(2);
 }

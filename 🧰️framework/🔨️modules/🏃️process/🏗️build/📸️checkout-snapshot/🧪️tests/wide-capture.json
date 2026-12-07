@@ -1,0 +1,10 @@
+{
+  "directories": 3,
+  "filesPerDirectory": 20,
+  "digest": "05fe896e077776f0fab58ce23ecf22f6c405f5aa2fb7979f4275269a8a9f5acb",
+  "emptyDirectories": [
+    "src/empty/a/b",
+    "src/empty/c",
+    "src/0/d/e"
+  ]
+}

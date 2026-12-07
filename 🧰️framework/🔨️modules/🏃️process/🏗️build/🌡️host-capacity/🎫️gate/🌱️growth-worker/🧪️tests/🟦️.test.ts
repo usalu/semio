@@ -125,7 +125,7 @@ test("a fabricated ready frame cannot commit without its own matching physical g
  try{
   const path=join(grants,"growth-test1.json");
   const standard={id:"growth-test1",operation:"cargo-growth",label:"unit-growth",reservedMegabytes:512,pid:1234,
-                  jobs:1,cpu:1,bootAtMs:1,admittedAtMs:2,observedMegabytes:null};
+                  jobs:1,cpu:1,startMs:1,bootAtMs:1,admittedAtMs:2,observedMegabytes:null};
   for(const [index,row] of [undefined, {...standard,pid:1235}, {...standard,reservedMegabytes:513},
                            {...standard,operation:"run"}, {...standard,label:"unit-growth:elsewhere"}, standard].entries()){
    const worker=new Worker();

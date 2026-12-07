@@ -57,9 +57,12 @@ export type Paint2dScene = {
   /** 🪣️ The session colour tolerance (0..255) every host's bucket and wand floods with. */
   readonly fillTolerance:number;
   readonly editingOptions:Paint2dEditingOptions;
+  readonly selectionMerge?: "replace" | "add" | "subtract" | "intersect";
   readonly selectionCancellation?: { readonly actor:string; readonly appInstanceId:number; readonly windowId:string; readonly operationId:string; readonly generation:string };
   readonly viewMode: string;
   readonly compositeViewportJson?: string;
+  readonly compositeWindowId?: string;
+  readonly compositeCameraJson?: string;
   /** 🚚️ The spine's lane manifest — see {@link PAINT2D_SCENE_LANES}. */
   readonly lanes?: readonly SceneLaneRef[];
 };

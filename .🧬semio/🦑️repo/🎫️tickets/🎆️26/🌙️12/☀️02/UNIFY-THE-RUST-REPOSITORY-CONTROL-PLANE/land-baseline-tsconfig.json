@@ -1,0 +1,13 @@
+{
+  "extends": "../../../../../../../🧰️framework/🛍️products/🦑️repo/tsconfig.json",
+  "files": [
+    "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/⌨️command/🟦️.ts",
+    "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🔬️gates/🟦️.ts",
+    "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📒️baseline/🟦️.ts",
+    "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📒️baseline/🔬️typecheck/🟦️.ts",
+    "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📒️baseline/🧪️tests/🔬️typecheck/🟦️.ts",
+    "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📒️baseline/🧪️tests/⏱️load-timeout/🟦️.ts",
+    "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📒️baseline/🧪️tests/🟦️.ts"
+  ],
+  "include": []
+}

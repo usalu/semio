@@ -462,7 +462,7 @@ const Window: React.FC<WindowProps> = ({
               bodyClassName={windowEngagementBodyClass}
               dimWhenOpen
             >
-              <Search {...search} active={searchExpanded} />
+              <Search key={search?.input?.id} {...search} active={searchExpanded} />
             </Pane>
           ) : null}
           <Pane

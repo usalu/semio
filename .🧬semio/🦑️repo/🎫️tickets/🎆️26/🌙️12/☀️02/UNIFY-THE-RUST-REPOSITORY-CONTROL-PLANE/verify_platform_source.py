@@ -1,6 +1,7 @@
 """🔏️ Verify the held release source before building any target platform."""
 from hashlib import file_digest, sha256
 import json
+import subprocess
 from pathlib import Path
 
 
@@ -36,8 +37,16 @@ def source_materials(cut, requested):
             if observed[name] != requested[name] or observed[name] != fields[2].decode("ascii"):
                 raise ValueError(f"Release material differs from settled source or sealed rows: {name}")
     fingerprint = digest.hexdigest()
-    if snapshot["digest"] != fingerprint or cut != Path(snapshot["origin"]) / ".cache/s" / fingerprint[:12]:
+    origin=Path(snapshot["origin"])
+    if snapshot["digest"] != fingerprint or not origin.is_absolute() or cut.name != fingerprint[:12]:
         raise ValueError("Release snapshot directory, origin, receipt and rows must agree")
+    if cut.parent != origin/".cache/s":
+        checkout=next(path for path in Path(__file__).resolve().parents if (path/"Cargo.toml").is_file())
+        placement=next(checkout.glob("🧰️framework/*/*process/*build/*checkout-snapshot/*short-base/🟦️.ts"))
+        code="import {checkoutSnapshotShortBaseV1 as base} from "+json.dumps(placement.as_uri())+";console.log(JSON.stringify(base(process.argv[1])));"
+        output=subprocess.check_output(["repo","--lang=en","tools","exec","--light","bun","--","-e",code,str(origin)],cwd=checkout,text=True)
+        if cut.parent != Path(json.loads(output)):
+            raise ValueError("Release snapshot directory differs from the declared placement")
     if observed != requested:
         raise ValueError(f"Selected release materials missing: {sorted(requested.keys() - observed.keys())}")
     return snapshot, observed

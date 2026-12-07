@@ -68,14 +68,16 @@ fn selection<'a>(evaluated: &'a Value, id: &str) -> Result<&'a Value, Error> {
 
 pub(super) enum Choice { Wait(Wait), Admit { jobs: u64, memory: u64 } }
 
-pub(super) fn pick(policy: &GatePolicy, pending: &Pending<'_>, host: &Value, roster: &Roster, now: u64, cancelled: &dyn Fn() -> bool) -> Result<Choice, Error> {
-    let nonlocal = roster.grants.iter().any(|row| row.get("holder").is_some() || row.get("lentSinceMs").is_some()
+pub(super) fn competing_ownership(roster: &Roster) -> bool {
+     roster.grants.iter().any(|row| row.get("holder").is_some() || row.get("lentSinceMs").is_some()
         || row.get("handover").is_some() || row["quiet"] == true
-        || (row.get("rebuildScope").is_some() || row.get("rebuildScopeMode").is_some())
+        || (row.get("rebuildBookedAtMs").is_some() || row.get("rebuildScopeMode").is_some())
             && !semio_framework_capacity_ledger::fixed_rebuild_scope(row))
         || roster.waiters.iter().any(|row| row["upgrade"] == true || row["grow"] == true || row.get("rebuild").is_some()
-            || row["request"].get("holder").is_some() || row["request"].get("inherit").is_some() || row["request"]["priority"] == "lent");
-    if nonlocal { return Err(Error::Unavailable("loan, inheritance, resize or external scheduler ownership")); }
+            || row["request"].get("holder").is_some() || row["request"].get("inherit").is_some() || row["request"]["priority"] == "lent")
+}
+
+pub(super) fn pick(policy: &GatePolicy, pending: &Pending<'_>, host: &Value, roster: &Roster, now: u64, cancelled: &dyn Fn() -> bool) -> Result<Choice, Error> {
     let adjusted = decision::with_unmanaged(host, &roster.grants);
     let at = now as f64;
     let graph_plan=matches!(pending.ownership, super::Ownership::GraphPlan);

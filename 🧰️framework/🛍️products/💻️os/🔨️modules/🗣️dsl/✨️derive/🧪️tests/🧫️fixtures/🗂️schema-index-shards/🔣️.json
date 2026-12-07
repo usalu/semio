@@ -1,0 +1,46 @@
+{
+  "files": [
+    ["✏️s/🔌️plugins/p1/🧬️schema/🔣️.json", "https://x.example/p1"],
+    ["✏️s/🔌️plugins/p1/🧬️schema/sub/🔣️.json", "https://x.example/p1/sub"],
+    ["✏️s/🔌️plugins/p1/🔨️modules/inner/🧬️schema/🔣️.json", "https://x.example/p1/inner"],
+    ["✏️s/🔌️plugins/p2/🧬️schema/🔣️.json", "https://x.example/p2"],
+    ["✏️s/🔌️plugins/p2/🧪️tests/🧬️schema/🔣️.json", "https://x.example/specimen"],
+    ["🧰️framework/🔨️modules/alpha/🧬️schema/🔣️.json", "https://x.example/alpha"],
+    ["🧰️framework/🔨️modules/beta/🧬️schema/🔣️.json", "https://x.example/beta"],
+    ["🧰️framework/🔨️modules/beta/🧬️schema/zdup.json", "https://x.example/beta"],
+    ["units/o/🧬️schema/🔣️.json", "https://x.example/o"],
+    ["units/o/🧬️schema/🧬️mutations/m/🧬️schema/🔣️.json", "https://x.example/o/m"]
+  ],
+  "expectedShards": {
+    "✏️s/🔌️plugins/p1": {
+      "https://x.example/p1": "✏️s/🔌️plugins/p1/🧬️schema/🔣️.json",
+      "https://x.example/p1/inner": "✏️s/🔌️plugins/p1/🔨️modules/inner/🧬️schema/🔣️.json",
+      "https://x.example/p1/sub": "✏️s/🔌️plugins/p1/🧬️schema/sub/🔣️.json"
+    },
+    "✏️s/🔌️plugins/p1/🔨️modules/inner": {
+      "https://x.example/p1/inner": "✏️s/🔌️plugins/p1/🔨️modules/inner/🧬️schema/🔣️.json"
+    },
+    "✏️s/🔌️plugins/p2": {
+      "https://x.example/p2": "✏️s/🔌️plugins/p2/🧬️schema/🔣️.json"
+    },
+    "🧰️framework/🔨️modules/alpha": {
+      "https://x.example/alpha": "🧰️framework/🔨️modules/alpha/🧬️schema/🔣️.json"
+    },
+    "🧰️framework/🔨️modules/beta": {
+      "https://x.example/beta": "🧰️framework/🔨️modules/beta/🧬️schema/zdup.json"
+    },
+    "units/o": {
+      "https://x.example/o": "units/o/🧬️schema/🔣️.json",
+      "https://x.example/o/m": "units/o/🧬️schema/🧬️mutations/m/🧬️schema/🔣️.json"
+    }
+  },
+  "edits": [
+    { "id": "add-a-document-to-one-plugin", "write": [["✏️s/🔌️plugins/p2/🧬️schema/new.json", "https://x.example/p2/new"]], "remove": [], "changed": ["✏️s/🔌️plugins/p2"] },
+    { "id": "add-a-document-to-a-nested-module-also-changes-its-plugin", "write": [["✏️s/🔌️plugins/p1/🔨️modules/inner/🧬️schema/more.json", "https://x.example/p1/inner/more"]], "remove": [], "changed": ["✏️s/🔌️plugins/p1", "✏️s/🔌️plugins/p1/🔨️modules/inner"] },
+    { "id": "add-a-specimen-document-changes-nothing", "write": [["✏️s/🔌️plugins/p2/🧪️tests/🧬️schema/other.json", "https://x.example/other-specimen"]], "remove": [], "changed": [] },
+    { "id": "edit-a-document-body-without-its-id-changes-nothing", "write": [["🧰️framework/🔨️modules/alpha/🧬️schema/🔣️.json", "https://x.example/alpha", "edited"]], "remove": [], "changed": [] },
+    { "id": "remove-the-winning-duplicate-moves-only-its-shard", "write": [], "remove": ["🧰️framework/🔨️modules/beta/🧬️schema/zdup.json"], "changed": ["🧰️framework/🔨️modules/beta"] },
+    { "id": "a-new-plugin-adds-exactly-its-own-shard", "write": [["✏️s/🔌️plugins/p3/🧬️schema/🔣️.json", "https://x.example/p3"]], "remove": [], "changed": ["✏️s/🔌️plugins/p3"] },
+    { "id": "emptying-a-root-removes-exactly-its-shard", "write": [], "remove": ["✏️s/🔌️plugins/p2/🧬️schema/🔣️.json"], "changed": ["✏️s/🔌️plugins/p2"] }
+  ]
+}

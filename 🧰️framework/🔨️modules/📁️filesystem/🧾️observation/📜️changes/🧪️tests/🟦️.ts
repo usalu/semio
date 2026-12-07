@@ -1,5 +1,5 @@
 import {afterAll,beforeAll,expect,test} from "bun:test";
-import {appendFileSync,existsSync,mkdirSync,mkdtempSync,readdirSync,realpathSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+import {appendFileSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {spawnSync} from "node:child_process";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
@@ -12,6 +12,7 @@ import {
  type ChangeRefusalV1,type ChangeRowV1,type ChangeStateV1,
 } from "../🟦️.ts";
 import {createChangeJournalClientV1} from "../🧭️client/🟦️.ts";
+import {readCoveredProjectionV1} from "../projection-cache.ts";
 
 const here=dirname(fileURLToPath(import.meta.url)),EPOCH="0123456789abcdef",policy=CHANGE_JOURNAL_POLICY_V1;
 const python=(()=>{try{return spawnSync("python3",["-I","-c","print(1)"]).status===0?"python3":"python";}catch{return"python";}})();
@@ -230,5 +231,76 @@ test("the memoised excluder of a client equals the exclusion rule on every path 
     expect({path,insensitive,got:excluded(path)}).toEqual({path,insensitive,got:changeRootExcludedV1(current,path,insensitive)});
    }
   }
+ }finally{s.stop();}
+});
+
+test("covered fences reject unseen descendants and treat rename endpoints conservatively",async()=>{
+ const s=service({exclude:{rooted:[".git","target"],names:[]}});
+ try{
+  const client=s.client(),start=await client.cursor() as {epoch:string;seq:number};
+  const guard={rooted:[".git"],names:[]};
+  expect(await client.cursorCovered!([""],guard)).toMatchObject({exact:false,reason:"excluded",path:"target"});
+  expect(await client.sinceCovered!(start,[""],guard)).toMatchObject({exact:false,reason:"excluded",path:"target"});
+  expect((await client.sinceCovered!(start,["src"],guard)).exact).toBe(true);
+  s.writer.append([["n",1,"other/dest"]],Date.now());
+  const renamed=await client.sinceCovered!(start,["src"],guard);
+  expect(renamed.exact&&renamed.rows).toEqual([["n",1,"other/dest"]]);
+ }finally{s.stop();}
+});
+
+test("persistent projection requires a clean fence, an unchanged root and a valid payload",async()=>{
+ const s=service();
+ try{
+  const store=join(s.directory,"projection.json");
+  let physical="root-a",value=["src/a.rs"],scans=0;
+  const make=()=>({
+   client:s.client(),file:store,policy:"source-paths-v1",scopes:[""],opaque:{rooted:[".git"],names:["node_modules"]},
+   physicalIdentity:()=>physical,validate:(v:unknown):v is string[]=>Array.isArray(v)&&v.every(item=>typeof item==="string"),
+   scan:async()=>{scans++;return value;},
+  });
+  expect(await readCoveredProjectionV1(make())).toEqual({value,reused:false});
+  expect(await readCoveredProjectionV1(make())).toEqual({value,reused:true});
+  expect(scans).toBe(1);
+  value=["src/b.rs"];
+  s.writer.append([["n",0,"src/a.rs"],["n",0,"src/b.rs"]],Date.now());
+  expect(await readCoveredProjectionV1(make())).toEqual({value,reused:false});
+  expect(await readCoveredProjectionV1(make())).toEqual({value,reused:true});
+  physical="root-b";
+  expect(await readCoveredProjectionV1(make())).toEqual({value,reused:false});
+  expect(await readCoveredProjectionV1({...make(),policy:"different-rules"})).toEqual({value,reused:false});
+  const old=JSON.parse(readFileSync(store,"utf8"));
+  writeFileSync(store,JSON.stringify({...old,payload:"[]"}));
+  expect(await readCoveredProjectionV1({...make(),policy:"different-rules"})).toEqual({value,reused:false});
+  writeFileSync(store,'{"truncated"');
+  expect(await readCoveredProjectionV1(make())).toEqual({value,reused:false});
+
+  const unsafe=join(s.directory,"unsealed.json");
+  const dirty={...make(),file:unsafe,scan:async()=>{
+   s.writer.append([["m",0,"src/b.rs"]],Date.now());
+   return value;
+  }};
+  expect(await readCoveredProjectionV1(dirty)).toEqual({value,reused:false});
+  expect(existsSync(unsafe)).toBe(false);
+  const blind={...make(),file:unsafe,opaque:{rooted:[],names:[]}};
+  expect(await readCoveredProjectionV1(blind)).toEqual({value,reused:false});
+  expect(existsSync(unsafe)).toBe(false);
+  const lost={...make(),file:unsafe,scan:async()=>{s.writer.lost("restart","",Date.now());return value;}};
+  expect(await readCoveredProjectionV1(lost)).toEqual({value,reused:false});
+  expect(existsSync(unsafe)).toBe(false);
+  const signal=AbortSignal.abort(new Error("cancel projection"));
+  await expect(readCoveredProjectionV1({...make(),signal})).rejects.toThrow("cancel projection");
+ }finally{s.stop();}
+});
+
+test("covered fences refuse a service coverage change within the same epoch",async()=>{
+ const s=service();
+ try{
+  const start=await s.client().cursor() as {epoch:string;seq:number};
+  const client=s.client({sleep:async()=>{
+   writeChangeStateV1(s.directory,{...s.state,exclude:{rooted:["fresh-exclusion"],names:[]}});
+   await Bun.sleep(3);
+  }});
+  const answer=await client.sinceCovered!(start,[""],{rooted:[".git"],names:["node_modules"]});
+  expect(answer).toMatchObject({exact:false,reason:"untrusted",detail:"projection coverage changed"});
  }finally{s.stop();}
 });

@@ -44,14 +44,43 @@ def verified_copy(source, destination, expected):
     with destination.open("rb") as stream:
         if file_digest(stream, "sha256").hexdigest() != expected:
             raise ValueError(f"Unverified reference executable {source}")
-oracle_workspace = tempfile.TemporaryDirectory(dir=generated,prefix="ref-")
-oracles = {}
-for key, revision in references.items():
-    directory = Path(oracle_workspace.name) / key
-    directory.mkdir()
-    verified_copy(versions / revision / name, directory / name, revision)
-    verified_copy(backend, directory / backend_name, backend_digest)
-    oracles[key] = directory / name
+retained = environment.get("SEMIO_QUALIFICATION_RETAINED_REPO")
+activation = environment.get("SEMIO_QUALIFICATION_RETAINED_POINTER")
+if bool(retained) != bool(activation):
+    raise ValueError("A retained public command requires its installed release pointer")
+
+def retained_identity(entry, pointer):
+    pointer_bytes = pointer.read_bytes()
+    selected = json.loads(pointer_bytes)
+    generation = selected["generation"]
+    if selected["mode"] != "release" or len(generation) != 64 or not all(c in "0123456789abcdef" for c in generation):
+        raise ValueError("An exact installed release generation is required for the retained oracle")
+    actor = pointer.parent / "g" / generation / name
+    digest = identify(actor)
+    if not digest["receiptDigest"] or digest["binaryDigest"] == subject["binaryDigest"]:
+        raise ValueError("An independently installed retained oracle is required")
+    with entry.open("rb") as stream:
+        dispatcher = file_digest(stream, "sha256").hexdigest()
+    if pointer.read_bytes() != pointer_bytes:
+        raise ValueError("Installed retained oracle changed during observation")
+    return {**digest, "generation": generation, "dispatcher": dispatcher, "entry": str(entry)}
+
+oracle_workspace = None
+if retained:
+    oracle = Path(retained).resolve(strict=True)
+    pointer = Path(activation).resolve(strict=True)
+    retained_before = retained_identity(oracle, pointer)
+    environment["SEMIO_QUALIFICATION_RETAINED_REPO"] = str(oracle)
+    oracles = dict.fromkeys(references, oracle)
+else:
+    oracle_workspace = tempfile.TemporaryDirectory(dir=generated,prefix="ref-")
+    oracles = {}
+    for key, revision in references.items():
+        directory = Path(oracle_workspace.name) / key
+        directory.mkdir()
+        verified_copy(versions / revision / name, directory / name, revision)
+        verified_copy(backend, directory / backend_name, backend_digest)
+        oracles[key] = directory / name
 
 checks = [
     ("affected", "verify-native-affected-plan.py", "affected"),
@@ -87,8 +116,15 @@ def verify(row):
 with ThreadPoolExecutor(max_workers=2) as pool:
     statuses = list(pool.map(verify, checks))
 final_subject = identify(binary)
-oracle_workspace.cleanup()
-result = {"references": references, "referenceBackend": backend_digest, "candidate": str(binary), "subject": subject, "finalSubject": final_subject,
+if oracle_workspace:
+    oracle_workspace.cleanup()
+reference_evidence = {"references": references, "referenceBackend": backend_digest}
+if retained:
+    retained_after = retained_identity(oracle, pointer)
+    if retained_before != retained_after:
+        raise ValueError("Installed retained oracle changed during the planner checks")
+    reference_evidence = {"retainedOracle": retained_before, "finalRetainedOracle": retained_after}
+result = {**reference_evidence, "candidate": str(binary), "subject": subject, "finalSubject": final_subject,
           "checks": {row[0]: {"exit": status} for row,status in zip(checks,statuses)}}
 (logs / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
 sys.exit(int(subject != final_subject or any(statuses)))

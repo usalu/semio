@@ -1,6 +1,6 @@
 import {createHash} from "node:crypto";
 import {validateJsonSchemaSubset} from "../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {UNIT_CEILING_POLICY_V1,runtimeCeilingOfCommandV1,type CompileBudgetPolicyV1} from "../../../📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts";
+import {UNIT_CEILING_POLICY_V1,runtimeCeilingOfCommandV1,type CompileBudgetKindV1,type CompileBudgetPolicyV1} from "../../../📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 const MESSAGES=schema.definitions.Messages.const;
@@ -14,7 +14,7 @@ export type HostWardenTablesV1=Readonly<{roots:readonly string[];identities?:rea
 /** 🌡️ The host numbers the ladder reads (schema `Host`): the memory counters, the free swap and the free space of the swap volume (null where unknown or where swap cannot grow). */
 export type HostWardenHostV1=Readonly<{totalMegabytes:number;availableMegabytes:number;swapUsedMegabytes:number|null;swapOutMegabytesPerSecond:number|null;compressedMegabytes:number|null;pressure:"normal"|"warn"|"critical";swapFreeMegabytes:number|null;swapVolumeFreeMegabytes:number|null;swapFileMegabytes?:number;intervalMilliseconds?:number;swapGrowthMegabytesPerMinute?:number|null;compressedGrowthMegabytesPerMinute?:number|null;compressedOwnedMegabytes?:number|null}>;
 /** 🏔️ The runtime ceiling of a compile unit (schema `Ceiling`): the unit (`<crate>|<target>`), its budget kind, the most its resident footprint may reach, whether it is on the carving list of the admission policy and, then, its measured peak. */
-export type HostWardenCeilingV1=Readonly<{unit:string;kind:"library"|"final";megabytes:number;listed:boolean;measuredMegabytes?:number}>;
+export type HostWardenCeilingV1=Readonly<{unit:string;kind:CompileBudgetKindV1;megabytes:number;listed:boolean;measuredMegabytes?:number}>;
 /** 🧾️ One row of the process table (schema `ProcessRow`). */
 /** 🌲️ One process of the repository tree the warden published (schema `TreeRow`): the heaviest by CPU time, then memory, among the processes whose command line names a workspace root and everything below them; `megabytes` is what the kernel charges the process alone, `command` its first 240 characters. */
 export type HostWardenTreeRowV1=Readonly<{pid:number;parent:number;elapsedSeconds:number;cpuSeconds?:number;megabytes:number;command:string}>;
@@ -226,8 +226,8 @@ export function ownedCompressedWardenV1(rows:readonly HostWardenRowV1[],subjects
  return known?Math.ceil(kilobytes/1024):null;
 }
 
-/** 🌿️ The pids a signal to a subject reaches, parent first: the pid for scope `process`, the pids of its process group for `group`, the pid and every descendant for `tree`; the pids in `exclude` (the warden itself and its ancestors) and every process that matches a never pattern are left out. */
-export function planWardenSignalsV1(rows:readonly HostWardenRowV1[],subject:Readonly<{pid:number;scope?:"process"|"group"|"tree"}>,tables:HostWardenTablesV1=HOST_WARDEN_TABLES_V1,exclude:ReadonlySet<number>=new Set()):readonly number[]{
+/** 🌿️ The pids a signal to a subject reaches, parent first: the pid for scope `process`, the pids of its process group for `group`, the pid and every descendant for `tree` (without the pid itself when `spareRoot` is set and a descendant exists: a stop of the root is seen by a job-control shell that waits for it as the exit status 128 + SIGSTOP = 147, so a suspension leaves the root running and stops what it started); the pids in `exclude` (the warden itself and its ancestors) and every process that matches a never pattern are left out. */
+export function planWardenSignalsV1(rows:readonly HostWardenRowV1[],subject:Readonly<{pid:number;scope?:"process"|"group"|"tree";spareRoot?:boolean}>,tables:HostWardenTablesV1=HOST_WARDEN_TABLES_V1,exclude:ReadonlySet<number>=new Set()):readonly number[]{
  const byPid=new Map(rows.map(row=>[row.pid,row] as const),),top=byPid.get(subject.pid);if(top===undefined)return[];
  const allowed=(row:HostWardenRowV1):boolean=>!exclude.has(row.pid)&&(row.pid===subject.pid||!matches(tables.never,row.command));
  if(subject.scope==="group")return rows.filter(row=>row.group===top.group&&allowed(row)).map(row=>row.pid).sort((a,b)=>a-b);
@@ -239,7 +239,7 @@ export function planWardenSignalsV1(rows:readonly HostWardenRowV1[],subject:Read
   const row=byPid.get(pid);if(row===undefined||!allowed(row))continue;
   order.push(pid);queue.push(...(children.get(pid)??[]));
  }
- return order;
+ return subject.spareRoot===true&&order.length>1?order.slice(1):order;
 }
 
 /** 🏗️ Whether a subject is a declared final link: a compile unit whose ceiling is of the final kind and on the carving list of the admission policy. Such a unit is the single guarded heavy job of its machine (the law lets it run alone, serial back end, one slot) and a retry costs a whole link, so it is the dearest to lose among the compile units and waits longer suspended (`heavySuspendMaximumSeconds`). */

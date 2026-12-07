@@ -26,10 +26,9 @@ use ui_render::{TextFontFiles, TextFontReadError};
 
 #[path = "🎨️display-list-and-hit-testing/🦀️.rs"]
 pub mod display_list_and_hit_testing;
-use display_list_and_hit_testing::{DisplayColor, DisplayGlyph, DisplayGuide, DisplayImage, DisplayList, DisplayStroke, DisplayTextRun, StackPiece, bounds_to_display_rect, hit_test_page_frames, page_margin_guides, stack_pieces};
+use display_list_and_hit_testing::{DisplayColor, DisplayGlyph, DisplayGuide, DisplayImage, DisplayList, DisplayStroke, DisplayTextRun, StackPiece, bounds_to_display_rect, hit_test_page_frames, page_guide_at, stack_pieces};
 
-#[path = "🔤️text-fonts/🦀️.rs"]
-pub mod text_fonts;
+pub use semio_s_artifact_layout_layout_text_engine::text_fonts;
 use text_fonts::{LAYOUT_SANS, TEXT_FONTS, TextFontsInstallError};
 #[cfg(not(target_arch = "wasm32"))]
 use text_fonts::install_native_text_fonts;
@@ -63,12 +62,13 @@ pub mod scene_painting_and_queries;
 
 
 
-#[path="📄️paragraph/🦀️.rs"]
-pub mod paragraph;
-#[path = "🧵️flow/🦀️.rs"]
-pub mod text_flow;
+pub use semio_s_artifact_layout_layout_text_engine::paragraph;
+pub use semio_s_artifact_layout_layout_text_engine::text_flow;
 
 #[path="🧵️drawing/🦀️.rs"]
 pub mod drawing_planning;
 
-#[path="📇️metadata-index/🦀️.rs"]pub mod metadata_index;
+pub use semio_s_artifact_layout_layout_text_engine::metadata_index;
+
+#[path = "🖼️canvas-layers/🦀️.rs"]
+pub mod canvas_layers;

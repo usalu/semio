@@ -8,7 +8,7 @@ export const APPS = {
     groups: ["Nodes", "Elements", "Regions", "Supports", "Load Cases", "Combinations", "Materials", "Sections"],
     nodeA: { re: /^ridge\b/, at: [520, 402] }, nodeB: { re: /^p0_l2\b/, at: [380, 472] }, nodeC: { re: /^p8_l2\b/, at: [660, 472] },
     marquee: [380, 370, 660, 660], lasso: [[410, 370], [640, 370], [640, 520], [410, 520], [410, 370]], empty: [300, 300],
-    modelClip: { x: 320, y: 60, width: 470, height: 860 }, gumClip: { x: 320, y: 60, width: 470, height: 760 }, resultsClip: { x: 800, y: 60, width: 800, height: 880 },
+    modelClip: { x: 320, y: 60, width: 470, height: 860 }, gumClip: { x: 320, y: 60, width: 470, height: 740 }, resultsClip: { x: 800, y: 60, width: 800, height: 880 },
     resultsHover: [1200, 300], wheel: [520, 402],
     memberTarget: "e5", memberCase: "dead",
     rows: { node: /^ridge\b/, node2: /^n2\b/, element: /^e5\b/, element2: /^e11\b/, region: /^r1\b/, support: /^s1\b/, loadCase: /^Dead Load\b/, loadNodal: /^Ty .* @ p8_l1/, loadArea: /^800 Pa @ r1/, loadAreaLive: /^1500 Pa @ r1/, combination: /^ULS\b/, material: / Material$/, section: / Section$/, analysis: /^Analysis$/ },

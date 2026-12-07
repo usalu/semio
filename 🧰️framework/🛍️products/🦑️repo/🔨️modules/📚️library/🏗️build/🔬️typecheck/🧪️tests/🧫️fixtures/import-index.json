@@ -1,0 +1,4 @@
+[
+  {"input":{"a.ts":[123.5,42,["lib/a","lib/b"]],"b.ts":[0,0,[]]},"expected":{"a.ts":[123.5,42,["lib/a","lib/b"]],"b.ts":[0.0,0,[]]}},
+  {"input":{"good.ts":[1,2,["lib/a"],"extra"],"bad.ts":[1,2,[3]]},"expected":{"good.ts":[1.0,2,["lib/a"]]}}
+]

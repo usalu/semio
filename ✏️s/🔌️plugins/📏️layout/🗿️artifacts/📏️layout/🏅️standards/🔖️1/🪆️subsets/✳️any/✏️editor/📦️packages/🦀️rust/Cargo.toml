@@ -44,6 +44,8 @@ semio-framework-schema = { workspace = true }
 semio-framework-tool-machine = { workspace = true }
 semio-ui-locale = { workspace = true }
 semio-framework-value = { workspace = true }
+semio-s-artifact-layout-layout-clipboard-wire = { path = "../../📋️clipboard/📦️packages/🦀️rust" }
+semio-s-artifact-layout-layout-export-sources = { path = "../../📤️export-tool-job/📦️packages/🦀️rust" }
 semio-framework-value-native-owned = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-framework-value-dictionary = { workspace = true }
@@ -55,8 +57,10 @@ semio-s-artifact-layout-layout-engine-json = { workspace = true }
 semio-s-artifact-layout-layout-examples = { workspace = true }
 semio-s-artifact-layout-layout-host = { workspace = true }
 semio-s-artifact-layout-layout-model = { workspace = true }
+semio-s-artifact-layout-layout-clipboard-core = { path = "../../📋️clipboard/🧠️core/📦️packages/🦀️rust" }
 semio-s-artifact-layout-layout-mutations = { workspace = true }
 semio-s-artifact-layout-layout-mutations-content = { workspace = true }
+semio-s-artifact-layout-layout-mutations-frames = { workspace = true }
 semio-framework-pixels = { workspace = true }
 serde_json = { workspace = true }
 
@@ -68,6 +72,5 @@ semio-s-artifact-forms-forms = { workspace = true }
 semio-framework-async-macros = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["mutation-testing", "protocol-laws"] }
 semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
-semio-s-artifact-layout-layout-mutations-frames = { workspace = true }
 serde_json = { workspace = true }
 semio-framework-io-ports = { workspace = true, features = ["testkit"] }

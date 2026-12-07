@@ -1,0 +1,171 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "id": "module-tests-reach-the-package-project",
+   "files": [
+    "mod/🧪️tests/a/🟦️.ts"
+   ],
+   "projects": {
+    "mod/📦️packages/🟦️typescript": {
+     "name": "p-ts",
+     "metadata": {
+      "semio": {
+       "vitestConfigs": [
+        "{projectRoot}/../../🧪️tests/🎚️config/🟦️.ts"
+       ]
+      }
+     },
+     "targets": {
+      "test": {
+       "dependsOn": [
+        "other:wasm",
+        "gen",
+        {
+         "target": "x"
+        },
+        "^build",
+        "",
+        "test-sibling",
+        "other:test",
+        "proj:test-more"
+       ]
+      }
+     }
+    }
+   },
+   "expected": [
+    "other:wasm",
+    "p-ts:gen"
+   ]
+  },
+  {
+   "id": "plain-project-ancestor",
+   "files": [
+    "lib/🧪️tests/b.test.ts"
+   ],
+   "projects": {
+    "lib": {
+     "name": "lib",
+     "targets": {
+      "test": {
+       "dependsOn": [
+        "lib:generate",
+        "lib:generate"
+       ]
+      }
+     }
+    }
+   },
+   "expected": [
+    "lib:generate"
+   ]
+  },
+  {
+   "id": "no-test-target-no-prerequisite",
+   "files": [
+    "lib/🧪️tests/b.test.ts"
+   ],
+   "projects": {
+    "lib": {
+     "name": "lib",
+     "targets": {
+      "build": {
+       "dependsOn": [
+        "x:y"
+       ]
+      }
+     }
+    }
+   },
+   "expected": []
+  },
+  {
+   "id": "empty-depends-on",
+   "files": [
+    "lib/🧪️tests/b.test.ts"
+   ],
+   "projects": {
+    "lib": {
+     "name": "lib",
+     "targets": {
+      "test": {
+       "dependsOn": []
+      }
+     }
+    }
+   },
+   "expected": []
+  },
+  {
+   "id": "two-projects-share-and-differ",
+   "files": [
+    "a/🧪️tests/x.test.ts",
+    "b/🧪️tests/y.test.ts",
+    "a/🧪️tests/z.test.ts"
+   ],
+   "projects": {
+    "a": {
+     "name": "a",
+     "targets": {
+      "test": {
+       "dependsOn": [
+        "shared:wasm",
+        "a:gen"
+       ]
+      }
+     }
+    },
+    "b": {
+     "name": "b",
+     "targets": {
+      "test": {
+       "dependsOn": [
+        "shared:wasm",
+        "b:gen"
+       ]
+      }
+     }
+    }
+   },
+   "expected": [
+    "shared:wasm",
+    "a:gen",
+    "b:gen"
+   ]
+  },
+  {
+   "id": "no-project-no-prerequisite",
+   "files": [
+    "loose/t.test.ts"
+   ],
+   "projects": {},
+   "expected": []
+  },
+  {
+   "id": "sibling-tests-are-verdicts-not-inputs",
+   "files": [
+    "lib/🧪️tests/b.test.ts"
+   ],
+   "projects": {
+    "lib": {
+     "name": "lib",
+     "targets": {
+      "test": {
+       "dependsOn": [
+        "test-a",
+        "lib:test-b",
+        "x:testing-fixture",
+        "lib:generate"
+       ]
+      }
+     }
+    }
+   },
+   "expected": [
+    "x:testing-fixture",
+    "lib:generate"
+   ]
+  }
+ ]
+}

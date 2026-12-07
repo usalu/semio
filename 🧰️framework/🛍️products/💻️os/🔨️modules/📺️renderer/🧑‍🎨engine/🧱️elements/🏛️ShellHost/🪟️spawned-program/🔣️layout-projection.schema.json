@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Spawned Guest Layout Projection",
+  "type": "object",
+  "required": [
+    "layout",
+    "windowKinds"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "layout": {
+      "oneOf": [
+        {
+          "$ref": "https://semio.tech/schema/ui/window-layout.v1.json#/$defs/Window"
+        },
+        {
+          "$ref": "https://semio.tech/schema/ui/window-layout.v1.json#/$defs/Panel"
+        }
+      ]
+    },
+    "windowKinds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "bodyKey"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "https://semio.tech/schema/ui/window-layout.v1.json#/$defs/Id"
+          },
+          "bodyKey": {
+            "$ref": "https://semio.tech/schema/ui/window-layout.v1.json#/$defs/Id"
+          }
+        }
+      }
+    }
+  }
+}

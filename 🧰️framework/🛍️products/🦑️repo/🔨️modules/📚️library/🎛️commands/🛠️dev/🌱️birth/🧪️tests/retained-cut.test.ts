@@ -2,9 +2,33 @@ import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import {rootDevPlaygroundRequestV1} from "../📨️playground-request/🟦️.ts";
 import fixture from "./🔣️retained-cut.json" with {type:"json"};
+import Ajv from "ajv";
+import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
 test("declared variants may request an exact retained source digest",()=>{
  const db=new Database(":memory:");try{for(const row of fixture){const digest=row.flag.slice("--source-cut=".length),oracle=db.query("select ?1 in ('generation3d','gis2d') and length(?2)=64 and ?2 not glob '*[^0-9a-f]*' accepted").get(row.variant,digest) as {accepted:number};expect(Boolean(oracle.accepted)).toBe(row.accepted);const request=rootDevPlaygroundRequestV1(["dev","playground",row.variant,"react","prototype",row.flag]);expect(Boolean(request)).toBe(row.accepted);if(request)expect(request.sourceCutDigest).toBe(digest);}}finally{db.close();}
+});
+
+test("XLSX accepts a pinned emitter only on its exact fresh React cut",()=>{
+ const pin=["a".repeat(64),"b".repeat(64),"c".repeat(64)].join(":");
+ const ajv=new Ajv({strict:false});
+ const validate=ajv.compile({...schema.$defs.PlaygroundRequest,$defs:schema.$defs});
+ const rows=[
+  {renderer:"react",profile:"prototype",tail:["--source-cut"],accepted:true},
+  {renderer:"wgpu",profile:"prototype",tail:["--source-cut"],accepted:false},
+  {renderer:"native",profile:"prototype",tail:["--source-cut"],accepted:false},
+  {renderer:"react",profile:"release",tail:["--source-cut"],accepted:false},
+  {renderer:"react",profile:"prototype",tail:[`--source-cut=${"a".repeat(64)}`],accepted:false},
+  {renderer:"react",profile:"prototype",tail:["--source-cut=gis"],accepted:false},
+ ];
+ const db=new Database(":memory:");try{for(const row of rows){
+  const argv=["dev","playground","stdio-xlsx",row.renderer,row.profile,"--published-emitter",pin,...row.tail];
+  const oracle=db.query("select ?1='react' and ?2='prototype' and ?3='--source-cut' accepted").get(row.renderer,row.profile,row.tail[0]) as {accepted:number};
+  expect(Boolean(oracle.accepted)).toBe(row.accepted);
+  expect(Boolean(rootDevPlaygroundRequestV1(argv))).toBe(row.accepted);
+  const request={variant:"stdio-xlsx",renderer:row.renderer,profile:row.profile,publishedEmitter:pin,sourceCut:true,...row.tail[0].startsWith("--source-cut=")?(row.tail[0]==="--source-cut=gis"?{sourceCutComponent:"gis"}:{sourceCutDigest:"a".repeat(64)}):{}};
+  expect(validate(request)).toBe(row.accepted);
+ }}finally{db.close();}
 });
 
 import raster from "./🔣️raster-cut.json" with {type:"json"};

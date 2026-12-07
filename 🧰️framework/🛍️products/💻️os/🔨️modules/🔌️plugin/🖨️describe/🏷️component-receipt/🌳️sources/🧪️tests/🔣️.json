@@ -1,19 +1,126 @@
 {
   "files": {
-    "✏️s/🔌️plugins/🧩️demo/🦀️.rs": "pub fn demo() -> u32 { 1 }\n",
     "✏️s/🔌️plugins/🧩️demo/Cargo.toml": "[package]\nname = \"demo\"\n",
+    "✏️s/🔌️plugins/🧩️demo/🦀️.rs": "pub fn demo() -> u32 { 1 }\n",
+    "🧰️framework/📦️packages/🦀️rust/🦀️.rs": "pub use value::Value;\n",
     "🧰️framework/🔨️modules/🌱️value/🦀️.rs": "pub struct Value;\n",
-    "🧰️framework/📦️packages/🦀️rust/🦀️.rs": "pub use value::Value;\n"
+    "🧰️framework/🔨️modules/🎭️actor/🦀️.rs": "pub struct Turn;\n"
   },
-  "sourceTreeDigest": "c129a0deaef177cd588e073a16fa220a0380515b579150e9ae164233198f0b0c",
+  "sourceTreeDigest": "76dfa692cd67b9948fcde135cc1bb19fbcf7822454e0992ff42ea53d45aeeb90",
   "cases": [
-    { "id": "current", "receipt": "bound", "sources": "bound", "edits": {}, "expected": { "kind": "current" } },
-    { "id": "framework-edit-is-stale", "receipt": "bound", "sources": "bound", "edits": { "🧰️framework/🔨️modules/🌱️value/🦀️.rs": "pub struct Value(u8);\n" }, "expected": { "kind": "stale", "changedCount": 1, "paths": ["🧰️framework/🔨️modules/🌱️value/🦀️.rs"] } },
-    { "id": "deleted-and-edited-are-stale", "receipt": "bound", "sources": "bound", "edits": { "✏️s/🔌️plugins/🧩️demo/Cargo.toml": null, "✏️s/🔌️plugins/🧩️demo/🦀️.rs": "pub fn demo() -> u32 { 2 }\n" }, "expected": { "kind": "stale", "changedCount": 2, "paths": ["✏️s/🔌️plugins/🧩️demo/Cargo.toml", "✏️s/🔌️plugins/🧩️demo/🦀️.rs"] } },
-    { "id": "unread-file-edit-is-current", "receipt": "bound", "sources": "bound", "edits": { "✏️s/🔌️plugins/🧩️demo/README.md": "notes\n" }, "expected": { "kind": "current" } },
-    { "id": "receipt-missing", "receipt": "missing", "sources": "bound", "edits": {}, "expected": { "kind": "unattested", "reason": "receipt-missing" } },
-    { "id": "sources-missing", "receipt": "bound", "sources": "missing", "edits": {}, "expected": { "kind": "unattested", "reason": "sources-missing" } },
-    { "id": "sources-corrupt", "receipt": "bound", "sources": "corrupt", "edits": {}, "expected": { "kind": "unattested", "reason": "sources-unreadable" } },
-    { "id": "sources-of-another-build", "receipt": "other", "sources": "bound", "edits": {}, "expected": { "kind": "unattested", "reason": "sources-unbound" } }
+    {
+      "id": "current",
+      "receipt": "bound",
+      "sources": "bound",
+      "edits": {},
+      "expected": {
+        "kind": "current"
+      }
+    },
+    {
+      "id": "framework-edit-is-stale",
+      "receipt": "bound",
+      "sources": "bound",
+      "edits": {
+        "🧰️framework/🔨️modules/🌱️value/🦀️.rs": "pub struct Value(u8);\n"
+      },
+      "expected": {
+        "kind": "stale",
+        "changedCount": 1,
+        "paths": [
+          "🧰️framework/🔨️modules/🌱️value/🦀️.rs"
+        ],
+        "contractPaths": []
+      }
+    },
+    {
+      "id": "contract-edit-is-incompatible",
+      "receipt": "bound",
+      "sources": "bound",
+      "edits": {
+        "🧰️framework/🔨️modules/🎭️actor/🦀️.rs": "pub struct Turn(u8);\n",
+        "✏️s/🔌️plugins/🧩️demo/🦀️.rs": "pub fn demo() -> u32 { 3 }\n"
+      },
+      "expected": {
+        "kind": "stale",
+        "changedCount": 2,
+        "paths": [
+          "✏️s/🔌️plugins/🧩️demo/🦀️.rs",
+          "🧰️framework/🔨️modules/🎭️actor/🦀️.rs"
+        ],
+        "contractPaths": [
+          "🧰️framework/🔨️modules/🎭️actor/🦀️.rs"
+        ]
+      }
+    },
+    {
+      "id": "deleted-and-edited-are-stale",
+      "receipt": "bound",
+      "sources": "bound",
+      "edits": {
+        "✏️s/🔌️plugins/🧩️demo/Cargo.toml": null,
+        "✏️s/🔌️plugins/🧩️demo/🦀️.rs": "pub fn demo() -> u32 { 2 }\n"
+      },
+      "expected": {
+        "kind": "stale",
+        "changedCount": 2,
+        "paths": [
+          "✏️s/🔌️plugins/🧩️demo/Cargo.toml",
+          "✏️s/🔌️plugins/🧩️demo/🦀️.rs"
+        ],
+        "contractPaths": []
+      }
+    },
+    {
+      "id": "unread-file-edit-is-current",
+      "receipt": "bound",
+      "sources": "bound",
+      "edits": {
+        "✏️s/🔌️plugins/🧩️demo/README.md": "notes\n"
+      },
+      "expected": {
+        "kind": "current"
+      }
+    },
+    {
+      "id": "receipt-missing",
+      "receipt": "missing",
+      "sources": "bound",
+      "edits": {},
+      "expected": {
+        "kind": "unattested",
+        "reason": "receipt-missing"
+      }
+    },
+    {
+      "id": "sources-missing",
+      "receipt": "bound",
+      "sources": "missing",
+      "edits": {},
+      "expected": {
+        "kind": "unattested",
+        "reason": "sources-missing"
+      }
+    },
+    {
+      "id": "sources-corrupt",
+      "receipt": "bound",
+      "sources": "corrupt",
+      "edits": {},
+      "expected": {
+        "kind": "unattested",
+        "reason": "sources-unreadable"
+      }
+    },
+    {
+      "id": "sources-of-another-build",
+      "receipt": "other",
+      "sources": "bound",
+      "edits": {},
+      "expected": {
+        "kind": "unattested",
+        "reason": "sources-unbound"
+      }
+    }
   ]
 }

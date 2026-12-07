@@ -10,6 +10,8 @@ import cameraOwnership from "../🧫️fixtures/🖱️input-contract/📷️own
 import surfaceBehavior from "@semio-tech/framework-os/modules/renderer/engine/testing/fixtures/surface-behavior.json";
 
 import Ajv2020 from "ajv/dist/2020";
+import pointerRoster from "../🧫️fixtures/🖱️input-contract/🎛️roster.json" with { type: "json" };
+import { resolveCanvas2dWindowInput } from "../../📷️camera-owner/🟦️.ts";
 
 import { canvasCatalogueTerminalFixture as catalogueTerminal, cataloguePointerTransferFixture as cataloguePointerTransfer, canvas2dCameraGesturesFixture as cameraGestures, uiSceneFramingFixture as framingFixture, uiArrowChordsFixture as arrowChords } from "@semio-tech/ui/testing/fixtures";
 import { Tree, catalogueTreeDragController, getActiveCataloguePointerDragData } from "@semio-tech/ui-react";
@@ -21,6 +23,17 @@ import { wheelCameraAtScreen } from "../../📷️camera-math/🟦️.ts";
 import { allowsCanvas2dCameraSync, Canvas2dCameraSyncContext } from "../../📷️camera-owner/🟦️.ts";
 
 describe("🖱️ Canvas2d mounted input contract", () => {
+  it("uses only the addressed window's allowed canvas inputs", () => {
+    type App = Parameters<typeof resolveCanvas2dWindowInput>[0];
+    const actions = (ids: readonly string[]) => ids.map(id => ({ id })) as NonNullable<App["actions"]>;
+    for (const row of pointerRoster) {
+      const windows = row.windows.map(ids => ({ actions: actions(ids) }));
+      const input = resolveCanvas2dWindowInput({ windowKinds: windows, actions: actions(row.appActions) }, windows[row.target]!);
+      expect([...input.pointerActions]).toEqual(row.expected);
+      expect(input.catalogueDrag).toEqual(row.catalogueDrag);
+    }
+  });
+
   beforeEach(() => {
     canvasInputSessions().length = 0;
     vi.stubGlobal("ResizeObserver", class {
@@ -489,6 +502,27 @@ describe("🖱️ Canvas2d mounted input contract", () => {
     controller.onDragStart?.({ items: [], section: { id: "catalogue" }, sourceItem: { id: "source", label: "source", dragData: { [cataloguePointerTransfer.mime]: row.rawPayload } } });
     expect(getActiveCataloguePointerDragData()).toBeNull();
     controller.onDragEnd?.({ items: [], section: { id: "catalogue" }, sourceItem: { id: "source", label: "source" } });
+  });
+
+  it("does not accept catalogue input in a read-only canvas window", async () => {
+    const row = cataloguePointerTransfer.cases.find(candidate => candidate.terminal === "up")!;
+    const surface = cataloguePointerTransfer.surface;
+    const { actions, host } = mountedHost(surface, undefined, undefined, undefined, { pointerActions: new Set(), catalogueDrag: false });
+    const point = { clientX: surface.left + surface.width / 2, clientY: surface.top + surface.height / 2, pointerId: 7 };
+    const dataTransfer = { types: row.types, getData: () => row.rawPayload };
+    const controller = catalogueTreeDragController(cataloguePointerTransfer.mime);
+    controller.pointerPaletteDrag?.begin(row.rawPayload, row.types);
+    try {
+      fireEvent.pointerMove(window, point);
+      fireEvent.pointerUp(window, point);
+      fireEvent.dragOver(host, { ...point, dataTransfer });
+      host.dispatchEvent(new Event("dragleave", { bubbles: true }));
+      fireEvent.drop(host, { ...point, dataTransfer });
+      await settle();
+      expect(actions).toEqual([]);
+    } finally {
+      controller.pointerPaletteDrag?.cancel();
+    }
   });
 
   it.each(cataloguePointerTransfer.cases)("routes $id pointer catalogue ownership through the mounted canvas host", async row => {

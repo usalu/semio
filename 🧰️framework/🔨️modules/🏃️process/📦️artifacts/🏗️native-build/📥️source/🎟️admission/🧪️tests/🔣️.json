@@ -1,5 +1,14 @@
 {
   "version": 1,
+  "activeLineLimit": {
+    "lines": ["pub const A: u8 = 1;", "pub const B: u8 = 2;"],
+    "limit": 1,
+    "key": "process.source.active-lines-exceeded",
+    "messages": {
+      "en": "Rust crate consumer has 2 active source lines before compilation. The limit is 1.",
+      "de": "Rust-Crate consumer hat vor der Kompilierung 2 aktive Quellzeilen. Die Grenze liegt bei 1."
+    }
+  },
   "unitLimits": [
     {"manifest":"tools/Cargo.toml","packageName":"repo-tool","target":"repo_tool","kind":"library","maximum":65536,"expected":65536},
     {"manifest":"tool/Cargo.toml","packageName":"repo-tool","target":"repo_tool","kind":"library","maximum":1048576,"expected":1048576},

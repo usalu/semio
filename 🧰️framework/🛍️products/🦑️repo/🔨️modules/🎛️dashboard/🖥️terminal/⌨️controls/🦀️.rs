@@ -643,33 +643,35 @@ impl Dashboard {
         use semio_ui_tui_frame::chrome::KeyHint;
         let text = self.text();
         let hint = |scope: Scope, action: &str| self.keymap.keys_label(scope, action).map(|keys| KeyHint { key: keys, label: text.action(action).to_string() });
+        use dashboard_wire::ipc::SessionStatus;
+        let focus = self.focused_index(tui);
+        let status = self.selected_session_id(focus).and_then(|id| self.sessions.get(id)).map(|session| session.status);
+        let stop = match status {
+            Some(SessionStatus::Pending | SessionStatus::Running) => hint(Scope::Prefix, "stop-task"),
+            _ => None,
+        };
         let wanted: Vec<KeyHint> = if self.armed {
             let strip = |hint: KeyHint| KeyHint { key: hint.key.strip_prefix(&format!("{} ", self.keymap.prefix().label())).unwrap_or(&hint.key).to_string(), label: hint.label };
-            ARMED_FIRST.iter().filter_map(|action| hint(Scope::Prefix, action).map(strip)).chain(hint(Scope::Prefix, "cancel-prefix").map(strip)).collect()
+            stop.map(strip).into_iter().chain(ARMED_FIRST.iter().filter_map(|action| hint(Scope::Prefix, action).map(strip))).chain(hint(Scope::Prefix, "cancel-prefix").map(strip)).collect()
         } else {
             let controls = KeyHint { key: self.keymap.prefix().label(), label: text.hint_controls.as_str().into() };
-            let focus = self.focused_index(tui);
             let group = self.selected_active_group(focus).and_then(|(_, count)| hint(Scope::Prefix, "stop-group")
                 .map(|found| KeyHint { label: text.stop_group_count.fill(&[("count", &count.to_string())]).into_string(), ..found }));
             if self.windows.get(focus).is_some_and(|window| matches!(window.body, Body::Files(_))) { std::iter::once(controls).chain(["create-file","create-directory","rename-entry","retain-entry","inspect-recovery","cancel-source"].into_iter().filter_map(|action|hint(Scope::Prefix,action))).collect() } else if self.windows.get(focus).is_some_and(|window| matches!(window.body, Body::Document(_))) { std::iter::once(controls).chain(["save-document", "discard-document", "inspect-recovery", "cancel-source"].into_iter().filter_map(|action| hint(Scope::Prefix, action))).collect() } else if self.terminal_has_keyboard(tui) {
                 let ready = hint(Scope::Prefix, if self.opening_url.is_some() { "cancel-open-ready" } else { "open-ready" })
                     .filter(|_| self.opening_url.is_some() || self.ready_address(focus).is_some());
-                std::iter::once(controls).chain(ready).chain(group).collect()
+                stop.into_iter().chain(std::iter::once(controls)).chain(ready).chain(group).collect()
             } else {
                 let overview = self.windows.get(focus).is_some_and(|window| matches!(window.body, Body::Overview));
-                use dashboard_wire::ipc::SessionStatus;
-                let status = overview.then(|| self.selected_session_id(focus).and_then(|id| self.sessions.get(id)).map(|session| session.status)).flatten();
                 let restart = hint(Scope::Prefix, "restart-task").filter(|_| {
-                    status.is_some_and(|status| !status.live()) && self.online() && !self.link.restoring
+                    overview && status.is_some_and(|status| !status.live()) && self.online() && !self.link.restoring
                 });
-                let overview_action = if matches!(status, Some(SessionStatus::Pending | SessionStatus::Running)) {
-                    hint(Scope::Prefix, "stop-task")
-                } else if overview {
+                let fleet = if overview && stop.is_none() {
                     hint(Scope::Prefix, "show-fleet").map(|found| KeyHint { label: text.title_fleet.as_str().into(), ..found })
                 } else { None };
                 let activate = hint(Scope::View, "activate").map(|found| KeyHint { label: text.hint_activate.as_str().into(), ..found });
                 let worker_test = self.selected_worker(focus).and_then(|_| hint(Scope::Prefix, "test-on-worker"));
-                std::iter::once(controls).chain(group).chain(restart).chain(worker_test).chain(activate).chain(hint(Scope::View, "back")).chain(overview_action)
+                stop.into_iter().chain(std::iter::once(controls)).chain(group).chain(restart).chain(worker_test).chain(activate).chain(hint(Scope::View, "back")).chain(fleet)
                     .chain(hint(Scope::Prefix, "filter-rows").filter(|_| self.can_filter_rows(focus)))
                     .chain([(Scope::View, "up"), (Scope::View, "down"), (Scope::Window, "next-window")].into_iter().filter_map(|(scope, action)| hint(scope, action))).collect()
             }

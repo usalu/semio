@@ -26,6 +26,7 @@ fn inference_descriptors() -> &'static [::semio_framework_schema_registry::Artif
 //#region 🔖️Subset
 /// 🌳️ The complete declaration of subset `any`.
 pub fn subset<A: crate::BimApplication>() -> SubsetDeclaration<A> {
+    semio_s_artifact_bim_model_ifc_2x3_stdio::compose();
     SubsetDeclaration {
         dialect: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::BIM_MODEL_DIALECT,
         schema: SchemaDeclaration { descriptor: semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::bim_model_artifact_schema_descriptor(), inferences: inference_descriptors(), inference_services: Vec::new() },

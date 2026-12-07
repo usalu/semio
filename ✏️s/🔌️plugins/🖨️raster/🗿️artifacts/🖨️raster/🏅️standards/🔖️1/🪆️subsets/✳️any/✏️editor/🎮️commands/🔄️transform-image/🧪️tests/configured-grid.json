@@ -1,0 +1,25 @@
+{
+  "initial": {
+    "width": 512,
+    "height": 512
+  },
+  "commits": [
+    {
+      "field": "width",
+      "value": "320"
+    },
+    {
+      "field": "height",
+      "value": "192"
+    }
+  ],
+  "expected": {
+    "width": 320,
+    "height": 192,
+    "operation": "resize"
+  },
+  "filter": {
+    "kind": "brightness",
+    "amount": 0.25
+  }
+}

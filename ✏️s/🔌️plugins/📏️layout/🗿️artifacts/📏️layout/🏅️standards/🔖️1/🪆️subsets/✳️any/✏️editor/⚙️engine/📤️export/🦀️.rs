@@ -9,6 +9,7 @@ extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as schema;
 
 use semio_s_artifact_layout_layout_engine_json::JsonScalar;
+pub use semio_s_artifact_layout_layout_engine_json::PACKAGE_ORIGINAL_SOURCE_UNAVAILABLE;
 use semio_s_artifact_layout_layout_engine_json::JsonValidationCursor;
 use semio_s_artifact_layout_layout_engine_json::MAX_LAYOUT_EXPORT_DECODED_ITEMS;
 use semio_s_artifact_layout_layout_engine_json::MAX_LAYOUT_EXPORT_STRING_BYTES;
@@ -42,7 +43,7 @@ use output::{OutputWork,OUTPUT_BODY_BYTES,OUTPUT_COPY_BYTES};
 mod export_contract_and_state;
 pub use export_contract_and_state::{LAYOUT_EXPORT_PAYLOAD_SCHEMA, LAYOUT_EXPORT_TOOL_IDS, LAYOUT_MEDIA_EXPORT_PAYLOAD_SCHEMA, LAYOUT_MEDIA_EXPORT_SCHEMA, LAYOUT_MEDIA_EXPORT_TOOL_ID, LayoutExportCheckpoint, LayoutExportKind, LayoutExportPublication, LayoutExportPublicationKind, LayoutExportRequest, LayoutExportTurn, LayoutPublicationSlot, MAX_LAYOUT_EXPORT_CHECKPOINT_BYTES, MAX_LAYOUT_EXPORT_COMMAND_RAW_BYTES, MAX_LAYOUT_EXPORT_DIMENSION, MAX_LAYOUT_EXPORT_FILES, MAX_LAYOUT_EXPORT_GUIDES_PER_PAGE, MAX_LAYOUT_EXPORT_LAYERS_PER_PAGE, MAX_LAYOUT_EXPORT_LINKS, MAX_LAYOUT_EXPORT_OUTPUT_BYTES, MAX_LAYOUT_EXPORT_PAGES, MAX_LAYOUT_EXPORT_PARENT_PAGES, MAX_LAYOUT_EXPORT_PIXELS, MAX_LAYOUT_EXPORT_RAW_BYTES, MAX_LAYOUT_EXPORT_SPREADS, MAX_LAYOUT_EXPORT_SPREAD_PAGE_IDS, MAX_LAYOUT_EXPORT_STORIES, MAX_LAYOUT_EXPORT_STYLES};
 #[cfg(any(test, feature = "testkit"))]
-pub use export_contract_and_state::LayoutExportCommit;
+pub use export_contract_and_state::{LayoutExportCommit, LayoutPackageAssets};
 use export_contract_and_state::{BASE64_INPUT_BYTES_PER_UNIT, ChunkRope, ExportStage, FramePlanTurn, NestedValidationCursor, LAYOUT_EXPORT_CHECKPOINT_MAGIC, LayoutCloseTurn, LayoutExportCloseStage, MAX_LAYOUT_EXPORT_AUTHORITY_BYTES, OUTPUT_CHUNK_BYTES, PackageSection, PdfItem, PdfPagePlan, PdfRaster, PdfSection, PngRowSection, ZipEntry, ZipState, PackageMember, layout_close_step};
 #[cfg(any(test, feature = "testkit"))]
 use export_contract_and_state::MAX_LAYOUT_EXPORT_OUTPUT_CHUNKS;

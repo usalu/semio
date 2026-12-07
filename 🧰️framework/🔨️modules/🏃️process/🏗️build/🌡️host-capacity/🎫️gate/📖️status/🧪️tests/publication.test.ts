@@ -32,6 +32,8 @@ test.skipIf(!scratch)("a sharing violation leaves the previous grant readable un
       if(row.interruption==="custody"){
        const later=at+capacity.wait.lockStaleMilliseconds+1;
        expect(takeHostLockV1(root,later,capacity,pid)).toBe(false);
+       expect(holdsHostLockV1(root,pid)).toBe(true);
+       releaseHostLockV1(root,pid);
        expect(takeHostLockV1(root,later,capacity,pid)).toBe(true);
       }
      },replace:(from,to)=>{

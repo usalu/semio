@@ -5,7 +5,7 @@ use super::*;
 //#region 🔖️FrameworkDedup
 /// 🕹️ The 6 framework-injected action ids that carry `ActionKind::View`/`🐚️Shell` (not
 /// `History`/`Clipboard`/`Interaction`, which are already unambiguous by kind) — see
-/// `🛂️manifest/🦀️.rs` `history_action_definitions`/`clipboard_action_definitions`/
+/// `🛂️manifest/🦀️.rs` `history_action_definitions`/`clipboard_command_definitions`/
 /// `set_active_utility_action_definition`/etc.'s own doc comments for the full auto-injection story.
 const FRAMEWORK_VIEW_SHELL_ACTION_IDS: [&str; 6] = ["setActiveUtility", "setActiveTool", "startIntroduction", "setHistoryCommandFilter", "noteShellCommand", manifest::NODE_GRAPH_FIT_ACTION_ID];
 
@@ -18,7 +18,7 @@ pub(super) fn is_framework_injected_action(action: &manifest::ActionDefinition) 
 
 /// 🧰️ Every framework-injected command, walked once under `framework.*`: the document transfer pair and the natural file Save/Open pair.
 pub(super) fn framework_command_definitions() -> Vec<manifest::CommandDefinition> {
-    manifest::document_transfer_command_definitions().into_iter().chain(manifest::natural_file_command_definitions(Vec::new())).collect()
+    manifest::document_transfer_command_definitions().into_iter().chain(manifest::natural_file_command_definitions(Vec::new())).chain(manifest::history_command_definitions()).chain(manifest::clipboard_command_definitions()).collect()
 }
 
 /// 🪪️ Whether `command` is a framework-injected command (the document transfer pair) — walked once under `framework.*`, never per app.
@@ -58,7 +58,6 @@ pub(super) fn app_action_verbs(app: &manifest::AppDefinition) -> Result<Vec<(&ma
 pub(super) fn framework_action_definitions(app: &manifest::AppDefinition) -> Vec<manifest::ActionDefinition> {
     let mut actions = manifest::history_action_definitions();
     actions.extend(manifest::reserved_app_actions(&semio_framework::FRAMEWORK_RESERVED_CONTRIBUTIONS));
-    actions.extend(manifest::clipboard_action_definitions());
     actions.extend(manifest::interaction_action_definitions(app));
     actions.extend(manifest::reserved_window_actions(&semio_framework::FRAMEWORK_RESERVED_CONTRIBUTIONS, app));
     actions.push(manifest::set_history_command_filter_action_definition());

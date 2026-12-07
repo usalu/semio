@@ -127,6 +127,12 @@ export function nxFinalStatusV1(input:Readonly<{code:number;signal?:string;cance
 }
 /** 🧭️ The signal whose exit status (128 plus the signal number) `code` is, or `undefined`: Nx ends a run it did not complete (a task stopped or without result, or a signal it received itself) with the status of SIGINT, whether or not any signal was sent to the process that started it. */
 export function nxExitSignalV1(code:number):string|undefined{return(summaryPolicy.exitSignals as Record<string,string|undefined>)[String(code)];}
+/** 🧭️ The signal an Nx run ended by: the exit status of its last failed task when the transcript prints one that is a signal's (`(exit status: 143)` is SIGTERM although Nx itself exits 130), else the signal of the exit status of the run; `undefined` for neither. */
+export function nxRunSignalV1(result:Readonly<{code:number;tail:string}>):string|undefined{
+ let found:string|undefined;
+ for(const match of result.tail.matchAll(new RegExp(summaryPolicy.taskExitPattern,"gu")))found=nxExitSignalV1(Number(match[1]))??found;
+ return found??nxExitSignalV1(result.code);
+}
 /** 🤐️ The failed tasks of a transcript that printed nothing of their own under their header (a task stopped by a foreign signal is cut before it prints a line); `undefined` when the transcript has no footer that names a failed task. */
 export function nxSilentFailedTasksV1(tail:string):readonly string[]|undefined{
  const lines=tail.split("\n").map(plainLine),failed=listOf(lines,/^Failed tasks:\s*$/u);if(failed.length===0)return;
@@ -144,10 +150,10 @@ export function nxInterruptedFromOutsideV1(result:NxRunResultV1):boolean{
  const silent=nxSilentFailedTasksV1(result.tail),summary=nxFailureSummaryOfTailV1(result.tail);
  return silent===undefined||silent.length===summary!.failed.length;
 }
-/** 🛰️ The lines that say, in the declared languages, that Nx ended with the exit status of a signal although none reached this run, which tasks failed, and who sent it when known (`sender`, for example the cancel record of the host warden) or that it is unknown; empty for any other status. */
+/** 🛰️ The lines that say, in the declared languages, that Nx ended with the exit status of a signal (130 is SIGINT through a shell, 143 is SIGTERM; the signal of a failed task wins), which tasks failed, and who sent it when known (`sender`, for example the cancel record of the host warden) or that it is unknown; empty for any other status. */
 export function nxUnsignalledStatusLinesV1(input:Readonly<{code:number;tail:string;sender?:string}>,environment:Readonly<Record<string,string|undefined>>=process.env):readonly string[]{
- const signal=nxExitSignalV1(input.code);if(signal===undefined)return[];
- const tasks=nxFailureSummaryOfTailV1(input.tail)?.failed.map(row=>row.task).join(", ")||"-",skipped=nxStatusFromSkippedDependentsV1(input.tail);
+ if(nxExitSignalV1(input.code)===undefined)return[];
+ const signal=nxRunSignalV1(input)!,tasks=nxFailureSummaryOfTailV1(input.tail)?.failed.map(row=>row.task).join(", ")||"-",skipped=nxStatusFromSkippedDependentsV1(input.tail);
  return Object.freeze(churnLanguagesV1(environment).map(language=>{const texts=(summaryPolicy.texts as Record<string,Record<string,string>>)[language]!,values:Record<string,string|number>={signal,code:input.code,tasks,sender:input.sender??texts.senderUnknown!};return(skipped?texts.skippedDependents!:texts.unsignalled!).replace(/\{([a-z]+)\}/gu,(_,name:string)=>String(values[name]));}));
 }
 /** 🛑️ {@link settleNxRunV1} that also says, when the run ends in a failure that stands or in an exhausted rerun, which tasks failed, why, whether another rerun is likely to help, and the last lines of each failed task's own output (or that it printed none). A run that ended with the exit status of a signal that did not reach this process is named so, with its sender when `sender` knows it, and, when none of its failed tasks printed anything of its own, runs again `maximumInterruptionReruns` times before the failure stands. */

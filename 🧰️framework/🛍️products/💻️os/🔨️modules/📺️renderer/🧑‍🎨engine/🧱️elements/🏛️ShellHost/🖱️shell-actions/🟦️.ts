@@ -4,6 +4,9 @@
  */
 
 import { type ShellDialogOriginV1 } from "../🗨️dialog-origin/🟦️.ts";
+import { beginActiveInput } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+import { resolveDispatchTarget } from "./🧭️input-funnel/🎯️dispatch-target-and-view-state/🟦️.ts";
+import { declaredProgramCommandV1, withDeclaredCommandAddressV1 } from "../📨️program-invocation/🟦️.ts";
 import { useCallback, useEffect, useRef } from "../../⚛️react-port/🟦️.ts";
 // #region 🔌️Adapters
 import {
@@ -78,6 +81,7 @@ import {
   historySilentRefusalOfOutputV1,
   frameworkLayoutDeclaredInstances
 } from "../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+import { captureClipboardWindowMount, isWorkspaceClipboardAction } from "../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 import { shellLabel } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { uiIntentToActionDescriptor } from "../../🗣️Interpreter/🎬️intent-descriptor/🟦️.ts";
 // #endregion 🔌️Adapters
@@ -103,7 +107,7 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
     openDocumentSessionsRef, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, isCurrentEffectOwner,
     ensureBackboneWorker, primaryPluginId, reloadPlugin, uninstallPlugin, panel,
     spawnedIdsRef, historyCanUndo, activeUtilityByWindowIdRef, activeToolIdRef, inputLedgerRef, refusalNoticeThrottleRef,
-    hubIdentityGateRef, hubIdentitySettleRef, writeUtilityRegister, clearAllWindowUtilities, writeToolRegister,
+    hubIdentityGateRef, hubIdentitySettleRef, writeUtilityRegister, writeToolRegister,
     activeWindowIdRef, startTutorialRef, toggleTutorialRecordingRef, tutorialDrivenRef, tutorialPlayingRef,
     tutorialRecordingRef, tutorialRecorderRef, shellStateRef, observeLocalInteraction, completeIntroductionInteraction,
     injectActiveUtility, updateSpacePanel, directBrowserActorForSession,
@@ -118,6 +122,8 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
   const onAction = useCallback(
     async (requested: ShellInputActionV1, submittedOrigin?: ShellDialogOriginV1, propagateFailure = false, lifecycle?: ActionDispatchLifecycleV1, requiredOperationOwner?: ReturnType<typeof captureEffectOwner>): Promise<InputOutcomeV1> => {
       const requestedWindowId = inputActionWindowV1(requested, activeWindowIdRef.current);
+      const endUtilityInput = requested.action === SET_ACTIVE_UTILITY_ACTION_ID && !requested.commandAddress && requestedWindowId ? beginActiveInput(core.utilityRegisterCell(requestedWindowId)) : undefined;
+      const endToolInput = requested.action === SET_ACTIVE_TOOL_ACTION_ID && !requested.commandAddress ? beginActiveInput(core.toolRegisterRef.current) : undefined;
       const ledger = inputLedgerRef.current;
       const entry = ledger.issue(requested, { windowId: requestedWindowId ?? activeWindowIdRef.current ?? null, origin: requested.provenance?.origin ?? "user" });
       const refuse = (reason: InputRefusalReasonV1, detail?: string, alreadyNotified = false, diagnostic?: InputDiagnosticV1, draftDisposition?: InputDraftDispositionV1, level: "warning" | "debug" = "warning"): InputOutcomeV1 => {
@@ -150,11 +156,21 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
         return { reason: "dispatch-failed", detail: text, diagnostic, draftDisposition };
       };
       try {
-        return await clipboardQueue.run(requested, () => runShellInput({ clipboardFragmentRef, primaryPluginId, dispatch, reloadPlugin, uninstallPlugin, session, hubIdentityGateRef, showTransientNoticeRef, uiLocaleRef, hubIdentitySettleRef, spawnedIdsRef, panel, loadedPlugins, extraWindowInstancesRef, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, startTutorialRef, toggleTutorialRecordingRef, tutorialPlayingRef, tutorialDrivenRef, tutorialRecordingRef, tutorialRecorderRef, completeIntroductionInteraction, activeWindowIdRef, activeUtilityByWindowIdRef, writeUtilityRegister, activeToolIdRef, writeToolRegister, uiTerminologyRef, applyHistoryPatch, applyLeftoverInteractionView, isCurrentEffectOwner, applyHostEffects, clearAllWindowUtilities, dispatchCheckpointRef, browseSyncBackbonePath, syncCardKind, syncDraftPath, attachSyncTarget, detachSyncBackbone, hostMode, hostControllerId, spacePrograms, spawnProgram, hostApp, updateSpacePanel, mobile, inferenceHistoryByRuntimeKeyRef, openDocumentSessionsRef, historyCanUndo, localHistoryOrderRef, verifiedSessionAuthorityRef, ensureBackboneWorker, directBrowserActorForSession, dropForSealedInstance, uiLocale, uiTerminology, identityRef, treeWindowSchedulerRef, dispatchDirectBrowserActorCommand, sessionWorkRef, historyStore, exampleOptionsRef, defaults, refreshHistorySnapshot, observeLocalInteraction, awaitOperationSettle, dropForRetiredInstance, requested, refuse, applied, entry, submittedOrigin, core, requiredOperationOwner, onAction, propagateFailure, refusalReasonForError, lifecycle }));
+        const clipboardVerb = requested.commandAddress?.commandId ?? requested.action;
+        const earlyTarget = session && (clipboardVerb === "copy" || clipboardVerb === "cut" || clipboardVerb === "paste") ? resolveDispatchTarget({ hostMode, panel, loadedPlugins, activeWindowIdRef, spawnedIdsRef, contributorInstancesRef: core.contributorInstancesRef, session, action: requested }).targetSession : undefined;
+        const addressed = earlyTarget ? withDeclaredCommandAddressV1(requested, { pluginId: earlyTarget.pluginId, app: earlyTarget.app, activeModeId: earlyTarget.viewState.activeModeId ?? earlyTarget.app.defaultModeId }) : requested;
+        const owner = earlyTarget && addressed.commandAddress && declaredProgramCommandV1(addressed, { pluginId: earlyTarget.pluginId, app: earlyTarget.app }) ? { pluginId: earlyTarget.pluginId, appId: earlyTarget.app.id } : undefined;
+        const workspaceClipboard = isWorkspaceClipboardAction(addressed, owner);
+        const clipboardWindowIsCurrent = workspaceClipboard ? captureClipboardWindowMount(() => core.mountedWindowOwnersRef.current, entry.provenance.windowId) : undefined;
+        const actionOrigin: ShellDialogOriginV1 | undefined = submittedOrigin ?? (workspaceClipboard && session ? captureDialogOrigin(session) ?? undefined : undefined);
+        return await clipboardQueue.run(addressed, () => runShellInput({ clipboardFragmentRef, primaryPluginId, dispatch, reloadPlugin, uninstallPlugin, session, hubIdentityGateRef, showTransientNoticeRef, uiLocaleRef, hubIdentitySettleRef, spawnedIdsRef, panel, loadedPlugins, extraWindowInstancesRef, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, startTutorialRef, toggleTutorialRecordingRef, tutorialPlayingRef, tutorialDrivenRef, tutorialRecordingRef, tutorialRecorderRef, completeIntroductionInteraction, activeWindowIdRef, activeUtilityByWindowIdRef, writeUtilityRegister, activeToolIdRef, writeToolRegister, uiTerminologyRef, applyHistoryPatch, applyLeftoverInteractionView, isCurrentEffectOwner, applyHostEffects, dispatchCheckpointRef, browseSyncBackbonePath, syncCardKind, syncDraftPath, attachSyncTarget, detachSyncBackbone, hostMode, hostControllerId, spacePrograms, spawnProgram, hostApp, updateSpacePanel, mobile, inferenceHistoryByRuntimeKeyRef, openDocumentSessionsRef, historyCanUndo, localHistoryOrderRef, verifiedSessionAuthorityRef, ensureBackboneWorker, directBrowserActorForSession, dropForSealedInstance, uiLocale, uiTerminology, identityRef, treeWindowSchedulerRef, dispatchDirectBrowserActorCommand, sessionWorkRef, historyStore, exampleOptionsRef, defaults, refreshHistorySnapshot, observeLocalInteraction, awaitOperationSettle, dropForRetiredInstance, requested, refuse, applied, entry, submittedOrigin: actionOrigin, core, requiredOperationOwner, clipboardWindowIsCurrent, onAction, propagateFailure, refusalReasonForError, lifecycle }), owner);
       } catch (unexpected) {
         const outcome = refuse("dispatch-failed", `unexpected: ${String(unexpected instanceof Error ? unexpected.message : unexpected)}`, false, unexpected instanceof SemioFaultError ? inputDiagnosticV1(unexpected.fault) : undefined, unexpected instanceof SemioFaultError ? historyInputDraftDispositionV1(unexpected.fault) : undefined);
         if (propagateFailure) throw unexpected;
         return ledger.outcome(entry.provenance.inputSeq) ?? outcome;
+      } finally {
+        endUtilityInput?.();
+        endToolInput?.();
       }
     },
     [
@@ -173,7 +189,6 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
       applyLeftoverInteractionView,
       attachSyncTarget,
       browseSyncBackbonePath,
-      clearAllWindowUtilities,
       clipboardQueue,
       detachSyncBackbone,
       injectActiveUtility,

@@ -146,7 +146,7 @@ impl RasterHost {
     }
 
     pub fn pointer_down_screen(&mut self, sx: f64, sy: f64, button: u8) {
-        if button == 1 {
+        if button == 1 || (button == 0 && self.active_utility == "panCanvas") {
             self.panning = true;
             self.pan_last = Some(Point::new(sx, sy));
             return;

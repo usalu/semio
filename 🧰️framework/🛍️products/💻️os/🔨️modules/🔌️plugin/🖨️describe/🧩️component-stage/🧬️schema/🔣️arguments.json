@@ -46,6 +46,10 @@
     "snapshotSources": {
       "const": true,
       "description": "Capture a fresh managed source snapshot after preparation."
+    },
+    "publishedEmitter": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}:[0-9a-f]{64}:[0-9a-f]{64}$"
     }
   },
   "not": {
@@ -58,5 +62,25 @@
       "snapshotRoot",
       "snapshotSources"
     ]
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "publishedEmitter"
+        ],
+        "properties": {
+          "publishedEmitter": {}
+        }
+      },
+      "then": {
+        "properties": {
+          "profile": {
+            "const": "prototype"
+          }
+        },
+        "type": "object"
+      }
+    }
+  ]
 }

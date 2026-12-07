@@ -4,8 +4,10 @@ use serde_json::{json,Value};
 use semio_framework_schema_validator::OwnedJsonSchemaValidator;
 use std::{io::{self, Read},path::Path,process::Command,sync::LazyLock};
 
-#[path = "native-archive.rs"]
-pub mod native_archive;
+#[path = "native-probe.rs"]
+pub mod native_probe;
+
+pub mod chromium;
 
 #[cfg(test)]
 #[path = "🧪️tests/native-version.rs"]
@@ -50,31 +52,51 @@ fn pad(value:&str,width:usize) -> String {
 fn matches(found:&str,pin:&str) -> bool { found==pin||found.strip_prefix(pin).is_some_and(|tail|tail.starts_with('.')) }
 
 #[derive(Clone, Copy)]
+enum VersionCapture { Semantic, Nightly, ReleaseInteger }
+
+#[derive(Clone, Copy)]
 struct VersionPattern<'a> {
     prefix: &'a str,
     line_start: bool,
+    capture: VersionCapture,
 }
 
 impl<'a> VersionPattern<'a> {
     fn parse(expression: &'a str) -> Option<Self> {
-        let capture = native_version()["versionCapture"].as_str().expect("authored version capture");
-        let prefix = expression.strip_suffix(capture)?;
+        let policy = native_version();
+        let binaryen = native_probe::packaged_policy("wasm-opt");
+        if binaryen["pattern"] == expression {
+            return Some(Self { prefix: binaryen["prefix"].as_str()?, line_start: false, capture: VersionCapture::ReleaseInteger });
+        }
+        let capture = policy["versionCapture"].as_str().expect("authored version capture");
+        let nightly_capture = policy["runtimeProbe"]["rustup"]["nightlyCapture"].as_str().expect("authored nightly capture");
+        let nightly = expression.ends_with(nightly_capture);
+        let prefix = expression.strip_suffix(if nightly { nightly_capture } else { capture })?;
         let line_start = prefix.starts_with('^');
         let prefix = prefix.strip_prefix('^').unwrap_or(prefix);
         if (!line_start && prefix.is_empty()) || !prefix.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b' ' | b'-')) {
             return None;
         }
-        Some(Self { prefix, line_start })
+        Some(Self { prefix, line_start, capture: if nightly { VersionCapture::Nightly } else { VersionCapture::Semantic } })
     }
 
     fn find(self, output: &str) -> Option<&str> {
-        fn capture<'b>(line: &'b str, prefix: &str) -> Option<&'b str> {
-            version_at(line.strip_prefix(prefix)?)
+        fn capture<'b>(line: &'b str, pattern: VersionPattern<'_>) -> Option<&'b str> {
+            let text = line.strip_prefix(pattern.prefix)?;
+            match pattern.capture {
+                VersionCapture::Semantic => version_at(text),
+                VersionCapture::Nightly => nightly_at(text),
+                VersionCapture::ReleaseInteger => {
+                    let text = text.strip_prefix('_').unwrap_or(text);
+                    let digits = text.bytes().take_while(u8::is_ascii_digit).count();
+                    (digits > 0).then(|| &text[..digits])
+                }
+            }
         }
         if self.line_start {
-            output.split(['\n', '\r', '\u{2028}', '\u{2029}']).find_map(|line| capture(line, self.prefix))
+            output.split(['\n', '\r', '\u{2028}', '\u{2029}']).find_map(|line| capture(line, self))
         } else {
-            output.char_indices().find_map(|(start, _)| capture(&output[start..], self.prefix))
+            output.char_indices().find_map(|(start, _)| capture(&output[start..], self))
         }
     }
 }
@@ -91,6 +113,15 @@ fn version_at(version: &str) -> Option<&str> {
         }
     }
     Some(&version[..end])
+}
+
+fn nightly_at(text: &str) -> Option<&str> {
+    let prefix = native_version()["runtimeProbe"]["rustup"]["nightlyPrefix"].as_str()?;
+    let date = text.strip_prefix(prefix)?.as_bytes().get(..10)?;
+    if date.iter().enumerate().any(|(index, byte)| {
+        if matches!(index, 4 | 7) { *byte != b'-' } else { !byte.is_ascii_digit() }
+    }) { return None; }
+    text.get(..prefix.len() + date.len())
 }
 
 fn go_report(probe: &Value) -> Option<Value> {
@@ -110,27 +141,155 @@ fn authored_row(id: &str) -> Option<&'static Value> {
     TABLE["tools"].as_array()?.iter().find(|row| row["id"] == id)
 }
 
-/// 🧰 An exact authored version row eligible for the native archive verifier.
+/// 🧰 The locator and custody family of an attested tool version probe.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Placement {
+    Archive,
+    Interpreter,
+    Bun,
+    Node,
+    Rustup,
+    Dotnet,
+    PackagedRelease,
+    ContentDigest,
+    Chromium,
+    NodeAddon,
+    PrintToolchain,
+    CargoInstalled,
+}
+
+/// 🩹 An exact authored version row eligible for native verification.
 pub struct VersionProbe {
     row: &'static Value,
-    pattern: VersionPattern<'static>,
+    pattern: Option<VersionPattern<'static>>,
+    placement: Placement,
 }
 
 impl VersionProbe {
-    /// 🩺 Selects an exact version row with a single native archive locator.
+    /// 🩺 Selects an exact version row with a supported provisioned locator.
     pub fn select(catalogue: &Value, id: &str) -> Option<Self> {
         let row = authored_row(id)?;
         let mut selected = catalogue["tools"].as_array()?.iter().filter(|row| row["id"] == id);
-        if selected.next()? != row || selected.next().is_some() || catalogue["messages"] != TABLE["messages"]
-            || row["pin"]["format"] != native_version()["pinFormat"] || row["probe"]["mode"] != "version" { return None; }
-        let [locator] = row["locate"].as_array()?.as_slice() else { return None; };
-        let policy = &native_version()["locator"];
-        if locator["kind"] != policy["kind"] || locator["family"] != policy["family"] || locator["tool"] != id { return None; }
-        Some(Self { row, pattern: VersionPattern::parse(row["probe"]["pattern"].as_str()?)? })
+        if selected.next()? != row || selected.next().is_some() || catalogue["messages"] != TABLE["messages"] { return None; }
+        let policy = native_version();
+        let dotnet = &policy["runtimeProbe"]["dotnet"];
+        if id == "dotnet" && row["probe"] == dotnet["probe"] && row["locate"] == dotnet["locators"]
+            && row["pin"]["format"] == policy["pinFormat"] && row["pin"]["pointer"] == dotnet["pinPointer"] {
+            return Some(Self { row, pattern: None, placement: Placement::Dotnet });
+        }
+        let hook = json!({"mode":"hook","arguments":[],"pattern":""});
+        if id == "chromium" && row["probe"] == hook
+            && row["locate"] == json!([chromium::policy()["locator"]])
+            && row["pin"]["format"] == "rows" {
+            return Some(Self { row, pattern: None, placement: Placement::Chromium });
+        }
+        let print = &policy["runtimeProbe"]["printToolchain"];
+        if id == "tectonic" && row["probe"] == hook
+            && row["locate"] == json!([print["locator"]]) && row["setup"]["verify"] == json!([print["verifyArgument"]])
+            && row["pin"]["format"] == policy["pinFormat"] && row["pin"]["pointer"] == print["pinPointer"] {
+            return Some(Self { row, pattern: None, placement: Placement::PrintToolchain });
+        }
+        let addon = &policy["runtimeProbe"]["nodeAddon"];
+        if id == "node-native-core" && row["probe"] == hook
+            && row["locate"] == json!([addon["locator"]]) && row["setup"]["verify"] == json!([addon["verifyArgument"]])
+            && row["pin"]["format"] == "regex" {
+            return Some(Self { row, pattern: None, placement: Placement::NodeAddon });
+        }
+        let digest = native_probe::packaged_policy("micromamba");
+        if id == "micromamba" && row["probe"] == hook
+            && row["locate"] == json!([digest["locator"]]) && row["setup"]["verify"] == json!([digest["verifyArgument"]])
+            && row["pin"]["format"] == policy["pinFormat"] && row["pin"]["pointer"] == digest["pinPointer"] {
+            return Some(Self { row, pattern: None, placement: Placement::ContentDigest });
+        }
+        if row["probe"]["mode"] != "version" { return None; }
+        let locators = row["locate"].as_array()?.as_slice();
+        let pin_format = &row["pin"]["format"];
+        let placement = match locators {
+            [locator] if pin_format == &policy["pinFormat"] && locator["kind"] == policy["locator"]["kind"]
+                && locator["family"] == policy["locator"]["family"] && locator["tool"] == id => Placement::Archive,
+            [locator] if pin_format == &policy["pinFormat"] && locator["kind"] == policy["interpreter"]["kind"] => Placement::Interpreter,
+            [managed, path] if native_probe::supports_cargo_install(id, managed, path, &row["pin"]) => Placement::CargoInstalled,
+            [locator] if pin_format == &policy["pinFormat"]
+                && native_probe::supports_packaged_release(id, locator, &row["pin"], &row["probe"]) => Placement::PackagedRelease,
+            [locator] if id == "bun" && pin_format == &policy["runtimeProbe"]["bun"]["pinFormat"]
+                && locator == &policy["runtimeProbe"]["bun"]["locator"] && native_probe::supports_bun_pin(&row["pin"]) => Placement::Bun,
+            [bootstrap, path] if id == "node" && pin_format == &policy["runtimeProbe"]["node"]["pinFormat"]
+                && bootstrap["kind"] == policy["runtimeProbe"]["node"]["locatorKinds"][0]
+                && path["kind"] == policy["runtimeProbe"]["node"]["locatorKinds"][1] => Placement::Node,
+            [locator] if locator == &policy["runtimeProbe"]["rustup"]["locator"]
+                && native_probe::supports_rustup_pin(id, &row["pin"]) => Placement::Rustup,
+            _ => return None,
+        };
+        Some(Self { row, pattern: Some(VersionPattern::parse(row["probe"]["pattern"].as_str()?)?), placement })
     }
 
     /// 📜 Returns the attested setup declaration.
     pub fn row(&self) -> &'static Value { self.row }
+
+    /// 🧭 Names the execution registration that owns this verification child.
+    pub fn registry_owner(&self) -> &str {
+        match self.placement {
+            Placement::Archive | Placement::Bun | Placement::Node | Placement::Dotnet | Placement::PackagedRelease | Placement::ContentDigest | Placement::PrintToolchain => self.id(),
+            Placement::Interpreter => native_version()["interpreter"]["registryOwner"].as_str().expect("authored interpreter owner"),
+            Placement::Rustup => native_version()["runtimeProbe"]["rustup"]["registryOwner"].as_str().expect("authored Rustup owner"),
+            Placement::CargoInstalled => native_probe::cargo_policy()["registryOwner"].as_str().expect("authored Cargo owner"),
+            Placement::Chromium => chromium::policy()["registryOwner"].as_str().expect("authored Chromium owner"),
+            Placement::NodeAddon => native_version()["runtimeProbe"]["nodeAddon"]["registryOwner"].as_str().expect("authored Node addon owner"),
+        }
+    }
+
+    /// 🪪 Reuses the registered command budget for a standalone verification owner.
+    pub fn verification_admission<'a>(&self, entry: &'a Value) -> Option<(&'a str, &'a str)> {
+        let policy = native_version();
+        let mode = match self.placement {
+            Placement::Archive => return None,
+            Placement::Interpreter => &policy["interpreter"]["registryMode"],
+            Placement::Bun | Placement::Node => &policy["runtimeProbe"]["registryMode"],
+            Placement::NodeAddon => &policy["runtimeProbe"]["nodeAddon"]["registryMode"],
+            Placement::PrintToolchain => &policy["runtimeProbe"]["printToolchain"]["registryMode"],
+            Placement::Chromium => &chromium::policy()["registryMode"],
+            Placement::Rustup => &policy["runtimeProbe"]["rustup"]["registryMode"],
+            Placement::Dotnet => &policy["runtimeProbe"]["dotnet"]["registryMode"],
+            Placement::PackagedRelease | Placement::ContentDigest => &native_probe::packaged_policy(self.id())["registryMode"],
+            Placement::CargoInstalled => &native_probe::cargo_policy()["registryMode"],
+        };
+        if entry["id"] != self.registry_owner() || &entry["capacity"]["mode"] != mode { return None; }
+        let capacity = match self.placement {
+            Placement::Rustup => &policy["runtimeProbe"]["rustup"]["admission"],
+            Placement::CargoInstalled => {
+                let query = &native_probe::cargo_policy()["registeredQuery"];
+                entry["capacity"]["rules"].as_array()?.iter().find(|rule| {
+                    rule["command"] == query["command"] && rule["argumentsPrefix"] == query["argumentsPrefix"]
+                })?
+            }
+            _ => &entry["capacity"],
+        };
+        Some((capacity["operation"].as_str()?, capacity["kind"].as_str()?))
+    }
+
+    /// 🧭 Names the installation locator whose authority this row requires.
+    pub fn placement(&self) -> Placement { self.placement }
+
+    /// 👣 Returns the registered search name for a PATH-located probe.
+    pub fn path_name(&self) -> Option<&str> {
+        self.path_locator()?["names"][0].as_str()
+    }
+
+    fn path_locator(&self) -> Option<&Value> {
+        match self.placement {
+            Placement::Node | Placement::Dotnet | Placement::CargoInstalled => Some(&self.row["locate"][1]),
+            Placement::Rustup => Some(&self.row["locate"][0]),
+            _ => None,
+        }
+    }
+
+    /// 🛡 Configures the read-only Rustup environment required by its verification probe.
+    pub fn configure_child(&self, command: &mut Command) {
+        if self.placement != Placement::Rustup { return; }
+        let policy = &native_version()["runtimeProbe"]["rustup"]["environment"];
+        command.envs(policy.as_object().expect("authored Rustup environment").iter()
+            .map(|(key, value)| (key, value.as_str().expect("authored environment value"))));
+    }
 
     /// 📌 Records a failed read of the authored version pin.
     pub fn pin_unavailable(&self, language: Option<&str>, file: &str) -> Report {
@@ -144,8 +303,28 @@ impl VersionProbe {
         let id = self.id();
         Report(match observation {
             Observation::Missing { pin } => json!({"id":id,"pin":pin,"status":"missing"}),
+            Observation::Browser { pin, location } =>
+                json!({"id":id,"pin":pin,"found":pin,"status":"ok","location":location}),
+            Observation::Digest { pin, verified: true } | Observation::Addon { pin, absent: None, .. } |
+                Observation::Print { pin, verified: true, .. } =>
+                json!({"id":id,"pin":pin,"found":pin,"status":"ok","location":self.row["setup"]["script"]}),
+            Observation::Addon { pin, absent: Some(path), language } => {
+                let absent = native_version()["runtimeProbe"]["nodeAddon"]["unavailable"][language].as_str().expect("authored addon diagnostic");
+                json!({"id":id,"pin":pin,"status":"missing","message":fill(absent,&[("file",path)])})
+            }
+            Observation::Digest { pin, verified: false } => json!({"id":id,"pin":pin,"status":"missing","message":native_probe::packaged_policy(id)["unavailable"]}),
+            Observation::AddonUnavailable { pin, language } =>
+                json!({"id":id,"pin":pin,"status":"missing","message":native_version()["runtimeProbe"]["nodeAddon"]["observationFailed"][language]}),
+            Observation::Print { pin, verified: false, message } => json!({"id":id,"pin":pin,"status":"missing","message":message}),
             Observation::ProbeFailed { pin, message } => json!({"id":id,"pin":pin,"status":"failed","message":message}),
-            Observation::Captured { pin, path, output } => version_verdict(id, self.pattern, pin, path, output),
+            Observation::Captured { pin, path, output } => match self.pattern {
+                Some(pattern) => version_verdict(id, pattern, pin, path, output),
+                None => {
+                    let found = native_probe::listed_dotnet_pin(pin, output);
+                    let status = if found.is_some() { "ok" } else { "differs" };
+                    json!({"id":id,"pin":pin,"found":found,"status":status,"location":path})
+                }
+            },
         })
     }
 
@@ -165,6 +344,11 @@ pub fn native_version() -> &'static Value {
 /// 📝 Terminal observations for a located version probe.
 pub enum Observation<'a> {
     Missing { pin: &'a str },
+    Browser { pin: &'a str, location: &'a str },
+    Digest { pin: &'a str, verified: bool },
+    Addon { pin: &'a str, absent: Option<&'a str>, language: &'a str },
+    AddonUnavailable { pin: &'a str, language: &'a str },
+    Print { pin: &'a str, verified: bool, message: &'a str },
     ProbeFailed { pin: &'a str, message: &'a str },
     Captured { pin: &'a str, path: &'a str, output: &'a str },
 }

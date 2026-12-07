@@ -46,7 +46,7 @@ impl<const MAXIMUM_BYTES: usize> OwnedSchemaStringAuthority<MAXIMUM_BYTES> {
     }
 
     pub(super) fn diagnostic(&self, code: &'static str) -> OwnedSchemaDecodeDiagnostic {
-        OwnedSchemaDecodeDiagnostic { code, offset: self.token.start + self.relative as u64, line: 0, column: 0, path: self.path , refusal_kind: semio_framework_value::ValueRefusalKind::InvariantViolated, retained_progress: RetainedCloneProgress::default() }
+        OwnedSchemaDecodeDiagnostic { code, offset: self.token.start + self.relative as u64, line: 0, column: 0, path: self.path , refusal_kind: schema_diagnostic::refusal_of(code), retained_progress: RetainedCloneProgress::default() }
     }
 
     fn raw_byte(&self, source: &OwnedSchemaRecordCursor) -> Option<u8> {
@@ -233,13 +233,13 @@ pub struct OwnedSchemaHexAuthority<const MAXIMUM_BYTES: usize> {
 impl<const MAXIMUM_BYTES: usize> OwnedSchemaHexAuthority<MAXIMUM_BYTES> {
     pub fn try_new(replacement: Option<semio_framework_job::ReplacementIdentity>, token: OwnedSchemaToken, path: OwnedSchemaPath) -> Result<Self, OwnedSchemaDecodeDiagnostic> {
         if token.kind != OwnedSchemaTokenKind::String {
-            return Err(OwnedSchemaDecodeDiagnostic { code: "schema-json.expected-hex-string", offset: token.start, line: 0, column: 0, path , refusal_kind: semio_framework_value::ValueRefusalKind::InvariantViolated, retained_progress: RetainedCloneProgress::default() });
+            return Err(OwnedSchemaDecodeDiagnostic { code: "schema-json.expected-hex-string", offset: token.start, line: 0, column: 0, path , refusal_kind: schema_diagnostic::refusal_of("schema-json.expected-hex-string"), retained_progress: RetainedCloneProgress::default() });
         }
         Ok(Self { replacement, token, path, relative: 1, bytes: Box::new([0; MAXIMUM_BYTES]), len: 0, high: None, complete: false, taken: false })
     }
 
     pub(super) fn fault(&self, code: &'static str) -> OwnedSchemaHexStep {
-        OwnedSchemaHexStep::Fault(OwnedSchemaDecodeDiagnostic { code, offset: self.token.start + self.relative as u64, line: 0, column: 0, path: self.path , refusal_kind: semio_framework_value::ValueRefusalKind::InvariantViolated, retained_progress: RetainedCloneProgress::default() })
+        OwnedSchemaHexStep::Fault(OwnedSchemaDecodeDiagnostic { code, offset: self.token.start + self.relative as u64, line: 0, column: 0, path: self.path , refusal_kind: schema_diagnostic::refusal_of(code), retained_progress: RetainedCloneProgress::default() })
     }
 
     fn nibble(byte: u8) -> Option<u8> {

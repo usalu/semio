@@ -17,8 +17,12 @@ const INPUT_TEXT_PAGE_BYTES: usize = 16 * 1024;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ClipboardIntentSource { pub operation: semio_framework_job::OperationId, pub generation: semio_framework_job::Generation, pub epoch: u64 }
-pub enum ClipboardIntentRecipient { Write(String), Window(String), Text { slot: u8, generation: u64 }, Ink { slot: u8, generation: u64 } }
+pub enum ClipboardIntentRecipient { Write(String), Window(String), Text { slot: u8, generation: u64 }, Ink { slot: u8, generation: u64 }, Workspace(WorkspaceClipboardToken) }
 pub struct OriginalClipboardIntent { pub source: ClipboardIntentSource, pub recipient: ClipboardIntentRecipient, pub text: Option<String> }
+
+#[path = "📋️workspace-read/🦀️.rs"]
+mod workspace_clipboard_read;
+pub use workspace_clipboard_read::{WorkspaceClipboardToken, WorkspaceClipboardResult};
 
 struct RetainedInputAction {
     source: RetainedInputActionSource,
@@ -322,6 +326,8 @@ impl<E> HitRegistry<E> {
 pub struct InputState<E> {
     pub original_clipboard_source: Option<ClipboardIntentSource>,
     pub original_clipboard_intents: [Option<OriginalClipboardIntent>; 32],
+    workspace_clipboard_read: Option<workspace_clipboard_read::WorkspaceClipboardRead>,
+    workspace_clipboard_generation: u64,
     pub pointer_x: f32,
     pub pointer_y: f32,
     pub pointer_down: bool,
@@ -350,6 +356,8 @@ impl<E> Default for InputState<E> {
         Self {
             original_clipboard_source: None,
             original_clipboard_intents: std::array::from_fn(|_| None),
+            workspace_clipboard_read: None,
+            workspace_clipboard_generation: 0,
             pointer_x: 0.0,
             pointer_y: 0.0,
             pointer_down: false,
@@ -742,6 +750,7 @@ impl<E: Clone> InputState<E> {
     }
 
     pub fn close_step_with_receipt(&mut self, on_receipt: impl FnOnce(semio_ui_action::ActionQueueReceipt)) -> Result<bool, ui_contract::TextEditFault> {
+        if self.workspace_clipboard_read.is_some() { return Ok(false); }
         if self.hits.close_step() {
             return Ok(false);
         }
@@ -782,6 +791,7 @@ impl<E: Clone> InputState<E> {
 
     pub fn terminal_is_empty(&self) -> bool {
         self.hits.is_empty()
+            && self.workspace_clipboard_read.is_none()
             && self.pending_actions.is_empty()
             && self.pending_keys.is_empty()
             && self.drag.points.is_empty()

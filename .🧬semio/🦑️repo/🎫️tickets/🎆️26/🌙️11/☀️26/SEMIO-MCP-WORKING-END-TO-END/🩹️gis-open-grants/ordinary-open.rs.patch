@@ -1,0 +1,110 @@
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/📡️wire/🚪️ordinary-open.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/📡️wire/🚪️ordinary-open.rs
+@@ -8,6 +8,7 @@
+ 
+ const PREFIX: &[u8] = br#"{"Poll":{"events":[{"instanceOpen":{"request":{"activationGeneration":"#;
+ const MAXIMUM_BYTES: usize = 2048;
++const MAXIMUM_GRANTS: usize = 8;
+ const DEPTH: usize = 8;
+ 
+ #[derive(Clone, Copy)]
+@@ -23,7 +24,8 @@
+     request: ActorInstanceOpenRequest,
+     app: &'a str,
+     actor: &'a str,
+-    grant: Option<(&'a str, &'a str)>,
++    grants: [(&'a str, &'a str); MAXIMUM_GRANTS],
++    count: usize,
+     limits: OwnedCorePollLimits,
+ }
+ 
+@@ -53,18 +55,26 @@
+     take(rest, br#","actor":"#)?;
+     let actor = text(rest)?;
+     take(rest, br#","config":[],"assets":[],"capabilities":["#)?;
+-    let grant = if rest.first()==Some(&b'{') {
+-        take(rest, br#"{"token":"0","id":"#)?;
+-        let id = text(rest)?;
+-        take(rest, br#","scope":"#)?;
+-        let scope = text(rest)?;
+-        take(rest, b"}")?;
+-        Some((id,scope))
+-    } else { None };
++    let mut grants = [("", ""); MAXIMUM_GRANTS];
++    let mut count = 0;
++    if rest.first() == Some(&b'{') {
++        loop {
++            if count == MAXIMUM_GRANTS { return None; }
++            take(rest, br#"{"token":"0","id":"#)?;
++            let id = text(rest)?;
++            take(rest, br#","scope":"#)?;
++            let scope = text(rest)?;
++            take(rest, b"}")?;
++            grants[count] = (id, scope);
++            count += 1;
++            if rest.first() != Some(&b',') { break; }
++            take(rest, b",")?;
++        }
++    }
+     take(rest, br#"],"quotas":{}}}"#)?;
+     take(rest, poll_wire::LIMITS_PREFIX)?;
+     let limits = poll_wire::limits(rest)?;
+-    Some(Open { request: ActorInstanceOpenRequest { activation_generation, instance_id, request_sequence }, app, actor, grant, limits })
++    Some(Open { request: ActorInstanceOpenRequest { activation_generation, instance_id, request_sequence }, app, actor, grants, count, limits })
+ }
+ 
+ fn allocation_failed() -> ValueError {
+@@ -85,17 +95,18 @@
+ 
+ impl Open<'_> {
+     fn quote(&self) -> RetainedCloneProgress {
+-        let text_bytes = self.app.len() + self.actor.len() + self.grant.map_or(0, |(id, scope)| id.len() + scope.len());
+-        let grant_bytes = usize::from(self.grant.is_some()) * size_of::<BrokerCapabilityGrant>();
+-        let capacity = size_of::<Event>() + grant_bytes + text_bytes;
+-        let strings = if self.grant.is_some() { 4 } else { 2 };
++        let text_bytes = self.app.len() + self.actor.len() + self.granted().iter().map(|(id, scope)| id.len() + scope.len()).sum::<usize>();
++        let capacity = size_of::<Event>() + self.count * size_of::<BrokerCapabilityGrant>() + text_bytes;
+         RetainedCloneProgress {
+-            copied_items: if self.grant.is_some() { 7 } else { 4 },
+-            copied_bytes: size_of::<Option<ActorInput>>() + size_of::<Option<Limits>>() + capacity + strings * size_of::<String>(),
++            copied_items: 4 + 3 * self.count,
++            copied_bytes: size_of::<Option<ActorInput>>() + size_of::<Option<Limits>>() + capacity + (2 + 2 * self.count) * size_of::<String>(),
+             retained_capacity_bytes: capacity, ..Default::default()
+         }
+     }
+ 
++    /// 🧾️ The decoded grants, bounded by `MAXIMUM_GRANTS` so the decode and its quote stay fuel-predictable.
++    fn granted(&self) -> &[(&str, &str)] { &self.grants[..self.count] }
++
+     fn publish(self, out: &mut Option<ActorInput>, cx: &mut StepContext<'_>) -> Result<(), ValueError> {
+         *out = Some(ActorInput::Poll(PollInput { events: Vec::new(), command_page: None, cold_pair_page: None, limits: self.limits }));
+         post(cx, size_of::<Option<ActorInput>>() + size_of::<Option<Limits>>(), 0)?;
+@@ -109,12 +120,14 @@
+         let Event::InstanceOpen { app_id, actor, capabilities, .. } = &mut poll.events[0] else { unreachable!() };
+         copy_text(&mut app_id.0, self.app, cx)?;
+         copy_text(actor, self.actor, cx)?;
+-        if let Some((id, scope)) = self.grant {
+-            capabilities.try_reserve_exact(1).map_err(|_| allocation_failed())?;
++        capabilities.try_reserve_exact(self.count).map_err(|_| allocation_failed())?;
++        let reserved = capabilities.capacity() * size_of::<BrokerCapabilityGrant>();
++        for (index, (id, scope)) in self.granted().iter().enumerate() {
+             capabilities.push(BrokerCapabilityGrant { token: CapabilityToken(0), id: CapabilityId(String::new()), scope: String::new(), expires_ms: None });
+-            post(cx, size_of::<BrokerCapabilityGrant>(), capabilities.capacity() * size_of::<BrokerCapabilityGrant>())?;
+-            copy_text(&mut capabilities[0].id.0, id, cx)?;
+-            copy_text(&mut capabilities[0].scope, scope, cx)?;
++            post(cx, size_of::<BrokerCapabilityGrant>(), if index == 0 { reserved } else { 0 })?;
++            let grant = capabilities.last_mut().unwrap();
++            copy_text(&mut grant.id.0, id, cx)?;
++            copy_text(&mut grant.scope, scope, cx)?;
+         }
+         Ok(())
+     }
+@@ -165,7 +178,7 @@
+                 assert_eq!((opening.request, opening.app, opening.actor, opening.limits), (*request, app_id.0.as_str(), actor.as_str(), poll.limits));
+                 assert!(matches!(purpose, ActorInstanceOpenPurpose::Ordinary));
+                 assert!(assets.is_empty() && config.is_empty() && *quotas==QuotaSchema::default());
+-                assert_eq!(opening.grant, capabilities.first().map(|c| (c.id.0.as_str(),c.scope.as_str())));
++                assert_eq!(opening.granted().iter().copied().collect::<Vec<_>>(), capabilities.iter().map(|c| (c.id.0.as_str(), c.scope.as_str())).collect::<Vec<_>>(), "{name}");
+             }
+         }
+     }

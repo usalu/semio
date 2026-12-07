@@ -29,3 +29,43 @@ test("a door and a kernel captured from different states of the moving tree are 
  const install=(name:string,label:string,shared:string)=>{const entry=sealedEntryOfV1(root,name,policy),text=name+label,loader="loader",digest=sealedHashV1(text),loaderHash=sealedHashV1(loader),value={version:1 as const,entry:name,digest,loader:loaderHash,bytes:Buffer.byteLength(text),files:1,promotedAtMs:1,previous:[]};writeSealedFileV1(entry.snapshot(digest),text);writeSealedFileV1(entry.loader(loaderHash),loader);writeSealedFileV1(entry.receipt(digest),JSON.stringify({version:1,entry:name,digest,loader:loaderHash,createdAtMs:1,changes:{previous:null,added:1,removed:0,changed:0,paths:[]},validation:{syntaxFiles:1,syntaxMilliseconds:0,loadMilliseconds:0},tree:{files:[["shared",shared.repeat(64),"stamp"]],directories:[],listings:[],absent:[]}}));writeSealedFileV1(entry.pointer,JSON.stringify(value));return value;};
  try{const door=install("door","a","a"),kernelNew=install("kernel","b","b");expect(partitionUsableV1(root,partitionGroupV1(door,[kernelNew]),policy)).toBe(false);const doorNew=install("door","b","b");expect(partitionUsableV1(root,partitionGroupV1(doorNew,[kernelNew]),policy)).toBe(true);}finally{rmSync(root,{recursive:true,force:true});}
 });
+import lease from "../🧫️fixtures/📌️lease.json" with {type:"json"};
+import {partitionGroupDigestV1,repinPartitionGroupV1} from "../../🔀️partition/📌️retention/🟦️.ts";
+const leaseWorld=(prefix:string)=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),prefix)),policy={...sealedPolicyV1,quietMilliseconds:0,maximumBytes:1,keepPrevious:0};
+ const install=(name:string,label:string)=>{const entry=sealedEntryOfV1(root,name,policy),text=name+label,loader="loader",digest=sealedHashV1(text),loaderHash=sealedHashV1(loader),value={version:1 as const,entry:name,digest,loader:loaderHash,bytes:Buffer.byteLength(text),files:1,promotedAtMs:1,previous:[]};writeSealedFileV1(entry.snapshot(digest),text);writeSealedFileV1(entry.loader(loaderHash),loader);writeSealedFileV1(entry.receipt(digest),JSON.stringify({version:1,entry:name,digest,loader:loaderHash,createdAtMs:1,changes:{previous:null,added:1,removed:0,changed:0,paths:[]},validation:{syntaxFiles:1,syntaxMilliseconds:0,loadMilliseconds:0},tree:{files:[],directories:[],listings:[],absent:[]}}));writeSealedFileV1(entry.pointer,JSON.stringify(value));return value;};
+ const collect=(door:ReturnType<typeof install>)=>collectSealedStoreV1(root,sealedEntryOfV1(root,"door",policy),door,Date.now(),policy);
+ return {root,policy,install,collect,snapshot:(value:ReturnType<typeof install>)=>existsSync(sealedEntryOfV1(root,value.entry,policy).snapshot(value.digest))};
+};
+test("a pin is a lease held by every live process that inherited it and an orphan is reclaimed",async()=>{
+ for(const row of lease.cases){
+  const world=leaseWorld("lease-"),{root,policy}=world;let child:ReturnType<typeof spawn>|undefined;
+  try{
+   const a=world.install("door","a"),b=world.install("kernel","a"),original=acquirePartitionGroupV1(root,"door",["kernel"],partitionGroupV1(a,[b]),policy);
+   child=spawn(process.execPath,[fileURLToPath(new URL("./📌️child.ts",import.meta.url)),root,original.token],{stdio:["pipe","pipe","inherit"]});
+   const [bytes]=await once(child.stdout!,"data"),token=String(bytes).trim();
+   releasePartitionPinV1(root,original.token,policy);
+   if(row.owner==="killed"){const exited=once(child,"exit");child.kill("SIGKILL");await exited;}
+   const nextDoor=world.install("door","b"),nextKernel=world.install("kernel","b"),next=acquirePartitionGroupV1(root,"door",["kernel"],partitionGroupV1(nextDoor,[nextKernel]),policy);
+   releasePartitionPinV1(root,next.token,policy);
+   for(let pass=0;pass<row.collections;pass++)world.collect(nextDoor);
+   expect(readPartitionPinV1(root,token,policy)!==undefined,row.name).toBe(row.pinReadable);
+   expect(world.snapshot(a),row.name).toBe(row.snapshotRetained);
+   expect(world.snapshot(b),row.name).toBe(row.snapshotRetained);
+  }finally{child?.kill();rmSync(root,{recursive:true,force:true});}
+ }
+},60000);
+test("a vanished pin is restored only to the exact group it named",()=>{
+ for(const row of lease.restore){
+  const world=leaseWorld("restore-"),{root,policy}=world;
+  try{
+   const a=world.install("door","a"),b=world.install("kernel","a"),group=partitionGroupV1(a,[b]),pinned=acquirePartitionGroupV1(root,"door",["kernel"],group,policy),digest=partitionGroupDigestV1(group);
+   releasePartitionPinV1(root,pinned.token,policy);
+   expect(readPartitionPinV1(root,pinned.token,policy)).toBeUndefined();
+   if(row.rotatedOut){const c=world.install("door","b"),d=world.install("kernel","b"),next=acquirePartitionGroupV1(root,"door",["kernel"],partitionGroupV1(c,[d]),policy);releasePartitionPinV1(root,next.token,policy);world.collect(c);}
+   const restored=repinPartitionGroupV1(root,digest,policy);
+   expect(restored!==undefined,row.name).toBe(row.restored);
+   if(restored){expect(partitionGroupDigestV1(restored.group)).toBe(digest);expect(readPartitionPinV1(root,restored.token,policy)?.door.digest).toBe(a.digest);world.collect(world.install("door","a"));expect(world.snapshot(a)).toBe(true);releasePartitionPinV1(root,restored.token,policy);}
+  }finally{rmSync(root,{recursive:true,force:true});}
+ }
+});

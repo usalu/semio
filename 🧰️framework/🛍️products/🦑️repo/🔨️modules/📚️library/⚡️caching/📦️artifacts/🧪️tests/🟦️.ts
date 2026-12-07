@@ -39,8 +39,10 @@ test("browser receipt is published to a sibling while the module reader remains 
   try{
    writeFileSync(source,"export {};\n");const files=new Map([["app.js",source]]),receipt=await captureBrowserReceiptV1(files,identity,phase.signal);
    await withRepositoryArtifactDestinationV1({workspace:repository.root,invocation:original,storage:store.storage,control:store.control,phaseControl:phase,directory:module},destination=>stageRepositoryArtifacts(destination,identity.owner,files));
-   await withRepositoryArtifactV1({workspace:repository.root,invocation:original,storage:store.storage,control:store.control,phaseControl:phase,request:{version:1,path:module,owner:identity.owner,maximumBytes:65536,maximumFiles:16}},reader=>withRepositoryArtifactTaskV1(reader,original,async artifact=>{
-    const published=new Map(artifact.files.map(name=>[name,join(artifact.path,name)]));expect(await verifyBrowserReceiptV1(published,receipt,identity,artifact.control.signal)).toBe(true);
+   await withRepositoryArtifactGroupV1({workspace:repository.root,invocation:original,storage:store.storage,control:store.control,phaseControl:phase,requests:[{version:1,path:module,owner:identity.owner,maximumBytes:65536,maximumFiles:16}],retainFileDigests:true},reader=>withRepositoryArtifactGroupTaskV1(reader,original,async held=>{
+    const artifact=held.artifacts[0]!,published=new Map(artifact.files.map(name=>[name,join(artifact.path,name)]));
+    expect(verifyInspectedBrowserReceiptV1(artifact.files,artifact.fileDigests,artifact.fileBytes,receipt,identity,artifact.control.signal)).toBe(await verifyBrowserReceiptV1(published,receipt,identity,artifact.control.signal));
+    expect(verifyInspectedBrowserReceiptV1(artifact.files,artifact.fileDigests,artifact.fileBytes,receipt,identity,artifact.control.signal)).toBe(true);
     writeFileSync(receiptFile,JSON.stringify(receipt));await artifact.recheck();
     await withRepositoryArtifactDestinationV1({workspace:repository.root,invocation:original,storage:store.storage,control:store.control,phaseControl:artifact.control,directory:receiptDirectory},destination=>stageRepositoryArtifacts(destination,"browser-receipt:fixture",new Map([["receipt.json",receiptFile]])));
     await artifact.recheck();expect(JSON.parse(readFileSync(join(receiptDirectory,"receipt.json"),"utf8"))).toEqual(receipt);

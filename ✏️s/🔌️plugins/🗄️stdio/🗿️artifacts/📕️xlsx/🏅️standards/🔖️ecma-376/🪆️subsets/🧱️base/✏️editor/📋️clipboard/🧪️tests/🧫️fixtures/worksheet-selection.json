@@ -1,0 +1,178 @@
+{
+  "domain": "worksheets",
+  "granularity": "worksheet",
+  "grid": "framework.window.table",
+  "navigator": "framework.window.tree",
+  "cases": [
+    {
+      "sheets": [
+        [
+          "rId1",
+          "Sheet1"
+        ],
+        [
+          "rId2",
+          "Data!1"
+        ]
+      ],
+      "selected": [],
+      "expected": "Sheet1"
+    },
+    {
+      "sheets": [
+        [
+          "rId1",
+          "Sheet1"
+        ],
+        [
+          "rId2",
+          "Data!1"
+        ]
+      ],
+      "selected": [
+        "rId2"
+      ],
+      "expected": "Data!1"
+    },
+    {
+      "sheets": [
+        [
+          "rId1",
+          "Sheet1"
+        ],
+        [
+          "rId2",
+          "Renamed"
+        ]
+      ],
+      "selected": [
+        "rId2"
+      ],
+      "expected": "Renamed"
+    },
+    {
+      "sheets": [
+        [
+          "rId2",
+          "Renamed"
+        ],
+        [
+          "rId1",
+          "Sheet1"
+        ]
+      ],
+      "selected": [
+        "rId2"
+      ],
+      "expected": "Renamed"
+    },
+    {
+      "sheets": [
+        [
+          "rId1",
+          "Sheet1"
+        ]
+      ],
+      "selected": [
+        "rId2"
+      ],
+      "expected": "Sheet1"
+    },
+    {
+      "sheets": [],
+      "selected": [
+        "rId2"
+      ],
+      "expected": null
+    }
+  ],
+  "gridActions": [
+    "set-cell",
+    "set-array-formula",
+    "create-array-formula",
+    "set-worksheet-pin",
+    "copy",
+    "cut",
+    "paste"
+  ],
+  "cellSelection": {
+    "relationshipId": "rId1",
+    "address": "B1",
+    "renamed": "Budget",
+    "expectedText": "10"
+  },
+  "identityNonReuse": {
+    "document": "fixture-workbook",
+    "firstSeed": "actor-a-clock-1",
+    "secondSeed": "actor-a-clock-2",
+    "worksheet": "New"
+  },
+  "pinnedClipboard": {
+    "navigator": "rId2",
+    "pin": "rId1",
+    "cell": "rId1!B1",
+    "worksheet": "Sheet1",
+    "source": "10",
+    "replacement": 42,
+    "position": [1, 1, 0]
+  },
+  "clipboardRouting": [
+    {
+      "name": "switched sheet ignores old cells",
+      "sheet": "rId2",
+      "cells": [
+        "rId1!B1"
+      ],
+      "copy": null,
+      "position": [
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "name": "current cell anchors paste",
+      "sheet": "rId1",
+      "cells": [
+        "rId1!B1"
+      ],
+      "copy": "10",
+      "position": [
+        1,
+        1,
+        0
+      ]
+    },
+    {
+      "name": "no selection uses first worksheet",
+      "sheet": null,
+      "cells": [
+        "rId2!C2"
+      ],
+      "copy": null,
+      "position": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "name": "explicit target is preserved",
+      "sheet": "rId2",
+      "cells": [
+        "rId1!B1"
+      ],
+      "copy": null,
+      "explicit": [
+        4,
+        5,
+        0
+      ],
+      "position": [
+        4,
+        5,
+        0
+      ]
+    }
+  ]
+}

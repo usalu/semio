@@ -1,9 +1,27 @@
 {
-  "idleBackfill": { "headMiB": 3000, "followerMiB": 300, "availableMiB": 700, "headDrainMs": 60000, "maximumFollowers": 1 },
+  "idleBackfill": {
+    "headMiB": 3000,
+    "followerMiB": 300,
+    "availableMiB": 700,
+    "headDrainMs": 60000,
+    "maximumFollowers": 1
+  },
   "scripts": [
-    { "package": "alpha", "version": "1.0.0", "peakMiB": 400 },
-    { "package": "beta", "version": "1.0.0", "peakMiB": 2000 },
-    { "package": "beta", "version": "2.0.0", "peakMiB": 700 }
+    {
+      "package": "alpha",
+      "version": "1.0.0",
+      "peakMiB": 400
+    },
+    {
+      "package": "beta",
+      "version": "1.0.0",
+      "peakMiB": 2000
+    },
+    {
+      "package": "beta",
+      "version": "2.0.0",
+      "peakMiB": 700
+    }
   ],
   "source": {
     "files": {
@@ -13,5 +31,11 @@
     },
     "mountedLines": 3,
     "fallbackLines": 5
+  },
+  "physicalStatus": {
+    "availableGiB": 3,
+    "totalGiB": 16,
+    "peakGiB": 2,
+    "runningAvailableGiB": 3
   }
 }

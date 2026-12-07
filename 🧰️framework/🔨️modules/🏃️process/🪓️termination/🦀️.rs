@@ -9,6 +9,9 @@ pub mod tool_streams;
 #[path = "capture-text.rs"]
 pub mod capture_text;
 
+#[path = "🧾️kill-record/🦀️.rs"]
+pub mod kill_record;
+
 use std::io;
 use std::process::{Child, Command, ExitStatus};
 use std::sync::{Condvar, Mutex};
@@ -16,7 +19,7 @@ use std::time::Instant;
 
 #[cfg(windows)]
 #[path = "../../⚙️runtime/🚀️process/🪟️windows-child/🦀️.rs"]
-mod windows_child;
+pub mod windows_child;
 
 use admitted::termination_waits;
 
@@ -51,6 +54,38 @@ impl Completion {
     }
 }
 
+/// 📡 Relays both streams of an owned process and observes each stdout chunk before forwarding it.
+pub fn relay_observed(
+    mut command: Command,
+    cancelled: &(dyn Fn() -> bool + Sync),
+    observe: &(dyn Fn(&[u8]) + Sync),
+) -> io::Result<i32> {
+    use std::{process::Stdio, sync::atomic::{AtomicBool, Ordering}};
+    command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    drive_tool(&mut command, None, Some(cancelled), || {}, |mut child, release| {
+        let output = child.stdout.take().expect("piped output");
+        let errors = child.stderr.take().expect("piped diagnostics");
+        let exited = AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            let out = scope.spawn(|| tool_streams::relay(output, io::stdout(), &exited, observe));
+            let err = scope.spawn(|| tool_streams::relay(errors, io::stderr(), &exited, |_| {}));
+            let status = child.wait();
+            exited.store(true, Ordering::Release);
+            release();
+            for pipe in [out, err] {
+                if let Err(error) = pipe.join().map_err(|_| io::Error::other("owned stream relay failed"))? {
+                    if error.kind() != io::ErrorKind::BrokenPipe { return Err(error); }
+                }
+            }
+            status
+        })
+    }).map(|completion| completion.tool_code())
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/relay-observed.rs"]
+mod relay_observed_tests;
+
 #[cfg(unix)]
 pub fn drive_tool(command: &mut Command, timeout: Option<Instant>, cancelled:Option<&(dyn Fn()->bool+Sync)>, mut progress: impl FnMut() + Send, wait: impl FnOnce(Child, &mut dyn FnMut()) -> io::Result<ExitStatus>) -> io::Result<Completion> {
     use std::os::unix::process::{CommandExt, ExitStatusExt};
@@ -71,6 +106,7 @@ pub fn drive_tool(command: &mut Command, timeout: Option<Instant>, cancelled:Opt
         let group = GROUP.load(Relaxed);
         if group > 0 { unsafe { kill(-group, TERM); } }
     }
+    let record = |target: i32, signal: &str, reason: &str| kill_record::record_kill(target, signal, reason);
     struct Signals([usize; 2]);
     impl Drop for Signals {
         fn drop(&mut self) {
@@ -99,20 +135,25 @@ pub fn drive_tool(command: &mut Command, timeout: Option<Instant>, cancelled:Opt
     let (_, grace) = termination_waits();
     let mut deadline = None;
     let mut timed_out = false;
+    let mut noted = false;
     let status = watch(|finished| {
         if !finished { progress(); }
         if !scoped_interrupt&&cancelled.is_some_and(|check|check()){
             scoped_interrupt=true;
+            record(-group,"TERM","cancellation");
             unsafe{kill(-group,TERM);}
         }
         let interrupted=scoped_interrupt||signals.is_some()&&INTERRUPT.load(Relaxed)!=0;
+        if interrupted&&!scoped_interrupt&&!noted{noted=true;record(-group,"TERM","SIGINT or SIGTERM received by the parent, forwarded to the group");}
         if !interrupted&&!timed_out {
             if finished || timeout.is_none_or(|limit| Instant::now() < limit) { return finished; }
             timed_out = true;
+            record(-group, "TERM", "timeout");
             unsafe { kill(-group, TERM); }
         }
         if finished && unsafe { kill(-group, 0) } != 0 { return true; }
         if Instant::now() < *deadline.get_or_insert_with(|| Instant::now() + grace) { return false; }
+        record(-group, "KILL", if interrupted { "grace after interrupt ended" } else { "grace after timeout ended" });
         unsafe { kill(-group, KILL); }
         true
     }, || wait(child, &mut || {}));

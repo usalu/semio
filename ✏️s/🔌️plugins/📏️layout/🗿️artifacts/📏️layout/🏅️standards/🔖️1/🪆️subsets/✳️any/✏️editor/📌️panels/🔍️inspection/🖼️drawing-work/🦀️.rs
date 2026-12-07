@@ -1,6 +1,6 @@
 //! 🖼️ Inspection enters genuine paid Drawing reads before enabling child artboard controls.
 use super::*;
-use semio_s_artifact_layout_layout_editor_commands::patch_page::drawing::source::OriginalPageDrawingSource;
+use semio_s_artifact_layout_layout_engine::scene::drawing_planning::source::OriginalPageDrawingSource;
 use semio_framework_value::{RetirementDemand,RetainedCloneProgress,ValueError,ValueRefusalKind};
 #[derive(semio_framework_value::RetireOwned)]pub struct LayoutInspectorWork{drawing:Option<OriginalPageDrawingSource>,initialized:bool,ready:bool}
 impl LayoutInspectorWork{

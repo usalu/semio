@@ -30,6 +30,12 @@ import {sameWorkspaceCheckoutV1} from "../../../../⚡️caching/📦️artifact
 import {NativeDependenciesScript} from "../../../../⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🟦️.ts";
 import {preparedRendererRequestV1} from "../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📸️prepared/📋️contract/🟦️.ts";
 
+/** 🧩️ Requires the actual captured Sourcing boot and full closures to agree. */
+export function requireSourcingBootSelectionV1(selected:ReadonlySet<string>,boot:ReadonlySet<string>):void{
+ const required=["sourcing","sourcing-module-beams","sourcing-module-slabs","sourcing-module-windows"];
+ if(selected.size!==required.length||boot.size!==required.length||required.some(id=>!selected.has(id)||!boot.has(id)))throw Error("Exact captured Sourcing boot closure required");
+}
+
 /** 🧰️ Prepares the pinned browser renderer tools before retaining any source or Cargo owner. */
 export async function ensurePreparedRendererToolsV1(workspace:string,invocation:ScriptInvocation,control:ResourceLeaseControl,request:Parameters<typeof preparedRendererRequestV1>[0]):Promise<void>{
  if(!preparedRendererRequestV1(request))throw Error("Exact prepared renderer request required");
@@ -67,9 +73,10 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
   const support=join(workspace,"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🟦️typescript");
   await new SupportScript(support,workspace,invocation).runWithPreparedComponentCutV1([],proof,cutControl);
   const boot=playgroundComponentClosureV1(request.variant,"boot");
+  if(request.variant==="sourcing")requireSourcingBootSelectionV1(selected,boot);
   const serialCompilerGrowth=request.variant==="generation3d"&&process.env.CARGO_BUILD_JOBS==="1"&&process.env.SEMIO_OFFLOAD==="never";
   const bootSelections=serialCompilerGrowth?requirePreparedIndependentComponentSelectionsV1(proof,invocation,cutControl,boot):[boot];
-  for(const selection of bootSelections)await buildComponentClosureV1(workspace,selection,{facet:"browser",invocation,control:cutControl,network:repositoryCargoNetworkV1(invocation,workspace),preparedCut:proof,...selectedEmitterPin===undefined?{}:{emitterPin:selectedEmitterPin},...serialCompilerGrowth?{serialCompilerGrowth:true}:{}});
+  for(const selection of bootSelections){const outcome=await buildComponentClosureV1(workspace,selection,{facet:"browser",invocation,control:cutControl,network:repositoryCargoNetworkV1(invocation,workspace),preparedCut:proof,...selectedEmitterPin===undefined?{}:{emitterPin:selectedEmitterPin},...serialCompilerGrowth?{serialCompilerGrowth:true}:{}});if(request.variant==="sourcing"&&outcome.failed.length)throw Error("Complete Sourcing boot driver required");}
   await publishPreparedFontArtifactV1(workspace,invocation,cutControl,proof);
   await publishPreparedPlaygroundActivationV1(workspace,invocation,cutControl,proof,request.variant,request.profile,join(cut.sourceRoot,catalogRelative),selected);
   if(renderer){
@@ -119,7 +126,7 @@ export async function withPreparedPlaygroundCutChildV1(workspace:string,invocati
   return withRepositoryCargoPreparationV1(workspace,workspace,invocation,cutControl,scriptInvocationEnvironment(invocation,process.env),async(_environment,phase)=>{
    const storage=repositoryCargoPreparationStorageV1(workspace,original.codeRoot);
    const pending=await withPreparationCutRetryMappingV1(workspace,phase.leaseControl.signal,()=>withPreparedNativeCargoBatchV1(workspace,selections,invocation,storage,phase,async(held,batch)=>{
-    const cut=await capture(held,batch,phase.leaseControl);
+    const cut=await capture(held,batch,phase.leaseControl,selected);
     process.env.SEMIO_PLUGIN_CATALOG=join(cut.sourceRoot,catalogRelative);
     const capturedSelection=select();
     if(JSON.stringify([...capturedSelection].sort())!==JSON.stringify([...selected].sort()))throw concurrentEditV1("bytes",catalog,"Captured playground component selection changed","build");

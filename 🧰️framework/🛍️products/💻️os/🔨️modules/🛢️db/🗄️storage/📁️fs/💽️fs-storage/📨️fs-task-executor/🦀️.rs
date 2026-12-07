@@ -9,10 +9,13 @@ impl DbIoTaskExecutor for FsDbIoExecutor {
 
     fn bind_writer_control(&mut self, control: DbIoBackendControl) -> Result<(), DbError> {
         let mut owner = self.writers.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        owner.as_deref_mut().ok_or(DbError::Closed)?.bind(control)
+        owner.as_deref_mut().ok_or(DbError::Closed)?.bind(control)?;
+        self.payload_sessions.bind(control);
+        Ok(())
     }
 
     fn writer_release_step(&self, _context: &mut std::task::Context<'_>) -> Result<DbIoWriterReleaseStep, DbError> {
+        if self.payload_sessions.release_requested_step()? { return Ok(DbIoWriterReleaseStep::More); }
         self.writers.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_deref_mut().map_or(Ok(DbIoWriterReleaseStep::Idle), WalWriterTable::release_requested_step)
     }
 
@@ -362,6 +365,14 @@ impl DbIoTaskExecutor for FsDbIoExecutor {
             self.payload_hashes[hash].lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
             return Ok(false);
         }
+        let session = hash - self.payload_hashes.len();
+        if session < self.payload_sessions.len() {
+            if let Err(error) = self.payload_sessions.close_slot(session) {
+                self.backend_close_cursor.fetch_sub(1, std::sync::atomic::Ordering::AcqRel);
+                return Err(error);
+            }
+            return Ok(false);
+        }
         self.backend_terminal.store(true, std::sync::atomic::Ordering::Release);
         Ok(true)
     }
@@ -371,5 +382,6 @@ impl DbIoTaskExecutor for FsDbIoExecutor {
             && self.writers.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_none()
             && self.readers.iter().all(|owner| owner.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_none())
             && self.payload_hashes.iter().all(|owner| owner.lock().unwrap_or_else(std::sync::PoisonError::into_inner).is_none())
+            && self.payload_sessions.terminal_is_empty()
     }
 }

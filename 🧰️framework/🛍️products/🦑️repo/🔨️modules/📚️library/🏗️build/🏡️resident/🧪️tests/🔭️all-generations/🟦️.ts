@@ -52,7 +52,7 @@ test("read-only status resolves a verified current-checkout service without grap
  const {statusImplementationV1}=await import("../../⌨️command/🌐️host/🔭️status/🟨️.mjs"),fixture=await import("./status-fixture.json"),{default:Ajv}=await import("ajv");
  const {identity,rows,alivePids,expected}=fixture.default,alive=(pid:number)=>alivePids.includes(pid);
  const accepts=new Ajv().compile({type:"object",required:["pid","implementation","identity"],properties:{pid:{enum:alivePids},implementation:{type:"string",pattern:"^[0-9a-f]{64}$"},identity:{type:"object",required:["root","state"],properties:{root:{const:identity.root},state:{const:identity.state}}}}});
- const independent=rows.filter(accepts).sort((a,b)=>b.startedAt-a.startedAt)[0]?.implementation;
+ const independent=rows.filter(row=>accepts(row)).sort((a,b)=>b.startedAt-a.startedAt)[0]?.implementation;
  expect(independent).toBe(expected);expect(statusImplementationV1({identity,rows,alive})).toBe(expected);
  expect(statusImplementationV1({identity,rows:[],alive})).toBeUndefined();
 });

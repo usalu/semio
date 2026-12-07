@@ -1,0 +1,19 @@
+# Resident Graph Plan Spill Reclamation Audit
+
+## Observed scope
+
+The paths `semio-repo/501/plans-<tag>/<sha256>.json` are resident graph service plan/slice handoffs, not Cargo compilation plans. A read-only filesystem metadata sample found 45 plan directories, 38 JSON files and 1,040.6 MiB total; 28 files totaling 699.3 MiB had modification ages over 24 hours. Counts and bytes can change concurrently. No plan contents, credentials or command environments were printed, and nothing was deleted.
+
+## Producer, consumer and retention
+
+`🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.mjs` serializes a slice as JSON, names it by SHA-256, checks an existing file's digest, and otherwise writes via a private temporary file and atomic rename. It creates `plans-<runtime.tag>` under the per-user host runtime directory. The tag is derived from implementation identity, checkout and machine-state identity; a new implementation can therefore leave older tag directories. Plan replies can also spill large task lists into this directory.
+
+`🏗️build/🧭️invocation/🛰️plan/🟦️.ts` reads the handed-over slice, checks exact size and SHA-256, and propagates its path/hash/size in the environment. `takePlannedGraphV1` can read that handoff later in a descendant. The resident client similarly reads and validates spilled large task plans. This is path-based handoff, not an observed per-file reader lease. A file's old mtime, absent host process, or absence from a point-in-time open-file listing cannot prove no still-running or future descendant has its pathname in its environment. Deleting a referenced file can cause that issued handoff to fail with a missing file rather than simply become a cache miss.
+
+The host's own `planRetentionV1` runs at service startup/periodically and after a spill, limited to its current tag directory. Its configured policy retains young files for at least six hours and removes files older than 24 hours or over a 4 GiB/256-entry limit, subject to the supplied live names; a memo hit touches the slice mtime and a missing memo slice triggers replanning for a new request. `makeRoomV1` also removes older spills when needed for a new write. These are existing service policies, not proof that arbitrary old files are unreferenced by already-issued descendant handoffs. The normal `repo service host status` sample identified host PID 77000 on tag `180374152d62`; its sampled plan directory had no JSON files. It does not enumerate every prior implementation's process or descendant-held references.
+
+## Safe conclusion and future design
+
+With current Hub, Sourcing and retained CF work active, this audit cannot prove any individual older spill is unreferenced. Do not manually remove candidate files or directories based only on age, host status, PID, or `lsof`; no external cleanup command or owned per-slice retirement interface was established. New requests whose memo file has disappeared can replan, but that does not make an already handed-off reference safe. Automatic retention is scoped to the current tag, so old implementation tags may accumulate even though the present service regularly sweeps its own directory.
+
+A durable cleanup design needs owned plan-generation custody spanning every issued reader and descendant, with stable process birth/lease identity, immutable file identity, cancellation/expiry, orphan recovery and an atomic retire/recheck. It should make re-acquisition or a bounded typed replan explicit when an issued artifact is gone, retain required handoff references until their consumers release them, and integrate old-tag reclamation with the service's known implementation and source generation lifetimes. Test retained long-running descendants, PID reuse, service handover, concurrent publication/read/delete, missing and corrupt slices and cancellation; measure cache regeneration and disk savings. This is a future design proposal, not authorization to stop the service or delete current data.

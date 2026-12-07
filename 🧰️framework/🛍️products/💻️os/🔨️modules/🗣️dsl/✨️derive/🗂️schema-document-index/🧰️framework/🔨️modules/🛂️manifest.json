@@ -1,0 +1,9 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/🛂️manifest",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/manifest/schema.json": "🧰️framework/🔨️modules/🛂️manifest/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/public-invocation/schema.json": "🧰️framework/🔨️modules/🛂️manifest/🎛️public-invocation/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/view-context/schema.json": "🧰️framework/🔨️modules/🛂️manifest/🪟️view-context/🧬️schema/🔣️.json"
+  }
+}

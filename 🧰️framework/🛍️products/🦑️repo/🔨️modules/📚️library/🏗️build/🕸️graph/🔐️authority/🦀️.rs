@@ -73,6 +73,13 @@ pub fn verify<'a>(receipt: Option<&[u8]>, source: Option<&'a [u8]>, expected: Ex
     Ok(Publication { digest, source })
 }
 
+/// 🧮️ Validates an already decoded neutral Graph without losing its member order.
+pub(crate) fn validate_ordered_graph(graph:&semio_framework_schema_validator::JsonValue,cancelled:&dyn Fn()->bool) -> Result<(),i32> {
+    let schema=GRAPH.as_ref().ok_or(75)?;
+    schema.validate_value_observing(graph,&ValidationControl::default(),cancelled)
+        .map(|_|()).map_err(|error|match error{SchemaError::Cancelled=>130,_=>75})
+}
+
 fn text(bytes: &[u8]) -> Result<&str, Refusal> {
     if bytes.len() > POLICY.0 { return Err(Refusal::Malformed); }
     std::str::from_utf8(bytes).map_err(|_| Refusal::Malformed)

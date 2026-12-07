@@ -1,6 +1,7 @@
 import {test,expect} from "bun:test";
 import {javascriptInstallSchemaV1 as materializedInstallSchema} from "../../💾️storage/🧱️schemas/🟦️.ts";
-import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import {declareBuildTestEnvelopeV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/📥️invocation/🟦️.ts";
+import {requirePinnedTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import Ajv from "ajv";
 import {spawnSync} from "node:child_process";
 import {chmodSync,existsSync,linkSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,renameSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
@@ -14,10 +15,11 @@ import {generationProtocolV1 as generation} from "../../🧾️generation/🟦�
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
 import {javascriptInstallSchemaV1 as installSchema} from "../../💾️storage/🧱️schemas/🟦️.ts";
+declareBuildTestEnvelopeV1({owner:"test:bootstrap-incremental-scan",maximumElapsedMilliseconds:300000,capabilities:{}});
 
 const protocol=core.incrementalProtocolV1,idle={check:()=>{},tick:async()=>{}};
 const recipeBackends=()=>(installSchema.$defs.ProducerRecipeProtocol.const as unknown as {backends:Record<string,string>}).backends;
-const managedPython=():string=>{if(!process.env.SEMIO_TEST_PYTHON_BINARY)throw Error("Managed Python test interpreter binding required");const python=testPythonV1();if(!python)throw Error("Valid managed Python test interpreter required");return python;};
+const managedPython=():string=>requirePinnedTestToolV1("python");
 const oracle=(args:string[],input?:string,raw=false):any=>{const run=spawnSync(managedPython(),["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),...args],{encoding:"utf8",input,maxBuffer:1<<28});if(run.status!==0)throw Error("oracle failed: "+run.stderr);return raw?run.stdout.trim():JSON.parse(run.stdout);};
 const scratch=()=>realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"inc-")));
 const sleep=(ms:number)=>new Promise<void>(accept=>setTimeout(accept,ms));

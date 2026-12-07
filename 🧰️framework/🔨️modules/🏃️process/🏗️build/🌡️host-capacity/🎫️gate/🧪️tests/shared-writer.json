@@ -1,0 +1,8 @@
+{
+  "owner": "123:100000:gate-owner",
+  "lock": "lock",
+  "ownerFile": "owner",
+  "contended": false,
+  "unlocked": true,
+  "activeMegabytes": 64
+}

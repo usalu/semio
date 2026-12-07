@@ -1,0 +1,9 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/repo/server/coordinator/schema.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/repo/server/schema.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🧬️schema/🔣️.json",
+    "schema://repo.coordinator.builder/DevelopmentRebuildAdmissionV1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🏗️builder/🎟️admission/🧬️schema/🔣️.json"
+  }
+}

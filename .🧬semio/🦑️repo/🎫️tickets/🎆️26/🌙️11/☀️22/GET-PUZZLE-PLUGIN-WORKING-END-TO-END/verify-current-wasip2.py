@@ -80,8 +80,12 @@ managed(2350, "node", *node, "--input-type=module", "--eval",
 managed(512, "bun", ticket / "guest-browser-probe.ts", "finalize", "current", output)
 
 declared = root / "🌎️hub/🧩️compositions/🧩️puzzle/🧩️component"
-assert (declared / "🛂️.descriptor.semio").read_bytes() == (output / "🛂️.descriptor.semio").read_bytes(), "Descriptor Pack drift"
-assert json.loads((declared / "🔣️.json").read_text(encoding="utf-8")) == json.loads((output / "🔣️.json").read_text(encoding="utf-8")), "Descriptor JSON drift"
+drift = [name for name, same in (
+    ("Descriptor Pack drift", (declared / "🛂️.descriptor.semio").read_bytes() == (output / "🛂️.descriptor.semio").read_bytes()),
+    ("Descriptor JSON drift", json.loads((declared / "🔣️.json").read_text(encoding="utf-8")) == json.loads((output / "🔣️.json").read_text(encoding="utf-8"))),
+) if not same]
+for name in drift:
+    print(name, flush=True)
 
 probe = output / "editor-probe.mjs"
 managed(512, "bun", "build", "--target=node", "--outfile", probe, ticket / "guest-editor-probe.ts")
@@ -133,6 +137,6 @@ for route, flags in (("inline", ()), ("file-picker", ("--owned-material-chunked"
           "--add-node", "--history-roundtrip", "--document-history-diagnostic", "--sqlite-replay",
           "--ingress-receipt-diagnostic", scenario=f"renderer-{route}", material_nodes=512)
 
-if failures:
-    raise SystemExit(f"{len(failures)} actor invocations failed. See {output}")
+if failures or drift:
+    raise SystemExit(f"{len(failures)} actor invocations failed, descriptor drift {drift}. See {output}")
 print(f"Verified the WASIp2 {verification} descriptor Pack, matching JSON and 20 actor invocations", flush=True)

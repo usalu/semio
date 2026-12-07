@@ -1,0 +1,36 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "minProperties": 1,
+  "properties": {
+    "x": {
+      "type": "number"
+    },
+    "y": {
+      "type": "number"
+    },
+    "zoom": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "selectionMerge": {
+      "enum": [
+        "replace",
+        "add",
+        "subtract",
+        "intersect"
+      ]
+    },
+    "viewportWidth": {
+      "type": "number",
+      "minimum": 0
+    },
+    "viewportHeight": {
+      "type": "number",
+      "minimum": 0
+    },
+    "cameraInitialized": {
+      "type": "boolean"
+    }
+  }
+}

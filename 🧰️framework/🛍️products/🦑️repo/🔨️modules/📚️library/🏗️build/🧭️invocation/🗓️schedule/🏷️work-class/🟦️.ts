@@ -14,10 +14,8 @@ export type WorkKindV1="script"|"compile";
 
 const SEGMENTS_V1=/&&|\|\||[;|]/u;
 const WORDS_V1=/\s+/u;
-const SCRIPT_FILE_V1=/script\.(?:ts|mjs|js)$/u;
 
 const wordsOfV1=(segment:string):string[]=>segment.split(WORDS_V1).map(word=>word.replace(/^["']|["']$/gu,"")).filter(word=>word.length>0);
-const patternV1=(patterns:readonly string[],name:string):boolean=>patterns.some(pattern=>pattern.endsWith("*")?name.startsWith(pattern.slice(0,-1)):pattern===name);
 
 /** 📜️ The command lines one execution runs: none for a no-op, `undefined` when a command execution names nothing the classifier can read. */
 export function workCommandsV1(execution:WorkExecutionV1):readonly string[]|undefined{
@@ -26,27 +24,28 @@ export function workCommandsV1(execution:WorkExecutionV1):readonly string[]|unde
  return lines.length===0?undefined:lines;
 }
 
-/** 🏷️ Whether one command line is a repo script whose subcommand is authored as compiler-free and starts no compiler program; anything else, a chained or unknown command included, may compile. */
-export function workCommandIsScriptV1(command:string):boolean{
- const policy=WORK_CLASS_POLICY_V1,segments=command.split(SEGMENTS_V1).map(wordsOfV1).filter(words=>words.length>0);
- return segments.length>0&&segments.every(words=>{
-  if(words.some(word=>policy.compilerPrograms.includes(basename(word))))return false;
-  const[program,script,subcommand]=words;
-  return program==="repo"&&script!==undefined&&SCRIPT_FILE_V1.test(script)&&subcommand!==undefined&&patternV1(policy.scriptOnlySubcommands,subcommand);
- });
+/** 🏷️ Whether no command line of an execution names a compiler program: a target that declares itself a script is trusted only while its commands (every chained segment) start no compiler.
+ * @see ../../../🏃️execution/🧬️schema/⚖️work.json */
+export function workCommandsStartNoCompilerV1(commands:readonly string[]):boolean{
+ const compilers=WORK_CLASS_POLICY_V1.compilerPrograms;
+ return commands.every(command=>command.split(SEGMENTS_V1).every(segment=>!wordsOfV1(segment).some(word=>compilers.includes(basename(word)))));
 }
 
-/** 🏷️ The kind of one target execution: a script when every command it runs is a compiler-free repo script (a no-op runs nothing). */
-export function workExecutionKindV1(execution:WorkExecutionV1|undefined):WorkKindV1{
- const commands=execution===undefined?undefined:workCommandsV1(execution);
- return commands!==undefined&&commands.every(workCommandIsScriptV1)?"script":"compile";
+/** 🏷️ The kind of one planned target: a script when it runs nothing (a no-op) or declares `metadata.semio.work.class: "script"` (schema `⚖️work.json`) and none of its commands starts a compiler; a target that declares nothing, or one the graph does not describe, may compile. */
+export function workTargetKindV1(target:Readonly<{execution?:WorkExecutionV1;metadata?:Readonly<{semio?:Readonly<{work?:Readonly<{version?:number;class?:string}>}>}>}>|undefined):WorkKindV1{
+ if(target?.execution===undefined)return"compile";
+ const commands=workCommandsV1(target.execution);
+ if(commands===undefined)return"compile";
+ if(commands.length===0)return"script";
+ const work=target.metadata?.semio?.work;
+ return work?.version===1&&work.class==="script"&&workCommandsStartNoCompilerV1(commands)?"script":"compile";
 }
 
-/** 🏷️ The kind of a planned closure: a script only when every task of it, dependencies included, is a script; a task the graph does not describe, or an unreadable graph, may compile. */
+/** 🏷️ The kind of what a run executes: a script only when every executing task, dependencies that really run included, is a script; a task the graph does not describe, an unreadable graph and an empty plan may compile. */
 export function workKindOfTasksV1(graph:unknown,tasks:readonly Readonly<{project:string;target:string}>[]):WorkKindV1{
- const projects=(graph as {projects?:Record<string,{targets?:Record<string,{execution?:WorkExecutionV1}>}>}|null|undefined)?.projects;
+ const projects=(graph as {projects?:Record<string,{targets?:Record<string,Parameters<typeof workTargetKindV1>[0]>}>}|null|undefined)?.projects;
  if(projects===undefined||tasks.length===0)return"compile";
- return tasks.every(task=>workExecutionKindV1(projects[task.project]?.targets?.[task.target]?.execution)==="script")?"script":"compile";
+ return tasks.every(task=>workTargetKindV1(projects[task.project]?.targets?.[task.target])==="script")?"script":"compile";
 }
 
 /** 🪣️ The estimate class of a cargo command from the size of its package closure: the first bucket that holds it, `undefined` for a closure that is unknown or larger than every bucket (the flat compile class). */
@@ -54,6 +53,23 @@ export function cargoEstimateClassV1(closure:number|undefined):string|undefined{
  if(closure===undefined)return undefined;
  const bucket=WORK_CLASS_POLICY_V1.cargoClosureBuckets.find(limit=>closure<=limit);
  return bucket===undefined?undefined:WORK_CLASS_POLICY_V1.cargoClassPrefix+bucket;
+}
+
+/** 🔎️ The cargo subcommand of a command line: the first argument after `--` that is not a flag or a `+toolchain`; `undefined` without a `--` part or an argument. */
+export function cargoSubcommandV1(args:readonly string[]):string|undefined{
+ const boundary=args.indexOf("--");
+ return boundary<0?undefined:args.slice(boundary+1).find(word=>!word.startsWith("-")&&!word.startsWith("+"));
+}
+
+/** 🪶️ Whether a cargo command line runs a subcommand that never starts the compiler (listed in the policy), so it books the light class and not the compile slot. */
+export function cargoCommandIsLightV1(args:readonly string[]):boolean{
+ const subcommand=cargoSubcommandV1(args);
+ return subcommand!==undefined&&WORK_CLASS_POLICY_V1.cargoLightSubcommands.includes(subcommand);
+}
+
+/** 📏️ The reservation of a cargo subcommand that never compiles: its own learned class, never below the light floor. */
+export async function cargoLightScheduledEstimateV1(environment:NodeJS.ProcessEnv,now:()=>number=Date.now){
+ return scheduledEstimateV1(WORK_CLASS_POLICY_V1.cargoLightClass,WORK_CLASS_POLICY_V1.cargoLightFloorMegabytes,environment,now);
 }
 
 /** 📏️ The reservation of a compiler-free script: its own class, learned from scripts only, never below the script floor. */

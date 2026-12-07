@@ -31,8 +31,56 @@ fn render_root(catalogue: &Value, alternatives: &str, language: &str) -> String 
 }
 
 
+fn write_root_appendices(pages: &mut String, catalogue: &Value, command_tree: &str, launcher_registry: &str) {
+    let commands: Value = serde_json::from_str(command_tree).expect("native command catalogue");
+    let launcher: Value = serde_json::from_str(launcher_registry).expect("launcher registry");
+    let messages = &launcher["messages"];
+    pages.push_str("fn root_appendix(language: &str) -> (&'static str, &'static str) {\n    match language {\n");
+    for language in rows(&catalogue["languages"]).iter().map(string) {
+        let mut summaries: Vec<_> = rows(&commands).iter()
+            .map(|row| (string(&row["usage"]).to_owned(), string(&row["summary"][language]).to_owned())).collect();
+        for key in ["helpDashboard", "helpOsMcp"] {
+            let (usage, summary) = string(&messages[key][language]).split_once("   ").expect("launcher help row");
+            summaries.push((usage.to_owned(), summary.trim_start().to_owned()));
+        }
+        let words = rows(&catalogue["operations"]).iter().map(|row| string(&row["name"]))
+            .chain(summaries.iter().filter_map(|(usage, _)| usage.split_ascii_whitespace().next()))
+            .collect::<std::collections::BTreeSet<_>>().into_iter().collect::<Vec<_>>().join(", ");
+        let mut lines = vec![string(&messages["helpNative"][language]).to_owned()];
+        table(&mut lines, summaries, usize::MAX);
+        writeln!(pages, "        {language:?} => ({:?}, {words:?}),", lines.join("\n")).unwrap();
+    }
+    pages.push_str("        _ => unreachable!(\"supported help language\"),\n    }\n}\n");
+}
+
+fn write_flag_dispatch(pages: &mut String, flags: &[Value]) {
+    let mut selected = std::collections::BTreeMap::new();
+    for flag in flags {
+        let name = string(&flag["name"]);
+        let required = flag["value"] == "required";
+        let descriptor = (name, required, flag.get("operations").is_none());
+        for spelling in std::iter::once(name).chain(rows(&flag["aliases"]).iter().map(string)) {
+            let previous = selected.entry(spelling).or_insert(descriptor);
+            if required || !previous.1 { *previous = descriptor; }
+        }
+    }
+    let mut groups = std::collections::BTreeMap::<_, Vec<_>>::new();
+    pages.push_str("fn help_flag(spelling: &str) -> Option<(&str, bool, bool)> {\n    let name = match spelling {\n");
+    for (spelling, (name, required, global)) in selected {
+        if spelling != name {
+            writeln!(pages, "        {spelling:?} => {name:?},").unwrap();
+        }
+        groups.entry((required, global)).or_default().push(format!("{spelling:?}"));
+    }
+    pages.push_str("        name => name,\n    };\n    match spelling {\n");
+    for ((required, global), spellings) in groups {
+        writeln!(pages, "        {} => Some((name, {required}, {global})),", spellings.join(" | ")).unwrap();
+    }
+    pages.push_str("        _ => None,\n    }\n}\n");
+}
+
 /// 🧾️ Writes localized root pages, request metadata and one descriptor per operation.
-pub fn write(out: &Path) {
+pub fn write(out: &Path, command_tree: &str, launcher_registry: &str) {
     const CATALOGUE: &str = include_str!("../../../../📚️library/🏗️build/⚙️operations/🔣️catalog.json");
     const BACKENDS: &str = include_str!("../../../../📚️library/🏗️build/🔌️backends/📋️registry/🔣️.json");
     let backends: Value = serde_json::from_str(BACKENDS).expect("parse backend registry");
@@ -44,6 +92,10 @@ pub fn write(out: &Path) {
         writeln!(pages, "        {language:?} => {:?}.to_owned(),", render_root(&catalogue, &alternatives, language)).unwrap();
     }
     pages.push_str("        _ => unreachable!(\"supported help language\"),\n    }\n}\n");
+    write_root_appendices(&mut pages, &catalogue, command_tree, launcher_registry);
+    write_flag_dispatch(&mut pages, rows(&catalogue["flags"]));
+    writeln!(pages, "const HELP_LANGUAGES: &str = {:?};", catalogue["languages"].to_string()).unwrap();
+    writeln!(pages, "const HELP_BACKENDS: &str = {alternatives:?};").unwrap();
     pages.push_str("fn operation_help(name: &str) -> Option<&'static str> {\n    match name {\n");
     for operation in operations {
         let name = string(&operation["name"]);

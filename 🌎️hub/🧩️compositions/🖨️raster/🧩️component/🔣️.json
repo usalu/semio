@@ -54,7 +54,17 @@
               }
             },
             "iconId": "pencil",
-            "tools": [],
+            "tools": [
+              "selectLayers",
+              "selectMarquee",
+              "selectEllipse",
+              "selectLasso",
+              "selectWand",
+              "paintBrush",
+              "paintEraser",
+              "paintBucket",
+              "sampleColor"
+            ],
             "commands": []
           }
         ],
@@ -80,14 +90,190 @@
                 "kind": "none"
               }
             },
-            "actions": [],
+            "actions": [
+              {
+                "id": "setCamera",
+                "label": {
+                  "native": {
+                    "en": "Set Camera",
+                    "de": "Kamera festlegen"
+                  },
+                  "reuse": {
+                    "en": "Set Camera",
+                    "de": "Kamera festlegen"
+                  }
+                },
+                "kind": "view",
+                "iconId": "eye",
+                "args": [],
+                "inPalette": false,
+                "semantics": {
+                  "effects": {
+                    "reads": [
+                      "config:{self}"
+                    ],
+                    "external": false,
+                    "destructive": false,
+                    "reversible": false
+                  },
+                  "policy": {
+                    "scopes": [
+                      "artifacts.read",
+                      "shell.observe"
+                    ],
+                    "approval": "never"
+                  },
+                  "execution": {
+                    "preview": "none",
+                    "undo": {
+                      "kind": "none"
+                    },
+                    "idempotency": "none",
+                    "expectedRevision": false,
+                    "cancellable": true,
+                    "class": "interactive",
+                    "interactiveJob": "migrated"
+                  }
+                }
+              },
+              {
+                "id": "setCameraZoom",
+                "label": {
+                  "native": {
+                    "en": "Set Camera Zoom",
+                    "de": "Kamerazoom festlegen"
+                  },
+                  "reuse": {
+                    "en": "Set Camera Zoom",
+                    "de": "Kamerazoom festlegen"
+                  }
+                },
+                "kind": "view",
+                "iconId": "eye",
+                "args": [],
+                "inPalette": false,
+                "semantics": {
+                  "effects": {
+                    "reads": [
+                      "config:{self}"
+                    ],
+                    "external": false,
+                    "destructive": false,
+                    "reversible": false
+                  },
+                  "policy": {
+                    "scopes": [
+                      "artifacts.read",
+                      "shell.observe"
+                    ],
+                    "approval": "never"
+                  },
+                  "execution": {
+                    "preview": "none",
+                    "undo": {
+                      "kind": "none"
+                    },
+                    "idempotency": "none",
+                    "expectedRevision": false,
+                    "cancellable": true,
+                    "class": "interactive",
+                    "interactiveJob": "migrated"
+                  }
+                }
+              },
+              {
+                "id": "setCompositeViewport",
+                "label": {
+                  "native": {
+                    "en": "Set Composite Viewport",
+                    "de": "Komposit-Ansichtsfenster festlegen"
+                  },
+                  "reuse": {
+                    "en": "Set Composite Viewport",
+                    "de": "Komposit-Ansichtsfenster festlegen"
+                  }
+                },
+                "kind": "view",
+                "iconId": "eye",
+                "args": [],
+                "inPalette": false,
+                "semantics": {
+                  "effects": {
+                    "reads": [
+                      "config:{self}"
+                    ],
+                    "external": false,
+                    "destructive": false,
+                    "reversible": false
+                  },
+                  "policy": {
+                    "scopes": [
+                      "artifacts.read",
+                      "shell.observe"
+                    ],
+                    "approval": "never"
+                  },
+                  "execution": {
+                    "preview": "none",
+                    "undo": {
+                      "kind": "none"
+                    },
+                    "idempotency": "none",
+                    "expectedRevision": false,
+                    "cancellable": true,
+                    "class": "interactive",
+                    "interactiveJob": "migrated"
+                  }
+                }
+              },
+              {
+                "id": "setSelectionMerge",
+                "label": {
+                  "native": {
+                    "en": "Set Selection Merge",
+                    "de": "Auswahlverknüpfung festlegen"
+                  },
+                  "reuse": {
+                    "en": "Set Selection Merge",
+                    "de": "Auswahlverknüpfung festlegen"
+                  }
+                },
+                "kind": "view",
+                "iconId": "eye",
+                "args": [],
+                "inPalette": false,
+                "semantics": {
+                  "effects": {
+                    "reads": [
+                      "config:{self}"
+                    ],
+                    "external": false,
+                    "destructive": false,
+                    "reversible": false
+                  },
+                  "policy": {
+                    "scopes": [
+                      "artifacts.read",
+                      "shell.observe"
+                    ],
+                    "approval": "never"
+                  },
+                  "execution": {
+                    "preview": "none",
+                    "undo": {
+                      "kind": "none"
+                    },
+                    "idempotency": "none",
+                    "expectedRevision": false,
+                    "cancellable": true,
+                    "class": "interactive",
+                    "interactiveJob": "migrated"
+                  }
+                }
+              }
+            ],
             "utilities": [
-              "selectMarquee",
-              "selectEllipse",
-              "selectLasso",
-              "paintBrush",
-              "paintEraser",
-              "paintBucket"
+              "panCanvas"
             ],
             "interactions": [
               "layers"
@@ -114,894 +300,106 @@
                 "kind": "none"
               }
             },
-            "actions": [],
-            "utilities": [],
+            "actions": [
+              {
+                "id": "setCamera",
+                "label": {
+                  "native": {
+                    "en": "Set Camera",
+                    "de": "Kamera festlegen"
+                  },
+                  "reuse": {
+                    "en": "Set Camera",
+                    "de": "Kamera festlegen"
+                  }
+                },
+                "kind": "view",
+                "iconId": "eye",
+                "args": [],
+                "inPalette": false,
+                "semantics": {
+                  "effects": {
+                    "reads": [
+                      "config:{self}"
+                    ],
+                    "external": false,
+                    "destructive": false,
+                    "reversible": false
+                  },
+                  "policy": {
+                    "scopes": [
+                      "artifacts.read",
+                      "shell.observe"
+                    ],
+                    "approval": "never"
+                  },
+                  "execution": {
+                    "preview": "none",
+                    "undo": {
+                      "kind": "none"
+                    },
+                    "idempotency": "none",
+                    "expectedRevision": false,
+                    "cancellable": true,
+                    "class": "interactive",
+                    "interactiveJob": "migrated"
+                  }
+                }
+              },
+              {
+                "id": "setCameraZoom",
+                "label": {
+                  "native": {
+                    "en": "Set Camera Zoom",
+                    "de": "Kamerazoom festlegen"
+                  },
+                  "reuse": {
+                    "en": "Set Camera Zoom",
+                    "de": "Kamerazoom festlegen"
+                  }
+                },
+                "kind": "view",
+                "iconId": "eye",
+                "args": [],
+                "inPalette": false,
+                "semantics": {
+                  "effects": {
+                    "reads": [
+                      "config:{self}"
+                    ],
+                    "external": false,
+                    "destructive": false,
+                    "reversible": false
+                  },
+                  "policy": {
+                    "scopes": [
+                      "artifacts.read",
+                      "shell.observe"
+                    ],
+                    "approval": "never"
+                  },
+                  "execution": {
+                    "preview": "none",
+                    "undo": {
+                      "kind": "none"
+                    },
+                    "idempotency": "none",
+                    "expectedRevision": false,
+                    "cancellable": true,
+                    "class": "interactive",
+                    "interactiveJob": "migrated"
+                  }
+                }
+              }
+            ],
+            "utilities": [
+              "panCanvas"
+            ],
             "interactions": [],
             "capabilities": []
           }
         ],
         "actions": [
-          {
-            "id": "paintStroke",
-            "label": {
-              "native": {
-                "en": "Paint Stroke",
-                "de": "Strich malen"
-              },
-              "reuse": {
-                "en": "Paint Stroke",
-                "de": "Strich malen"
-              }
-            },
-            "kind": "mutation",
-            "iconId": "sparkles",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "writes": [
-                  "artifact:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": true
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                },
-                "idempotency": "none",
-                "expectedRevision": true,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Paints one brush or eraser stroke on the selected layer's pixels or mask with the session brush. The whole stroke is one undoable edit whose brush and points can be edited in history.",
-                  "de": "Malt einen Pinsel- oder Radierstrich mit dem Sitzungspinsel auf die Pixel oder die Maske der gewählten Ebene. Der ganze Strich ist ein rückgängig machbarer Schritt, dessen Pinsel und Punkte im Verlauf bearbeitet werden können."
-                },
-                "reuse": {
-                  "en": "Paints one brush or eraser stroke on the selected layer's pixels or mask with the session brush. The whole stroke is one undoable edit whose brush and points can be edited in history.",
-                  "de": "Malt einen Pinsel- oder Radierstrich mit dem Sitzungspinsel auf die Pixel oder die Maske der gewählten Ebene. Der ganze Strich ist ein rückgängig machbarer Schritt, dessen Pinsel und Punkte im Verlauf bearbeitet werden können."
-                }
-              }
-            }
-          },
-          {
-            "id": "fillRegion",
-            "label": {
-              "native": {
-                "en": "Fill Region",
-                "de": "Region füllen"
-              },
-              "reuse": {
-                "en": "Fill Region",
-                "de": "Region füllen"
-              }
-            },
-            "kind": "mutation",
-            "iconId": "sparkles",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "writes": [
-                  "artifact:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": true
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "whenDestructive"
-              },
-              "execution": {
-                "preview": "diff",
-                "undo": {
-                  "kind": "inverse"
-                },
-                "idempotency": "none",
-                "expectedRevision": true,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Fills the connected region around the clicked pixel of the selected layer's pixels or mask with the session colour, within the colour tolerance and the pixel selection. The fill is one undoable edit whose seed, tolerance and colour can be edited in history.",
-                  "de": "Füllt die zusammenhängende Region um das angeklickte Pixel der Pixel oder der Maske der gewählten Ebene mit der Sitzungsfarbe, innerhalb der Farbtoleranz und der Pixelauswahl. Die Füllung ist ein rückgängig machbarer Schritt, dessen Startpixel, Toleranz und Farbe im Verlauf bearbeitet werden können."
-                },
-                "reuse": {
-                  "en": "Fills the connected region around the clicked pixel of the selected layer's pixels or mask with the session colour, within the colour tolerance and the pixel selection. The fill is one undoable edit whose seed, tolerance and colour can be edited in history.",
-                  "de": "Füllt die zusammenhängende Region um das angeklickte Pixel der Pixel oder der Maske der gewählten Ebene mit der Sitzungsfarbe, innerhalb der Farbtoleranz und der Pixelauswahl. Die Füllung ist ein rückgängig machbarer Schritt, dessen Startpixel, Toleranz und Farbe im Verlauf bearbeitet werden können."
-                }
-              }
-            }
-          },
-          {
-            "id": "setBrushSize",
-            "label": {
-              "native": {
-                "en": "Set Brush Size",
-                "de": "Pinselgröße festlegen"
-              },
-              "reuse": {
-                "en": "Set Brush Size",
-                "de": "Pinselgröße festlegen"
-              }
-            },
-            "kind": "view",
-            "iconId": "eye",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "reads": [
-                  "config:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Sets the painting brush diameter for this session.",
-                  "de": "Legt den Pinseldurchmesser für diese Sitzung fest."
-                },
-                "reuse": {
-                  "en": "Sets the painting brush diameter for this session.",
-                  "de": "Legt den Pinseldurchmesser für diese Sitzung fest."
-                }
-              }
-            }
-          },
-          {
-            "id": "setBrushOpacity",
-            "label": {
-              "native": {
-                "en": "Set Brush Opacity",
-                "de": "Pinseldeckkraft festlegen"
-              },
-              "reuse": {
-                "en": "Set Brush Opacity",
-                "de": "Pinseldeckkraft festlegen"
-              }
-            },
-            "kind": "view",
-            "iconId": "eye",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "reads": [
-                  "config:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Sets the painting brush opacity for this session.",
-                  "de": "Legt die Pinseldeckkraft für diese Sitzung fest."
-                },
-                "reuse": {
-                  "en": "Sets the painting brush opacity for this session.",
-                  "de": "Legt die Pinseldeckkraft für diese Sitzung fest."
-                }
-              }
-            }
-          },
-          {
-            "id": "setBrushColor",
-            "label": {
-              "native": {
-                "en": "Set Foreground Color",
-                "de": "Vordergrundfarbe festlegen"
-              },
-              "reuse": {
-                "en": "Set Foreground Color",
-                "de": "Vordergrundfarbe festlegen"
-              }
-            },
-            "kind": "view",
-            "iconId": "eye",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "reads": [
-                  "config:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              }
-            }
-          },
-          {
-            "id": "setBrushHardness",
-            "label": {
-              "native": {
-                "en": "Set Brush Hardness",
-                "de": "Pinselhärte festlegen"
-              },
-              "reuse": {
-                "en": "Set Brush Hardness",
-                "de": "Pinselhärte festlegen"
-              }
-            },
-            "kind": "view",
-            "iconId": "eye",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "reads": [
-                  "config:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              }
-            }
-          },
-          {
-            "id": "setPaintTarget",
-            "label": {
-              "native": {
-                "en": "Set Paint Target",
-                "de": "Bearbeitungsziel festlegen"
-              },
-              "reuse": {
-                "en": "Set Paint Target",
-                "de": "Bearbeitungsziel festlegen"
-              }
-            },
-            "kind": "view",
-            "iconId": "eye",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "reads": [
-                  "config:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              }
-            }
-          },
-          {
-            "id": "selectPixels",
-            "label": {
-              "native": {
-                "en": "Select Pixels",
-                "de": "Pixel auswählen"
-              },
-              "reuse": {
-                "en": "Select Pixels",
-                "de": "Pixel auswählen"
-              }
-            },
-            "kind": "view",
-            "iconId": "eye",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "reads": [
-                  "config:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              }
-            }
-          },
-          {
-            "id": "setMaskValue",
-            "label": {
-              "native": {
-                "en": "Set Mask Value",
-                "de": "Maskenwert festlegen"
-              },
-              "reuse": {
-                "en": "Set Mask Value",
-                "de": "Maskenwert festlegen"
-              }
-            },
-            "kind": "view",
-            "iconId": "eye",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "reads": [
-                  "config:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              }
-            }
-          },
-          {
-            "id": "setFillTolerance",
-            "label": {
-              "native": {
-                "en": "Set Fill Tolerance",
-                "de": "Fülltoleranz festlegen"
-              },
-              "reuse": {
-                "en": "Set Fill Tolerance",
-                "de": "Fülltoleranz festlegen"
-              }
-            },
-            "kind": "view",
-            "iconId": "eye",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "reads": [
-                  "config:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Sets how far a pixel's colour may differ from the clicked pixel for the bucket to fill it, for this session.",
-                  "de": "Legt fest, wie weit die Farbe eines Pixels vom angeklickten Pixel abweichen darf, damit der Farbeimer ihn füllt, für diese Sitzung."
-                },
-                "reuse": {
-                  "en": "Sets how far a pixel's colour may differ from the clicked pixel for the bucket to fill it, for this session.",
-                  "de": "Legt fest, wie weit die Farbe eines Pixels vom angeklickten Pixel abweichen darf, damit der Farbeimer ihn füllt, für diese Sitzung."
-                }
-              }
-            }
-          },
-          {
-            "id": "setFilterKind",
-            "label": {
-              "native": {
-                "en": "Choose Filter",
-                "de": "Filter auswählen"
-              },
-              "reuse": {
-                "en": "Choose Filter",
-                "de": "Filter auswählen"
-              }
-            },
-            "kind": "view",
-            "iconId": "eye",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "reads": [
-                  "config:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              }
-            }
-          },
-          {
-            "id": "setFilterAmount",
-            "label": {
-              "native": {
-                "en": "Set Filter Amount",
-                "de": "Filterstärke festlegen"
-              },
-              "reuse": {
-                "en": "Set Filter Amount",
-                "de": "Filterstärke festlegen"
-              }
-            },
-            "kind": "view",
-            "iconId": "eye",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "reads": [
-                  "config:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              }
-            }
-          },
-          {
-            "id": "setImageGrid",
-            "label": {
-              "native": {
-                "en": "Set Image Grid",
-                "de": "Bildraster festlegen"
-              },
-              "reuse": {
-                "en": "Set Image Grid",
-                "de": "Bildraster festlegen"
-              }
-            },
-            "kind": "view",
-            "iconId": "eye",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "reads": [
-                  "config:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              }
-            }
-          },
-          {
-            "id": "setCompositeViewport",
-            "label": {
-              "native": {
-                "en": "Set Composite Viewport",
-                "de": "Komposit-Ansichtsfenster festlegen"
-              },
-              "reuse": {
-                "en": "Set Composite Viewport",
-                "de": "Komposit-Ansichtsfenster festlegen"
-              }
-            },
-            "kind": "view",
-            "iconId": "eye",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "reads": [
-                  "config:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              }
-            }
-          },
-          {
-            "id": "setCamera",
-            "label": {
-              "native": {
-                "en": "Set Camera",
-                "de": "Kamera festlegen"
-              },
-              "reuse": {
-                "en": "Set Camera",
-                "de": "Kamera festlegen"
-              }
-            },
-            "kind": "view",
-            "iconId": "camera",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "reads": [
-                  "config:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              }
-            }
-          },
-          {
-            "id": "setCameraZoom",
-            "label": {
-              "native": {
-                "en": "Set Camera Zoom",
-                "de": "Kamerazoom festlegen"
-              },
-              "reuse": {
-                "en": "Set Camera Zoom",
-                "de": "Kamerazoom festlegen"
-              }
-            },
-            "kind": "view",
-            "iconId": "eye",
-            "args": [],
-            "inPalette": false,
-            "semantics": {
-              "effects": {
-                "reads": [
-                  "config:{self}"
-                ],
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.read",
-                  "shell.observe"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": true,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              }
-            }
-          },
-          {
-            "id": "undo",
-            "label": {
-              "native": {
-                "en": "Undo",
-                "de": "Rückgängig"
-              },
-              "reuse": {
-                "en": "Undo",
-                "de": "Rückgängig"
-              }
-            },
-            "kind": "history",
-            "iconId": "undo-2",
-            "args": [],
-            "keys": "mod+z",
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": false,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Reverts the most recent edit on the open artifact and moves its head back one revision.",
-                  "de": "Macht die letzte Änderung am geöffneten Artefakt rückgängig und setzt den Kopf eine Revision zurück."
-                },
-                "reuse": {
-                  "en": "Reverts the most recent edit on the open artifact and moves its head back one revision.",
-                  "de": "Macht die letzte Änderung am geöffneten Artefakt rückgängig und setzt den Kopf eine Revision zurück."
-                }
-              },
-              "useWhen": [
-                "undo the last change",
-                "take that back",
-                "revert my last edit"
-              ]
-            }
-          },
-          {
-            "id": "redo",
-            "label": {
-              "native": {
-                "en": "Redo",
-                "de": "Wiederholen"
-              },
-              "reuse": {
-                "en": "Redo",
-                "de": "Wiederholen"
-              }
-            },
-            "kind": "history",
-            "iconId": "redo-2",
-            "args": [],
-            "keys": "mod+shift+z",
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "artifacts.write"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": false,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Re-applies the edit that was last undone and moves the artifact head forward one revision.",
-                  "de": "Wendet die zuletzt rückgängig gemachte Änderung erneut an und setzt den Kopf eine Revision vor."
-                },
-                "reuse": {
-                  "en": "Re-applies the edit that was last undone and moves the artifact head forward one revision.",
-                  "de": "Wendet die zuletzt rückgängig gemachte Änderung erneut an und setzt den Kopf eine Revision vor."
-                }
-              },
-              "useWhen": [
-                "redo",
-                "re-apply what I undid"
-              ]
-            }
-          },
           {
             "id": "commitCheckpoint",
             "label": {
@@ -2586,292 +1984,6 @@
             }
           },
           {
-            "id": "copy",
-            "label": {
-              "native": {
-                "en": "Copy",
-                "de": "Kopieren"
-              },
-              "reuse": {
-                "en": "Copy",
-                "de": "Kopieren"
-              }
-            },
-            "kind": "clipboard",
-            "iconId": "copy",
-            "args": [],
-            "keys": "mod+c",
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "shell.clipboard"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": false,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
-                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
-                },
-                "reuse": {
-                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
-                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
-                }
-              }
-            }
-          },
-          {
-            "id": "cut",
-            "label": {
-              "native": {
-                "en": "Cut",
-                "de": "Ausschneiden"
-              },
-              "reuse": {
-                "en": "Cut",
-                "de": "Ausschneiden"
-              }
-            },
-            "kind": "clipboard",
-            "iconId": "scissors",
-            "args": [],
-            "keys": "mod+x",
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "shell.clipboard"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": false,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Removes the current selection from the artifact and puts it on the workspace clipboard.",
-                  "de": "Entfernt die aktuelle Auswahl aus dem Artefakt und legt sie in der Zwischenablage ab."
-                },
-                "reuse": {
-                  "en": "Removes the current selection from the artifact and puts it on the workspace clipboard.",
-                  "de": "Entfernt die aktuelle Auswahl aus dem Artefakt und legt sie in der Zwischenablage ab."
-                }
-              }
-            }
-          },
-          {
-            "id": "paste",
-            "label": {
-              "native": {
-                "en": "Paste",
-                "de": "Einfügen"
-              },
-              "reuse": {
-                "en": "Paste",
-                "de": "Einfügen"
-              }
-            },
-            "kind": "clipboard",
-            "iconId": "clipboard",
-            "args": [
-              {
-                "id": "anchor",
-                "label": {
-                  "native": {
-                    "en": "Anchoring",
-                    "de": "Verankerung"
-                  },
-                  "reuse": {
-                    "en": "Anchoring",
-                    "de": "Verankerung"
-                  }
-                },
-                "schema": {
-                  "kind": "string",
-                  "options": [
-                    {
-                      "value": "original",
-                      "label": {
-                        "native": {
-                          "en": "Original",
-                          "de": "Original"
-                        },
-                        "reuse": {
-                          "en": "Original",
-                          "de": "Original"
-                        }
-                      }
-                    },
-                    {
-                      "value": "middle",
-                      "label": {
-                        "native": {
-                          "en": "Middle",
-                          "de": "Mitte"
-                        },
-                        "reuse": {
-                          "en": "Middle",
-                          "de": "Mitte"
-                        }
-                      }
-                    },
-                    {
-                      "value": "centroid",
-                      "label": {
-                        "native": {
-                          "en": "Centroid",
-                          "de": "Schwerpunkt"
-                        },
-                        "reuse": {
-                          "en": "Centroid",
-                          "de": "Schwerpunkt"
-                        }
-                      }
-                    },
-                    {
-                      "value": "bottomLeft",
-                      "label": {
-                        "native": {
-                          "en": "Bottom Left",
-                          "de": "Unten links"
-                        },
-                        "reuse": {
-                          "en": "Bottom Left",
-                          "de": "Unten links"
-                        }
-                      }
-                    },
-                    {
-                      "value": "bottomRight",
-                      "label": {
-                        "native": {
-                          "en": "Bottom Right",
-                          "de": "Unten rechts"
-                        },
-                        "reuse": {
-                          "en": "Bottom Right",
-                          "de": "Unten rechts"
-                        }
-                      }
-                    },
-                    {
-                      "value": "topLeft",
-                      "label": {
-                        "native": {
-                          "en": "Top Left",
-                          "de": "Oben links"
-                        },
-                        "reuse": {
-                          "en": "Top Left",
-                          "de": "Oben links"
-                        }
-                      }
-                    },
-                    {
-                      "value": "topRight",
-                      "label": {
-                        "native": {
-                          "en": "Top Right",
-                          "de": "Oben rechts"
-                        },
-                        "reuse": {
-                          "en": "Top Right",
-                          "de": "Oben rechts"
-                        }
-                      }
-                    }
-                  ]
-                },
-                "required": false,
-                "default": "original"
-              },
-              {
-                "id": "position",
-                "label": {
-                  "native": {
-                    "en": "Position",
-                    "de": "Position"
-                  },
-                  "reuse": {
-                    "en": "Position",
-                    "de": "Position"
-                  }
-                },
-                "schema": {
-                  "kind": "vector",
-                  "dims": 3
-                },
-                "required": false
-              }
-            ],
-            "keys": "mod+v",
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "shell.clipboard"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": false,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Inserts the workspace clipboard's contents into the artifact at the chosen anchoring.",
-                  "de": "Fügt den Inhalt der Zwischenablage an der gewählten Verankerung in das Artefakt ein."
-                },
-                "reuse": {
-                  "en": "Inserts the workspace clipboard's contents into the artifact at the chosen anchoring.",
-                  "de": "Fügt den Inhalt der Zwischenablage an der gewählten Verankerung in das Artefakt ein."
-                }
-              }
-            }
-          },
-          {
             "id": "setActiveUtility",
             "label": {
               "native": {
@@ -2919,6 +2031,69 @@
                   "kind": "string"
                 },
                 "required": false
+              }
+            ],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "setActiveTool",
+            "label": {
+              "native": {
+                "en": "Set Active Tool",
+                "de": "Aktives Werkzeug festlegen"
+              },
+              "reuse": {
+                "en": "Set Active Tool",
+                "de": "Aktives Werkzeug festlegen"
+              }
+            },
+            "kind": "view",
+            "iconId": "hammer",
+            "args": [
+              {
+                "id": "toolId",
+                "label": {
+                  "native": {
+                    "en": "Tool",
+                    "de": "Werkzeug"
+                  },
+                  "reuse": {
+                    "en": "Tool",
+                    "de": "Werkzeug"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
               }
             ],
             "inPalette": false,
@@ -4158,6 +3333,13 @@
             }
           },
           {
+            "keys": "mod+y",
+            "action": {
+              "controllerId": "s.raster.raster@1/*#editor",
+              "action": "redo"
+            }
+          },
+          {
             "keys": "mod+c",
             "action": {
               "controllerId": "s.raster.raster@1/*#editor",
@@ -4179,6 +3361,86 @@
             }
           },
           {
+            "keys": "v",
+            "action": {
+              "controllerId": "s.raster.raster@1/*#editor",
+              "action": "setActiveTool",
+              "args": {
+                "toolId": "selectLayers"
+              }
+            }
+          },
+          {
+            "keys": "m",
+            "action": {
+              "controllerId": "s.raster.raster@1/*#editor",
+              "action": "setActiveTool",
+              "args": {
+                "toolId": "selectMarquee"
+              }
+            }
+          },
+          {
+            "keys": "l",
+            "action": {
+              "controllerId": "s.raster.raster@1/*#editor",
+              "action": "setActiveTool",
+              "args": {
+                "toolId": "selectLasso"
+              }
+            }
+          },
+          {
+            "keys": "w",
+            "action": {
+              "controllerId": "s.raster.raster@1/*#editor",
+              "action": "setActiveTool",
+              "args": {
+                "toolId": "selectWand"
+              }
+            }
+          },
+          {
+            "keys": "b",
+            "action": {
+              "controllerId": "s.raster.raster@1/*#editor",
+              "action": "setActiveTool",
+              "args": {
+                "toolId": "paintBrush"
+              }
+            }
+          },
+          {
+            "keys": "e",
+            "action": {
+              "controllerId": "s.raster.raster@1/*#editor",
+              "action": "setActiveTool",
+              "args": {
+                "toolId": "paintEraser"
+              }
+            }
+          },
+          {
+            "keys": "g",
+            "action": {
+              "controllerId": "s.raster.raster@1/*#editor",
+              "action": "setActiveTool",
+              "args": {
+                "toolId": "paintBucket"
+              }
+            }
+          },
+          {
+            "keys": "i",
+            "action": {
+              "controllerId": "s.raster.raster@1/*#editor",
+              "action": "setActiveTool",
+              "args": {
+                "toolId": "sampleColor"
+              }
+            }
+          },
+          {
             "keys": "escape",
             "action": {
               "controllerId": "s.raster.raster@1/*#editor",
@@ -4195,6 +3457,39 @@
         ],
         "utilities": [
           {
+            "id": "panCanvas",
+            "label": {
+              "native": {
+                "en": "Pan",
+                "de": "Verschieben"
+              },
+              "reuse": {
+                "en": "Pan",
+                "de": "Verschieben"
+              }
+            },
+            "iconId": "hand",
+            "category": "utilities",
+            "allowsActionsWhileActive": true
+          }
+        ],
+        "tools": [
+          {
+            "id": "selectLayers",
+            "label": {
+              "native": {
+                "en": "Select Layers",
+                "de": "Ebenen auswählen"
+              },
+              "reuse": {
+                "en": "Select Layers",
+                "de": "Ebenen auswählen"
+              }
+            },
+            "iconId": "mouse-pointer-2",
+            "keys": "v"
+          },
+          {
             "id": "selectMarquee",
             "label": {
               "native": {
@@ -4207,9 +3502,7 @@
               }
             },
             "iconId": "square-dashed",
-            "group": "Select",
-            "category": "selection",
-            "allowsActionsWhileActive": false
+            "keys": "m"
           },
           {
             "id": "selectEllipse",
@@ -4223,10 +3516,7 @@
                 "de": "Ellipsenauswahl"
               }
             },
-            "iconId": "circle",
-            "group": "Select",
-            "category": "selection",
-            "allowsActionsWhileActive": false
+            "iconId": "circle"
           },
           {
             "id": "selectLasso",
@@ -4241,9 +3531,22 @@
               }
             },
             "iconId": "lasso",
-            "group": "Select",
-            "category": "selection",
-            "allowsActionsWhileActive": false
+            "keys": "l"
+          },
+          {
+            "id": "selectWand",
+            "label": {
+              "native": {
+                "en": "Wand Select",
+                "de": "Zauberstabauswahl"
+              },
+              "reuse": {
+                "en": "Wand Select",
+                "de": "Zauberstabauswahl"
+              }
+            },
+            "iconId": "magnet",
+            "keys": "w"
           },
           {
             "id": "paintBrush",
@@ -4258,9 +3561,7 @@
               }
             },
             "iconId": "paintbrush",
-            "group": "Paint",
-            "category": "utilities",
-            "allowsActionsWhileActive": false
+            "keys": "b"
           },
           {
             "id": "paintEraser",
@@ -4275,9 +3576,7 @@
               }
             },
             "iconId": "eraser",
-            "group": "Paint",
-            "category": "utilities",
-            "allowsActionsWhileActive": false
+            "keys": "e"
           },
           {
             "id": "paintBucket",
@@ -4292,12 +3591,24 @@
               }
             },
             "iconId": "paint-bucket",
-            "group": "Paint",
-            "category": "utilities",
-            "allowsActionsWhileActive": false
+            "keys": "g"
+          },
+          {
+            "id": "sampleColor",
+            "label": {
+              "native": {
+                "en": "Sample Color",
+                "de": "Farbe aufnehmen"
+              },
+              "reuse": {
+                "en": "Sample Color",
+                "de": "Farbe aufnehmen"
+              }
+            },
+            "iconId": "pipette",
+            "keys": "i"
           }
         ],
-        "tools": [],
         "commands": [
           {
             "id": "importPng",
@@ -4698,6 +4009,165 @@
                 "reuse": {
                   "en": "Merges the selected visible layer with its lower normal-blend sibling. Undo restores both layers.",
                   "de": "Vereint die ausgewählte sichtbare Ebene mit der darunterliegenden Ebene im normalen Mischmodus. Rückgängig stellt beide Ebenen wieder her."
+                }
+              }
+            }
+          },
+          {
+            "id": "recenterComposite",
+            "label": {
+              "native": {
+                "en": "Recenter Composite",
+                "de": "Komposit zentrieren"
+              },
+              "reuse": {
+                "en": "Recenter Composite",
+                "de": "Komposit zentrieren"
+              }
+            },
+            "category": "view",
+            "iconId": "eye",
+            "kind": "view",
+            "args": [],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "paintStroke",
+            "label": {
+              "native": {
+                "en": "Paint Stroke",
+                "de": "Strich malen"
+              },
+              "reuse": {
+                "en": "Paint Stroke",
+                "de": "Strich malen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Paints one brush or eraser stroke on the selected layer's pixels or mask with the session brush. The whole stroke is one undoable edit whose brush and points can be edited in history.",
+                  "de": "Malt einen Pinsel- oder Radierstrich mit dem Sitzungspinsel auf die Pixel oder die Maske der gewählten Ebene. Der ganze Strich ist ein rückgängig machbarer Schritt, dessen Pinsel und Punkte im Verlauf bearbeitet werden können."
+                },
+                "reuse": {
+                  "en": "Paints one brush or eraser stroke on the selected layer's pixels or mask with the session brush. The whole stroke is one undoable edit whose brush and points can be edited in history.",
+                  "de": "Malt einen Pinsel- oder Radierstrich mit dem Sitzungspinsel auf die Pixel oder die Maske der gewählten Ebene. Der ganze Strich ist ein rückgängig machbarer Schritt, dessen Pinsel und Punkte im Verlauf bearbeitet werden können."
+                }
+              }
+            }
+          },
+          {
+            "id": "fillRegion",
+            "label": {
+              "native": {
+                "en": "Fill Region",
+                "de": "Region füllen"
+              },
+              "reuse": {
+                "en": "Fill Region",
+                "de": "Region füllen"
+              }
+            },
+            "category": "document",
+            "iconId": "sparkles",
+            "kind": "mutation",
+            "args": [],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "writes": [
+                  "artifact:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": true
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "whenDestructive"
+              },
+              "execution": {
+                "preview": "diff",
+                "undo": {
+                  "kind": "inverse"
+                },
+                "idempotency": "none",
+                "expectedRevision": true,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Fills the connected region around the clicked pixel of the selected layer's pixels or mask with the session colour, within the colour tolerance and the pixel selection. The fill is one undoable edit whose seed, tolerance and colour can be edited in history.",
+                  "de": "Füllt die zusammenhängende Region um das angeklickte Pixel der Pixel oder der Maske der gewählten Ebene mit der Sitzungsfarbe, innerhalb der Farbtoleranz und der Pixelauswahl. Die Füllung ist ein rückgängig machbarer Schritt, dessen Startpixel, Toleranz und Farbe im Verlauf bearbeitet werden können."
+                },
+                "reuse": {
+                  "en": "Fills the connected region around the clicked pixel of the selected layer's pixels or mask with the session colour, within the colour tolerance and the pixel selection. The fill is one undoable edit whose seed, tolerance and colour can be edited in history.",
+                  "de": "Füllt die zusammenhängende Region um das angeklickte Pixel der Pixel oder der Maske der gewählten Ebene mit der Sitzungsfarbe, innerhalb der Farbtoleranz und der Pixelauswahl. Die Füllung ist ein rückgängig machbarer Schritt, dessen Startpixel, Toleranz und Farbe im Verlauf bearbeitet werden können."
                 }
               }
             }
@@ -5437,6 +4907,980 @@
             }
           },
           {
+            "id": "setBrushSize",
+            "label": {
+              "native": {
+                "en": "Set Brush Size",
+                "de": "Pinselgröße festlegen"
+              },
+              "reuse": {
+                "en": "Set Brush Size",
+                "de": "Pinselgröße festlegen"
+              }
+            },
+            "category": "painting",
+            "iconId": "eye",
+            "kind": "view",
+            "args": [],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Sets the painting brush diameter for this session.",
+                  "de": "Legt den Pinseldurchmesser für diese Sitzung fest."
+                },
+                "reuse": {
+                  "en": "Sets the painting brush diameter for this session.",
+                  "de": "Legt den Pinseldurchmesser für diese Sitzung fest."
+                }
+              }
+            }
+          },
+          {
+            "id": "setBrushOpacity",
+            "label": {
+              "native": {
+                "en": "Set Brush Opacity",
+                "de": "Pinseldeckkraft festlegen"
+              },
+              "reuse": {
+                "en": "Set Brush Opacity",
+                "de": "Pinseldeckkraft festlegen"
+              }
+            },
+            "category": "painting",
+            "iconId": "eye",
+            "kind": "view",
+            "args": [],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Sets the painting brush opacity for this session.",
+                  "de": "Legt die Pinseldeckkraft für diese Sitzung fest."
+                },
+                "reuse": {
+                  "en": "Sets the painting brush opacity for this session.",
+                  "de": "Legt die Pinseldeckkraft für diese Sitzung fest."
+                }
+              }
+            }
+          },
+          {
+            "id": "setBrushColor",
+            "label": {
+              "native": {
+                "en": "Set Foreground Color",
+                "de": "Vordergrundfarbe festlegen"
+              },
+              "reuse": {
+                "en": "Set Foreground Color",
+                "de": "Vordergrundfarbe festlegen"
+              }
+            },
+            "category": "painting",
+            "iconId": "eye",
+            "kind": "view",
+            "args": [],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "setBrushHardness",
+            "label": {
+              "native": {
+                "en": "Set Brush Hardness",
+                "de": "Pinselhärte festlegen"
+              },
+              "reuse": {
+                "en": "Set Brush Hardness",
+                "de": "Pinselhärte festlegen"
+              }
+            },
+            "category": "painting",
+            "iconId": "eye",
+            "kind": "view",
+            "args": [],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "setPaintTarget",
+            "label": {
+              "native": {
+                "en": "Set Paint Target",
+                "de": "Bearbeitungsziel festlegen"
+              },
+              "reuse": {
+                "en": "Set Paint Target",
+                "de": "Bearbeitungsziel festlegen"
+              }
+            },
+            "category": "painting",
+            "iconId": "eye",
+            "kind": "view",
+            "args": [],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "selectPixels",
+            "label": {
+              "native": {
+                "en": "Select Pixels",
+                "de": "Pixel auswählen"
+              },
+              "reuse": {
+                "en": "Select Pixels",
+                "de": "Pixel auswählen"
+              }
+            },
+            "category": "selection",
+            "iconId": "eye",
+            "kind": "view",
+            "args": [],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "setMaskValue",
+            "label": {
+              "native": {
+                "en": "Set Mask Value",
+                "de": "Maskenwert festlegen"
+              },
+              "reuse": {
+                "en": "Set Mask Value",
+                "de": "Maskenwert festlegen"
+              }
+            },
+            "category": "painting",
+            "iconId": "eye",
+            "kind": "view",
+            "args": [],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "setFillTolerance",
+            "label": {
+              "native": {
+                "en": "Set Fill Tolerance",
+                "de": "Fülltoleranz festlegen"
+              },
+              "reuse": {
+                "en": "Set Fill Tolerance",
+                "de": "Fülltoleranz festlegen"
+              }
+            },
+            "category": "painting",
+            "iconId": "eye",
+            "kind": "view",
+            "args": [],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Sets how far a pixel's colour may differ from the clicked pixel for the bucket to fill it, for this session.",
+                  "de": "Legt fest, wie weit die Farbe eines Pixels vom angeklickten Pixel abweichen darf, damit der Farbeimer ihn füllt, für diese Sitzung."
+                },
+                "reuse": {
+                  "en": "Sets how far a pixel's colour may differ from the clicked pixel for the bucket to fill it, for this session.",
+                  "de": "Legt fest, wie weit die Farbe eines Pixels vom angeklickten Pixel abweichen darf, damit der Farbeimer ihn füllt, für diese Sitzung."
+                }
+              }
+            }
+          },
+          {
+            "id": "setFilterKind",
+            "label": {
+              "native": {
+                "en": "Choose Filter",
+                "de": "Filter auswählen"
+              },
+              "reuse": {
+                "en": "Choose Filter",
+                "de": "Filter auswählen"
+              }
+            },
+            "category": "document",
+            "iconId": "eye",
+            "kind": "view",
+            "args": [],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "setFilterAmount",
+            "label": {
+              "native": {
+                "en": "Set Filter Amount",
+                "de": "Filterstärke festlegen"
+              },
+              "reuse": {
+                "en": "Set Filter Amount",
+                "de": "Filterstärke festlegen"
+              }
+            },
+            "category": "document",
+            "iconId": "eye",
+            "kind": "view",
+            "args": [],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "setImageGrid",
+            "label": {
+              "native": {
+                "en": "Set Image Grid",
+                "de": "Bildraster festlegen"
+              },
+              "reuse": {
+                "en": "Set Image Grid",
+                "de": "Bildraster festlegen"
+              }
+            },
+            "category": "document",
+            "iconId": "eye",
+            "kind": "view",
+            "args": [],
+            "keybindings": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "undo",
+            "label": {
+              "native": {
+                "en": "Undo",
+                "de": "Rückgängig"
+              },
+              "reuse": {
+                "en": "Undo",
+                "de": "Rückgängig"
+              }
+            },
+            "category": "history",
+            "iconId": "undo-2",
+            "kind": "history",
+            "args": [],
+            "keybindings": [
+              {
+                "chord": "mod+z"
+              }
+            ],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Reverts the most recent edit on the open artifact and moves its head back one revision.",
+                  "de": "Macht die letzte Änderung am geöffneten Artefakt rückgängig und setzt den Kopf eine Revision zurück."
+                },
+                "reuse": {
+                  "en": "Reverts the most recent edit on the open artifact and moves its head back one revision.",
+                  "de": "Macht die letzte Änderung am geöffneten Artefakt rückgängig und setzt den Kopf eine Revision zurück."
+                }
+              },
+              "useWhen": [
+                "undo the last change",
+                "take that back",
+                "revert my last edit"
+              ]
+            }
+          },
+          {
+            "id": "redo",
+            "label": {
+              "native": {
+                "en": "Redo",
+                "de": "Wiederholen"
+              },
+              "reuse": {
+                "en": "Redo",
+                "de": "Wiederholen"
+              }
+            },
+            "category": "history",
+            "iconId": "redo-2",
+            "kind": "history",
+            "args": [],
+            "keybindings": [
+              {
+                "chord": "mod+shift+z"
+              },
+              {
+                "chord": "mod+y"
+              }
+            ],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.write"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Re-applies the edit that was last undone and moves the artifact head forward one revision.",
+                  "de": "Wendet die zuletzt rückgängig gemachte Änderung erneut an und setzt den Kopf eine Revision vor."
+                },
+                "reuse": {
+                  "en": "Re-applies the edit that was last undone and moves the artifact head forward one revision.",
+                  "de": "Wendet die zuletzt rückgängig gemachte Änderung erneut an und setzt den Kopf eine Revision vor."
+                }
+              },
+              "useWhen": [
+                "redo",
+                "re-apply what I undid"
+              ]
+            }
+          },
+          {
+            "id": "copy",
+            "label": {
+              "native": {
+                "en": "Copy",
+                "de": "Kopieren"
+              },
+              "reuse": {
+                "en": "Copy",
+                "de": "Kopieren"
+              }
+            },
+            "category": "edit",
+            "iconId": "copy",
+            "kind": "clipboard",
+            "args": [],
+            "keybindings": [
+              {
+                "chord": "mod+c"
+              }
+            ],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.clipboard"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
+                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
+                },
+                "reuse": {
+                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
+                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
+                }
+              }
+            }
+          },
+          {
+            "id": "cut",
+            "label": {
+              "native": {
+                "en": "Cut",
+                "de": "Ausschneiden"
+              },
+              "reuse": {
+                "en": "Cut",
+                "de": "Ausschneiden"
+              }
+            },
+            "category": "edit",
+            "iconId": "scissors",
+            "kind": "clipboard",
+            "args": [],
+            "keybindings": [
+              {
+                "chord": "mod+x"
+              }
+            ],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.clipboard"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Removes the current selection from the artifact and puts it on the workspace clipboard.",
+                  "de": "Entfernt die aktuelle Auswahl aus dem Artefakt und legt sie in der Zwischenablage ab."
+                },
+                "reuse": {
+                  "en": "Removes the current selection from the artifact and puts it on the workspace clipboard.",
+                  "de": "Entfernt die aktuelle Auswahl aus dem Artefakt und legt sie in der Zwischenablage ab."
+                }
+              }
+            }
+          },
+          {
+            "id": "paste",
+            "label": {
+              "native": {
+                "en": "Paste",
+                "de": "Einfügen"
+              },
+              "reuse": {
+                "en": "Paste",
+                "de": "Einfügen"
+              }
+            },
+            "category": "edit",
+            "iconId": "clipboard",
+            "kind": "clipboard",
+            "args": [
+              {
+                "id": "anchor",
+                "label": {
+                  "native": {
+                    "en": "Anchoring",
+                    "de": "Verankerung"
+                  },
+                  "reuse": {
+                    "en": "Anchoring",
+                    "de": "Verankerung"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "original",
+                      "label": {
+                        "native": {
+                          "en": "Original",
+                          "de": "Original"
+                        },
+                        "reuse": {
+                          "en": "Original",
+                          "de": "Original"
+                        }
+                      }
+                    },
+                    {
+                      "value": "middle",
+                      "label": {
+                        "native": {
+                          "en": "Middle",
+                          "de": "Mitte"
+                        },
+                        "reuse": {
+                          "en": "Middle",
+                          "de": "Mitte"
+                        }
+                      }
+                    },
+                    {
+                      "value": "centroid",
+                      "label": {
+                        "native": {
+                          "en": "Centroid",
+                          "de": "Schwerpunkt"
+                        },
+                        "reuse": {
+                          "en": "Centroid",
+                          "de": "Schwerpunkt"
+                        }
+                      }
+                    },
+                    {
+                      "value": "bottomLeft",
+                      "label": {
+                        "native": {
+                          "en": "Bottom Left",
+                          "de": "Unten links"
+                        },
+                        "reuse": {
+                          "en": "Bottom Left",
+                          "de": "Unten links"
+                        }
+                      }
+                    },
+                    {
+                      "value": "bottomRight",
+                      "label": {
+                        "native": {
+                          "en": "Bottom Right",
+                          "de": "Unten rechts"
+                        },
+                        "reuse": {
+                          "en": "Bottom Right",
+                          "de": "Unten rechts"
+                        }
+                      }
+                    },
+                    {
+                      "value": "topLeft",
+                      "label": {
+                        "native": {
+                          "en": "Top Left",
+                          "de": "Oben links"
+                        },
+                        "reuse": {
+                          "en": "Top Left",
+                          "de": "Oben links"
+                        }
+                      }
+                    },
+                    {
+                      "value": "topRight",
+                      "label": {
+                        "native": {
+                          "en": "Top Right",
+                          "de": "Oben rechts"
+                        },
+                        "reuse": {
+                          "en": "Top Right",
+                          "de": "Oben rechts"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": false,
+                "default": "original"
+              },
+              {
+                "id": "position",
+                "label": {
+                  "native": {
+                    "en": "Position",
+                    "de": "Position"
+                  },
+                  "reuse": {
+                    "en": "Position",
+                    "de": "Position"
+                  }
+                },
+                "schema": {
+                  "kind": "vector",
+                  "dims": 3
+                },
+                "required": false
+              }
+            ],
+            "keybindings": [
+              {
+                "chord": "mod+v"
+              }
+            ],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.clipboard"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Inserts the workspace clipboard's contents into the artifact at the chosen anchoring.",
+                  "de": "Fügt den Inhalt der Zwischenablage an der gewählten Verankerung in das Artefakt ein."
+                },
+                "reuse": {
+                  "en": "Inserts the workspace clipboard's contents into the artifact at the chosen anchoring.",
+                  "de": "Fügt den Inhalt der Zwischenablage an der gewählten Verankerung in das Artefakt ein."
+                }
+              }
+            }
+          },
+          {
             "id": "exportArtifactDocument",
             "label": {
               "native": {
@@ -6158,58 +6602,6 @@
         ],
         "actions": [
           {
-            "id": "copy",
-            "label": {
-              "native": {
-                "en": "Copy",
-                "de": "Kopieren"
-              },
-              "reuse": {
-                "en": "Copy",
-                "de": "Kopieren"
-              }
-            },
-            "kind": "clipboard",
-            "iconId": "copy",
-            "args": [],
-            "keys": "mod+c",
-            "inPalette": true,
-            "semantics": {
-              "effects": {
-                "external": false,
-                "destructive": false,
-                "reversible": false
-              },
-              "policy": {
-                "scopes": [
-                  "shell.clipboard"
-                ],
-                "approval": "never"
-              },
-              "execution": {
-                "preview": "none",
-                "undo": {
-                  "kind": "none"
-                },
-                "idempotency": "none",
-                "expectedRevision": false,
-                "cancellable": false,
-                "class": "interactive",
-                "interactiveJob": "migrated"
-              },
-              "description": {
-                "native": {
-                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
-                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
-                },
-                "reuse": {
-                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
-                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
-                }
-              }
-            }
-          },
-          {
             "id": "recordTutorial",
             "label": {
               "native": {
@@ -6703,6 +7095,63 @@
         "utilities": [],
         "tools": [],
         "commands": [
+          {
+            "id": "copy",
+            "label": {
+              "native": {
+                "en": "Copy",
+                "de": "Kopieren"
+              },
+              "reuse": {
+                "en": "Copy",
+                "de": "Kopieren"
+              }
+            },
+            "category": "edit",
+            "iconId": "copy",
+            "kind": "clipboard",
+            "args": [],
+            "keybindings": [
+              {
+                "chord": "mod+c"
+              }
+            ],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.clipboard"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
+                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
+                },
+                "reuse": {
+                  "en": "Copies the current selection of the focused window onto the workspace clipboard.",
+                  "de": "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage."
+                }
+              }
+            }
+          },
           {
             "id": "exportArtifactDocument",
             "label": {

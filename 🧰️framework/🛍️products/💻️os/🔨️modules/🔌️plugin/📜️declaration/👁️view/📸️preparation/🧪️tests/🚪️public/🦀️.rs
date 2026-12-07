@@ -1,4 +1,5 @@
 use semio_plugin::*;
+use semio_plugin_testing_fixtures::test_app_mutation_fixture::document::{mutations::TestMutation, TestSnapshot};
 use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress};
 use semio_framework_job::{StepBudget, StepContext};
 use semio_ui_runtime::ComponentTree;
@@ -16,8 +17,8 @@ impl ArtifactApp for PreparationApp {
     const DIALECT: Dialect = Dialect { artifact_kind: "test.mounted-preparation", standard: StandardId("1"), subset: SubsetId::ANY };
     const APP_ID: &'static str = "test.mounted-preparation@1/*#editor";
     const DOCUMENT_SCHEMA: &'static str = "config.empty";
-    type Snapshot = NoConfig;
-    type Mutation = NoConfigMutation;
+    type Snapshot = TestSnapshot;
+    type Mutation = TestMutation;
     type Config = NoConfig;
     type ConfigMutation = NoConfigMutation;
     type Draft = NoDraft;
@@ -27,7 +28,7 @@ impl ArtifactApp for PreparationApp {
     type Transient = NoTransient;
     type TransientMutation = NoTransientMutation;
     type Command = NoConfigMutation;
-    fn reference_birth()->Option<fn()->Result<Self::Snapshot,semio_plugin::Fault>>{Some(||{ Ok(NoConfig::default()) })}
+    fn reference_birth()->Option<fn()->Result<Self::Snapshot,semio_plugin::Fault>>{Some(||{ Ok(TestSnapshot::default()) })}
     async fn handle(_command: &Self::Command, _doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _interaction: &InteractionView<'_>, _view: Option<&ViewModel>, _draft: &DraftView<'_, Self::Draft>, _engines: &semio_framework_2d_compute::EngineHandles) -> semio_plugin_decl_emission::ArtifactMutationOutcome<Self::Mutation, Self::ConfigMutation, Self::DraftMutation> {
         Ok(Emit::default())
     }

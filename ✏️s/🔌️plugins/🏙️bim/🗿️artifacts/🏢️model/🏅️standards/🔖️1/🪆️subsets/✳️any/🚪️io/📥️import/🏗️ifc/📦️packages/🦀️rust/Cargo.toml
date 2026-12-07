@@ -59,17 +59,17 @@ semio-s-artifact-bim-model-tests-5 = { path = "../../../../../🧬️schema/💡
 semio-s-artifact-bim-model-wall-layout = { path = "../../../../../🧬️schema/💡️inferences/🧱️wall-layout/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-contract = { workspace = true }
 semio-s-artifact-stdio-gltf-model = { workspace = true }
-semio-s-artifact-stdio-ifc-2x3-base = { workspace = true }
-semio-s-artifact-stdio-ifc-2x3-base-model = { workspace = true }
+semio-s-artifact-bim-model-ifc-2x3-stdio = { path = "../../../../📤️export/🏗️ifc/🧱️codec/🏭️stdio-2x3/📦️packages/🦀️rust", optional = true }
 semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-svg = { workspace = true }
 semio-s-artifact-stdio-xml = { workspace = true }
 serde_json = { workspace = true, optional = true }
 
 [features]
-testkit = ["dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-examples/testkit", "semio-s-artifact-bim-model-formula/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-storey-levels/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-wall-layout/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-modify/testkit", "semio-s-artifact-bim-model-tests-5/testkit", "semio-s-artifact-bim-model-ifc/testkit"]
+testkit = ["dep:semio-s-artifact-bim-model-ifc-2x3-stdio", "dep:serde_json", "dep:quick-xml", "dep:gltf", "dep:semio-framework-test-fixtures", "semio-plugin/artifact-app-testing", "semio-os-kernel/protocol-laws", "semio-os-kernel/mutation-testing", "semio-s-artifact-bim-model-schema/testkit", "semio-s-artifact-bim-model-examples/testkit", "semio-s-artifact-bim-model-formula/testkit", "semio-s-artifact-bim-model-snapshot/testkit", "semio-s-artifact-bim-model-storey-levels/testkit", "semio-s-artifact-bim-model-ramp-runs/testkit", "semio-s-artifact-bim-model-wall-layout/testkit", "semio-s-artifact-bim-model-inferences/testkit", "semio-s-artifact-bim-model-modify/testkit", "semio-s-artifact-bim-model-tests-5/testkit", "semio-s-artifact-bim-model-ifc/testkit"]
 
 [dev-dependencies]
+semio-s-artifact-bim-model-ifc-2x3-stdio = { path = "../../../../📤️export/🏗️ifc/🧱️codec/🏭️stdio-2x3/📦️packages/🦀️rust" }
 serde.workspace = true
 serde_json.workspace = true
 gltf = { version = "1.4.1", default-features = false, features = ["utils", "names", "extras"] }

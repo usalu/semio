@@ -2,13 +2,14 @@
 import { shouldStartIntroduction } from "@semio-tech/ui/introduction";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
 import { FRAMEWORK_PANEL_TAB_TOOL_RUN_ID, type TutorialDefinition } from "@semio-tech/framework";
-import { focusedProgramKeyV1, focusedProgramV1, programEntriesV1, programHistoryKeyV1, programHistoryProjectionV1, programHistoryProjectionsRetainedV1, spawnedBridgeCensusV1, spawnedProgramViewStateV1, spawnedProgramWindowInstancesV1, type FocusedProgramV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { focusedProgramKeyV1, focusedProgramV1, programEntriesV1, programHistoryKeyV1, programHistoryProjectionV1, programHistoryProjectionsRetainedV1, spawnedBridgeCensusV1, spawnedProgramViewStateV1, spawnedWindowInstanceIdV1, type FocusedProgramV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { createHubIdentitySettleV1, createInputLedgerV1, createRefusalNoticeThrottleV1, createVersionedRegisterV1, inputAwaitsHubIdentityV1, type HubIdentityGateV1, type VersionedRegisterCellV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { readStoredIntroductionSeen } from "@semio-tech/ui-react";
 import { resolveAppSurfaceSessionFactory } from "../../../🪪️WasmSessionLoader/🟦️.tsx";
 import { shouldPersistIntroductionSeen, shouldReplayIntroductionOnLoad } from "../../../🐚️Shell/🔒️boot-and-locks/🟦️.ts";
 import type { ViewModel } from "../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
-import { appBreadcrumb, resolveAppBreadcrumb, resolveArtifactByAppId, frameworkLayoutDeclaredInstances } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+import { appBreadcrumb, resolveAppBreadcrumb, resolveArtifactByAppId, resolveFrameworkLayoutSeed } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+import { withLocalizedWindowKindLabels } from "../../🧱️built-node-stores/🟦️.ts";
 import { sessionWindowInstances } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { parsePanelState, type SpawnedAppEntry } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
@@ -53,6 +54,20 @@ export function useFocusedProgramAndIntroductionState({ core }: { readonly core:
   const spawnedAppsRef = useRef<readonly SpawnedAppEntry[]>([]);
   core.spawnedAppsRef = spawnedAppsRef;
   spawnedAppsRef.current = panel?.spawnedApps ?? [];
+  const spawnedWorkspacesRef = core.spawnedWorkspacesRef;
+  const workspaceBindingsRef = useRef<readonly SpawnedAppEntry[]>([]);
+  const liveBindings = panel?.spawnedApps ?? [];
+  for (const prior of workspaceBindingsRef.current) {
+    if (!liveBindings.some(entry => entry.id === prior.id && entry.pluginId === prior.pluginId && entry.appId === prior.appId && entry.instanceId === prior.instanceId)) spawnedWorkspacesRef.current.retire(prior);
+  }
+  workspaceBindingsRef.current = liveBindings;
+  for (const entry of liveBindings) {
+    if (spawnedWorkspacesRef.current.read(entry)) continue;
+    const app = loadedPlugins.find(candidate => candidate.handle.pluginId === entry.pluginId)?.manifest.apps.find(candidate => candidate.id === entry.appId);
+    if (!app) continue;
+    const layout = resolveFrameworkLayoutSeed(app.defaultLayout, withLocalizedWindowKindLabels(app.windowKinds), core.appLabelsOverlay, uiTerminology, uiLocale).modeLayout;
+    spawnedWorkspacesRef.current.seed(entry, { kind: "ephemeral", slotId: entry.id }, layout, app.windowKinds, app.defaultModeId ?? app.modes[0]?.id ?? app.id);
+  }
   const activeSpawnedEntry = panel?.spawnedApps.find((entry) => entry.id === panel.activeSpawnedId);
   const activeAppTitle = appBreadcrumb(activeSpawnedEntry ? resolveArtifactByAppId(loadedPlugins, activeSpawnedEntry.appId, activeSpawnedEntry.breadcrumb, uiTerminology, uiLocale) : session ? resolveAppBreadcrumb(session.app, uiTerminology, uiLocale) : []);
   /** 🪟️ Every live spawned instance id, for the host↔guest window-id translation. A ref too, because
@@ -90,7 +105,7 @@ export function useFocusedProgramAndIntroductionState({ core }: { readonly core:
   const subscribeToolRunPanel = useCallback((listener: () => void) => toolRunPanelStore?.subscribeRevision(listener) ?? (() => undefined), [toolRunPanelStore]);
   const toolRunPanelNode = useSyncExternalStore(subscribeToolRunPanel, () => (toolRunPanelStore === null ? null : builtNodeStoreCacheRef.current.nodeOf(toolRunPanelStore)), () => null) ?? undefined;
   const focusedToolMeasuresByToolId = useMemo(() => programEntriesV1(toolMeasuresByToolId, focusedSpawnedId, spawnedIds), [toolMeasuresByToolId, focusedSpawnedId, spawnedIds]);
-  const focusedModeId = focusedSpawnedId !== null && focusedApp !== null ? (spawnedProgramViewStateV1<ViewModel>({}, focusedApp).activeModeId ?? focusedApp.id) : (session?.viewState.activeModeId ?? session?.app.modes[0]?.id ?? session?.app.id ?? "");
+  const focusedModeId = focusedSpawnedId !== null && focusedApp !== null ? (activeSpawnedEntry ? spawnedWorkspacesRef.current.read(activeSpawnedEntry)?.activeModeId ?? focusedApp.id : focusedApp.id) : (session?.viewState.activeModeId ?? session?.app.modes[0]?.id ?? session?.app.id ?? "");
   /** 🧾️ The history the History panel, the undo/redo controls, the uncommitted-edit count and
    * `data-history-json` all read: the FOCUSED program's own, because that is the document the user
    * is editing. While a spawned editor owns the canvas the session's ledger is still kept — it is
@@ -119,7 +134,7 @@ export function useFocusedProgramAndIntroductionState({ core }: { readonly core:
   useEffect(() => {
     const spawned = (spawnedAppsRef.current ?? []).flatMap((entry) => {
       const app = loadedPluginsRef.current.find((candidate) => candidate.handle.pluginId === entry.pluginId)?.manifest.apps.find((candidate) => candidate.id === entry.appId);
-      return app ? [{ id: entry.id, pluginId: entry.pluginId, appId: app.id, instanceId: entry.instanceId, windowIds: spawnedProgramWindowInstancesV1(entry.id, app.windowKinds.map((kind) => ({ id: kind.id, bodyKey: kind.bodyKey })), frameworkLayoutDeclaredInstances(app.defaultLayout, app.windowKinds)).map((instance) => instance.id) }] : [];
+      return app ? [{ id: entry.id, pluginId: entry.pluginId, appId: app.id, instanceId: entry.instanceId, windowIds: (spawnedWorkspacesRef.current.read(entry)?.windows ?? []).map((instance) => spawnedWindowInstanceIdV1(entry.id, instance.id)) }] : [];
     });
     const census = spawnedBridgeCensusV1(
       session ? { pluginId: session.pluginId, appId: session.app.id, instanceId: session.instanceId, windowIds: sessionWindowInstances(session.app, extraWindowInstancesRef.current).map((instance) => instance.id) } : null,
@@ -157,9 +172,9 @@ export function useFocusedProgramAndIntroductionState({ core }: { readonly core:
       focusedApp === null
         ? []
         : focusedSpawnedId !== null
-          ? spawnedProgramWindowInstancesV1(focusedSpawnedId, focusedApp.windowKinds, frameworkLayoutDeclaredInstances(focusedApp.defaultLayout, focusedApp.windowKinds))
+          ? (activeSpawnedEntry ? spawnedWorkspacesRef.current.read(activeSpawnedEntry)?.windows ?? [] : []).map(instance => ({ ...instance, id: spawnedWindowInstanceIdV1(focusedSpawnedId, instance.id) }))
           : sessionWindowInstances(focusedApp, extraWindowInstances),
-    [focusedApp, focusedSpawnedId, extraWindowInstances],
+    [focusedApp, focusedSpawnedId, activeSpawnedEntry, extraWindowInstances, shellState.layout.shellLayout],
   );
   const focusedWindowInstancesRef = useRef<readonly { readonly id: string; readonly bodyKey: string; readonly windowKindId: string }[]>([]);
   focusedWindowInstancesRef.current = focusedWindowInstances;

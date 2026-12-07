@@ -1,9 +1,10 @@
 import { rootDevHubFreshCapabilitiesV1, rootDevMcpFreshCapabilitiesV1, rootDevPlaygroundFreshCapabilitiesV1, rootDevTimeTravelFreshCapabilitiesV1 } from "../🛠️dev/🌱️birth/🟦️.ts";
 import { rootDevPlaygroundRequestV1 } from "../🛠️dev/🌱️birth/📨️playground-request/🟦️.ts";
 import { rootTestBuildArgumentsV1, rootTestFreshCapabilitiesV1 } from "../🧪️test/🌱️birth/🟦️.ts";
+import type { NativeBuildCallerCapabilitiesV1 } from "../../🏗️build/📥️caller/📋️contract/🟦️.ts";
 
 /** 🧭️ Composes owned command birth declarations only for genuinely fresh invocations. */
-export async function rootCommandFreshCapabilitiesV1(root: string, argv: readonly string[], environment: Record<string, string | undefined>): Promise<Readonly<Record<string, unknown>>> {
+export async function rootCommandFreshCapabilitiesV1(root: string, argv: readonly string[], environment: Record<string, string | undefined>): Promise<Readonly<Record<string, unknown>> | NativeBuildCallerCapabilitiesV1> {
   const original = await rootDevTimeTravelFreshCapabilitiesV1(root, argv, environment);
   if (original) {
     if (environment.SEMIO_SCRIPT_CAPABILITIES !== undefined || argv.some(word => word === "--help" || word === "-h")) return original;

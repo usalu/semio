@@ -378,13 +378,13 @@ export const Tree = (({
             }
             beginPalettePointerDrag();
           };
-          const onWindowPointerUp = (): void => {
+          const onWindowPointerUp = (pointerRelease: PointerEvent): void => {
             if (palettePointerGestureRef.current.pending) {
               finishPalettePointerGesture();
               return;
             }
             if (palettePointerGestureRef.current.dragging) {
-              dragAndDropController?.onDragEnd?.({ items: [item], sourceItem: item, section });
+              dragAndDropController?.onDragEnd?.({ items: [item], sourceItem: item, section, pointerRelease });
             }
             finishPalettePointerGesture();
           };

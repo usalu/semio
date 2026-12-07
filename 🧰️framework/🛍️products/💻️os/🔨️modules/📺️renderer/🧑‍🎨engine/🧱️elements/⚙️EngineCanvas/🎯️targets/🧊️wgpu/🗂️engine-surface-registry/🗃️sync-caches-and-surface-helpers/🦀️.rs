@@ -83,6 +83,7 @@ pub struct RasterSyncCache {
     pub mask_value:Option<u8>,
     pub theme_json: Option<String>,
     pub size_key: Option<String>,
+    pub composite_viewport_report: Option<(EngineSurfaceId, EngineSurfaceId, u32, u32)>,
 }
 
 /** ✍️ The last `TextEditorScene` document pushed into this surface's [`EditorHost`], plus the
@@ -106,6 +107,7 @@ pub(super) fn raster_sync_terminal(cache: &RasterSyncCache) -> bool {
         && cache.brush.is_none()
         && cache.theme_json.is_none()
         && cache.size_key.is_none()
+        && cache.composite_viewport_report.is_none()
 }
 
 pub(super) fn editor_sync_terminal(cache: &EditorSyncCache) -> bool {

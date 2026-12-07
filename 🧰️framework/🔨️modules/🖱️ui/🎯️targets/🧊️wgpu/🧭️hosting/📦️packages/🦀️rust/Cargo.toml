@@ -55,6 +55,7 @@ winit = { version = "0.30.12", features = ["rwh_06", "x11", "wayland", "wayland-
 arboard = { version = "3" }
 
 [dev-dependencies]
+semio-framework-job = { path = "../../../../../../🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
 semio-ui-locale = { path = "../../../../../🌐️locale/📦️packages/🦀️rust" }
 semio-ui-retained-tree = { path = "../../../../../🌳️retained/🌳️tree/📦️packages/🦀️rust", features = ["testkit"] }
 semio-ui-contract-values = { path = "../../../../../🧬️contract/🌱️values/📦️packages/🦀️rust", features = ["testkit"] }

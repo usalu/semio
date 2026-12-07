@@ -28,6 +28,16 @@
         "swapOutBytesPerSecond": 67108864,
         "resumeFraction": 0.9,
         "nonRustcWindowMs": 10000,
+        "postLink": {
+          "description": "Post-link tools run under the same host capacity admission as a compile unit: the scheduler wrapper stands in front of each tool listed in `tools` and asks the broker for a grant as the unit `crate|target|bin`, with `target` as the target, the tool executable as the crate and the input wasm as the source. The size of such a unit is its input in `inputBytesPerLine` byte steps (the `lines` of the unit ledger), so recorded peaks are compared per input size exactly like those of a crate. Without a comparable recorded peak the cold forecast is `baseMegabytes + megabytesPerInputMegabyte * input megabytes`, never above the `postLinkMegabytes` budget of the worker class, so the budget of the class bounds every grant.",
+          "target": "post-link",
+          "inputBytesPerLine": 1024,
+          "tools": {
+            "wasm-bindgen": {"crate": "wasm_bindgen", "baseMegabytes": 512, "megabytesPerInputMegabyte": 24},
+            "wasm-opt": {"crate": "wasm_opt", "baseMegabytes": 768, "megabytesPerInputMegabyte": 32},
+            "wasm-tools": {"crate": "wasm_tools", "baseMegabytes": 384, "megabytesPerInputMegabyte": 12}
+          }
+        },
         "brokerEnvironment": "SEMIO_BUILD_BROKER",
         "passEnvironment": "SEMIO_BUILD_PASS",
         "placementEnvironment": "SEMIO_BUILD_PASS_PLACEMENT",
@@ -96,8 +106,9 @@
               "libraryMegabytes": 1536,
               "finalMegabytes": 4096,
               "graphPlanMegabytes": 2048,
+              "postLinkMegabytes": 2048,
               "finalBackend": "serial",
-              "reasoning": "The 16 GB worker is the build target of the fleet (most workers are one): everything must build on it. osReserveMegabytes is what the machine keeps beside builds: the free-memory floor (12.5 percent, 2048 MB) plus the interactive reserve for the OS, daemons, editor and agents (25 percent, 4096 MB) of the host capacity policy at 16384 MB, in line with the 4 to 6 GB of OS and daemons observed; what is left, 10240 MB, is what grants may hold. libraryMegabytes is the peak one library unit may reach; graphPlanMegabytes the peak of the resident graph plan (the orchestrator was warden-killed at 1960 MB); finalMegabytes the peak of one serial final link. The class fits when the reserve, one final link, one graph plan and two library units share the machine (6144 + 4096 + 2048 + 2 * 1536 = 15360 of 16384 MB), so one unit at a time always has headroom."
+              "reasoning": "The 16 GB worker is the build target of the fleet (most workers are one): everything must build on it. osReserveMegabytes is what the machine keeps beside builds: the free-memory floor (12.5 percent, 2048 MB) plus the interactive reserve for the OS, daemons, editor and agents (25 percent, 4096 MB) of the host capacity policy at 16384 MB, in line with the 4 to 6 GB of OS and daemons observed; what is left, 10240 MB, is what grants may hold. libraryMegabytes is the peak one library unit may reach; graphPlanMegabytes the peak of the resident graph plan (the orchestrator was warden-killed at 1960 MB); finalMegabytes the peak of one serial final link. postLinkMegabytes is the peak one post-link wasm tool (wasm-bindgen, wasm-opt, wasm-tools) may reach after the link of its package: it runs under the same admission as a compile unit and takes the place of the second library unit of its build. The class fits when the reserve, one final link, one graph plan, one library unit and one post-link tool share the machine (6144 + 4096 + 2048 + 1536 + 2048 = 15872 of 16384 MB), so one unit at a time always has headroom."
             }
           },
           "carving": [
@@ -968,6 +979,1062 @@
               "measuredMegabytes": 1609,
               "budgetMegabytes": 1770,
               "action": "split-families"
+            },
+            {
+              "crate": "semio_hub_vcs",
+              "target": "host",
+              "measuredMegabytes": 6998,
+              "budgetMegabytes": 7348,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_hub_vcs peaked at 6998 MB (release+lto-false+cgu-1); above the final budget, carve note hub-component-carve-plan-2026-12-05.md and 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY), exit criterion of `enforcementExit`"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_binary_io_registry",
+              "target": "host",
+              "measuredMegabytes": 6057,
+              "budgetMegabytes": 6360,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_binary_io_registry peaked at 6057 MB (release+lto-false+cgu-1); above the final budget, carve note hub-component-carve-plan-2026-12-05.md and 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY), exit criterion of `enforcementExit`"
+            },
+            {
+              "crate": "semio_hub_gis_gismap_viewer",
+              "target": "host",
+              "measuredMegabytes": 5968,
+              "budgetMegabytes": 6267,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_hub_gis_gismap_viewer peaked at 5968 MB (release+lto-false+cgu-1); above the final budget, carve note hub-component-carve-plan-2026-12-05.md and 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY), exit criterion of `enforcementExit`"
+            },
+            {
+              "crate": "semio_hub_gis_gisterrain_editor",
+              "target": "host",
+              "measuredMegabytes": 5442,
+              "budgetMegabytes": 5715,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_hub_gis_gisterrain_editor peaked at 5442 MB (release+lto-false+cgu-1); above the final budget, carve note hub-component-carve-plan-2026-12-05.md and 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY), exit criterion of `enforcementExit`"
+            },
+            {
+              "crate": "semio_hub_gis_gisterrain_viewer",
+              "target": "host",
+              "measuredMegabytes": 5409,
+              "budgetMegabytes": 5680,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_hub_gis_gisterrain_viewer peaked at 5409 MB (release+lto-false+cgu-1); above the final budget, carve note hub-component-carve-plan-2026-12-05.md and 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY), exit criterion of `enforcementExit`"
+            },
+            {
+              "crate": "semio_s_artifact_bim_model_snapshot",
+              "target": "host",
+              "measuredMegabytes": 5342,
+              "budgetMegabytes": 5610,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_bim_model_snapshot peaked at 5342 MB (release+lto-false+cgu-1); above the final budget, carve note hub-component-carve-plan-2026-12-05.md and 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY), exit criterion of `enforcementExit`"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_binary_editor",
+              "target": "host",
+              "measuredMegabytes": 5037,
+              "budgetMegabytes": 5289,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_binary_editor peaked at 5037 MB (release+lto-false+cgu-1); above the final budget, carve note hub-component-carve-plan-2026-12-05.md and 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY), exit criterion of `enforcementExit`"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_presentation_member",
+              "target": "host",
+              "measuredMegabytes": 4292,
+              "budgetMegabytes": 4507,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_presentation_member peaked at 4292 MB (release+lto-false+cgu-1); above the final budget, carve note hub-component-carve-plan-2026-12-05.md and 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY), exit criterion of `enforcementExit`"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_graph_member",
+              "target": "host",
+              "measuredMegabytes": 4181,
+              "budgetMegabytes": 4391,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_graph_member peaked at 4181 MB (release+lto-false+cgu-1); above the final budget, carve note hub-component-carve-plan-2026-12-05.md and 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY), exit criterion of `enforcementExit`"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_brep_member",
+              "target": "host",
+              "measuredMegabytes": 4099,
+              "budgetMegabytes": 4304,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_brep_member peaked at 4099 MB (release+lto-false+cgu-1); above the final budget, carve note hub-component-carve-plan-2026-12-05.md and 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY), exit criterion of `enforcementExit`"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_model_member",
+              "target": "host",
+              "measuredMegabytes": 4091,
+              "budgetMegabytes": 4296,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_model_member peaked at 4091 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_plugin_actor_input_wire",
+              "target": "host",
+              "measuredMegabytes": 3534,
+              "budgetMegabytes": 3711,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_plugin_actor_input_wire peaked at 3534 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_document_member",
+              "target": "host",
+              "measuredMegabytes": 3351,
+              "budgetMegabytes": 3519,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_document_member peaked at 3351 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_hub_gis_gisterrain_viewer_registration",
+              "target": "host",
+              "measuredMegabytes": 3333,
+              "budgetMegabytes": 3500,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_hub_gis_gisterrain_viewer_registration peaked at 3333 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_hub_gis_gisterrain_editor_registration",
+              "target": "host",
+              "measuredMegabytes": 3231,
+              "budgetMegabytes": 3393,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_hub_gis_gisterrain_editor_registration peaked at 3231 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_hub_gis_gismap_editor_registration",
+              "target": "host",
+              "measuredMegabytes": 3224,
+              "budgetMegabytes": 3386,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_hub_gis_gismap_editor_registration peaked at 3224 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_cad_member",
+              "target": "host",
+              "measuredMegabytes": 3223,
+              "budgetMegabytes": 3385,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_cad_member peaked at 3223 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_hub_gis_gismap_viewer_registration",
+              "target": "host",
+              "measuredMegabytes": 3198,
+              "budgetMegabytes": 3358,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_hub_gis_gismap_viewer_registration peaked at 3198 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_table_member",
+              "target": "host",
+              "measuredMegabytes": 3196,
+              "budgetMegabytes": 3356,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_table_member peaked at 3196 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_pdf_schema_5",
+              "target": "host",
+              "measuredMegabytes": 3178,
+              "budgetMegabytes": 3337,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_pdf_schema_5 peaked at 3178 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_animation_member",
+              "target": "host",
+              "measuredMegabytes": 3140,
+              "budgetMegabytes": 3297,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_animation_member peaked at 3140 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_gis_gisterrain_editor",
+              "target": "host",
+              "measuredMegabytes": 3139,
+              "budgetMegabytes": 3296,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_gis_gisterrain_editor peaked at 3139 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio",
+              "target": "host",
+              "measuredMegabytes": 3117,
+              "budgetMegabytes": 3273,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio peaked at 3117 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_txt_tests",
+              "target": "host",
+              "measuredMegabytes": 3030,
+              "budgetMegabytes": 3182,
+              "action": "split-tests",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_txt_tests peaked at 3030 MB (release+lto-false+cgu-8); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_kit_member",
+              "target": "host",
+              "measuredMegabytes": 3023,
+              "budgetMegabytes": 3175,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_kit_member peaked at 3023 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_graph_editor",
+              "target": "host",
+              "measuredMegabytes": 3019,
+              "budgetMegabytes": 3170,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_graph_editor peaked at 3019 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_gif_editor",
+              "target": "host",
+              "measuredMegabytes": 2952,
+              "budgetMegabytes": 3100,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_gif_editor peaked at 2952 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_mesh_member",
+              "target": "host",
+              "measuredMegabytes": 2922,
+              "budgetMegabytes": 3069,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_mesh_member peaked at 2922 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_object_member",
+              "target": "host",
+              "measuredMegabytes": 2568,
+              "budgetMegabytes": 2697,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_object_member peaked at 2568 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_gltf_model_snapshot",
+              "target": "host",
+              "measuredMegabytes": 2540,
+              "budgetMegabytes": 2667,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_gltf_model_snapshot peaked at 2540 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_obj_mutations",
+              "target": "host",
+              "measuredMegabytes": 2532,
+              "budgetMegabytes": 2659,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_obj_mutations peaked at 2532 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_image_member",
+              "target": "host",
+              "measuredMegabytes": 2528,
+              "budgetMegabytes": 2655,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_image_member peaked at 2528 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_hub_gis_gismap_editor",
+              "target": "host",
+              "measuredMegabytes": 2526,
+              "budgetMegabytes": 2653,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_hub_gis_gismap_editor peaked at 2526 MB (release+lto-false+cgu-8); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_mp4_tests",
+              "target": "host",
+              "measuredMegabytes": 2512,
+              "budgetMegabytes": 2638,
+              "action": "split-tests",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_mp4_tests peaked at 2512 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_video_member",
+              "target": "host",
+              "measuredMegabytes": 2502,
+              "budgetMegabytes": 2628,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_video_member peaked at 2502 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_pdf",
+              "target": "host",
+              "measuredMegabytes": 2472,
+              "budgetMegabytes": 2596,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_pdf peaked at 2472 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_hub_gis",
+              "target": "host",
+              "measuredMegabytes": 2454,
+              "budgetMegabytes": 2577,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_hub_gis peaked at 2454 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_audio_member",
+              "target": "host",
+              "measuredMegabytes": 2435,
+              "budgetMegabytes": 2557,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_audio_member peaked at 2435 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_png_tests",
+              "target": "host",
+              "measuredMegabytes": 2387,
+              "budgetMegabytes": 2507,
+              "action": "split-tests",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_png_tests peaked at 2387 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_avi_tests",
+              "target": "host",
+              "measuredMegabytes": 2384,
+              "budgetMegabytes": 2504,
+              "action": "split-tests",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_avi_tests peaked at 2384 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_mp3_inferences",
+              "target": "host",
+              "measuredMegabytes": 2365,
+              "budgetMegabytes": 2484,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_mp3_inferences peaked at 2365 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_text_member",
+              "target": "host",
+              "measuredMegabytes": 2353,
+              "budgetMegabytes": 2471,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_text_member peaked at 2353 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_audio",
+              "target": "host",
+              "measuredMegabytes": 2341,
+              "budgetMegabytes": 2459,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_audio peaked at 2341 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_las_mutations",
+              "target": "host",
+              "measuredMegabytes": 2336,
+              "budgetMegabytes": 2453,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_las_mutations peaked at 2336 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_bmp_editor_2",
+              "target": "host",
+              "measuredMegabytes": 2334,
+              "budgetMegabytes": 2451,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_bmp_editor_2 peaked at 2334 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_drawing_member",
+              "target": "host",
+              "measuredMegabytes": 2331,
+              "budgetMegabytes": 2448,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_drawing_member peaked at 2331 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_gis_gismap_config",
+              "target": "host",
+              "measuredMegabytes": 2313,
+              "budgetMegabytes": 2429,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_gis_gismap_config peaked at 2313 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_wav_io_registry",
+              "target": "host",
+              "measuredMegabytes": 2283,
+              "budgetMegabytes": 2398,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_wav_io_registry peaked at 2283 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_model_io",
+              "target": "host",
+              "measuredMegabytes": 2277,
+              "budgetMegabytes": 2391,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_model_io peaked at 2277 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_value_member",
+              "target": "host",
+              "measuredMegabytes": 2274,
+              "budgetMegabytes": 2388,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_value_member peaked at 2274 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_gis_gisterrain_relocated_engine_tests",
+              "target": "host",
+              "measuredMegabytes": 2267,
+              "budgetMegabytes": 2381,
+              "action": "split-tests",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_gis_gisterrain_relocated_engine_tests peaked at 2267 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_ifc_4",
+              "target": "host",
+              "measuredMegabytes": 2239,
+              "budgetMegabytes": 2351,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_ifc_4 peaked at 2239 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_html_mutations",
+              "target": "host",
+              "measuredMegabytes": 2232,
+              "budgetMegabytes": 2344,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_html_mutations peaked at 2232 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_ifc_2x3_base",
+              "target": "host",
+              "measuredMegabytes": 2221,
+              "budgetMegabytes": 2333,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_ifc_2x3_base peaked at 2221 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_ply_mutations",
+              "target": "host",
+              "measuredMegabytes": 2219,
+              "budgetMegabytes": 2330,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_ply_mutations peaked at 2219 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_idml",
+              "target": "host",
+              "measuredMegabytes": 2214,
+              "budgetMegabytes": 2325,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_idml peaked at 2214 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_brep_io",
+              "target": "host",
+              "measuredMegabytes": 2194,
+              "budgetMegabytes": 2304,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_brep_io peaked at 2194 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_tsv_mutations",
+              "target": "host",
+              "measuredMegabytes": 2183,
+              "budgetMegabytes": 2293,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_tsv_mutations peaked at 2183 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_presentation_io",
+              "target": "host",
+              "measuredMegabytes": 2171,
+              "budgetMegabytes": 2280,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_presentation_io peaked at 2171 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_csv_io_registry",
+              "target": "host",
+              "measuredMegabytes": 2144,
+              "budgetMegabytes": 2252,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_csv_io_registry peaked at 2144 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_value",
+              "target": "host",
+              "measuredMegabytes": 2139,
+              "budgetMegabytes": 2246,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_value peaked at 2139 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_table",
+              "target": "host",
+              "measuredMegabytes": 2138,
+              "budgetMegabytes": 2245,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_table peaked at 2138 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_video",
+              "target": "host",
+              "measuredMegabytes": 2129,
+              "budgetMegabytes": 2236,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_video peaked at 2129 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_gis_gismap_gismap",
+              "target": "host",
+              "measuredMegabytes": 2106,
+              "budgetMegabytes": 2212,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_gis_gismap_gismap peaked at 2106 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_flow_member",
+              "target": "host",
+              "measuredMegabytes": 2099,
+              "budgetMegabytes": 2204,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_flow_member peaked at 2099 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_text",
+              "target": "host",
+              "measuredMegabytes": 2082,
+              "budgetMegabytes": 2187,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_text peaked at 2082 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_dwg",
+              "target": "host",
+              "measuredMegabytes": 2075,
+              "budgetMegabytes": 2179,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_dwg peaked at 2075 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_dwg_snapshot_document",
+              "target": "host",
+              "measuredMegabytes": 2063,
+              "budgetMegabytes": 2167,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_dwg_snapshot_document peaked at 2063 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_flow_io",
+              "target": "host",
+              "measuredMegabytes": 2030,
+              "budgetMegabytes": 2132,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_flow_io peaked at 2030 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_pdf_mut_family_8",
+              "target": "host",
+              "measuredMegabytes": 2014,
+              "budgetMegabytes": 2115,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_pdf_mut_family_8 peaked at 2014 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_jpg_io_registry",
+              "target": "host",
+              "measuredMegabytes": 2010,
+              "budgetMegabytes": 2111,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_jpg_io_registry peaked at 2010 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_pdf_model_object",
+              "target": "host",
+              "measuredMegabytes": 2009,
+              "budgetMegabytes": 2110,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_pdf_model_object peaked at 2009 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_bim_model_entity_records",
+              "target": "host",
+              "measuredMegabytes": 1973,
+              "budgetMegabytes": 2072,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_bim_model_entity_records peaked at 1973 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_pdf_pdf_snapshot_value_tests",
+              "target": "host",
+              "measuredMegabytes": 1955,
+              "budgetMegabytes": 2053,
+              "action": "split-tests",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_pdf_pdf_snapshot_value_tests peaked at 1955 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_gif_schema_2",
+              "target": "host",
+              "measuredMegabytes": 1945,
+              "budgetMegabytes": 2043,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_gif_schema_2 peaked at 1945 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_dxf",
+              "target": "host",
+              "measuredMegabytes": 1923,
+              "budgetMegabytes": 2020,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_dxf peaked at 1923 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_drawing_io",
+              "target": "host",
+              "measuredMegabytes": 1919,
+              "budgetMegabytes": 2015,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_drawing_io peaked at 1919 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_jpg_mutations",
+              "target": "host",
+              "measuredMegabytes": 1890,
+              "budgetMegabytes": 1985,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_jpg_mutations peaked at 1890 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_plugin_runtime_ops",
+              "target": "host",
+              "measuredMegabytes": 1889,
+              "budgetMegabytes": 1984,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_plugin_runtime_ops peaked at 1889 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_xml_mutations",
+              "target": "host",
+              "measuredMegabytes": 1872,
+              "budgetMegabytes": 1966,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_xml_mutations peaked at 1872 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_dwg_snapshot_objects",
+              "target": "host",
+              "measuredMegabytes": 1865,
+              "budgetMegabytes": 1959,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_dwg_snapshot_objects peaked at 1865 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_object",
+              "target": "host",
+              "measuredMegabytes": 1863,
+              "budgetMegabytes": 1957,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_object peaked at 1863 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_vcs_vcs_tests",
+              "target": "host",
+              "measuredMegabytes": 1841,
+              "budgetMegabytes": 1934,
+              "action": "split-tests",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_vcs_vcs_tests peaked at 1841 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_pdf_snapshot_2",
+              "target": "host",
+              "measuredMegabytes": 1839,
+              "budgetMegabytes": 1931,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_pdf_snapshot_2 peaked at 1839 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_stl_viewer",
+              "target": "host",
+              "measuredMegabytes": 1826,
+              "budgetMegabytes": 1918,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_stl_viewer peaked at 1826 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_bmp_mutations",
+              "target": "host",
+              "measuredMegabytes": 1823,
+              "budgetMegabytes": 1915,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_bmp_mutations peaked at 1823 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_editor",
+              "target": "host",
+              "measuredMegabytes": 1818,
+              "budgetMegabytes": 1909,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_editor peaked at 1818 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_mp3_schema",
+              "target": "host",
+              "measuredMegabytes": 1802,
+              "budgetMegabytes": 1893,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_mp3_schema peaked at 1802 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_step",
+              "target": "host",
+              "measuredMegabytes": 1799,
+              "budgetMegabytes": 1889,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_step peaked at 1799 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_gis_gismap_gis2d",
+              "target": "host",
+              "measuredMegabytes": 1790,
+              "budgetMegabytes": 1880,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_gis_gismap_gis2d peaked at 1790 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_mesh_io",
+              "target": "host",
+              "measuredMegabytes": 1773,
+              "budgetMegabytes": 1862,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_mesh_io peaked at 1773 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_bcf_mutations",
+              "target": "host",
+              "measuredMegabytes": 1771,
+              "budgetMegabytes": 1860,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_bcf_mutations peaked at 1771 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_fem_3d_model",
+              "target": "host",
+              "measuredMegabytes": 1769,
+              "budgetMegabytes": 1858,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_fem_3d_model peaked at 1769 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_cad_io",
+              "target": "host",
+              "measuredMegabytes": 1765,
+              "budgetMegabytes": 1854,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_cad_io peaked at 1765 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_gltf",
+              "target": "host",
+              "measuredMegabytes": 1762,
+              "budgetMegabytes": 1851,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_gltf peaked at 1762 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_zip_schema",
+              "target": "host",
+              "measuredMegabytes": 1757,
+              "budgetMegabytes": 1845,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_zip_schema peaked at 1757 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_dwg_snapshot_objects_styles",
+              "target": "host",
+              "measuredMegabytes": 1749,
+              "budgetMegabytes": 1837,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_dwg_snapshot_objects_styles peaked at 1749 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_docx",
+              "target": "host",
+              "measuredMegabytes": 1746,
+              "budgetMegabytes": 1834,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_docx peaked at 1746 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_pdf_model_page",
+              "target": "host",
+              "measuredMegabytes": 1726,
+              "budgetMegabytes": 1813,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_pdf_model_page peaked at 1726 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_png_mutations_facets",
+              "target": "host",
+              "measuredMegabytes": 1725,
+              "budgetMegabytes": 1812,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_png_mutations_facets peaked at 1725 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_xlsx",
+              "target": "host",
+              "measuredMegabytes": 1721,
+              "budgetMegabytes": 1808,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_xlsx peaked at 1721 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_fem_2d_model",
+              "target": "host",
+              "measuredMegabytes": 1713,
+              "budgetMegabytes": 1799,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_fem_2d_model peaked at 1713 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_dwg_snapshot_objects_entities",
+              "target": "host",
+              "measuredMegabytes": 1701,
+              "budgetMegabytes": 1787,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_dwg_snapshot_objects_entities peaked at 1701 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_os_store_space",
+              "target": "host",
+              "measuredMegabytes": 1698,
+              "budgetMegabytes": 1783,
+              "action": "split-store",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_os_store_space peaked at 1698 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "cranelift_codegen",
+              "target": "host",
+              "measuredMegabytes": 1696,
+              "budgetMegabytes": 1781,
+              "action": "serial-backend",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): cranelift_codegen peaked at 1696 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_hub_routes",
+              "target": "host",
+              "measuredMegabytes": 1685,
+              "budgetMegabytes": 1770,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_hub_routes peaked at 1685 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_pptx",
+              "target": "host",
+              "measuredMegabytes": 1677,
+              "budgetMegabytes": 1761,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_pptx peaked at 1677 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_json_tests",
+              "target": "host",
+              "measuredMegabytes": 1673,
+              "budgetMegabytes": 1757,
+              "action": "split-tests",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_json_tests peaked at 1673 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_bim_model_construction_records",
+              "target": "host",
+              "measuredMegabytes": 1663,
+              "budgetMegabytes": 1747,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_bim_model_construction_records peaked at 1663 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_binary_editor",
+              "target": "wasm32-wasip2",
+              "measuredMegabytes": 1662,
+              "budgetMegabytes": 1746,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_binary_editor peaked at 1662 MB (prototype+lto-off+cgu-16); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_hub_gis_gismap_editor",
+              "target": "wasm32-wasip2",
+              "measuredMegabytes": 1659,
+              "budgetMegabytes": 1742,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_hub_gis_gismap_editor peaked at 1659 MB (prototype+lto-off+cgu-16); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_tiff_mutation_regressions",
+              "target": "host",
+              "measuredMegabytes": 1659,
+              "budgetMegabytes": 1742,
+              "action": "split-tests",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_tiff_mutation_regressions peaked at 1659 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_epw_io_registry",
+              "target": "host",
+              "measuredMegabytes": 1657,
+              "budgetMegabytes": 1740,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_epw_io_registry peaked at 1657 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_hub_gis_gismap_viewer",
+              "target": "wasm32-wasip2",
+              "measuredMegabytes": 1656,
+              "budgetMegabytes": 1739,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_hub_gis_gismap_viewer peaked at 1656 MB (prototype+lto-off+cgu-16); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_document_io",
+              "target": "host",
+              "measuredMegabytes": 1652,
+              "budgetMegabytes": 1735,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_document_io peaked at 1652 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_svg",
+              "target": "host",
+              "measuredMegabytes": 1650,
+              "budgetMegabytes": 1733,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_svg peaked at 1650 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_md_mutations",
+              "target": "host",
+              "measuredMegabytes": 1641,
+              "budgetMegabytes": 1724,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_md_mutations peaked at 1641 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_graph",
+              "target": "host",
+              "measuredMegabytes": 1618,
+              "budgetMegabytes": 1699,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_graph peaked at 1618 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_framework_kernel",
+              "target": "host",
+              "measuredMegabytes": 1613,
+              "budgetMegabytes": 1694,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_framework_kernel peaked at 1613 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_animation",
+              "target": "host",
+              "measuredMegabytes": 1611,
+              "budgetMegabytes": 1692,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_animation peaked at 1611 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_svg_mut_family",
+              "target": "host",
+              "measuredMegabytes": 1610,
+              "budgetMegabytes": 1691,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_svg_mut_family peaked at 1610 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_brep_snapshot",
+              "target": "host",
+              "measuredMegabytes": 1598,
+              "budgetMegabytes": 1678,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_brep_snapshot peaked at 1598 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_tiff",
+              "target": "host",
+              "measuredMegabytes": 1591,
+              "budgetMegabytes": 1671,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_tiff peaked at 1591 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_dwg_snapshot_objects_blocks",
+              "target": "host",
+              "measuredMegabytes": 1583,
+              "budgetMegabytes": 1663,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_dwg_snapshot_objects_blocks peaked at 1583 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_kit",
+              "target": "host",
+              "measuredMegabytes": 1581,
+              "budgetMegabytes": 1661,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_kit peaked at 1581 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_hub_gis_gisterrain_editor",
+              "target": "wasm32-wasip2",
+              "measuredMegabytes": 1578,
+              "budgetMegabytes": 1657,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_hub_gis_gisterrain_editor peaked at 1578 MB (prototype+lto-off+cgu-16); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_deflate_schema",
+              "target": "host",
+              "measuredMegabytes": 1565,
+              "budgetMegabytes": 1644,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_deflate_schema peaked at 1565 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_semio_image_io",
+              "target": "host",
+              "measuredMegabytes": 1562,
+              "budgetMegabytes": 1641,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_semio_image_io peaked at 1562 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "wasmtime",
+              "target": "host",
+              "measuredMegabytes": 1552,
+              "budgetMegabytes": 1630,
+              "action": "serial-backend",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): wasmtime peaked at 1552 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_svg_schema_3",
+              "target": "host",
+              "measuredMegabytes": 1542,
+              "budgetMegabytes": 1620,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_svg_schema_3 peaked at 1542 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_svg_schema_2",
+              "target": "host",
+              "measuredMegabytes": 1540,
+              "budgetMegabytes": 1617,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_svg_schema_2 peaked at 1540 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
+            },
+            {
+              "crate": "semio_s_artifact_stdio_html_io_registry",
+              "target": "host",
+              "measuredMegabytes": 1539,
+              "budgetMegabytes": 1616,
+              "action": "split-app-fleet",
+              "source": "ledger rows of the unit-ceiling law (shipped and local unit history): semio_s_artifact_stdio_html_io_registry peaked at 1539 MB (release+lto-false+cgu-1); audit 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY)"
             }
           ],
           "finalLinks": [
@@ -998,6 +2065,14 @@
               "measuredMegabytes": 4116,
               "grantMegabytes": 4528,
               "action": "split-component"
+            },
+            {
+              "crate": "os_hub",
+              "target": "host",
+              "measuredMegabytes": 9436,
+              "grantMegabytes": 9531,
+              "action": "split-component",
+              "source": "ledger row of the unit-ceiling law: the final host binary os_hub peaked at 9436 MB (release+cgu-8), above the final budget; carve notes hub-component-carve-plan-2026-12-05.md and 16gb-worker-memory-audit-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY), exit criterion of `enforcementExit`"
             }
           ],
           "families": [
@@ -1063,6 +2138,33 @@
               "budgetMegabytes": 6300,
               "action": "split-tests",
               "source": "warden cancellations in the composition law runs, host: generation3d_app_laws_editor_unit 5850 MB (cancelled against the 5700 MB budget), 5178 MB and 5167 MB (cancelled, engine-compute and extension round-trip groups alone 5178 MB), generation3d_app_laws_viewer_preview_eval 4218 MB, generation3d_app_laws_viewer 4232 MB and 4106 MB; the shared editor and viewer harness is the common base of every target"
+            },
+            {
+              "family": "ifc2x3-host",
+              "pattern": "semio_s_artifact_stdio_ifc2x3_catalog_(entities|types)_[0-9]+",
+              "target": "host",
+              "measuredMegabytes": 4304,
+              "budgetMegabytes": 4520,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law: the largest generated host shard of the family peaked at 4304 MB (release+lto-false+cgu-1); carve note energy-mutations-grouped-2026-12-05.md style grouping applies (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY), audit 16gb-worker-memory-audit-2026-12-05.md"
+            },
+            {
+              "family": "ifc4-host",
+              "pattern": "semio_s_artifact_stdio_ifc4_catalog_(entities|types)_[0-9]+",
+              "target": "host",
+              "measuredMegabytes": 4400,
+              "budgetMegabytes": 4620,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law: the largest generated host shard of the family peaked at 4400 MB (release+lto-false+cgu-1); carve note energy-mutations-grouped-2026-12-05.md style grouping applies (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY), audit 16gb-worker-memory-audit-2026-12-05.md"
+            },
+            {
+              "family": "ifc4x3-add2-host",
+              "pattern": "semio_s_artifact_stdio_ifc4x3_add2_catalog_(entities|types)_[0-9]+",
+              "target": "host",
+              "measuredMegabytes": 4311,
+              "budgetMegabytes": 4527,
+              "action": "split-families",
+              "source": "ledger rows of the unit-ceiling law: the largest generated host shard of the family peaked at 4311 MB (release+lto-false+cgu-1); carve note energy-mutations-grouped-2026-12-05.md style grouping applies (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY), audit 16gb-worker-memory-audit-2026-12-05.md"
             }
           ]
         }
@@ -1233,7 +2335,8 @@
           "unitCeiling": {
             "kinds": {
               "library": "library",
-              "final": "final link"
+              "final": "final link",
+              "postLink": "post-link tool"
             },
             "exceeded": "unit {key} peaked at {peak} MB, above the {kind} budget of {budget} MB ({class} worker class); it is not on the carving list: carve it along the domain taxonomy or declare it",
             "cold": "unit {key} has no measured peak and its cold estimate is {peak} MB, above the {kind} budget of {budget} MB ({class} worker class): carve it before it builds on a small worker",
@@ -1279,7 +2382,8 @@
           "unitCeiling": {
             "kinds": {
               "library": "Bibliothek",
-              "final": "Final-Link"
+              "final": "Final-Link",
+              "postLink": "Nachlink-Werkzeug"
             },
             "exceeded": "Einheit {key} erreichte {peak} MB und liegt über dem Budget {kind} von {budget} MB (Worker-Klasse {class}); sie steht nicht auf der Carving-Liste: entlang der Domänen-Taxonomie schneiden oder eintragen",
             "cold": "Einheit {key} hat keinen gemessenen Spitzenwert und ihre Kaltschätzung beträgt {peak} MB, über dem Budget {kind} von {budget} MB (Worker-Klasse {class}): schneiden, bevor sie auf einem kleinen Worker gebaut wird",

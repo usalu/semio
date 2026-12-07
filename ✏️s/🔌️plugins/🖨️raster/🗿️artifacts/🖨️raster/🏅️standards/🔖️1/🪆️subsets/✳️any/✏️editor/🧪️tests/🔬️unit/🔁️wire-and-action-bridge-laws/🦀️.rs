@@ -1,5 +1,22 @@
 /// 🔁️ Command wire, retained route and host action bridge laws.
 
+#[test]
+fn bridged_window_actions_capture_the_declared_origin_or_target() {
+    use semio_plugin::{ArtifactEditor, ViewModel, ViewWindowInstance};
+    let rows: serde_json::Value = serde_json::from_str(include_str!("window-authority.json")).unwrap();
+    let view = ViewModel { window_instances: [("left", "raster-composite"), ("right", "raster-composite"), ("navigator", "raster-navigator")].into_iter().map(|(id, kind)| ViewWindowInstance { id: id.into(), window_kind_id: kind.into() }).collect(), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+    for row in rows.as_array().unwrap() {
+        let action = row["action"].as_str().unwrap();
+        let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&row["args"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+        let command = <RasterPlayApp as ArtifactEditor>::command_from_action(action, &mut Some(args), &mut None).unwrap();
+        let mut origin = view.for_window_instance(row["origin"].as_str().unwrap()).unwrap();
+        origin.focused_window_id = Some("right".into());
+        let target = <RasterPlayApp as ArtifactEditor>::retained_typed_window_config_target(action, &command, Some(&origin));
+        if row["target"].is_null() { assert!(target.is_err(), "{action}"); }
+        else { assert_eq!(target.unwrap(), Some((row["target"].as_str().unwrap(), row["kind"].as_str().unwrap())), "{action}"); }
+    }
+}
+
 /// 🧾️ One representative value per row, in declaration (= binary ordinal) order — TEMPLATE.md §7's
 /// permanent wire guard, feeding the round-trip/keyword-uniqueness/leading-token laws below.
 fn every_command() -> Vec<RasterCommand> {
@@ -86,6 +103,26 @@ async fn retained_route_dispositions_are_exact_and_exhaustive() {
     assert!(<RasterPlayApp as ArtifactEditor>::build_config_store_one_item_preparation_factory().is_some(), "the Config lane is rejected outright without a config one-item preparation factory");
 
     let definition = create_raster_app();
+    let pan = definition.utilities.iter().find(|utility| utility.id == "panCanvas").expect("window pan utility");
+    assert!(pan.allows_actions_while_active, "Pan leaves window actions available");
+    for window in &definition.window_kinds {
+        for id in ["setCamera", "setCameraZoom"] {
+            assert!(window.actions.iter().any(|action| action.id == id && matches!(action.kind, ActionKind::View)), "{id} must be a window view action");
+        }
+    }
+    assert!(!definition.actions.iter().any(|action| ["setCamera", "setCameraZoom", "setCompositeViewport"].contains(&action.id.as_str())));
+    let tool_options: Vec<(String, Vec<String>)> = serde_json::from_str(include_str!("../../../🎭️modes/✏️edit/🧪️tests/🧫️fixtures/tool-options.json")).unwrap();
+    let app_options = tool_options.iter().flat_map(|(_, commands)| commands.iter().map(String::as_str))
+        .chain(["setFilterKind", "setFilterAmount", "setImageGrid"]);
+    for id in app_options {
+        assert!(definition.commands.iter().any(|command| command.id == id && matches!(command.kind, ActionKind::View)), "app option {id} needs a view command");
+        assert!(!definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| &window.actions)).any(|action| action.id == id));
+    }
+    let pixel_fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🎮️commands/🖼️pixel-edit/🧪️tests/execution.json")).unwrap();
+    for id in pixel_fixture["tools"].as_array().unwrap().iter().map(|value| value.as_str().unwrap()) {
+        assert!(definition.commands.iter().any(|command| command.id == id), "document edit {id} must be an app command");
+        assert!(!definition.actions.iter().any(|action| action.id == id), "document edit {id} must not be a window action");
+    }
     let declared: Vec<(&str, InteractiveJobClassification)> = definition
         .actions
         .iter()

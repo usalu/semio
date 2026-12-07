@@ -1,5 +1,5 @@
 //! 🌿️ Resolves the session a scheduled command and its children will share.
-use super::{address_parts,attach,client_environment,derive,now,number,open,policy,registry,system_ancestry,text,worktree,Environment,Path,PathBuf,Value};
+use super::{address_parts,attach,client_environment,derive,now,number,open,policy,registry,system_ancestry,text,worktree,Environment,Path,PathBuf,SpawnCommand,Value};
 use serde_json::json;
 use std::{collections::BTreeMap,io,path::Component,sync::{LazyLock,Mutex}};
 
@@ -55,7 +55,7 @@ fn remember(key:Key,session:ScheduledSession)->ScheduledSession {
 }
 
 /// 📍️ Attaches an inherited address or opens the normal cwd and client-derived session.
-pub fn scheduled_session(cwd:&Path,env:Environment<'_>)->io::Result<ScheduledSession>{
+pub fn scheduled_session(cwd:&Path,env:Environment<'_>,spawn_command:SpawnCommand)->io::Result<ScheduledSession>{
     let registry=registry(env);
     let inherited=env(session_variable());
     let picked=client_environment(env);
@@ -70,7 +70,7 @@ pub fn scheduled_session(cwd:&Path,env:Environment<'_>)->io::Result<ScheduledSes
     let tree=discover(cwd,&Path::exists)?.as_deref().map_or_else(||"0".repeat(number(&policy()["store"]["worktreeCharacters"]) as usize),worktree);
     let key=key(&tree);
     if let Some(session)=cached(&key) { return Ok(session); }
-    let ancestry=if picked.as_object().is_some_and(|values|!values.is_empty()) { Vec::new() } else { system_ancestry() };
+    let ancestry=if picked.as_object().is_some_and(|values|!values.is_empty()) { Vec::new() } else { system_ancestry(spawn_command) };
     let (mut derived,anchor)=derive(&json!({"environment":picked,"ancestry":ancestry}))
         .map_err(|detail|io::Error::new(io::ErrorKind::InvalidData,detail))?;
     let session=open(&registry,&tree,derived.clone(),anchor.clone(),None,at).unwrap_or_else(|_|{

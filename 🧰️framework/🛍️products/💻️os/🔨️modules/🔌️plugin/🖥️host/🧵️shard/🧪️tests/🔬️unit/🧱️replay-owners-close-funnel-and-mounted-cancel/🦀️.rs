@@ -117,7 +117,8 @@ async fn mounted_cancel_marks_the_exact_replay_seed_for_incremental_close_before
     let request = JobReplayRequest::from_spawn(&kind, &input);
     let process_pages_before = JOB_REPLAY_SEED_PAGES.load(Ordering::Acquire);
     let abi_bytes_before = JOB_REPLAY_ABI_BYTES.load(Ordering::Acquire);
-    let (transport, _) = LoopbackTransport::paired().await;
+    let (transport, probe) = LoopbackTransport::paired().await;
+    let mut kernel = KernelDriver::new(probe);
     let mut shard = ShardLoop::new(Arc::new(GuestRuntimes::Mock(mock.clone())), ShardTransports::Loopback(transport),semio_plugin_host_shard::test_identity_issuer()).await;
     shard.register(actor, instance);
     let mut seed = MountedReplaySeed::new(actor.0, job, turn, request, JobPlacement::Inline, kind, input).expect("fixed mounted replay seed");
@@ -131,11 +132,11 @@ async fn mounted_cancel_marks_the_exact_replay_seed_for_incremental_close_before
     cancel.effects.push(Effect::CancelJob { job });
     mock.script_turn(actor, cancel).await;
 
-    let budget = fixture_issued_turn(semio_framework_actor::lane_defaults::budget_for(semio_framework_actor::Lane::Maintenance));
-    shard.granted_budgets.insert(actor.0, budget);
+    kernel.grant_registered(&mut shard);
     let lane = shard.actor_lane(actor.0);
     shard.enqueue_authority(lane, DeferredAuthority::Event { actor: actor.0, event: Some(Event::Wake) }, 1).expect("mounted cancel wake is deferred");
-    assert_eq!(shard.pump().await.expect("mounted cancel turn"), 1);
+    let run = kernel.pump(&mut shard).await.expect("mounted cancel turn");
+    assert!(run.calls() >= 2 && run.driven == run.calls() + 1);
     assert!(!shard.has_lifecycle_retry());
     assert_eq!(mock.cancel_admissions(), 1);
     assert_eq!(mock.step_admissions(), 0, "cancel closes before another guest job step");

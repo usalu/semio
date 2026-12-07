@@ -15,3 +15,16 @@ The completed `08036` release capsule was archived after the newer `cfc0` Linux 
 The older `5aadd` capsule was subsequently archived after owner clearance. The archive reconstructed all 351,126,532 original bytes at SHA-256 `4cc1f4731dc0dddb527a2d9c435519661d1395043648ae62b03cc22dc734ec2e` and stores a 60,476,868-byte run-specific layer. The maintained verifier reopened and checked all 29 inputs after the idle raw file was retired. The sampled host space increased by 290,828,288 bytes. The newer `cfc0` capsule remains raw.
 
 After the exact 99f Linux guest passed, the previous 6eb4 capsule was archived through the same receipt-bound resolver. Its original 351,322,528 bytes reconstruct at SHA-256 `4fa272050d322df2071e2d97bfe86f6072b86b39b12ffa616a66d67ae4b86c44` using one 60,672,864-byte unique layer. The independent maintained CPIO verifier reopened the original recorded qualification path and matched all 29 inputs. Sampled host free space increased by 200,765,440 bytes. The explicit current 99f and cfc0 capsules are still raw.
+
+## Recovered 99f and cfc0 capsules
+
+The raw 99f and cfc0 images had been removed before their archive recipes were established. Both have now been reconstructed byte for byte and packed. The frozen ELF supplied the exact scheduler and host-capacity schemas, including their original newline encoding. An authenticated older archive supplied the 540-byte update vector used by cfc0. The independent 6eb4 control reproduced its exact full digest with the same encoder. The reconstruction then tested the six possible CPIO owner-group orderings and published only the variants whose full SHA-256 matched the original successful terminal receipts.
+
+| Source cut | Restored bytes | Unique archived layer | Original SHA-256 |
+| --- | ---: | ---: | --- |
+| 99f03212fd14 | 352,149,936 | 61,500,272 | `02f2ef0adcb67b009cc78a3c8ccdfbc77fc006d9b3c2aa7ce9d343e2837a3fa2` |
+| cfc0b5c09aaf | 351,171,924 | 60,522,260 | `2a4604c99239f5aadd75870881076f81e2d61c8ac136b86da6ff4228663fbbdb` |
+
+The archive owner completed a byte-for-byte round trip for each capsule. The independent CPIO verifier checked all 29 recorded inputs and the full SHA-256 in both the raw and archived forms. The archive recipes resolve both restored capsules through their original qualification paths. [Exact reconstruction](🗑️generated/routes/3295-linux-capsule-exact-reconstruction.jsonl) · [Archive packing](🗑️generated/routes/3295-linux-capsule-recovered-archives.jsonl) · [Independent rechecks](🗑️generated/routes/3295-linux-capsule-recovered-independent.json)
+
+The established retirement owner then checked idle custody and removed the three verified raw duplicates for 6eb4, 99f and cfc0. Sampled host free space increased by 962,899,968 bytes during concurrent activity. The independent maintained verifier subsequently reopened all three qualification paths through their archives and matched each full original digest and all 29 recorded inputs. [Guarded duplicate retirement](🗑️generated/routes/3295-linux-capsule-recovered-retirement.jsonl) · [Independent post-retirement recheck](🗑️generated/routes/3295-linux-capsule-post-retirement-independent.json)

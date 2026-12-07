@@ -69,8 +69,8 @@ test("leases carry the session of their process into the registry and the lease 
 });
 
 const request=(id:string,megabytes:number):HostRequestV1=>({id,operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1});
-const waiter=(id:string,session:string|undefined,weight:number|undefined,arrived:number):HostWaiterV1=>({request:request(id,100),arrivedAtMs:arrived,pid:1,...session===undefined?{}:{session,weight:weight!}});
-const grant=(session:string,reserved:number):HostGrantV1=>({id:"g"+session+reserved,operation:"run",jobs:1,cpu:1,reservedMegabytes:reserved,admittedAtMs:0,observedMegabytes:null,pid:1,bootAtMs:0,session});
+const waiter=(id:string,session:string|undefined,weight:number|undefined,arrived:number):HostWaiterV1=>({request:request(id,100),arrivedAtMs:arrived,pid:1,startMs:1,...session===undefined?{}:{session,weight:weight!}});
+const grant=(session:string,reserved:number):HostGrantV1=>({id:"g"+session+reserved,operation:"run",jobs:1,cpu:1,reservedMegabytes:reserved,admittedAtMs:0,observedMegabytes:null,pid:1,startMs:1,bootAtMs:0,session});
 
 test("the admission queue serves the session holding the least memory per unit of weight first, then by arrival, and ignores sessions when none is named",()=>{
  const a="0123456789ab.sa",b="0123456789ab.sb",c="0123456789ab.sc";

@@ -268,7 +268,21 @@ impl<'a> Pending<'a> {
         }
         checkpoint(ports)?;
         let Some(mut transaction) = LedgerTransaction::try_acquire(self.root)? else { return Ok(Err(Wait::Ledger)); };
-        let mut roster = transaction.roster(ports.cancelled)?;
+        let mut roster = match transaction.roster(ports.cancelled) {
+            Err(error) if error.kind() == io::ErrorKind::WouldBlock => return Ok(Err(Wait::Ledger)),
+            result => result?,
+        };
+        let owner_may_live = |row: &Value| {
+            row["pid"].as_u64().is_none_or(|pid| !semio_framework_process_identity::process_is_absent(pid))
+        };
+        roster.waiters.retain(owner_may_live);
+        if policy::competing_ownership(&roster) {
+            if self.published {
+                transaction.withdraw(&self.wire)?;
+                self.published = false;
+            }
+            return Ok(Err(Wait::Loan));
+        }
         if let Ownership::Supplemental(parent) = self.ownership {
             if !roster.grants.iter().any(|grant| parent.matches_fixed_rebuild_scope(grant)) {
                 return Err(Error::Unavailable("fixed rebuild reservation lost"));
@@ -414,7 +428,7 @@ fn wait_with_ownership(root: &Path, prepared: &Prepared, policy: &GatePolicy, mu
 mod inheritance;
 pub mod growth;
 pub mod graph_plan;
-pub use inheritance::{run_inherited,run_inherited_command,run_inherited_scope,InheritedError};
+pub use inheritance::{run_inherited,run_inherited_command,run_inherited_scope,with_inherited_observation,InheritedError};
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]

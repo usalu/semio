@@ -1,0 +1,7 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/⚠️diagnostic",
+  "documents": {
+    "https://semio.tech/schema/diagnostic/controlled": "🧰️framework/🔨️modules/⚠️diagnostic/🧬️schema/🎛️controlled/🔣️.json"
+  }
+}

@@ -16,7 +16,7 @@ import {checkScriptInvocation,advanceScriptInvocation,type ScriptInvocation} fro
 import {graphStringInternerV1} from "../../🧠️memory/🟨️.mjs";
 import type {PackedRowListV1} from "../../🧠️memory/🗜️packed-rows/🟨️.mjs";
 import {GRAPH_LIMITS_V1,graphDeclarationV1,exactSourceReadPolicyV1} from "../🔐️authority/🟦️.ts";
-import {readClosureLeafV1} from "../🩹️closure-repair/🟨️.mjs";
+import {closureMissingSetErrorV1,readClosureLeafOfPassV1} from "../🩹️closure-repair/🟨️.mjs";
 import {inventoryDirectoriesV1,expandedClosuresV1,rememberExpandedClosureV1} from "../🕊️release/🟦️.ts";
 
 
@@ -99,13 +99,13 @@ export function expandPortableGraphInputsV1(value:unknown,expanded:ReadonlyMap<s
     return transform(value);
 }
 
-/** 📥️ Expands private input compaction into portable source declarations; a closure leaf that no longer exists drops its memo and fails with the typed `closure-missing` error (never ENOENT; the key and the projects that name it), which the generation load answers by obtaining the leaf or re-deriving those projects; the closures it names are pinned in the host store while this process lives, so a collection keeps them. */
+/** 📥️ Expands private input compaction into portable source declarations; every closure leaf that no longer exists drops its memo and the pass fails once, after the last leaf, with the typed `closure-missing` error (never ENOENT; each key and the projects that name it), which the generation load answers by obtaining the leaves or re-deriving those projects in one round; the closures it names are pinned in the host store while this process lives, so a collection keeps them. */
 export function portableInputs(root:string,value:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl):unknown|Promise<unknown> {
   captureInferenceInventoryReferencesV1(value);
   const tokens=collectPortableGraphInputsV1(value,()=>{if(invocation)checkScriptInvocation(invocation);});
   if(!tokens.size)return value;
   const expand=async()=>{
-    const entries=[...tokens.values()],expanded=new Map<string,string[]>();
+    const entries=[...tokens.values()],expanded=new Map<string,string[]>(),absent:{namespace:string;key:string;projects:readonly string[]}[]=[];
     await pinPortableGraphInputsV1(entries);
     await withRepositoryBuildGraphConsumerV1(root,control,async(store,actual)=>{
       const clock=createGraphPhaseClockV1({publish:resource=>actual.publish({resource,mode:"shared",elapsedMs:0}),write:writeGraphPhaseRowV1});
@@ -119,19 +119,22 @@ export function portableInputs(root:string,value:unknown,invocation:ScriptInvoca
         if(known&&!existsSync(join(directory,compact.digest+".json"))){expandedClosuresV1.delete(root+"\0"+compact.key);known=undefined;}
         if(known)expanded.set(compact.key,known);
         else{
-          let file:ReturnType<typeof readInventoryRecordLeanV1>;
+          let file:ReturnType<typeof readInventoryRecordLeanV1>|undefined;
           const named=()=>Object.entries(value&&typeof value==="object"?value as Record<string,unknown>:{}).filter(([,node])=>JSON.stringify(node).includes(compact.digest)).map(([name])=>name).slice(0,256);
-          file=await readClosureLeafV1({namespace:compact.directory,key:compact.digest,read:()=>readInventoryRecordLeanV1(directory,compact.digest,exactSourceReadPolicyV1.maximumClosureBytes),projects:named});
-          if(file.sha256!==compact.digest)throw Error(`Build input closure content differs: ${compact.key}`);
-          bytes+=file.byteLength;if(bytes>exactSourceReadPolicyV1.maximumSourceBytes)throw Error("Build input closure bytes exceeded");
-          const list=compact.directory==="build-input-closures"?captureSourceInputInventoryV1(file.value,root).value.files.map(file=>graphStringInternerV1.share("{workspaceRoot}/"+file)):["{workspaceRoot}/Cargo.lock","{workspaceRoot}/"+captureCargoLockInventoryV1(file.value,root).value.manifest];
-          expanded.set(compact.key,list);rememberExpandedClosureV1(root+"\0"+compact.key,list);
-          rememberInventoryRecordV1(root,directory,compact.digest,file.stamp);
+          file=await readClosureLeafOfPassV1({absent,namespace:compact.directory,key:compact.digest,read:()=>readInventoryRecordLeanV1(directory,compact.digest,exactSourceReadPolicyV1.maximumClosureBytes),projects:named});
+          if(file){
+            if(file.sha256!==compact.digest)throw Error(`Build input closure content differs: ${compact.key}`);
+            bytes+=file.byteLength;if(bytes>exactSourceReadPolicyV1.maximumSourceBytes)throw Error("Build input closure bytes exceeded");
+            const list=compact.directory==="build-input-closures"?captureSourceInputInventoryV1(file.value,root).value.files.map(file=>graphStringInternerV1.share("{workspaceRoot}/"+file)):["{workspaceRoot}/Cargo.lock","{workspaceRoot}/"+captureCargoLockInventoryV1(file.value,root).value.manifest];
+            expanded.set(compact.key,list);rememberExpandedClosureV1(root+"\0"+compact.key,list);
+            rememberInventoryRecordV1(root,directory,compact.digest,file.stamp);
+          }
         }
         if(++readRecords%cadence===0){await store.recheck();await actual.yieldContinuation();checkScriptInvocation(invocation);checkResourceLeaseControl(actual);await clock.advance("expansion",readRecords);if(invocation)await advanceScriptInvocation(invocation,"build:portable-inputs","running");}
       }
       await store.recheck();checkResourceLeaseControl(actual);await clock.advance("expansion",readRecords);await clock.end("expansion",{records:readRecords,bytes});
     });
+    if(absent.length)throw closureMissingSetErrorV1(absent);
     const result=expandPortableGraphInputsV1(value,expanded,()=>{if(invocation)checkScriptInvocation(invocation);});
     if(invocation)await advanceScriptInvocation(invocation,"build:portable-inputs","complete");return result;
   };

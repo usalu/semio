@@ -1,0 +1,27 @@
+[
+  {
+    "name": "one grant",
+    "grants": 1,
+    "wire": "{\"Poll\":{\"events\":[{\"instanceOpen\":{\"request\":{\"activationGeneration\":\"1\",\"instanceId\":0,\"requestSequence\":1},\"purpose\":\"ordinary\",\"appId\":\"s.note.note@1/*#editor\",\"actor\":\"editor\",\"config\":[],\"assets\":[],\"capabilities\":[{\"token\":\"0\",\"id\":\"artifacts.write\",\"scope\":\"plugin\"}],\"quotas\":{}}}],\"command_page\":null,\"cold_pair_page\":null,\"limits\":[32,64,128,256,8,1024,512,8192,4,64,16]}}"
+  },
+  {
+    "name": "two grants",
+    "grants": 2,
+    "wire": "{\"Poll\":{\"events\":[{\"instanceOpen\":{\"request\":{\"activationGeneration\":\"1\",\"instanceId\":0,\"requestSequence\":1},\"purpose\":\"ordinary\",\"appId\":\"s.note.note@1/*#editor\",\"actor\":\"editor\",\"config\":[],\"assets\":[],\"capabilities\":[{\"token\":\"0\",\"id\":\"artifacts.write\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"shell.navigate\",\"scope\":\"plugin\"}],\"quotas\":{}}}],\"command_page\":null,\"cold_pair_page\":null,\"limits\":[32,64,128,256,8,1024,512,8192,4,64,16]}}"
+  },
+  {
+    "name": "three grants",
+    "grants": 3,
+    "wire": "{\"Poll\":{\"events\":[{\"instanceOpen\":{\"request\":{\"activationGeneration\":\"1\",\"instanceId\":0,\"requestSequence\":1},\"purpose\":\"ordinary\",\"appId\":\"s.note.note@1/*#editor\",\"actor\":\"editor\",\"config\":[],\"assets\":[],\"capabilities\":[{\"token\":\"0\",\"id\":\"artifacts.write\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"shell.navigate\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"ui.window\",\"scope\":\"plugin\"}],\"quotas\":{}}}],\"command_page\":null,\"cold_pair_page\":null,\"limits\":[32,64,128,256,8,1024,512,8192,4,64,16]}}"
+  },
+  {
+    "name": "eight grants",
+    "grants": 8,
+    "wire": "{\"Poll\":{\"events\":[{\"instanceOpen\":{\"request\":{\"activationGeneration\":\"1\",\"instanceId\":0,\"requestSequence\":1},\"purpose\":\"ordinary\",\"appId\":\"s.note.note@1/*#editor\",\"actor\":\"editor\",\"config\":[],\"assets\":[],\"capabilities\":[{\"token\":\"0\",\"id\":\"artifacts.write\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"shell.navigate\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"ui.window\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.3\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.4\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.5\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.6\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.7\",\"scope\":\"plugin\"}],\"quotas\":{}}}],\"command_page\":null,\"cold_pair_page\":null,\"limits\":[32,64,128,256,8,1024,512,8192,4,64,16]}}"
+  },
+  {
+    "name": "nine grants",
+    "grants": 9,
+    "wire": "{\"Poll\":{\"events\":[{\"instanceOpen\":{\"request\":{\"activationGeneration\":\"1\",\"instanceId\":0,\"requestSequence\":1},\"purpose\":\"ordinary\",\"appId\":\"s.note.note@1/*#editor\",\"actor\":\"editor\",\"config\":[],\"assets\":[],\"capabilities\":[{\"token\":\"0\",\"id\":\"artifacts.write\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"shell.navigate\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"ui.window\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.3\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.4\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.5\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.6\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.7\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.8\",\"scope\":\"plugin\"}],\"quotas\":{}}}],\"command_page\":null,\"cold_pair_page\":null,\"limits\":[32,64,128,256,8,1024,512,8192,4,64,16]}}"
+  }
+]

@@ -17,7 +17,7 @@ pub const BODY_KEY: &str = TableWindowKit::KIND_ID;
 /// 🧱️ Stitched into the viewer manifest by `create_xlsx_transitional_viewer` (subset root).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn definition() -> WindowKindDefinition {
-    WindowKindDefinition { label: LocalizedLabel::native("Workbook", "Arbeitsmappe"), icon_id: "table-2".into(), ..TableWindowKit::window_kind() }
+    WindowKindDefinition { label: LocalizedLabel::native("Worksheet", "Arbeitsblatt"), icon_id: "table-2".into(), ..TableWindowKit::window_kind() }
 }
 //#endregion 🔖️Definition
 

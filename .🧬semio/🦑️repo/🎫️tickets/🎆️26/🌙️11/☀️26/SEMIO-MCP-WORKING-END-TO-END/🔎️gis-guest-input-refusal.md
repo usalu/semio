@@ -47,3 +47,7 @@ The GIS test on MCP rebuild 9 still failed with "original fixed actor receipt ha
 With the host no longer rejecting the receipt, the next GIS test shows the guest's actual input refusal kind.
 
 **Verified (2026-12-06 03:20):** `repo test-rust semio_framework_actor_receipt::actor-receipt::input_failure_tests::input_failure_matches_the_shared_wire_return_proof_cases` passes: 1 passed. The prefix check and the full reader agree on all 8 corpus rows.
+
+## Real Refusal Visible (GIS Test 10, 2026-12-06)
+
+With the prefix fix in MCP rebuild 10, the host decodes the GIS guest's receipt: `InputFailure { input_returned: false, refusal: Some(InvariantViolated) }`, phase Input, 8553 guest work units. Afterwards the host fails to close the instance: "guest actor failure reference retained without a failure-service crossing", then `InvariantViolated: Poll still owns its original actor failure reference` (`🔌️plugin/🖥️host/🔁️poll/🎛️session/🦀️.rs:190`). Both are being analysed; see [🔎️gis-first-input-refusal-paths.md](🔎️gis-first-input-refusal-paths.md).

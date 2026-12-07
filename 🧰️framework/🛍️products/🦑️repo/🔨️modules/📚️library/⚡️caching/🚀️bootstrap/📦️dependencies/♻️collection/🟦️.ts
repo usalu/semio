@@ -3,6 +3,9 @@ import {processPidExistsV1} from "../../../../../../../../🔨️modules/🏃️
 import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {readFreeSpaceV1} from "../../../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
 import {processTableSnapshot} from "../../../../🏃️process/📋️process-table/🟦️.ts";
+import {readConcurrentPointersV1,writeConcurrentPointerV1} from "../🚦️concurrent/💾️storage/🟦️.ts";
+import {sealConcurrentPointerV1} from "../🚦️concurrent/🟦️.ts";
+import {dependencyBindingsNeutralV1,pruneDeadDependencyConsumersV1,readDependencyConsumerPinsV1,type DependencyBindingV1} from "../🔗️consumers/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 /** ♻️ The closed rules of the collection: where holds and generations live, how long a superseded, retained or unfinished generation rests before it may go, the free fraction of the image below which the rest shrinks to nothing, and how many entries one removal batch deletes. */
@@ -78,26 +81,55 @@ export function readDependencyPointersV1(storeRoot:string,nowMs:number=Date.now(
  return{current:[...current].sort(),retained};
 }
 
-/** 🔗️ The generations that a checkout still binds: every `node_modules` link named by the bindings of any ready generation that resolves into the store. Liveness by use, independent of pointers and holds, so a stage of an older binary that took no hold keeps what it runs on. `undefined` when a binding record exists but cannot be read, because then nothing is known to be unbound. */
-export function readBoundDependencyGenerationsV1(storeRoot:string):readonly string[]|undefined{
- const generations=join(storeRoot,policy.generationDirectory),bound=new Set<string>(),roots=[resolve(generations)];
- try{roots.push(realpathSync(generations));}catch{}
- let names:string[]=[];try{names=readdirSync(generations,{withFileTypes:true}).filter(entry=>entry.isDirectory()&&KEY.test(entry.name)).map(entry=>entry.name);}catch{return[];}
- const mark=(target:string)=>{for(const root of roots){const child=relative(root,target);if(child&&!child.startsWith("..")&&!isAbsolute(child)){const name=child.split(sep)[0]!;if(KEY.test(name))bound.add(name);}}};
+/** 🔗️ What binds the generations of the store: the consumer registry (every checkout or snapshot lane root names the generations it links, and whatever its links resolve into right now, so a stage that took no hold keeps what a consumer runs on), plus every ready generation whose receipt is not rooted at the neutral consumer root (an older shape that no registry covers is kept, never judged). `bound` is both together, `consumers` only what registered consumers pin, `dead` the consumers whose root is gone. `undefined` when a record cannot be read, because then nothing is known to be unbound.
+ * @see ../🔗️consumers/🟦️.ts */
+export function readDependencyBindingFactsV1(storeRoot:string):Readonly<{bound:readonly string[];consumers:readonly string[];dead:readonly string[]}>|undefined{
+ const pins=readDependencyConsumerPinsV1(storeRoot);
+ if(pins===undefined)return undefined;
+ const generations=join(storeRoot,policy.generationDirectory),bound=new Set(pins.bound);
+ let names:string[]=[];try{names=readdirSync(generations,{withFileTypes:true}).filter(entry=>entry.isDirectory()&&KEY.test(entry.name)).map(entry=>entry.name);}catch{return{bound:pins.bound,consumers:pins.bound,dead:pins.dead};}
  for(const name of names){
   let rows:unknown;
   try{rows=(JSON.parse(readFileSync(join(generations,name,policy.readyMarker),"utf8")) as {bindings?:unknown}).bindings;}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")continue;return undefined;}
   if(rows===undefined)continue;
   if(!Array.isArray(rows))return undefined;
-  for(const row of rows){
-   const source=(row as {sourceDirectory?:unknown})?.sourceDirectory;
-   if(typeof source!=="string")return undefined;
-   try{if(!lstatSync(source).isSymbolicLink())continue;}catch{continue;}
-   try{mark(resolve(dirname(source),readlinkSync(source)));}catch{}
-   try{mark(realpathSync(source));}catch{}
-  }
+  if(rows.length>0&&!dependencyBindingsNeutralV1(rows as DependencyBindingV1[],storeRoot))bound.add(name);
  }
- return[...bound].sort();
+ return{bound:[...bound].sort(),consumers:pins.bound,dead:pins.dead};
+}
+
+/** 🔗️ The generations that something binds, `undefined` when that cannot be told. */
+export function readBoundDependencyGenerationsV1(storeRoot:string):readonly string[]|undefined{return readDependencyBindingFactsV1(storeRoot)?.bound;}
+
+export type DependencyDeadGenerationV1=Readonly<{key:string;scope:string;replacement:string;replacementKey:string}>;
+
+/** 🪦️ The ready generations that no registered consumer binds any more (the checkouts or snapshot lanes they were built for are gone or moved on) while a registered consumer binds another ready generation of the same scope: nothing can use them again, whatever a pointer still says, because the next synchronization of that scope publishes the bound one. Receipts of an older shape are neither dead nor siblings. `consumers` is what `readDependencyBindingFactsV1` found registered consumers pin. */
+export function readDeadDependencyGenerationsV1(storeRoot:string,consumers:readonly string[]):readonly DependencyDeadGenerationV1[]{
+ const generations=join(storeRoot,policy.generationDirectory),pinned=new Set(consumers),rows:{key:string;scope:string;generation:string;atMs:number}[]=[];
+ let names:string[]=[];try{names=readdirSync(generations,{withFileTypes:true}).filter(entry=>entry.isDirectory()&&KEY.test(entry.name)).map(entry=>entry.name);}catch{return[];}
+ for(const key of names){
+  const file=join(generations,key,policy.readyMarker);
+  try{
+   const receipt=JSON.parse(readFileSync(file,"utf8")) as {scope?:unknown;generation?:unknown;bindings?:unknown};
+   if(typeof receipt.scope!=="string"||typeof receipt.generation!=="string"||!receipt.generation.startsWith(key)||!Array.isArray(receipt.bindings)||!dependencyBindingsNeutralV1(receipt.bindings as DependencyBindingV1[],storeRoot))continue;
+   rows.push({key,scope:receipt.scope,generation:receipt.generation,atMs:statSync(file).mtimeMs});
+  }catch{}
+ }
+ return rows.filter(row=>!pinned.has(row.key)).flatMap(row=>{
+  const sibling=rows.filter(other=>other.scope===row.scope&&other.key!==row.key&&pinned.has(other.key)).sort((left,right)=>right.atMs-left.atMs||(left.key<right.key?-1:1))[0];
+  return sibling===undefined?[]:[{key:row.key,scope:row.scope,replacement:sibling.generation,replacementKey:sibling.key}];
+ }).sort((left,right)=>left.key<right.key?-1:left.key>right.key?1:0);
+}
+
+/** 🧭️ Points every scope whose pointer names a dead generation at the live generation that replaces it, the way the next synchronization of that scope would; the dead one becomes an ordinary retired generation. Returns the repointed scopes; best effort, an unwritable pointer stays and keeps its generation current. */
+export function repointDeadDependencyGenerationsV1(storeRoot:string,dead:readonly DependencyDeadGenerationV1[],now:number=Date.now()):readonly string[]{
+ const repointed:string[]=[];
+ for(const pointer of readConcurrentPointersV1(storeRoot)){
+  const row=dead.find(candidate=>candidate.scope===pointer.scope&&pointer.generation.startsWith(candidate.key));
+  if(row===undefined)continue;
+  try{writeConcurrentPointerV1(storeRoot,sealConcurrentPointerV1(pointer,pointer.scope,row.replacement,now,pointer.bytes));repointed.push(pointer.scope);}catch{}
+ }
+ return repointed.sort();
 }
 
 /** 🕰️ When anything directly inside a generation changed last: an install writes into its top-level entries long before the directory itself changes. */
@@ -115,7 +147,7 @@ const volumeFreeFraction=(root:string):number=>{
  return Math.min(bytes,inodes);
 };
 
-export type DependencyGenerationCollectionPlanV1=Readonly<{retire:readonly DependencyGenerationRetirementV1[];tombstones:readonly string[];kept:number;pressure:boolean;refused?:string}>;
+export type DependencyGenerationCollectionPlanV1=Readonly<{retire:readonly DependencyGenerationRetirementV1[];dead:readonly DependencyDeadGenerationV1[];deadConsumers?:readonly string[];tombstones:readonly string[];kept:number;pressure:boolean;refused?:string}>;
 export type DependencyGenerationPlanOptionsV1=Readonly<{now?:()=>number;alive?:(pid:number)=>boolean;commands?:()=>readonly string[]|undefined;only?:ReadonlySet<string>;freeFraction?:()=>number;readOnly?:boolean}>;
 
 /** 🔭️ The generations that a live process runs from: the keys whose directory a command line of the process table names (any separator, any case), so a server started from an installed `node_modules` by any tool keeps it without having announced a hold; `undefined` when the table cannot be read, because then nothing is known to be unused. */
@@ -130,20 +162,20 @@ export function dependencyGenerationsInUseV1(keys:readonly string[],commands:()=
 export function planDependencyGenerationCollectionV1(storeRoot:string,options:DependencyGenerationPlanOptionsV1={}):DependencyGenerationCollectionPlanV1{
  const now=(options.now??Date.now)(),generations=join(storeRoot,policy.generationDirectory),pressure=(options.freeFraction??(()=>volumeFreeFraction(storeRoot)))()<policy.pressureFreeFraction;
  let entries:string[]=[],tombstones:string[]=[];
- try{const rows=readdirSync(generations,{withFileTypes:true}).filter(entry=>entry.isDirectory());entries=rows.map(entry=>entry.name).filter(name=>KEY.test(name));tombstones=rows.map(entry=>entry.name).filter(name=>TOMBSTONE.test(name)).map(name=>name.slice(policy.tombstonePrefix.length)).sort();}catch{return{retire:[],tombstones:[],kept:0,pressure};}
+ try{const rows=readdirSync(generations,{withFileTypes:true}).filter(entry=>entry.isDirectory());entries=rows.map(entry=>entry.name).filter(name=>KEY.test(name));tombstones=rows.map(entry=>entry.name).filter(name=>TOMBSTONE.test(name)).map(name=>name.slice(policy.tombstonePrefix.length)).sort();}catch{return{retire:[],dead:[],tombstones:[],kept:0,pressure};}
  const pointers=readDependencyPointersV1(storeRoot,now);
- if(pointers===undefined)return{retire:[],tombstones,kept:0,pressure,refused:"no readable dependency pointer"};
- const bound=readBoundDependencyGenerationsV1(storeRoot);
- if(bound===undefined)return{retire:[],tombstones,kept:0,pressure,refused:"no readable dependency binding record"};
- const facts:DependencyGenerationFactV1[]=[];
+ if(pointers===undefined)return{retire:[],dead:[],tombstones,kept:0,pressure,refused:"no readable dependency pointer"};
+ const facts0=readDependencyBindingFactsV1(storeRoot);
+ if(facts0===undefined)return{retire:[],dead:[],tombstones,kept:0,pressure,refused:"no readable dependency binding record"};
+ const bound=facts0.bound,dead=readDeadDependencyGenerationsV1(storeRoot,facts0.consumers),deadKeys=new Set(dead.map(row=>row.key)),facts:DependencyGenerationFactV1[]=[];
  for(const key of entries){
   let mtime:number;try{mtime=newestChangeMs(join(generations,key));}catch{continue;}
-  facts.push({key,ready:existsSync(join(generations,key,policy.readyMarker)),ageSeconds:Math.max(0,Math.floor((now-mtime)/1000))});
+  facts.push({key,ready:existsSync(join(generations,key,policy.readyMarker)),ageSeconds:deadKeys.has(key)?Number.MAX_SAFE_INTEGER:Math.max(0,Math.floor((now-mtime)/1000))});
  }
- const held=readHeldDependencyGenerationsV1(storeRoot,options.alive,options.readOnly===true),due=planDependencyGenerationRetirementV1({generations:facts,current:pointers.current,retained:pointers.retained,held,bound,pressure}),used=dependencyGenerationsInUseV1(due.map(row=>row.key),options.commands);
- if(used===undefined)return{retire:[],tombstones,kept:facts.length,pressure,refused:"no readable process table"};
+ const held=readHeldDependencyGenerationsV1(storeRoot,options.alive,options.readOnly===true),due=planDependencyGenerationRetirementV1({generations:facts,current:pointers.current.filter(key=>!deadKeys.has(key)),retained:pointers.retained.filter(row=>!deadKeys.has(row.key)),held,bound,pressure}),used=dependencyGenerationsInUseV1(due.map(row=>row.key),options.commands);
+ if(used===undefined)return{retire:[],dead:[],tombstones,kept:facts.length,pressure,refused:"no readable process table"};
  const all=due.filter(row=>!used.has(row.key)),retire=all.filter(row=>options.only===undefined||options.only.has(row.key));
- return{retire,tombstones,kept:facts.length-retire.length,pressure};
+ return{retire,dead:dead.filter(row=>retire.some(item=>item.key===row.key)),deadConsumers:facts0.dead,tombstones,kept:facts.length-retire.length,pressure};
 }
 
 /** 🔎️ Inspects candidates without altering holds; pin leases are not acquired and must be checked by the owner at collection time. */
@@ -175,9 +207,19 @@ async function removeTreePagedV1(path:string,batch:number,tick:(removed:number)=
  return removed;
 }
 
+/** 🪦️ Forgets the consumers whose root is gone, repoints the scopes of the planned dead generations before anything is removed and keeps every generation that a pointer still names (the repointing failed) out of the plan. A dry run changes nothing. */
+function settleDeadDependencyGenerationsV1(storeRoot:string,plan:DependencyGenerationCollectionPlanV1,dryRun:boolean):DependencyGenerationCollectionPlanV1{
+ if(dryRun)return plan;
+ pruneDeadDependencyConsumersV1(storeRoot,plan.deadConsumers??[]);
+ if(plan.dead.length===0)return plan;
+ repointDeadDependencyGenerationsV1(storeRoot,plan.dead);
+ const current=new Set(readDependencyPointersV1(storeRoot)?.current??plan.dead.map(row=>row.key)),retire=plan.retire.filter(row=>!current.has(row.key));
+ return{...plan,retire,kept:plan.kept+plan.retire.length-retire.length};
+}
+
 /** 🧹️ Retires what `planDependencyGenerationCollectionV1` names, even while other processes use the store, in bounded batches: first the tombstones of earlier interrupted removals, then every planned generation, which is renamed to its tombstone after its ready marker went (so a crash leaves a tombstone that the next run finishes, never a half-removed generation under its name) and removed batch by batch. Reports progress per batch, stops at the signal (throws) or at the time budget (`more` is true, the tombstone stays), and never gives up on a store because it is large: any number of generations and entries is paged through. A failing removal leaves its tombstone and the next generation goes on. */
 export async function collectDependencyGenerationsV1(storeRoot:string,options:DependencyGenerationCollectionOptionsV1):Promise<DependencyGenerationCollectionResultV1>{
- const generations=join(storeRoot,policy.generationDirectory),plan=planDependencyGenerationCollectionV1(storeRoot,{...options,readOnly:options.dryRun}),batch=Math.max(1,options.batchEntries??policy.batchEntries),clock=options.clock??(()=>performance.now()),started=clock(),total=plan.tombstones.length+plan.retire.length,retired:DependencyGenerationRetirementV1[]=[],finished:string[]=[];
+ const generations=join(storeRoot,policy.generationDirectory),plan=settleDeadDependencyGenerationsV1(storeRoot,planDependencyGenerationCollectionV1(storeRoot,{...options,readOnly:options.dryRun}),options.dryRun),batch=Math.max(1,options.batchEntries??policy.batchEntries),clock=options.clock??(()=>performance.now()),started=clock(),total=plan.tombstones.length+plan.retire.length,retired:DependencyGenerationRetirementV1[]=[],finished:string[]=[];
  let entries=0,more=false,done=0;
  const base={kept:plan.kept,pressure:plan.pressure,...plan.refused===undefined?{}:{refused:plan.refused}};
  if(options.dryRun)return{retired:plan.retire,finished:plan.tombstones,entries:0,more:false,...base};

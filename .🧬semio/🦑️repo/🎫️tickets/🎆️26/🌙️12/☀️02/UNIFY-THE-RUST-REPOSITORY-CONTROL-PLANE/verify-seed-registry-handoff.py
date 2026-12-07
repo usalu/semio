@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -32,12 +33,15 @@ with tempfile.TemporaryDirectory(prefix="hs-", dir=generated) as scratch:
     (nested / "package.json").write_text('{"workspaces":[]}')
     (nested / "📋️project.json").write_text('{}')
     entry = root / "entry.mjs"
-    entry.write_text('process.stdout.write(JSON.stringify([process.env.SEMIO_WORKSPACE_ROOT, ...process.argv.slice(2)]) + "\\n");\n')
+    entry.write_text('process.stdout.write(JSON.stringify([process.env.SEMIO_WORKSPACE_ROOT, ...(process.env.CHECK_CHILD_REPO ? [Bun.which("repo")] : []), ...(process.env.CHECK_RUNTIME_PATH ? [process.env.PATH.split(process.platform === "win32" ? ";" : ":").filter(item => item === process.env.CHECK_RUNTIME_PATH).length] : []), ...process.argv.slice(2)]) + "\\n");\n')
     seed = scratch / ("repo.exe" if os.name == "nt" else "repo")
     digest = lambda content: hashlib.sha256(content).hexdigest()
     env = {**os.environ, "SEMIO_SEED_ROOT": str(root), "SEMIO_SEED_RUNTIME": str(bun), "SEMIO_SEED_BUILD": str(entry),
            "SEMIO_SEED_REGISTRY": policy["registry"], "SEMIO_SEED_REGISTRY_SHA256": digest(original)}
     subprocess.run([rustc, "--edition=2024", "--crate-name=repo_seed", installer / "🦀️.rs", "-o", seed], env=env, check=True, timeout=60)
+    caller = scratch / "caller" / seed.name
+    caller.parent.mkdir()
+    os.link(seed, caller)
     for vector in cases:
         document.unlink(missing_ok=True)
         content = {"changed": changed, "changed-with-new-proof": changed, "malformed": b"{"}.get(vector["registry"], original)
@@ -68,6 +72,15 @@ with tempfile.TemporaryDirectory(prefix="hs-", dir=generated) as scratch:
         if vector.get("route") == "script":
             args.append(str(entry))
         expected = [str(root), *([] if vector.get("route") == "script" else ["repo"]), *operands]
+        if "reentry" in vector:
+            env["PATH"] = str(caller.parent)+os.pathsep+env["PATH"]
+            env["CHECK_CHILD_REPO"] = "1"
+            expected.insert(1,str(seed if vector["reentry"]=="bootstrap" else caller))
+            assert shutil.which("repo",path=env["PATH"])==str(caller)
+        if "runtimeCopies" in vector:
+            env["CHECK_RUNTIME_PATH"] = str(bun.parent)
+            env["PATH"] += os.pathsep+os.pathsep.join([str(bun.parent)]*2)
+            expected.insert(2, vector["runtimeCopies"])
         cwd = {"cwd": wrong, "nested": nested}.get(vector["selector"], root)
         result = subprocess.run([seed, *args, *operands], cwd=cwd, env=env, text=True, capture_output=True, timeout=10)
         assert result.returncode == vector["exit"], (vector, result)

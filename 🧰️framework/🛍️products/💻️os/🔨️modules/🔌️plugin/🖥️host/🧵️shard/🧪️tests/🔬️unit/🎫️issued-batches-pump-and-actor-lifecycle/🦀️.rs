@@ -67,14 +67,6 @@ async fn decode_outcome(bytes: &[u8]) -> ShardOutcome {
     outcome
 }
 
-async fn decode_outcomes(bytes: &[Vec<u8>]) -> Vec<ShardOutcome> {
-    let mut outcomes = Vec::with_capacity(bytes.len());
-    for bytes in bytes {
-        outcomes.push(decode_outcome(bytes).await);
-    }
-    outcomes
-}
-
 async fn drain_replay_lifecycle(shard: &mut ShardLoop, actor: u64) {
     for _ in 0..8_192 {
         if shard.replay_seeds.iter().all(Option::is_none) && shard.replay_seed_refusals.iter().all(Option::is_none) {
@@ -147,20 +139,20 @@ async fn pump_drives_one_turn_per_actor_and_reports_it_as_a_shard_outcome() {
     mock.script_turn(actor, scripted).await;
 
     let (transport, probe) = LoopbackTransport::paired().await;
-    probe.push_inbound(encode_event_envelope(actor, 1, &fixture_instance_close_event()).await).await;
+    let mut kernel = KernelDriver::new(probe);
+    kernel.event(actor, 1, &fixture_instance_close_event()).await;
 
     let mut shard = ShardLoop::new(Arc::new(GuestRuntimes::Mock(mock.clone())), ShardTransports::Loopback(transport),semio_plugin_host_shard::test_identity_issuer()).await;
     shard.register(actor, instance);
     assert!(shard.is_registered(actor).await);
 
-    let driven = pump(&mut shard).await.expect("pump succeeds");
-    assert_eq!(driven, 1, "exactly one actor had a buffered envelope");
-
-    let outbound = probe.take_outbound().await;
-    assert_eq!(outbound.len(), 1, "one ShardOutcome sent back");
-    let outcome = decode_outcome(&outbound[0]).await;
-    match outcome {
+    let run = kernel.pump(&mut shard).await.expect("pump succeeds");
+    assert!(run.calls() >= 2, "admission and dispatch each hand the original call back for a continuation");
+    assert_eq!(run.driven, run.calls() + 1, "every continuation request and the terminal outcome are one pump opportunity each");
+    assert_eq!(run.outcomes.len(), run.calls() + 1, "the continuation requests and one terminal ShardOutcome");
+    match run.terminal() {
         ShardOutcome::Turn { actor: reported, result, .. } => {
+            let reported = *reported;
             assert_eq!(reported, 7);
             assert_eq!(result.usage.fuel, 42, "the scripted turn's own fuel_used must round-trip through ShardOutcome");
         }

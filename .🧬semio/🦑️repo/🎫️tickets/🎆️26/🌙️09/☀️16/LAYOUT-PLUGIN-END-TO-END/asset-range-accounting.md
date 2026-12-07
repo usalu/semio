@@ -1,0 +1,9 @@
+# Retained Asset Range Accounting
+
+The package provider now supplies a `PackageAssetBytes` witness. Its `copy_asset_step` probes at most one original page and copies at most the caller's fixed slice; a page transition consumes a separate original Work turn. The scan holds 256 staged bytes and charges one turn each for a source step and hashing. ZIP replay similarly stages a source step before a separately charged output turn. Source identity, cancellation, and retirement remain bound to the initiating operation.
+
+The retained worker payload view implements the witness using its real page array. It resets its page cursor in one paid step when replay seeks backwards, and advances one page per later step. The neutral fixture specifies a 16,380-byte offset crossing the 16 KiB boundary in steps of 4, 0, and 16 bytes. The native witness constructs and retires a real retained worker payload, and now checks those steps using one-unit original work loans. Existing scan and ZIP replay native witnesses were adapted to staged progress.
+
+`payload-range-oracle.mjs` independently checks the fixture against Node's SHA-256 and buffer slicing. Its managed execution was attempted through `repo scheduler run`; it remained queued while the shared scheduler was occupied and was cancelled rather than competing with the active build. The MCP scheduler launcher also reported that its native command was unavailable. No native Cargo or browser build was started, and the changed Rust sources and native witness still need the shared compile/parse gate. This is a byte-view and accounting seam, not a mounted Hub blob provider; acquiring an original retained source for the view is still a separate host integration requirement.
+
+The managed light runner later completed the independent payload range oracle successfully. The pinned Rust preflight of the staged source changes is still waiting for its formatter grant.

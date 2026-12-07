@@ -3,8 +3,8 @@ import type {SourceCutProductIdentityV1} from "../📂️paths/📸️source-cut
  * @see ./🧬️schema/🔣️.json
  * @see ../../🔌️vite-plugins/🚀️activation-vite-plugin/🏭️runtime/🟦️.ts */
 import { createHash, randomUUID } from "node:crypto";
-import { constants as fsConstants, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { cp } from "node:fs/promises";
+import { constants as fsConstants, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, rmdirSync, writeFileSync } from "node:fs";
+import { cp, readdir } from "node:fs/promises";
 import { createServer } from "node:net";
 import { dirname, isAbsolute, join, relative, resolve, sep, type PlatformPath } from "node:path";
 import * as hostPath from "node:path";
@@ -13,7 +13,7 @@ import { validateJsonSchemaSubset } from "../../../../../../🔨️modules/🧬�
 import { processPidExistsV1 } from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import { ACTIVATION_RECEIPT_FILE, nextActivationReceipt, publishActivationReceipt, readActivationReceipt, type ActivationReceipt } from "../🟦️.ts";
 import { browserProductRootsV1, type BrowserProductModeV1 } from "../📂️paths/🟦️.ts";
-import { activationComponentDigestV1, activationFilesDigest } from "../🔖️identity/🟦️.ts";
+import { activationArtifactDigestV1, activationComponentDigestV1, activationFilesDigest } from "../🔖️identity/🟦️.ts";
 import { artifactFiles } from "../../../🔌️plugin/📦️packages/🦀️rust/🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
 import { PREVIEW2_VENDOR_RELATIVE } from "../../../🔌️plugin/🌐️browser-bundle/🕸️imports/🟦️.ts";
 import { MODULE_SHARD_DIRECTORY } from "../../../🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
@@ -100,9 +100,9 @@ export function releaseServeInstanceV1(layout: ServeInstanceLayoutV1, pid: numbe
   if (readServeInstanceLeaseV1(layout)?.pid === pid) rmSync(layout.lease, { force: true });
 }
 
-/** 📋️ Every live instance of one profile, across owners and variants. */
-export function listServeInstancesV1(workspace: string, profile: BrowserProductModeV1, alive: (pid: number) => boolean = processPidExistsV1): readonly ServeInstanceLeaseV1[] {
-  const base = join(dirname(browserProductRootsV1(workspace, profile).runtime), SERVE_INSTANCE_POLICY_V1.directory), found: ServeInstanceLeaseV1[] = [];
+/** 📋️ Every live instance of one profile and product scope, across owners and variants. */
+export function listServeInstancesV1(workspace: string, profile: BrowserProductModeV1, alive: (pid: number) => boolean = processPidExistsV1, sourceCut?: SourceCutProductIdentityV1): readonly ServeInstanceLeaseV1[] {
+  const base = join(dirname(browserProductRootsV1(workspace, profile, sourceCut).runtime), SERVE_INSTANCE_POLICY_V1.directory), found: ServeInstanceLeaseV1[] = [];
   if (!existsSync(base)) return found;
   for (const ownerKey of readdirSync(base)) for (const variant of existsSync(join(base, ownerKey)) ? readdirSync(join(base, ownerKey)) : []) {
     try { const lease = parseServeInstanceLeaseV1(JSON.parse(readFileSync(join(base, ownerKey, variant, SERVE_INSTANCE_POLICY_V1.lease), "utf8"))); if (alive(lease.pid)) found.push(lease); } catch { void 0; }
@@ -135,24 +135,27 @@ export function serveInstanceRootsV1(workspace: string, profile: BrowserProductM
 }
 
 function replaceDirectory(stage: string, destination: string, publish?: () => void): void {
-  const retired = `${destination}.${randomUUID().slice(0, 8)}.retired`;
-  const replacing = existsSync(destination);
-  if (replacing) renameSync(destination, retired);
+  const replacing = existsSync(destination), container = replacing ? mkdtempSync(dirname(destination) + sep) : undefined, retired = container === undefined ? undefined : join(container, "p");
   try {
-    renameSync(stage, destination);
-    try { publish?.(); }
-    catch (error) { renameSync(destination, stage); throw error; }
-  } catch (error) {
-    if (replacing) renameSync(retired, destination);
-    throw error;
-  }
-  if (replacing) rmSync(retired, { recursive: true, force: true });
+    if (retired) renameSync(destination, retired);
+    try {
+      renameSync(stage, destination);
+      try { publish?.(); }
+      catch (error) { renameSync(destination, stage); throw error; }
+    } catch (error) {
+      if (retired) renameSync(retired, destination);
+      throw error;
+    }
+    if (retired) rmSync(retired, { recursive: true, force: true });
+  } finally { if (container) try { rmdirSync(container); } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOTEMPTY") throw error; } }
 }
 
 function swapIn(source: string, destination: string): void {
-  const stage = `${destination}.${randomUUID().slice(0, 8)}.stage`;
+  mkdirSync(dirname(destination), { recursive: true });
+  if (!lstatSync(source).isDirectory()) throw Error("Physical source directory required");
+  const stage = mkdtempSync(join(dirname(destination), ".s"));
   try {
-    cpSync(source, stage, { recursive: true, mode: fsConstants.COPYFILE_FICLONE, errorOnExist: true, force: false, verbatimSymlinks: true });
+    for (const name of readdirSync(source)) cpSync(join(source, name), join(stage, name), { recursive: true, mode: fsConstants.COPYFILE_FICLONE, errorOnExist: true, force: false, verbatimSymlinks: true });
     replaceDirectory(stage, destination);
   } finally { rmSync(stage, { recursive: true, force: true }); }
 }
@@ -174,10 +177,11 @@ export async function stageServeInstanceComponentV1(layout: Pick<ServeInstanceLa
     }
   }
   mkdirSync(layout.modules, { recursive: true });
-  const stage = `${destination}.${randomUUID().slice(0, 8)}.stage`;
+  if (!lstatSync(source).isDirectory()) throw Error("Physical source directory required");
+  const stage = mkdtempSync(join(layout.modules, ".s"));
   try {
     signal?.throwIfAborted();
-    await cp(source, stage, {
+    for (const name of await readdir(source)) await cp(join(source, name), join(stage, name), {
       recursive: true, mode: fsConstants.COPYFILE_FICLONE, errorOnExist: true, force: false, verbatimSymlinks: true,
       filter: () => { signal?.throwIfAborted(); return true; },
     });
@@ -186,9 +190,11 @@ export async function stageServeInstanceComponentV1(layout: Pick<ServeInstanceLa
     const completed = [...(previous?.plugins ?? []).filter(row => row.pluginId !== pluginId), { pluginId, artifactSha256, sourceContentSha256: input.sourceContentSha256 }];
     const next = nextActivationReceipt(layout.variant, layout.profile, completed, previous, input.now);
     signal?.throwIfAborted();
-    await input.beforePublish?.(next, source);
-    signal?.throwIfAborted();
-    if (await activationComponentDigestV1(stage, signal) !== artifactSha256) throw Error("Browser component changed before publication");
+    if (input.beforePublish) {
+      await input.beforePublish(next, source);
+      signal?.throwIfAborted();
+      if (await activationComponentDigestV1(stage, signal) !== artifactSha256) throw Error("Browser component changed before publication");
+    }
     replaceDirectory(stage, destination, () => publishActivationReceipt(layout.activation, next));
     return { pluginId, changed: true, artifactSha256 };
   } finally { rmSync(stage, { recursive: true, force: true }); }
@@ -203,7 +209,7 @@ export async function seedServeInstanceV1(layout: ServeInstanceLayoutV1, input: 
   support.set(FONT_ASSET, input.fontAsset);
   const supportDigest = await activationFilesDigest(support, input.signal);
   const digests=new Map<string,string>();
-  for(const row of input.sourceReceipt.plugins){const digest=await activationComponentDigestV1(join(input.sourceModuleRoot,input.directoryName(row.pluginId)),input.signal);if(createHash("sha256").update(supportDigest+digest).digest("hex")!==row.artifactSha256)throw Error(`Activation artifact differs: ${row.pluginId}`);digests.set(row.pluginId,digest);}
+  for(const row of input.sourceReceipt.plugins){const digest=await activationComponentDigestV1(join(input.sourceModuleRoot,input.directoryName(row.pluginId)),input.signal);if(activationArtifactDigestV1(supportDigest,digest)!==row.artifactSha256)throw Error(`Activation artifact differs: ${row.pluginId}`);digests.set(row.pluginId,digest);}
   if (input.sourceExtensionsRoot !== undefined && existsSync(input.sourceExtensionsRoot)) swapIn(input.sourceExtensionsRoot, layout.extensions); else mkdirSync(layout.extensions, { recursive: true });
   for (const shared of SERVE_INSTANCE_POLICY_V1.sharedDirectories) if (existsSync(join(input.sourceModuleRoot, shared))) swapIn(join(input.sourceModuleRoot, shared), join(layout.modules, shared));
   const staged: ServeInstanceStageV1[] = [];

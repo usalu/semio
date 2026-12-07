@@ -11,7 +11,7 @@ import (
 	"unicode/utf16"
 )
 
-// 🏷️WorkspaceNamespaceClassification identifies the bootstrap phase (cold, unmanaged, managed, or detached when the managed store is not attached or its generation image has no ready receipt yet) without granting dependency readiness or content authority.
+// 🏷️WorkspaceNamespaceClassification identifies the bootstrap phase (cold, unmanaged, managed, or detached when the managed store is not attached or its generation image has no ready receipt yet, or drifted when an attached link cannot be proven against the declarations or the receipt, so that the build implementation decides) without granting dependency readiness or content authority.
 type WorkspaceNamespaceClassification struct {
 	Kind            string `json:"kind"`
 	Authority       bool   `json:"authority"`
@@ -20,7 +20,7 @@ type WorkspaceNamespaceClassification struct {
 }
 
 type workspaceManagedContract struct {
-	generationRoot, receiptName, rootEndpoint, rootScope, readyPurpose                                                                                string
+	generationRoot, neutralRoot, physicalNeutralRoot, receiptName, rootEndpoint, rootScope, readyPurpose                                                                                string
 	prefixUnits, readyVersion, maximumMembers, maximumBindings, maximumReferences, maximumSingletons, maximumSlot, maximumNameUnits, maximumPathUnits int
 	maximumReceiptBytes                                                                                                                               int64
 }
@@ -216,7 +216,28 @@ func readWorkspaceManagedContract(root string, policy WorkspaceLinksPolicy) (wor
 			return contract, fmt.Errorf("canonical dependency partition path required")
 		}
 	}
-	contract.generationRoot = MachinePath(os.Getenv, root, append(strings.Split(directory, "/"), mount, manager.GenerationDirectory)...)
+	var consumer struct {
+		Defs struct {
+			Protocol struct {
+				Const struct {
+					Version     int    `json:"version"`
+					Directory   string `json:"directory"`
+					NeutralRoot string `json:"neutralRoot"`
+				} `json:"const"`
+			} `json:"Protocol"`
+		} `json:"$defs"`
+	}
+	if err := workspaceRelativeMetadata(policy.metadataRoot, policy.Managed.ConsumerSchema, &consumer); err != nil {
+		return contract, err
+	}
+	c := consumer.Defs.Protocol.Const
+	if c.Version != 1 || !workspaceAtom(c.Directory) || !workspaceAtom(c.NeutralRoot) {
+		return contract, fmt.Errorf("declared dependency consumer classification required")
+	}
+	storeRoot := MachinePath(os.Getenv, root, append(strings.Split(directory, "/"), mount)...)
+	contract.generationRoot = filepath.Join(storeRoot, manager.GenerationDirectory)
+	contract.neutralRoot = filepath.Join(storeRoot, c.Directory, c.NeutralRoot)
+	contract.physicalNeutralRoot = filepath.Join(canonicalRoot(storeRoot), c.Directory, c.NeutralRoot)
 	return contract, nil
 }
 
@@ -307,6 +328,9 @@ func ClassifyWorkspaceNamespace(root string, policy WorkspaceLinksPolicy) (Works
 	}
 	contract, err := readWorkspaceManagedContract(root, policy)
 	if err != nil {
+		if _, attached := workspaceCanonicalDirectory(endpoint); attached == nil {
+			return WorkspaceNamespaceClassification{Kind: "drifted"}, nil
+		}
 		return classification, err
 	}
 	target, err := workspaceCanonicalDirectory(endpoint)
@@ -331,34 +355,32 @@ func ClassifyWorkspaceNamespace(root string, policy WorkspaceLinksPolicy) (Works
 	if _, err := os.Lstat(receiptPath); os.IsNotExist(err) {
 		return WorkspaceNamespaceClassification{Kind: "detached"}, nil
 	}
+	drifted := WorkspaceNamespaceClassification{Kind: "drifted"}
 	var raw json.RawMessage
 	if err := readWorkspaceManifest(receiptPath, contract.maximumReceiptBytes, &raw); err != nil {
-		return classification, err
+		return drifted, nil
 	}
 	var ready workspaceManagedReady
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&ready); err != nil {
-		return classification, err
+		return drifted, nil
 	}
 	if !workspaceReadyShape(ready, contract) || !strings.HasPrefix(ready.Generation, generation) {
-		return classification, fmt.Errorf("bounded current managed workspace binding declaration required")
+		return drifted, nil
 	}
 	matches := 0
 	for _, binding := range ready.Bindings {
-		if workspacePathEqual(binding.Source, endpoint) {
+		if workspacePathEqual(binding.Source, endpoint) || workspacePathEqual(binding.Source, filepath.Join(contract.neutralRoot, contract.rootEndpoint)) || workspacePathEqual(binding.Source, filepath.Join(contract.physicalNeutralRoot, contract.rootEndpoint)) {
 			actual, err := workspaceCanonicalDirectory(binding.Target)
-			if err != nil {
-				return classification, err
-			}
-			if !workspacePathEqual(actual, target) {
-				return classification, fmt.Errorf("exact managed workspace target binding required")
+			if err != nil || !workspacePathEqual(actual, target) {
+				return drifted, nil
 			}
 			matches++
 		}
 	}
 	if matches != 1 {
-		return classification, fmt.Errorf("exact managed workspace Source binding required")
+		return drifted, nil
 	}
 	classification.Kind = "managed"
 	return classification, nil

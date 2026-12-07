@@ -21,6 +21,7 @@ pub struct ArtifactView<'a, P> {
     original_tool_run:Option<semio_framework_tool_run_presentation::ToolRunView<'a>>,
     tool_run_poll:Option<crate::ToolRunPollView<'a>>,
     operations: &'a [ArtifactOperationProgress],
+    linked_window_config: Option<&'a WindowConfigSnapshot>,
     provisional_generation: u64,
     instance: Option<ArtifactInstanceOperationOwnerHandle>,
 }
@@ -45,7 +46,7 @@ impl<'a, P> ArtifactView<'a, P> {
     /// shape every leaf app and test uses. Prefer this over a struct literal: lane views grow
     /// over time, and a constructor absorbs that growth without touching every call site.
     pub fn new(snapshot: &'a P, history: &'a HistoryView) -> Self {
-        Self { snapshot, history, children: ChildContentView::EMPTY, operation: None, render_operation: None, committed_render_snapshot: false, parent_document_id: None, snapshot_read: std::sync::Mutex::new(None), tool_run: None, original_tool_run:None,tool_run_poll:None, operations: &[], provisional_generation: 0, instance: None }
+        Self { snapshot, history, children: ChildContentView::EMPTY, operation: None, render_operation: None, committed_render_snapshot: false, parent_document_id: None, snapshot_read: std::sync::Mutex::new(None), tool_run: None, original_tool_run:None,tool_run_poll:None, operations: &[], linked_window_config: None, provisional_generation: 0, instance: None }
     }
 
     /// 🪪️ Synchronous retained-worker view bound to one exact admitted operation.
@@ -60,7 +61,7 @@ impl<'a, P> ArtifactView<'a, P> {
             parent_document_id: None,
             snapshot_read: std::sync::Mutex::new(None),
             tool_run: None, original_tool_run:None,tool_run_poll:None,
-            operations: &[],
+            operations: &[], linked_window_config: None,
             provisional_generation: 0,
             instance: None,
         }
@@ -70,7 +71,7 @@ impl<'a, P> ArtifactView<'a, P> {
     /// [`ArtifactOwnedToolJobContext::children`] rather than through a host render pass and so
     /// carries no render identity. Synchronous on purpose: it only moves owned fields.
     pub fn with_children(snapshot: &'a P, history: &'a HistoryView, children: ChildContentView) -> Self {
-        Self { snapshot, history, children, operation: None, render_operation: None, committed_render_snapshot: false, parent_document_id: None, snapshot_read: std::sync::Mutex::new(None), tool_run: None, original_tool_run:None,tool_run_poll:None, operations: &[], provisional_generation: 0, instance: None }
+        Self { snapshot, history, children, operation: None, render_operation: None, committed_render_snapshot: false, parent_document_id: None, snapshot_read: std::sync::Mutex::new(None), tool_run: None, original_tool_run:None,tool_run_poll:None, operations: &[], linked_window_config: None, provisional_generation: 0, instance: None }
     }
 
     /// 🪪️ Binds a composing retained view to the exact admitted operation it runs under, so its handlers mint ids
@@ -97,7 +98,7 @@ impl<'a, P> ArtifactView<'a, P> {
             parent_document_id: Some(parent_document_id),
             snapshot_read: std::sync::Mutex::new(snapshot_read),
             tool_run: None, original_tool_run:None,tool_run_poll:None,
-            operations: &[],
+            operations: &[], linked_window_config: None,
             provisional_generation: 0,
             instance: None,
         }
@@ -147,6 +148,12 @@ impl<'a, P> ArtifactView<'a, P> {
     }
 
     /// ⏳️ Current local command work; observation never enters artifact history.
+    /// 🔗️ Borrows the app-selected peer window for this render.
+    pub fn linked_window_config(&self) -> Option<&'a WindowConfigSnapshot> { self.linked_window_config }
+
+    /// 🪟️ Attaches a captured peer window without changing the addressed window.
+    pub fn with_linked_window_config(mut self, window: Option<&'a WindowConfigSnapshot>) -> Self { self.linked_window_config = window; self }
+
     pub fn operations(&self) -> &[ArtifactOperationProgress] {
         self.operations
     }

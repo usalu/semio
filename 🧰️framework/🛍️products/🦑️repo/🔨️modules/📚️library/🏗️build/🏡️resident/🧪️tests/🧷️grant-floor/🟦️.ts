@@ -24,7 +24,7 @@ test("the booking equals an independent Python oracle on every language-agnostic
  expect(oracle.replay).toEqual(fixture.replay.minimumBookings);expect(oracle.externalCanRetry).toBe(true);
  fixture.bookings.forEach((row,index)=>{
   const got=sliceBookingV1({...row.input,maximumMegabytes:fixture.policy.maximumMegabytes,hostCapBasisPoints:fixture.policy.hostCapBasisPoints,minimumMegabytes:fixture.policy.minimumMegabytes,unlearnedMegabytes:fixture.policy.unlearnedMegabytes,measuredBasisPoints:fixture.policy.measuredBasisPoints});
-  expect(got,row.id).toEqual({wantedMegabytes:row.wantedMegabytes,minimumMegabytes:row.minimumMegabytes});expect(got,row.id+" (oracle)").toEqual(expected[index]);
+  expect(got,row.id).toEqual({wantedMegabytes:row.wantedMegabytes,minimumMegabytes:row.minimumMegabytes});expect<unknown>(got,row.id+" (oracle)").toEqual(expected[index]);
  });
  const grants=fixture.grants;
  for(const grant of grants.grantSeries.filter(value=>value<grants.minimumBooking))expect(grant,"every logged shrunk grant lies below the measured need").toBeLessThan(Math.ceil(grants.workerPeakMegabytes*fixture.policy.measuredBasisPoints/10000));

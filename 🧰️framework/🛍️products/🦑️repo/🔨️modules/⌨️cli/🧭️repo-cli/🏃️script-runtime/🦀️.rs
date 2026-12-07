@@ -18,8 +18,7 @@ use windows_child::ConsoleInterruptGuard as PreparationInterrupt;
 
 
 #[cfg(windows)]
-#[path = "../../../../../../🔨️modules/⚙️runtime/🚀️process/🪟️windows-child/🦀️.rs"]
-pub(super) mod windows_child;
+pub(super) use semio_framework_process_owned_child::windows_child;
 
 use super::{entrypoint::script_index, run_record::Run, version};
 use namespace::{Namespace, allowed_path, clean_path, relative_name};
@@ -76,6 +75,25 @@ pub(super) fn path_with_runtime(directory: &Path, launcher: &Path, current: Opti
         path.push(value);
     }
     path
+}
+
+fn explicit_workspace_args<'a>(root: &Path, cwd: &Path, args: &'a [String]) -> Option<&'a [String]> {
+    let (script, words) = args.split_first()?;
+    let router = matches!(script.as_str(), "📜️script.ts" | "./📜️script.ts") || cfg!(windows) && script == r".\📜️script.ts";
+    (root == cwd && !words.is_empty() && router).then_some(words)
+}
+
+#[cfg(test)]
+#[test]
+fn workspace_script_help_matches_the_invocation_contract() {
+    let cases: Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/workspace-script-help.json")).unwrap();
+    let root = Path::new("repo");
+    for row in cases.as_array().unwrap() {
+        let argv = row["argv"].as_array().unwrap().iter().map(|word| word.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+        let expected = if cfg!(windows) { row.get("windowsWorkspace").unwrap_or(&row["workspace"]) } else { &row["workspace"] };
+        assert_eq!(explicit_workspace_args(root, root, &argv).is_some(), expected.as_bool().unwrap(), "{argv:?}");
+        assert!(explicit_workspace_args(root, &root.join("nested"), &argv).is_none());
+    }
 }
 
 #[cfg(test)]
@@ -156,7 +174,23 @@ fn prepare(kind: &str, input: &super::entrypoint::RuntimeArguments<'_>, root: &P
     Some(command)
 }
 
-fn configure_launch_environment(command:&mut Command,runtime:&Value,directory:&Path,launcher:&Path,path:Option<&OsStr>)->Option<()>{
+/// 🧷 Prepares the exact retained Print storage issuer under the ordinary build Original.
+pub(super) fn prepare_print_custody(root:&Path, frontend:&Path, registry:&Value, env:version::Environment<'_>) -> Option<Command> {
+    let args = ["tools".to_owned(), "verify".to_owned(), "tectonic".to_owned()];
+    let input = super::entrypoint::RuntimeArguments { arguments:&args, options:&args, script_path:None, tail:&[] };
+    let path=std::env::var_os("PATH");
+    let mut completed=None;
+    let mut command=prepare("build",&input,root,root,frontend.parent()?,env,path.as_deref(),registry,&mut completed)?;
+    command.current_dir(root);
+    configure_build_executable(&mut command,frontend);
+    super::source_materialization::configure(&mut command,frontend);
+    super::snapshot_inventory::configure(&mut command,frontend);
+    super::source_digests::configure(&mut command);
+    super::fleet::configure_reader(&mut command,frontend);
+    Some(command)
+}
+
+pub(super) fn configure_launch_environment(command:&mut Command,runtime:&Value,directory:&Path,launcher:&Path,path:Option<&OsStr>)->Option<()>{
     command.env("PATH",path_with_runtime(directory,launcher,path));
     for (name,value) in runtime["launch"]["environment"].as_object()? {
         command.env(name,value.as_str()?);
@@ -231,13 +265,13 @@ pub(super) fn runtime_executable(root: &Path, registry: &Value, name: &str, args
 
 pub(super) fn prepare_workspace(root: &Path, registry: &Value, args: &[String], env: version::Environment<'_>, allow_detached: bool) -> Option<Result<(), i32>> {
     let interrupt = PreparationInterrupt::new()?;
-    let classification = match namespace::observe(root, root, |relative| super::machine_state::path(root, [relative], env), &|| interrupt.interrupted()) {
+    let classification = match namespace::observe(root, root, |relative| machine_state::path(root, [relative], env), &|| interrupt.interrupted()) {
         Ok(value) => value?,
         Err(error) => return Some(Err(report_workspace_failure(&error, root, registry, args, env))),
     };
     match classification {
         Namespace::Managed => Some(Ok(())),
-        Namespace::Detached => allow_detached.then_some(Ok(())),
+        Namespace::Detached | Namespace::Drifted => allow_detached.then_some(Ok(())),
         Namespace::Cold | Namespace::Unmanaged => {
             Some(namespace::prepare_local(root, || interrupt.interrupted())?
                 .map_err(|error| report_workspace_failure(&error, root, registry, args, env)))
@@ -415,13 +449,46 @@ fn acquire_runtime<'a>(
 }
 
 /// 🔐️ Verifies the registry before forwarding raw arguments to the retained launcher.
-pub fn verify_handoff() -> Result<Option<OsString>, String> {
+/// 🤝 Carries a verified registry argument and only the native provider authorized for its build route.
+pub struct RegistryHandoff {
+    binding: OsString,
+    cargo_provider: Option<PathBuf>,
+}
+
+impl RegistryHandoff {
+    fn prepare(registry:&registry::Loaded,root:&Path,kind:Option<&str>,args:&[String])->Option<Self>{
+        let binding=registry.handoff(root)?;
+        let cargo_provider=(kind==Some("build")&&registry.supported&&runtime_environment_supported(&registry.document["cache"])
+            &&super::entrypoint::native_build_owner(args)==Some("test-file")).then(native_frontend_executable).flatten();
+        Some(Self {binding,cargo_provider})
+    }
+
+    /// 📎 Supplies the registry argument before the original argv and the authorized Cargo provider.
+    pub fn apply(&self,command:&mut Command){
+        command.arg(&self.binding);
+        if let Some(executable)=&self.cargo_provider{
+            configure_build_executable(command,executable);
+            super::test_file_cargo::configure(command,executable);
+        }else{
+            super::test_file_cargo::clear_binding(command);
+        }
+    }
+}
+
+fn native_frontend_executable()->Option<PathBuf>{
+    let executable=std::env::current_exe().ok()?.canonicalize().ok()?;
+    #[cfg(windows)]
+    let executable=namespace::windows_spelling(&executable)?;
+    Some(executable)
+}
+
+pub fn verify_handoff() -> Result<Option<RegistryHandoff>, String> {
     let env = |name: &str| std::env::var(name).ok();
     let start = version::start_directory(&env).map_err(|error| error.to_string())?;
     let root = version::required_root(&start)?;
     if root.to_str().is_none() { return Ok(None); }
     let registry = registry::load(&root.join(version::REGISTRY_PATH))?;
-    registry.handoff(root).map(Some).ok_or_else(|| {
+    RegistryHandoff::prepare(&registry,root,None,&[]).map(Some).ok_or_else(|| {
         "Cannot bind the runtime registry to this checkout. / Die Laufzeitregistratur kann nicht an diese Arbeitskopie gebunden werden.".into()
     })
 }
@@ -430,7 +497,7 @@ mod stage_lock;
 mod task_cache_status;
 
 /// 🚀️ Runs an attached build, script or workspace entry, or seals its registry for the retained launcher.
-pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, handoff: &mut Option<OsString>) -> Option<i32> {
+pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, handoff: &mut Option<RegistryHandoff>) -> Option<i32> {
     let args = input.options;
     let env = |name: &str| std::env::var(name).ok();
     let non_unicode = |name: &str| std::env::var_os(name).is_some_and(|value| value.to_str().is_none());
@@ -451,15 +518,21 @@ pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, hando
         if !registry.supported || !runtime_environment_supported(&registry.document["cache"]) {
             return None;
         }
+        let selected_runtime = registry.document["cache"]["runtimeEnvironment"].as_str()
+            .and_then(&env).is_some_and(|runtime| !runtime.is_empty());
+        if kind == "workspace" && !selected_runtime && input.tail.is_empty() {
+            if let Some(code) = super::help::workspace_help(root, args, &registry.document, &env) { return Some(code); }
+        }
         let cwd = std::env::current_dir().ok()?;
-        let executable = std::env::current_exe().ok()?.canonicalize().ok()?;
-        #[cfg(windows)]
-        let executable = namespace::windows_spelling(&executable)?;
+        if kind == "script" && !selected_runtime && input.script_path.is_none() && input.tail.is_empty() && registry.document["selected"] == "bun" {
+            if let Some(words) = explicit_workspace_args(root, &cwd, args) {
+                if let Some(code) = super::help::workspace_help(root, words, &registry.document, &env) { return Some(code); }
+            }
+        }
+        let executable = native_frontend_executable()?;
         let launcher = executable.parent()?;
         let path = std::env::var_os("PATH");
         let mut record = None;
-        let selected_runtime = registry.document["cache"]["runtimeEnvironment"].as_str()
-            .and_then(&env).is_some_and(|runtime| !runtime.is_empty());
         let build_owner = if kind == "build" { super::entrypoint::native_build_owner(args) } else { None };
         if build_owner == Some("stage") && !selected_runtime {
             if let Some(code) = stage_lock::try_run(&input, root, &cwd, &executable, &registry.document, &env) { return Some(code); }
@@ -468,7 +541,7 @@ pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, hando
             if let Some(code)=super::capacity_observation::try_capacity_run(&input,root,&cwd,&executable,&registry.document,&env){return Some(code);}
         }
         if build_owner == Some("tools") && !selected_runtime && input.tail.is_empty() {
-            if let Some(code) = super::tools::verify::serve(root, args, &registry.document, &env) { return Some(code); }
+            if let Some(code) = super::tools::verify::serve(root, args, &registry.document, &env, &executable) { return Some(code); }
         }
         let requests = build_owner.map(super::entrypoint::native_graph_requests);
         let accepts = |request| kind == "build" && input.tail.is_empty()
@@ -546,7 +619,10 @@ pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, hando
                 if semio_framework_repo_scheduler_identity::supports(root){command.env(variable,&executable);}
                 else{command.env_remove(variable);}
             }
-            if owner == Some("test-file") { super::test_file_go::configure(&mut command,&executable); }
+            if owner == Some("test-file") {
+                super::test_file_go::configure(&mut command,&executable);
+                super::test_file_cargo::configure(&mut command,&executable);
+            }
             if owner == Some("cache") { semio_framework_repo_graph_verify::configure(&mut command,&executable); }
             if owner == Some("tools") { semio_framework_repo_tool_report::configure(&mut command,&executable); }
             if owner == Some("preflight") { semio_framework_repo_preflight::worker::configure(&mut command, &executable); }
@@ -580,7 +656,7 @@ pub fn try_run(kind: &str, input: super::entrypoint::RuntimeArguments<'_>, hando
         Some(run(command, record))
     })();
     if code.is_some() { return code; }
-    *handoff = registry.handoff(root);
+    *handoff = RegistryHandoff::prepare(&registry,root,Some(kind),args);
     if handoff.is_none() {
         eprintln!("Cannot bind the runtime registry to this checkout. / Die Laufzeitregistratur kann nicht an diese Arbeitskopie gebunden werden.");
         return Some(2);

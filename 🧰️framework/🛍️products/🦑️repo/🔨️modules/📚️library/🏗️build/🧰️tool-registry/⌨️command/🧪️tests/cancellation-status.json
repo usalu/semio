@@ -1,0 +1,5 @@
+[
+  { "name": "terminal interrupt", "language": "en", "signal": "SIGINT", "signalNumber": 2, "exit": 130 },
+  { "name": "terminal termination", "language": "de", "signal": "SIGTERM", "signalNumber": 15, "exit": 143 },
+  { "name": "caller cancellation", "language": "de", "signal": null, "signalNumber": 2, "exit": 130 }
+]

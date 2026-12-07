@@ -26,6 +26,7 @@ path = "🦀️.rs"
 testkit = []
 
 [dependencies]
+semio-framework-trace = { workspace = true }
 semio-framework-value-call = { path = "../../../../🌱️value/♻️retirement/📦️call/📦️packages/🦀️rust" }
 semio-framework-value-retained-clone = { path = "../../../../🌱️value/🧬️retained-clone/🧬️contract/📦️packages/🦀️rust" }
 semio-framework-value-native-owned = { workspace = true }

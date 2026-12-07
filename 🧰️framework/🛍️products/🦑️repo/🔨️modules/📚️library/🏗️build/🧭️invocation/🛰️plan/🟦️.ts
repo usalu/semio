@@ -9,6 +9,7 @@ import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typ
 import {buildInvocationGraphSelectionV1} from "../../🕸️graph/🚪️admission/🟦️.ts";
 import type {BuildGraphV1} from "../../🕸️graph/📋️model/🟦️.ts";
 import residentSchema from "../../🏡️resident/🧬️schema/🔣️.json" with {type:"json"};
+import residentInputs from "../../📥️inputs/⌨️command/🏡️resident/🧬️schema/🔣️.json" with {type:"json"};
 import scopeSchema from "../../🧭️selection/🎯️scope/🧬️schema/🔣️.json" with {type:"json"};
 import {BUILD_TEXTS_V1,refuseBuildV1} from "../../📖️texts/🟦️.ts";
 import {settleHostImplementationV1,type SettledRecordV1} from "../🕰️settled/🟦️.ts";
@@ -29,7 +30,7 @@ export type InvocationPlanRequestV1=Readonly<{arguments:readonly string[];tool:s
 export type ScopedPlanV1=Readonly<{version:1;scope:Readonly<{version:1;targets:readonly {project:string;target:string}[];includeToolClosure:boolean}>;projects:readonly string[];tasks:readonly {project:string;target:string}[];edges:readonly {from:{project:string;target:string};to:{project:string;target:string}}[];projectsRead:number}>;
 
 /** 🧾️ The reply of the service, verified. */
-export type InvocationPlanV1=Readonly<{keys:Readonly<Record<string,string>>;revision:string;manifest?:string;pin?:Readonly<{version:1;revision:string;holder:string;expiresMs:number}>;scoped:ScopedPlanV1;stale:readonly string[];cacheHits:number;handoff:Readonly<{path:string;hash:string;size:number}>;generationKey:string}>;
+export type InvocationPlanV1=Readonly<{keys:Readonly<Record<string,string>>;revision:string;manifest?:string;pin?:Readonly<{version:1;revision:string;holder:string;expiresMs:number}>;scoped:ScopedPlanV1;stale:readonly string[];cacheHits:number;handoff:Readonly<{path:string;hash:string;size:number}>;generationKey:string;selectedInputsSlice?:string}>;
 
 /** 🔗️ The reply on the wire of the service. */
 type PlanReplyV1={revision:string;manifest?:string;pin?:InvocationPlanV1["pin"];plan:{tasks:readonly {id:string;dependsOn:readonly string[];stale:boolean;key?:string|null}[]};slice?:{hash:string;size:number};cacheHits:number};
@@ -201,8 +202,12 @@ async function requestInvocationPlanInnerV1(options:Readonly<{root:string;reques
  const reply=result.reply as PlanReplyV1;
  if(!reply.slice)throw Error("The host service answered without a graph slice\nDer Host-Dienst antwortete ohne Graph-Ausschnitt");
  const handoff={path:join(result.runtime.directory,"plans-"+result.runtime.tag,reply.slice.hash+".json"),hash:reply.slice.hash,size:reply.slice.size};
- const document=readSliceV1(handoff),plan=result.plan as PlanReplyV1["plan"];
- const answer=Object.freeze({keys:Object.fromEntries(plan.tasks.filter(task=>typeof task.key==="string").map(task=>[task.id,task.key as string])),revision:reply.revision,...reply.manifest?{manifest:reply.manifest}:{},...reply.pin?{pin:reply.pin}:{},scoped:scopedPlanOfReplyV1(request,plan.tasks),stale:plan.tasks.filter(task=>task.stale).map(task=>task.id),cacheHits:reply.cacheHits,handoff,generationKey:createHash("sha256").update(document.generationPin??reply.manifest??reply.revision).digest("hex")});
+ const body=readVerifiedSliceBytesV1(handoff),document=JSON.parse(body) as ReturnType<typeof readSliceV1>,plan=result.plan as PlanReplyV1["plan"];
+ const residentWorker=residentInputs.definitions.Worker.const;
+ const retainInputs=environment[residentWorker.environment]==="1"&&handoff.size<=residentInputs.definitions.Request.properties.size.maximum&&
+  request.graphPolicy==="current"&&request.tool==="semio"&&request.arguments[0]==="inputs"&&request.arguments.length===2;
+ const selectedInputsSlice=retainInputs?body:undefined;
+ const answer=Object.freeze({keys:Object.fromEntries(plan.tasks.filter(task=>typeof task.key==="string").map(task=>[task.id,task.key as string])),revision:reply.revision,...reply.manifest?{manifest:reply.manifest}:{},...reply.pin?{pin:reply.pin}:{},scoped:scopedPlanOfReplyV1(request,plan.tasks),stale:plan.tasks.filter(task=>task.stale).map(task=>task.id),cacheHits:reply.cacheHits,handoff,...selectedInputsSlice===undefined?{}:{selectedInputsSlice},generationKey:createHash("sha256").update(document.generationPin??reply.manifest??reply.revision).digest("hex")});
  write(textV1(BUILD_TEXTS_V1.catalog,"graph.plan-verified",language));
  return answer;
 }
@@ -216,9 +221,13 @@ export async function requestInvocationPlanV1(options:Parameters<typeof requestI
 
 /** 📦️ Reads and verifies the content-addressed slice document the service wrote. */
 export function readSliceV1(handoff:Readonly<{path:string;hash:string;size:number}>):{graph:unknown;generationPin?:string}{
+ return JSON.parse(readVerifiedSliceBytesV1(handoff));
+}
+
+function readVerifiedSliceBytesV1(handoff:Readonly<{path:string;hash:string;size:number}>):string{
  const body=readFileSync(handoff.path,"utf8");
  if(Buffer.byteLength(body)!==handoff.size||createHash("sha256").update(body).digest("hex")!==handoff.hash)throw Error("Plan slice does not match its digest; ask again\nPlan-Ausschnitt passt nicht zu seiner Prüfsumme; erneut anfragen");
- return JSON.parse(body);
+ return body;
 }
 
 /** 🪢️ The environment the executing process receives: where the verified slice lives and what it must hash to. */

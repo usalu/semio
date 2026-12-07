@@ -12,10 +12,10 @@ import { encodeWindowActionInvocation } from "../../../📨️window-invocation/
 import type { ShellCoreAfterShellUriAndDocuments } from "../../../🗄️shell-uri-documents/🟦️.ts";
 
 /** 🔧️ Compare-and-sets a window's utility register and forwards the resolved utility to the owning program. */
-export async function handleSetActiveUtilityAction({ activeWindowIdRef, activeUtilityByWindowIdRef, writeUtilityRegister, activeToolIdRef, writeToolRegister, completeIntroductionInteraction, loadedPlugins, uiLocaleRef, uiTerminologyRef, spawnedIdsRef, applyHistoryPatch, applyLeftoverInteractionView, isCurrentEffectOwner, applyHostEffects, action, refuse, programOfWindow, entry, primaryActionOwner, applied }: Pick<ShellCoreAfterShellUriAndDocuments, "activeWindowIdRef" | "activeUtilityByWindowIdRef" | "writeUtilityRegister" | "activeToolIdRef" | "writeToolRegister" | "completeIntroductionInteraction" | "loadedPlugins" | "uiLocaleRef" | "uiTerminologyRef" | "spawnedIdsRef" | "applyHistoryPatch" | "applyLeftoverInteractionView" | "isCurrentEffectOwner" | "applyHostEffects"> & {
+export async function handleSetActiveUtilityAction({ activeWindowIdRef, activeUtilityByWindowIdRef, writeUtilityRegister, activeToolIdRef, completeIntroductionInteraction, loadedPlugins, uiLocaleRef, uiTerminologyRef, spawnedIdsRef, applyHistoryPatch, applyLeftoverInteractionView, isCurrentEffectOwner, applyHostEffects, action, refuse, programOfWindow, entry, primaryActionOwner, applied }: Pick<ShellCoreAfterShellUriAndDocuments, "activeWindowIdRef" | "activeUtilityByWindowIdRef" | "writeUtilityRegister" | "activeToolIdRef" | "completeIntroductionInteraction" | "loadedPlugins" | "uiLocaleRef" | "uiTerminologyRef" | "spawnedIdsRef" | "applyHistoryPatch" | "applyLeftoverInteractionView" | "isCurrentEffectOwner" | "applyHostEffects"> & {
   readonly action: ShellInputActionV1;
   readonly refuse: (reason: InputRefusalReasonV1, detail?: string, alreadyNotified?: boolean, diagnostic?: InputDiagnosticV1, draftDisposition?: InputDraftDispositionV1) => InputOutcomeV1;
-  readonly programOfWindow: (windowId: string) => { readonly spawnedId: string | null; readonly session: ActiveSession; readonly extraInstances: readonly { readonly id: string; readonly windowKindId: string; }[]; readonly guestWindowId: string; };
+  readonly programOfWindow: (windowId: string) => { readonly spawnedId: string | null; readonly session: ActiveSession; readonly extraInstances: readonly { readonly id: string; readonly windowKindId: string; }[]; readonly guestWindowId: string; readonly spawnedWindows: readonly { readonly id: string; readonly windowKindId: string; readonly bodyKey: string }[] | null; } | undefined;
   readonly entry: ReturnType<ShellCoreAfterShellUriAndDocuments["inputLedgerRef"]["current"]["issue"]>;
   readonly primaryActionOwner: ReturnType<ShellCoreAfterShellUriAndDocuments["captureEffectOwner"]>;
   readonly applied: (commit?: InputCommitReceiptV1) => InputOutcomeV1;
@@ -23,6 +23,8 @@ export async function handleSetActiveUtilityAction({ activeWindowIdRef, activeUt
   const args = typeof action.args === "object" && action.args != null ? (action.args as { utilityId?: unknown; windowId?: unknown }) : {};
   const windowId = typeof args.windowId === "string" && args.windowId ? args.windowId : (activeWindowIdRef.current ?? "");
   if (!windowId) return refuse("view-state-unresolved", "no target window");
+  const target = programOfWindow(windowId);
+  if (!target) return refuse("view-state-unresolved", `window=${windowId}`);
   const requestedUtility = typeof args.utilityId === "string" ? args.utilityId : "";
   const prior = activeUtilityByWindowIdRef.current[windowId] ?? null;
   const next = resolveUtilityActivationV1(prior, requestedUtility);
@@ -30,20 +32,19 @@ export async function handleSetActiveUtilityAction({ activeWindowIdRef, activeUt
   const expected = expectedGenerationFromArgsV1(action.args);
   const write = writeUtilityRegister(windowId, next, expected);
   if (write.kind === "refused") return refuse("stale-generation", `window=${windowId} expected=${write.expected} current=${write.register.generation}`);
-  if (next && activeToolIdRef.current) writeToolRegister(null, null);
   if (next) completeIntroductionInteraction((interaction) => interaction.on.kind === "utility" && interaction.on.id === next);
-  const { spawnedId: utilitySpawnedId, session: utilitySession, extraInstances: utilityExtraInstances, guestWindowId: utilityGuestWindowId } = programOfWindow(windowId);
+  const { spawnedId: utilitySpawnedId, session: utilitySession, extraInstances: utilityExtraInstances, guestWindowId: utilityGuestWindowId, spawnedWindows: utilityWindows } = target;
   const pluginEntry = loadedPlugins.find((entry) => entry.handle.pluginId === utilitySession.pluginId);
   const program = pluginEntry?.handle;
   if (program) {
-    const windowInstances = sessionWindowInstances(utilitySession.app, utilityExtraInstances);
+    const windowInstances = utilityWindows ?? sessionWindowInstances(utilitySession.app, utilityExtraInstances);
     const refreshedBody = viewInputsChanged ? windowInstances.find((instance) => instance.id === utilityGuestWindowId)?.bodyKey : undefined;
     const viewState = windowViewContext(
       {
         ...utilitySession.viewState,
         locale: uiLocaleRef.current,
         terminology: uiTerminologyRef.current,
-        activeToolId: next ? undefined : activeToolIdRef.current ?? undefined,
+        activeToolId: activeToolIdRef.current ?? undefined,
         activeUtilityByWindowId: guestActiveUtilityByWindowIdV1(activeUtilityByWindowIdRef.current, utilitySpawnedId, spawnedIdsRef.current),
         windowInstances: windowInstances.map((instance) => ({ id: instance.id, windowKindId: instance.windowKindId })),
       },
@@ -65,22 +66,23 @@ export async function handleSetActiveUtilityAction({ activeWindowIdRef, activeUt
   return applied();
 }
 
-/** 🛠️ Compare-and-sets the mode-level tool register, clears every window utility and forwards the tool to the program. */
-export async function handleSetActiveToolAction({ activeToolIdRef, writeToolRegister, clearAllWindowUtilities, completeIntroductionInteraction, activeWindowIdRef, loadedPlugins, uiLocaleRef, uiTerminologyRef, activeUtilityByWindowIdRef, spawnedIdsRef, applyHistoryPatch, applyLeftoverInteractionView, isCurrentEffectOwner, applyHostEffects, action, refuse, programOfWindow, entry, primaryActionOwner, applied }: Pick<ShellCoreAfterShellUriAndDocuments, "activeToolIdRef" | "writeToolRegister" | "clearAllWindowUtilities" | "completeIntroductionInteraction" | "activeWindowIdRef" | "loadedPlugins" | "uiLocaleRef" | "uiTerminologyRef" | "activeUtilityByWindowIdRef" | "spawnedIdsRef" | "applyHistoryPatch" | "applyLeftoverInteractionView" | "isCurrentEffectOwner" | "applyHostEffects"> & {
+/** 🛠️ Compare-and-sets the app tool register and forwards the tool to the program. */
+export async function handleSetActiveToolAction({ activeToolIdRef, writeToolRegister, completeIntroductionInteraction, activeWindowIdRef, loadedPlugins, uiLocaleRef, uiTerminologyRef, activeUtilityByWindowIdRef, spawnedIdsRef, applyHistoryPatch, applyLeftoverInteractionView, isCurrentEffectOwner, applyHostEffects, action, refuse, programOfWindow, entry, primaryActionOwner, applied }: Pick<ShellCoreAfterShellUriAndDocuments, "activeToolIdRef" | "writeToolRegister" | "completeIntroductionInteraction" | "activeWindowIdRef" | "loadedPlugins" | "uiLocaleRef" | "uiTerminologyRef" | "activeUtilityByWindowIdRef" | "spawnedIdsRef" | "applyHistoryPatch" | "applyLeftoverInteractionView" | "isCurrentEffectOwner" | "applyHostEffects"> & {
   readonly action: ShellInputActionV1;
   readonly refuse: (reason: InputRefusalReasonV1, detail?: string, alreadyNotified?: boolean, diagnostic?: InputDiagnosticV1, draftDisposition?: InputDraftDispositionV1) => InputOutcomeV1;
-  readonly programOfWindow: (windowId: string) => { readonly spawnedId: string | null; readonly session: ActiveSession; readonly extraInstances: readonly { readonly id: string; readonly windowKindId: string; }[]; readonly guestWindowId: string; };
+  readonly programOfWindow: (windowId: string) => { readonly spawnedId: string | null; readonly session: ActiveSession; readonly extraInstances: readonly { readonly id: string; readonly windowKindId: string; }[]; readonly guestWindowId: string; readonly spawnedWindows: readonly { readonly id: string; readonly windowKindId: string; readonly bodyKey: string }[] | null; } | undefined;
   readonly entry: ReturnType<ShellCoreAfterShellUriAndDocuments["inputLedgerRef"]["current"]["issue"]>;
   readonly primaryActionOwner: ReturnType<ShellCoreAfterShellUriAndDocuments["captureEffectOwner"]>;
   readonly applied: (commit?: InputCommitReceiptV1) => InputOutcomeV1;
 }) {
   const args = typeof action.args === "object" && action.args != null ? (action.args as { toolId?: unknown }) : {};
+  const target = programOfWindow(activeWindowIdRef.current ?? "");
+  if (!target) return refuse("view-state-unresolved", "tool window owner unavailable");
   const requestedTool = typeof args.toolId === "string" ? args.toolId : "";
   const next = resolveUtilityActivationV1(activeToolIdRef.current, requestedTool);
   const expected = expectedGenerationFromArgsV1(action.args);
   const write = writeToolRegister(next, expected);
   if (write.kind === "refused") return refuse("stale-generation", `tool expected=${write.expected} current=${write.register.generation}`);
-  if (next) clearAllWindowUtilities();
   const priorToolLeftover = leftoverWorldSelectionOverlayV1();
   publishLeftoverWorldSelectionV1(
     {
@@ -89,13 +91,12 @@ export async function handleSetActiveToolAction({ activeToolIdRef, writeToolRegi
       hoveredDomain: priorToolLeftover?.hoveredDomain,
       gumballActive: priorToolLeftover?.gumballActive ?? false,
       gumballAnchorId: priorToolLeftover?.gumballAnchorId ?? null,
-      activeUtility: next === "fill" ? "fill" : null,
       activeToolId: next,
     },
-    { kind: "allWindows" },
+    { kind: "document" },
   );
   if (next) completeIntroductionInteraction((interaction) => interaction.on.kind === "tool" && interaction.on.id === next);
-  const { spawnedId: toolSpawnedId, session: toolSession, extraInstances: toolExtraInstances, guestWindowId: toolGuestWindowId } = programOfWindow(activeWindowIdRef.current ?? "");
+  const { spawnedId: toolSpawnedId, session: toolSession, extraInstances: toolExtraInstances, guestWindowId: toolGuestWindowId, spawnedWindows: toolWindows } = target;
   const pluginEntry = loadedPlugins.find((entry) => entry.handle.pluginId === toolSession.pluginId);
   const program = pluginEntry?.handle;
   if (program) {
@@ -104,8 +105,7 @@ export async function handleSetActiveToolAction({ activeToolIdRef, writeToolRegi
       locale: uiLocaleRef.current,
       terminology: uiTerminologyRef.current,
       activeToolId: next ?? undefined,
-      activeUtilityId: next ? undefined : toolSession.viewState.activeUtilityId,
-      windowInstances: sessionWindowInstances(toolSession.app, toolExtraInstances).map((instance) => ({ id: instance.id, windowKindId: instance.windowKindId })),
+      windowInstances: (toolWindows ?? sessionWindowInstances(toolSession.app, toolExtraInstances)).map((instance) => ({ id: instance.id, windowKindId: instance.windowKindId })),
       activeUtilityByWindowId: guestActiveUtilityByWindowIdV1(activeUtilityByWindowIdRef.current, toolSpawnedId, spawnedIdsRef.current),
     };
     const viewState = toolGuestWindowId ? windowViewContext(baseToolViewState, toolGuestWindowId) : panelViewContext(baseToolViewState);

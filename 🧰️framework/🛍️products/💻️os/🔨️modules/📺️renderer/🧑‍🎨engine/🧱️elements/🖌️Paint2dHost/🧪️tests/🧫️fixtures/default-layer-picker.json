@@ -1,0 +1,14 @@
+{
+  "start": [
+    10,
+    20
+  ],
+  "end": [
+    75,
+    85
+  ],
+  "hits": [
+    "layer-one",
+    "layer-two"
+  ]
+}

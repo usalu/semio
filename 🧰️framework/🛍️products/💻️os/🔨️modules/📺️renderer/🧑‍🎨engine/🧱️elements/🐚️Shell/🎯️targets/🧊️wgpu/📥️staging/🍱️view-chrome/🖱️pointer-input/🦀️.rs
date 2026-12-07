@@ -121,7 +121,14 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                     }
                 }
             }
-            let canvas_drop_accepted = retained_canvas_drag.as_ref().is_some_and(|drag_data| self.input.finish_canvas2d_catalogue_drop(x, y, drag_data, input));
+            let canvas_drop_accepted = if self.as_pointer().canvas_edit_allowed_at(x, y, input) {
+                retained_canvas_drag.as_ref().is_some_and(|drag_data| self.input.finish_canvas2d_catalogue_drop(x, y, drag_data, input))
+            } else {
+                if retained_canvas_drag.is_some() {
+                    semio_renderer_wgpu_scene_render::cancel_canvas_catalogue_drag(input);
+                }
+                false
+            };
             if input.drag.active {
                 let drag_target = input.drag.target_id.clone();
                 self.as_pointer().dispatch_widget_drag_values(input).await?;

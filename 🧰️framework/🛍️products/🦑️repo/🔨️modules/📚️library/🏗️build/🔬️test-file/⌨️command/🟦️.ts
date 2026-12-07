@@ -95,6 +95,6 @@ export async function runTestFileCliV1(root:string,args:readonly string[],enviro
  }catch(error){
   if(!isRepoErrorV1(error))throw error;
   notice(renderRepoErrorV1(error,language));
-  return 2;
+  return error.code==="cancelled"?130:2;
  }
 }

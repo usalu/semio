@@ -7,7 +7,7 @@ import {withBuildTestInvocationV1} from "@semio-tech/process/testing/invocation"
 import {declareLibraryBuildTestEnvelopeV1} from "../../../../../../🧪️testing/🪪️native-birth/🟦️.ts";
 import{createIssuedResourceControlV1}from"@semio-tech/process/routing";
 import{checkResourceLeaseControl}from"@semio-tech/process/leases";
-import{javascriptDependencyBindingDiagnosticV1,observeJavascriptDependencyBindingsReadV1,type JavascriptDependencyReadContextV1}from"../🟦️.ts";
+import{javascriptDependencyBindingDiagnosticV1,observeJavascriptDependencyBindingsReadV1,observeJavascriptDependencyOwnerBindingsReadV1,type JavascriptDependencyReadContextV1}from"../🟦️.ts";
 import schema from"../📋️binding-diagnostic.json"with{type:"json"};
 import corpus from"./🔣️.json"with{type:"json"};
 declareLibraryBuildTestEnvelopeV1({suite:"bootstrap-dependencies",maximumElapsedMilliseconds:30000});
@@ -25,3 +25,10 @@ test("real filesystem dependency binding refusal under genuine control includes 
 }));
 
 test("binding diagnostics preserve Unicode and satisfy independent SQLite path and encoded bounds",()=>{const db=new Database(":memory:");try{const path="🧬".repeat(corpus.unicode.repetitions)+"\n"+String.fromCharCode(0),message=javascriptDependencyBindingDiagnosticV1({sourceDirectory:path,expectedTarget:path,observedTarget:path,kind:"symlink"}),value=JSON.parse(message.slice(schema.$defs.Policy.const.prefix.length)),expected=db.query<{path:string},[string,number]>("select substr(?,1,?) path").get(path,corpus.unicode.expectedPoints)!.path;expect(new Ajv({strict:true}).validate(schema,value)).toBe(true);expect(value.sourceDirectory).toBe(expected);expect(value.expectedTarget).toBe(expected);expect(value.observedTarget).toBe(expected);expect(value.truncated).toBe(true);expect(message).not.toContain(String.fromCharCode(0));expect(Buffer.byteLength(message)).toBeLessThanOrEqual(schema.$defs.Policy.const.maximumMessageBytes);}finally{db.close();}});
+
+
+test("missing external owner retains its exact identity and original refusal",()=>withBuildTestInvocationV1(async original=>{
+ const fixture=JSON.parse(await readFile(new URL("./🔣️owner.json",import.meta.url),"utf8"));expect(new Ajv().validate({type:"object",required:["scope","generation","causeCode"],properties:{scope:{type:"string"},generation:{type:"string",pattern:"^[a-f0-9]{64}$"},causeCode:{const:"ENOENT"}},additionalProperties:false},fixture)).toBe(true);
+ const control=createIssuedResourceControlV1(original,"test:owner-observation",0),root=await mkdtemp(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"bo-")),context:JavascriptDependencyReadContextV1=Object.freeze<JavascriptDependencyReadContextV1>({root,invocation:original,control,check:actual=>checkResourceLeaseControl(actual),recheck:async actual=>{checkResourceLeaseControl(actual);}}),db=new Database(":memory:");
+ try{await mkdir(join(root,"j"));let failure:Error|undefined;try{observeJavascriptDependencyOwnerBindingsReadV1(context,fixture.scope,fixture.generation,[{sourceDirectory:join(root,"source"),targetDirectory:join(root,"j",fixture.generation.slice(0,20),"node_modules")}],control);}catch(error){failure=error as Error;}expect(failure).toBeDefined();expect(failure!.message).toContain(fixture.scope);expect(failure!.message).toContain(fixture.generation);expect((failure!.cause as NodeJS.ErrnoException).code).toBe(fixture.causeCode);expect(db.query<{prefix:string},[string]>("select substr(?,1,20) prefix").get(fixture.generation)!.prefix).toBe("b".repeat(20));}finally{db.close();await rm(root,{recursive:true,force:true});}
+}));

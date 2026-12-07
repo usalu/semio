@@ -36,7 +36,7 @@ export const VERDICT_REUSE_FILE_SYSTEM_V1:VerdictReusePortsV1=Object.freeze({
  resolveBare:(specifier,directory)=>{try{const found=(globalThis as {Bun?:{resolveSync:(name:string,from:string)=>string}}).Bun?.resolveSync(specifier,directory);return found;}catch{return undefined;}},
 });
 
-const importPatterns=[/\b(?:import|export)\s+(?:type\s+)?(?:[^"'`;]*?\sfrom\s*)?["']([^"'\n]+)["']/gu,/\bimport\s*\(\s*["']([^"'\n]+)["']\s*\)/gu,/\brequire\s*\(\s*["']([^"'\n]+)["']\s*\)/gu];
+const importPatterns=[/\b(?:import|export)\b\s*(?:[^"'`;]*?\bfrom\s*)?["']([^"'\n]+)["']/gu,/\bimport\s*\(\s*["']([^"'\n]+)["']\s*\)/gu,/\brequire\s*\(\s*["']([^"'\n]+)["']\s*\)/gu];
 
 /** 🔎️ Every module specifier a source text names with a string literal: `import … from`, `export … from`, side effect imports, `import("x")` and `require("x")`. Specifiers inside comments are included (over approximation is safe for a key). */
 export function importSpecifiersOfTextV1(text:string):string[]{
@@ -73,7 +73,8 @@ export function importClosureOfFileV1(file:string,root:string,ports:VerdictReuse
    }
    if(target===undefined||seen.has(target))continue;
    if(seen.size>=policy.maximumClosureFiles){truncated=true;continue;}
-   seen.add(target);queue.push(target);
+   seen.add(target);
+   if(!target.endsWith(".json"))queue.push(target);
   }
  }
  seen.delete(file);

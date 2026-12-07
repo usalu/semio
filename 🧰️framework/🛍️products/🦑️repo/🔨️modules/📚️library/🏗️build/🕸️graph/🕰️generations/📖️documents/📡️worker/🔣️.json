@@ -39,10 +39,11 @@
           "--graph-policy": ["current"],
           "--workers": ["on", "off"]
         },
+        "inheritedCapacity": ["SEMIO_HOST_CAPACITY_GRANT", "SEMIO_HOST_CAPACITY_PLAN"],
         "decliningEnvironment": [
           "SEMIO_SCRIPT_PROCESS_INVOCATION", "SEMIO_SOURCE_SNAPSHOT", "SEMIO_SOURCE_SNAPSHOT_USED",
           "SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT", "SEMIO_BUILD_GRAPH_PATH", "SEMIO_BUILD_GRAPH_DIGEST", "SEMIO_BUILD_GENERATION_PIN",
-          "SEMIO_HOST_CAPACITY_GRANT", "SEMIO_HOST_CAPACITY_PLAN", "SEMIO_BUILD_GRAPH_VERIFY",
+          "SEMIO_BUILD_GRAPH_VERIFY",
           "SEMIO_NATIVE_STORAGE_REQUIRE", "SEMIO_NATIVE_STORAGE_PREFER"
         ],
         "storageSchema": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧬️schema/🔣️.json"

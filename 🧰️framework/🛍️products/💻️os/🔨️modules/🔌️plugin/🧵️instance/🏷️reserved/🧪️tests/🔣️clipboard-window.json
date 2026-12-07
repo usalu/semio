@@ -1,0 +1,9 @@
+{
+  "schema": "semio.clipboard.window-custody/v1",
+  "cases": [
+    { "action": "copy", "window": "left", "focused": "right", "expected": "left" },
+    { "action": "cut", "window": "right", "focused": "left", "expected": "right" },
+    { "action": "paste", "window": null, "focused": "left", "expected": null },
+    { "action": "other", "window": "left", "focused": "right", "expected": null }
+  ]
+}

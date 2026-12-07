@@ -21,8 +21,10 @@ const OPS = ["🌱️create", "🗑️delete", "🏷️rename", "♻️replace"]
 
 const json = (path: string): Record<string, unknown> => JSON.parse(readFileSync(path, "utf8"));
 
-/** 🗂️ Every schema document the generated mutation schema index knows, by \`$id\`, so Ajv resolves references on demand. */
-const INDEX: Record<string, string> = Object.assign({}, ...Object.values((json(join(REPO, "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index.json")).roots as Record<string, Record<string, string>>)));
+/** 🗂️ Every schema document the generated mutation schema index shards know, by \`$id\`, so Ajv resolves references on demand. */
+const SHARDS = join(REPO, "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index");
+const shardFiles = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap((entry) => entry.isDirectory() ? shardFiles(join(directory, entry.name)) : [join(directory, entry.name)]);
+const INDEX: Record<string, string> = Object.assign({}, ...shardFiles(SHARDS).map((file) => json(file).documents as Record<string, string>));
 
 /** 🧪️ Ajv validators for the four leaf payload schemas, their references loaded from the schema index. */
 async function oracle(): Promise<Record<(typeof OPS)[number], (value: unknown) => boolean>> {

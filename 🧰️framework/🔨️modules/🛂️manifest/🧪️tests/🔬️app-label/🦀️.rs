@@ -937,9 +937,22 @@ fn switch_alternative_declares_its_alternative_id_for_agents() {
 
 /// 🚦️ The history lane is exactly the seven framework-owned verbs; reserved history verbs come from contributions.
 #[test]
-fn history_action_definitions_are_the_seven_lane_verbs() {
+fn history_action_definitions_exclude_app_wide_undo_and_redo() {
     let ids: Vec<String> = history_action_definitions().into_iter().map(|action| action.id).collect();
-    assert_eq!(ids, ["undo", "redo", "commitCheckpoint", "createAlternative", SWITCH_ALTERNATIVE_ACTION_ID, "checkoutCheckpoint", semio_framework_manifest_actions::REVERT_TO_COMMAND_ACTION_ID]);
+    assert_eq!(ids, ["commitCheckpoint", "createAlternative", SWITCH_ALTERNATIVE_ACTION_ID, "checkoutCheckpoint", semio_framework_manifest_actions::REVERT_TO_COMMAND_ACTION_ID]);
+    let commands = semio_framework_manifest_actions::history_command_definitions();
+    assert_eq!(commands.iter().map(|command| command.id.as_str()).collect::<Vec<_>>(), ["undo", "redo"]);
+}
+#[test]
+fn clipboard_commands_keep_the_fixture_shortcuts() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("📋️clipboard-commands.json")).expect("clipboard fixture");
+    let commands = semio_framework_manifest_actions::clipboard_command_definitions();
+    assert_eq!(commands.len(), fixture.as_array().unwrap().len());
+    for (command, row) in commands.iter().zip(fixture.as_array().unwrap()) {
+        assert_eq!(Some(command.id.as_str()), row["id"].as_str());
+        assert_eq!(command.keybindings.iter().map(|binding| binding.chord.as_str()).collect::<Vec<_>>(), [row["chord"].as_str().unwrap()]);
+        assert_eq!(command.kind, semio_framework_manifest_actions::ActionKind::Clipboard);
+    }
 }
 //#endregion 🌿️HistoryLane
 

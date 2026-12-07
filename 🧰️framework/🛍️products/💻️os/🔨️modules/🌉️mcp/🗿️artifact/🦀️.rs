@@ -115,6 +115,9 @@ fn resolve_plugin_export_formats(plugin_id: &str) -> Result<Vec<String>, Gateway
 
 //#region 🔖️Handlers
 
+/// ⏱️ The wall one `artifact_export` call may take end to end: the MCP client's 240 s per-call budget less the margin its typed budget fault needs to travel back.
+const EXPORT_CALL_WALL: std::time::Duration = std::time::Duration::from_secs(225);
+
 /// 🌎️ Projects the binding `artifact_open` just minted for a HUB document — see
 /// `crate::schema::session_document_shape` for why `writePath` is a fact the agent is owed before it
 /// spends a mutation rather than a detail it discovers when one goes nowhere.
@@ -401,7 +404,7 @@ fn artifact_export_handler(workspace: &Option<Arc<HeadlessWorkspace>>, arguments
         let mut previous = previous_progress.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if previous.replace((phase, fraction)) == Some((phase, fraction)) { return; }
         job_registry().report_progress(&reporter, phase.at(fraction), Some(format!("exporting: {}", phase.id())));
-    });
+    }).with_deadline(std::time::Instant::now() + EXPORT_CALL_WALL);
     let worker_job = job_id.clone();
     let worker_succeeded = Arc::new(AtomicBool::new(false));
     let settled = Arc::clone(&worker_succeeded);

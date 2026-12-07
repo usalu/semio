@@ -1,0 +1,27 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/os/spr/command/tests/mutation-laws/mutation/add-counter-four-times/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/🧪️testing/🧬️mutation-laws/🧬️mutations/4️⃣add-counter-four-times/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/os/spr/command/tests/mutation-laws/mutation/add-counter-sequence/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/🧪️testing/🧬️mutation-laws/🧬️mutations/🔢️add-counter-sequence/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/os/spr/command/tests/mutation-laws/mutation/add-counter-then-notify-foreign/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/🧪️testing/🧬️mutation-laws/🧬️mutations/🌐️add-counter-then-notify/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/os/spr/command/tests/mutation-laws/mutation/add-counter-twice/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/🧪️testing/🧬️mutation-laws/🧬️mutations/✌️add-counter-twice/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/os/spr/command/tests/mutation-laws/mutation/add-counter/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/🧪️testing/🧬️mutation-laws/🧬️mutations/➕️add-counter/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/os/spr/command/tests/registry/mutation/rename-mini/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/🧪️testing/📔️registry/🧬️mutations/📛️rename-mini/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/os/spr/fixtures/mutation-laws/mutation/add-counter/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧪️testing/🧬️mutation-laws/🧬️mutations/➕️add-counter/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/os/spr/fixtures/mutation-laws/mutation/add-missing-counter/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧪️testing/🧬️mutation-laws/🧬️mutations/🚫️add-missing-counter/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/os/spr/fixtures/mutation-laws/mutation/add-observed-counter/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧪️testing/🧬️mutation-laws/🧬️mutations/👁️add-observed-counter/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/os/spr/fixtures/mutation-laws/mutation/add-rejected-counter/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧪️testing/🧬️mutation-laws/🧬️mutations/⛔️add-rejected-counter/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/os/spr/fixtures/mutation-laws/mutation/add-unchecked-counter/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧪️testing/🧬️mutation-laws/🧬️mutations/🐛️add-unchecked-counter/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/spr/command/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/spr/history/identity/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛂️identity/🧬️schema/🔣️.json",
+    "semio.history.original-conflict-receiving.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/⚔️conflict/🧬️schema/🔣️.json",
+    "semio.history.original-file-receiving.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🧬️schema/🔣️.json",
+    "semio.history.original-identity-record-receiving.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📇️identity-records/🧬️schema/🔣️.json",
+    "semio.history.original-paged-edit-index.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/📋️records/📦️paged/🧬️schema/🔣️.json",
+    "semio.history.original-retained-deflate.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🗜️deflate/🧬️schema/🔣️.json",
+    "semio.history.original-source/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/👁️source/🧬️schema/🔣️.json",
+    "semio.history.original-transition-payload-validation.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🔀️transition/🛂️payload/🧬️schema/🔣️.json",
+    "semio://framework/app-document-identity/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧬️schema/🪪️document-identity/🔣️.json"
+  }
+}

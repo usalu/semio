@@ -433,6 +433,6 @@ export function toolJobTypedPersistentFoundation(source: string): boolean {
     selection.body.includes("MaintenanceTool::Awaiting") &&
     worker.body.includes("for _ in 0..INTERACTIVE_TURN_WORKER_PUMPS") &&
     worker.body.includes("operation.drive_worker_step(same)") &&
-    worker.body.includes("INTERACTIVE_TURN_WORKER_WALL_US")
+    worker.body.includes("interactive_turn_worker_wall_reached")
   );
 }

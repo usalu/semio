@@ -7,7 +7,7 @@
     { "id": "layout-preview", "windowKindId": "layout-preview" }
   ],
   "baseConfig": { "activePageId": "page-1", "activeUtility": "select", "camera": { "x": 0, "y": 0, "zoom": 1 } },
-  "baseTransient": { "dropPreview": { "kind": "", "x": 0, "y": 0 }, "engagementInput": "" },
+  "baseTransient": { "dropPreview": { "kind": "", "x": 0, "y": 0 } },
   "configMutations": [
     { "windowId": "layout-left", "windowKindId": "layout-blueprint", "mutation": { "kind": "update", "patch": { "activePageId": "page-left", "camera": { "x": 12, "y": -8, "zoom": 2 } } } },
     { "windowId": "layout-right", "windowKindId": "layout-blueprint", "mutation": { "kind": "update", "patch": { "activePageId": "page-right", "camera": { "x": -21, "y": 5, "zoom": 0.75 } } } },
@@ -15,9 +15,9 @@
     { "windowId": "layout-left", "windowKindId": "layout-blueprint", "mutation": { "kind": "update", "patch": {} } }
   ],
   "transientMutations": [
-    { "windowId": "layout-left", "windowKindId": "layout-blueprint", "mutation": { "kind": "snapshot", "transient": { "dropPreview": { "kind": "text", "x": 4, "y": 9 }, "engagementInput": "export png" } } },
-    { "windowId": "layout-right", "windowKindId": "layout-blueprint", "mutation": { "kind": "snapshot", "transient": { "dropPreview": { "kind": "image", "x": 18, "y": 3 }, "engagementInput": "undo" } } },
-    { "windowId": "layout-left", "windowKindId": "layout-blueprint", "mutation": { "kind": "snapshot", "transient": { "dropPreview": { "kind": "", "x": 0, "y": 0 }, "engagementInput": "", "transformTool": { "states": ["streaming"], "verb": "translateSelection", "authoringSeed": "seed-left", "baseRevision": "00ff", "transaction": { "id": "tx-0123456789abcdef", "tool": "s.layout.layout@1/*#editor#translateSelection" }, "entries": [{ "key": "frames:0", "mutation": { "DragFrames": { "pageId": "page-left", "targets": ["frame-1"], "dx": 12.5, "dy": -4.0 } } }] } } } }
+    { "windowId": "layout-left", "windowKindId": "layout-blueprint", "mutation": { "kind": "snapshot", "transient": { "dropPreview": { "kind": "text", "x": 4, "y": 9 } } } },
+    { "windowId": "layout-right", "windowKindId": "layout-blueprint", "mutation": { "kind": "snapshot", "transient": { "dropPreview": { "kind": "image", "x": 18, "y": 3 } } } },
+    { "windowId": "layout-left", "windowKindId": "layout-blueprint", "mutation": { "kind": "snapshot", "transient": { "dropPreview": { "kind": "", "x": 0, "y": 0 }, "transformTool": { "states": ["streaming"], "verb": "translateSelection", "authoringSeed": "seed-left", "baseRevision": "00ff", "transaction": { "id": "tx-0123456789abcdef", "tool": "s.layout.layout@1/*#editor#translateSelection" }, "entries": [{ "key": "frames:0", "mutation": { "DragFrames": { "pageId": "page-left", "targets": ["frame-1"], "dx": 12.5, "dy": -4.0 } } }] } } } }
   ],
   "rejections": [
     { "windowId": "missing-layout", "claimedWindowKindId": "layout-blueprint", "code": "layout-window-stale" },

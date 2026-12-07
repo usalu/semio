@@ -18,24 +18,28 @@ afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});}
 const host=(available:number):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:65536,availableMegabytes:available,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10});
 const owner=(directory:string):string|undefined=>{try{return readFileSync(join(directory,"lock","owner"),"utf8");}catch{return undefined;}};
 const peer=process.ppid>1?process.ppid:1;
-const breakAndTake=(directory:string):string=>{const later=Date.now()+policy.wait.lockStaleMilliseconds+1000;expect(takeHostLockV1(directory,later,policy,peer),"the peer finds the stalled holder's lock stale and breaks it").toBe(false);expect(takeHostLockV1(directory,later,policy,peer),"then the peer takes the lock").toBe(true);return owner(directory)!;};
+const gone=():number=>{const child=spawnSync(process.execPath,["-e",""]);return child.pid;};
+const alive=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch{return false;}};
+const vanish=(pid:number):void=>{process.kill(pid,"SIGKILL");for(let waited=0;alive(pid)&&waited<5000;waited+=5)Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,5);expect(alive(pid),"the holder is gone").toBe(false);};
+const orphan=():number=>Number(spawnSync("sh",["-c","sleep 60 >/dev/null 2>&1 & echo $!"],{encoding:"utf8"}).stdout.trim());
+const breakAndTake=(directory:string):string=>{const now=Date.now();expect(takeHostLockV1(directory,now,policy,peer),"the peer finds the vanished holder's lock dead and breaks it").toBe(false);expect(takeHostLockV1(directory,now,policy,peer),"then the peer takes the lock").toBe(true);return owner(directory)!;};
 
 test("A holder that stalled past the lock's staleness while a peer broke and took the lock gives back nothing: the peer's lock survives the holder's release",async()=>{
- const directory=fresh();let taken:string|undefined;
+ const directory=fresh(),holder=orphan();let taken:string|undefined;
  const request:HostRequestV1={id:newHostCapacityIdV1(),operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:1000,perJobMegabytes:0,cpuPerJob:1};
- await withHostCapacityV1({directory,policy,request,pid:process.pid,environment:{LANG:"en_US.UTF-8"},sample:async()=>({host:host(40000),swappedOutMegabytes:0}),control:{signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined},write:line=>{if(taken===undefined&&line.includes("admitted"))taken=breakAndTake(directory);}},async()=>undefined);
+ await withHostCapacityV1({directory,policy,request,pid:holder,environment:{LANG:"en_US.UTF-8"},sample:async()=>({host:host(40000),swappedOutMegabytes:0}),control:{signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined},write:line=>{if(taken===undefined&&line.includes("admitted")){vanish(holder);taken=breakAndTake(directory);}}},async()=>undefined);
  expect(taken,"the stall happened inside the admission's lock").toBeDefined();
  expect([existsSync(join(directory,"lock")),owner(directory)],"the peer still holds the lock it took").toEqual([true,taken]);
  (gate as unknown as {releaseHostLockV1?:(directory:string,pid:number)=>void}).releaseHostLockV1?.(directory,peer);
 });
 
 test("A growth whose holder lost the lock while it stalled writes no grown row under the peer's lock",async()=>{
- const directory=fresh(),published:HostGrantV1[]=[];let taken:string|undefined;
+ const directory=fresh(),holder=gone(),published:HostGrantV1[]=[];let taken:string|undefined;
  const full:HostRequestV1={id:"growfenced1",operation:"run",priority:"batch",minimumJobs:1,preferredJobs:8,fixedMegabytes:1000,perJobMegabytes:1000,cpuPerJob:1};
  const row:HostGrantV1={id:full.id,operation:"run",jobs:1,cpu:1,reservedMegabytes:2000,admittedAtMs:Date.now()-3_600_000,observedMegabytes:500,pid:process.pid,startMs:ownProcessIdentityV1().startMs,bootAtMs:1};
  const optional=gate as unknown as {releaseHostLockV1?:(directory:string,pid:number)=>void;holdsHostLockV1?:(directory:string,pid:number)=>boolean};
  const ledger={protocol:schema.definitions.Protocol.const,takeLock:takeHostLockV1,releaseLock:optional.releaseHostLockV1,holdsLock:optional.holdsHostLockV1,readGrants:()=>[row],readWaiters:()=>[],queuePath:(root:string,at:number,id:string)=>join(root,"queue",`${at}-${id}.json`),sample:async()=>host(40000)} as unknown as HostUpgradeLedgerV1;
- const grown=await growHostGrantV1({ledger,directory,policy,full,now:Date.now,pid:process.pid,language:"en",write:()=>undefined,state:()=>{taken??=breakAndTake(directory);return row;},publish:next=>{published.push(next);},settled:()=>({attempts:1,jobs:8}),settle:()=>undefined});
+ const grown=await growHostGrantV1({ledger,directory,policy,full,now:Date.now,pid:holder,language:"en",write:()=>undefined,state:()=>{taken??=breakAndTake(directory);return row;},publish:next=>{published.push(next);},settled:()=>({attempts:1,jobs:8}),settle:()=>undefined});
  expect(taken,"the stall happened inside the growth's lock").toBeDefined();
  expect([grown,published.length],"no growth is decided or written under a lock the holder no longer owns").toEqual([undefined,0]);
  expect(owner(directory),"the peer still holds the lock it took").toBe(taken);

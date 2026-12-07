@@ -1,0 +1,11 @@
+{
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/📋️report/🧪️tests/native-version.rs",
+  "platforms": [
+    "win32",
+    "darwin",
+    "linux"
+  ],
+  "runner": "cargo-test",
+  "mode": "cargo",
+  "package": "semio-framework-repo-tool-report"
+}

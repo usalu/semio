@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Apply Filter",
-  "description": "One menu filter: the layer, the filter and its amount (0 for a filter without one). Target and selection are the session's; a flip mirrors the whole image.",
+  "description": "One menu filter: the layer, an explicit filter and amount, or currentFilterConfiguration for the current session choice. Target and selection are the session's; a flip mirrors the whole image.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -30,7 +30,8 @@
         "threshold",
         "posterize",
         "blur",
-        "sharpen"
+        "sharpen",
+        "currentFilterConfiguration"
       ]
     },
     "amount": {

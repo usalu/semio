@@ -11,11 +11,10 @@ mod peaks;
 
 #[path="../🔒️lock/🦀️.rs"]
 mod cargo_locks;
+use semio_framework_repo_limits_inventory::{module_paths,rust_source};
 use semio_framework_toml_syntax as toml;
 
 use semio_framework_rust_syntax as rust_syntax;
-#[path="../🧾️rust-source/🦀️.rs"]
-mod rust_source;
 #[path="../🔁️retire-cold/🦀️.rs"]
 mod derive;
 #[path="../🐞️probes/🦀️.rs"]

@@ -116,6 +116,52 @@ fn parse_unit(args: &[String], var: &dyn Fn(&str) -> Option<String>) -> Option<U
     })
 }
 
+const POST_LINK_TARGET: &str = "post-link";
+const POST_LINK_TOOLS: [(&str, &str); 3] = [("wasm-bindgen", "wasm_bindgen"), ("wasm-opt", "wasm_opt"), ("wasm-tools", "wasm_tools")];
+const POST_LINK_PROBES: [&str; 5] = ["--version", "-V", "--help", "-h", "help"];
+
+/// 🛠️ Names the post-link wasm tool a program file stands for (`wasm-bindgen`, `wasm-opt`, `wasm-tools`, with or without `.exe`).
+fn post_link_tool(program: &std::ffi::OsStr) -> Option<(&'static str, &'static str)> {
+    let name = std::path::Path::new(program).file_stem()?.to_str()?.to_ascii_lowercase();
+    POST_LINK_TOOLS.iter().copied().find(|(tool, _)| *tool == name)
+}
+
+/// 🛠️ Reads the admission unit of one post-link tool run: the tool as the crate, `post-link` as the target and the input wasm as the source; `None` for probes and runs without an input wasm.
+fn parse_tool_unit(tool: (&str, &str), args: &[String]) -> Option<Unit> {
+    if args.iter().any(|arg| POST_LINK_PROBES.contains(&arg.as_str())) { return None; }
+    let input = args.iter().find(|arg| !arg.starts_with('-') && arg.to_ascii_lowercase().ends_with(".wasm"))?;
+    let source = absolute(input);
+    let path = std::path::Path::new(&source);
+    let stem: String = path.file_stem()?.to_string_lossy().chars().map(|character| if character.is_ascii_alphanumeric() { character } else { '_' }).collect();
+    Some(Unit {
+        crate_name: tool.1.to_string(),
+        package: tool.0.to_string(),
+        version: String::new(),
+        target: POST_LINK_TARGET.to_string(),
+        crate_types: vec!["bin".to_string()],
+        out_dir: path.parent().map(|parent| parent.to_string_lossy().into_owned()).unwrap_or_default(),
+        extra_filename: format!("-{stem}"),
+        codegen_units: None,
+        lto: None,
+        source,
+        manifest_dir: String::new(),
+        primary: false,
+        emits_link: false,
+        build_script_out_dir: None,
+        externs: Vec::new(),
+    })
+}
+
+/// 🛠️ Finds a post-link tool run among the process arguments: the real program and the arguments that belong to it. A copy of this executable named like the tool (`SEMIO_POST_LINK_<TOOL>` holds the real executable) or `<scheduler> <tool> <arguments>` both stand in front of the tool.
+fn post_link_run(arguments: &[OsString]) -> Option<(OsString, Vec<OsString>)> {
+    if let Some((tool, _)) = arguments.first().and_then(|own| post_link_tool(own)) {
+        let real = env::var_os(format!("SEMIO_POST_LINK_{}", tool.to_ascii_uppercase().replace('-', "_")))?;
+        return Some((real, arguments[1..].to_vec()));
+    }
+    let program = arguments.get(1).filter(|program| post_link_tool(program).is_some())?;
+    Some((program.clone(), arguments[2..].to_vec()))
+}
+
 /// 📍️ Resolves a path rustc received relative to its working directory, so the broker sees the same file.
 fn absolute(path: &str) -> String {
     if path.is_empty() || std::path::Path::new(path).is_absolute() { return path.to_string(); }
@@ -854,6 +900,18 @@ fn scheduled(rustc: &OsString, args: &[OsString], unit: &Unit, endpoint: &str, p
 
 /// 🚀️ Entry: `semio-build-scheduler <rustc> <args…>`.
 fn main() -> ExitCode {
+    let process: Vec<OsString> = env::args_os().collect();
+    if let Some((program, args)) = post_link_run(&process) {
+        let text: Vec<String> = args.iter().map(|arg| arg.to_string_lossy().into_owned()).collect();
+        let unit = post_link_tool(&program).and_then(|tool| parse_tool_unit(tool, &text));
+        return match (unit, env::var("SEMIO_BUILD_BROKER").ok(), env::var("SEMIO_BUILD_PASS").ok()) {
+            (Some(unit), Some(endpoint), Some(pass)) => scheduled(&program, &args, &unit, &endpoint, &pass).unwrap_or_else(|error| {
+                eprintln!("semio-build-scheduler: {error}");
+                ExitCode::from(if error.contains(PARENT_MEMORY_TAG) { PARENT_MEMORY_EXIT } else { 1 })
+            }),
+            _ => passthrough(&program, &args, false),
+        };
+    }
     let mut arguments = env::args_os().skip(1);
     if matches!(arguments.next().as_deref(), Some(value) if value == "--semio-scheduler-source") {
         println!("{}", option_env!("SEMIO_SCHEDULER_SOURCE_DIGEST").unwrap_or(""));
@@ -889,6 +947,27 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 🧪️ The post-link tool list is the one the admission schema declares, and a tool unit is the `post-link` binary of its input wasm.
+    #[test]
+    fn post_link_units_follow_the_schema() {
+        let schema = include_str!("🧬️schema/🔣️.json");
+        for (tool, crate_name) in POST_LINK_TOOLS {
+            assert!(schema.contains(&format!("\"{tool}\": {{\"crate\": \"{crate_name}\"")), "{tool}");
+            assert_eq!(post_link_tool(std::ffi::OsStr::new(&format!("/bin/{tool}.exe"))), Some((tool, crate_name)));
+        }
+        assert!(schema.contains(&format!("\"target\": \"{POST_LINK_TARGET}\"")));
+        assert_eq!(post_link_tool(std::ffi::OsStr::new("rustc")), None);
+        let args: Vec<String> = ["/in/app.wasm", "--out-dir", "/out", "--typescript"].map(String::from).to_vec();
+        let unit = parse_tool_unit(("wasm-bindgen", "wasm_bindgen"), &args).expect("tool unit");
+        assert_eq!((unit.crate_name.as_str(), unit.target.as_str(), unit.source.as_str(), unit.extra_filename.as_str()), ("wasm_bindgen", "post-link", "/in/app.wasm", "-app"));
+        assert!(!unit.primary && unit.crate_types == ["bin"]);
+        assert!(parse_tool_unit(("wasm-bindgen", "wasm_bindgen"), &["--version".to_string()]).is_none());
+        assert!(parse_tool_unit(("wasm-opt", "wasm_opt"), &["-O3".to_string()]).is_none());
+        let run = post_link_run(&["scheduler", "/x/wasm-opt", "in.wasm"].map(OsString::from));
+        assert_eq!(run, Some((OsString::from("/x/wasm-opt"), vec![OsString::from("in.wasm")])));
+        assert_eq!(post_link_run(&["scheduler", "rustc", "a.rs"].map(OsString::from)), None);
+    }
 
     /// 🧪️ A busy pipe is retried until it opens, a hard failure or an exhausted budget is returned as is.
     #[test]

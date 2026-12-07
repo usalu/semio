@@ -1,0 +1,14 @@
+{
+  "base": {"agent":"agent","workspace":"workspace","class":"test","priority":"agent","depth":0},
+  "requests": [
+    {"id":"owner","key":"selection-a","group":"cargo","part":"part-a","reserve":32,"job":"owner","admission":"queued"},
+    {"id":"peer","key":"selection-b","group":"cargo","part":"part-b","reserve":64,"job":"owner","admission":"merged"},
+    {"id":"late","key":"selection-a","reserve":128,"job":"owner","admission":"attached"},
+    {"id":"later","key":"selection-c","group":"cargo","part":"part-c","reserve":96,"job":"later","admission":"queued"}
+  ],
+  "reserve":64,
+  "parts":{"owner":"part-a","peer":"part-b"},
+  "completion":{"owner":"failed","peer":"split"},
+  "verdicts":{"owner":"failed","peer":"split","late":"failed"},
+  "splitRetry":["owner","owner~split"]
+}

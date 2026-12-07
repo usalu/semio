@@ -1,0 +1,269 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Policy": {
+      "description": "Every post-link stage of a component run (transpile, optimize, browser) is admitted against a memory budget before it starts, so the stages of one run never start all at once. The budget is the job's own capacity grant (`repo capacity run --memory`) or, without a grant, the memory share of the driver less its reserve. A stage declares its cold peak as `baseMegabytes + megabytesPerInputMegabyte * input megabytes`, or names the post-link tool whose admission schema (`postLink.tools`) already declares it (`wasm-opt`: the same estimate the broker uses for a wasm-opt unit). A recorded peak of a comparable input replaces the cold estimate like it does for a compile unit. A stage the table does not name uses `unknown`. A stage alone may exceed the grant only when the host has the room (admission `available`), it never starts while the warden is at danger or shedding, so the warden does not have to cancel it.",
+      "const": {
+        "version": 1,
+        "stages": {
+          "transpile": {
+            "baseMegabytes": 512,
+            "megabytesPerInputMegabyte": 16
+          },
+          "optimize": {
+            "postLink": "wasm-opt"
+          },
+          "browser": {
+            "baseMegabytes": 384,
+            "megabytesPerInputMegabyte": 8
+          }
+        },
+        "unknown": {
+          "baseMegabytes": 256,
+          "megabytesPerInputMegabyte": 8
+        },
+        "heldLogMilliseconds": 30000
+      }
+    },
+    "Messages": {
+      "const": {
+        "en": {
+          "grant": "stage {stage} of {component} is held back: it needs about {predicted} MB, the {running} running stage(s) hold {held} MB of the {budget} MB grant; waited {seconds} s"
+        },
+        "de": {
+          "grant": "Stufe {stage} von {component} wird zurückgehalten: sie braucht etwa {predicted} MB, die {running} laufende(n) Stufe(n) halten {held} MB der {budget} MB Zusage; {seconds} s gewartet"
+        }
+      }
+    },
+    "Host": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "totalBytes",
+        "availableBytes",
+        "level"
+      ],
+      "properties": {
+        "totalBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "availableBytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "level": {
+          "enum": [
+            "calm",
+            "guard",
+            "danger",
+            null
+          ]
+        },
+        "trigger": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "shedding": {
+          "type": "boolean"
+        },
+        "swapOutBytesPerSecond": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "input",
+        "expected"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "budgetBytes",
+            "running",
+            "waiters",
+            "host"
+          ],
+          "properties": {
+            "budgetBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "allowanceBytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "running": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "waiters": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "host": {
+              "$ref": "#/definitions/Host"
+            },
+            "waitedMilliseconds": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "expected": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "admitted",
+            "held"
+          ],
+          "properties": {
+            "admitted": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "held": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "grant",
+                  "available",
+                  "warden",
+                  "swap"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "Scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "budgetBytes",
+        "stages",
+        "host",
+        "expected"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "budgetBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "allowanceBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "predictedBytes",
+              "durationMs"
+            ],
+            "properties": {
+              "predictedBytes": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "durationMs": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "host": {
+          "$ref": "#/definitions/Host"
+        },
+        "expected": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "maxConcurrent",
+            "peakBytes",
+            "makespanMs"
+          ],
+          "properties": {
+            "maxConcurrent": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "peakBytes": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "makespanMs": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
+    },
+    "Corpus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cases",
+        "scenarios"
+      ],
+      "properties": {
+        "cases": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/Case"
+          }
+        },
+        "scenarios": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/Scenario"
+          }
+        }
+      }
+    }
+  }
+}

@@ -24,8 +24,10 @@ name = "test-file-verdict"
 path = "../../🧪️tests/🧪️test-verb-planning/verdict.rs"
 
 [dependencies]
+semio-framework-print-tectonic-custody = { path = "../../../../../📓️print/🔨️modules/🖨️tectonic-template-compilation/🔧️toolchain/📦️packages/🦀️rust" }
 semio-framework-repo-scheduler-identity = { path = "../../../📚️library/🏗️build/🧭️invocation/🗓️schedule/🔑️identity/📦️packages/🦀️rust" }
 semio-framework-repo-scheduler-ticket = { path = "../../../📚️library/🏗️build/🗓️scheduler/🎟️ticket/📦️packages/🦀️rust" }
+semio-framework-agent-sessions = { path = "../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
 semio-framework-capacity-ledger = { path = "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📦️packages/🦀️rust" }
 semio-framework-capacity-run-admission = { path = "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/📦️packages/🦀️rust" }
 semio-framework-capacity-run-request = { path = "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/📦️packages/🦀️rust" }
@@ -83,6 +85,7 @@ semio-framework-rust-syntax = { path = "../../../../../../🔨️modules/📚️
 semio-framework-runtime-language = { path = "../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
 semio-framework-repo-source-materialization = { path = "../../../📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/📦️packages/🦀️rust" }
 semio-framework-repo-mcp = { path = "../../../🔌️mcp/📦️packages/🦀️rust" }
+machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
 semio-framework-process-metrics = { path = "../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/📦️packages/🦀️rust" }
 semio-framework-repo-metrics = { path = "../../../📊️metrics/📦️packages/🦀️rust" }
 semio-framework-repo-model = { path = "../../../📐️model/📦️packages/🦀️rust" }

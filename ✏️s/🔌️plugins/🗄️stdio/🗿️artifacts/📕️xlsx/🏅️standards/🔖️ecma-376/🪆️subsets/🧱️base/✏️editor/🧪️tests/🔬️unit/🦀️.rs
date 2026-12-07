@@ -412,8 +412,8 @@ async fn labels_resolve_in_both_languages_from_the_catalog() {
 
 #[semio_framework_async_macros::async_test]
 async fn edit_layout_titles_come_from_the_localized_window_kind_label() {
-    let semio_plugin::WindowLayoutNode::Stack { children, .. } = edit::layout().root else { panic!("expected a stack layout") };
-    assert!(children.iter().all(|window| matches!(window, semio_plugin::WindowLayoutNode::Window { title: None, .. })));
+    let semio_plugin::WindowLayoutNode::Split { children, .. } = edit::layout().root else { panic!("expected separate windows") };
+    assert_eq!(children.len(), 3);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -740,5 +740,59 @@ fn retained_array_input_delivers_then_retires_its_original_owners() {
         }
         assert!(input.terminal_is_empty());
         fixture.finish();
+    }
+}
+
+#[test]
+fn workbook_commands_replay_and_save_in_the_same_order_read_by_calamine() {
+    use calamine::Reader;
+    use semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand;
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx;
+    use store::OpBinary;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/workbook-commands.json")).unwrap();
+    let mut snapshot = build_minimal_xlsx(XlsxWorkbook {
+        sheets: vec![XlsxSheet { name: "Sheet 0".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::Number(12.0) }] }],
+        ..Default::default()
+    });
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let definition = create_xlsx_editor();
+    let move_command = definition.commands.iter().find(|command| command.id == "move-worksheet").unwrap();
+    let position = move_command.args.iter().find(|arg| arg.id == "position").unwrap();
+    let semio_plugin::ArgSchema::Number { min, max, step, integer, .. } = &position.schema else { panic!("worksheet position must be numeric") };
+    assert!(position.required && *integer);
+    assert_eq!((*min, *max, *step), (Some(1.0), Some(f64::from(u32::MAX)), Some(1.0)));
+    for row in fixture.as_array().unwrap() {
+        let action = row["action"].as_str().unwrap();
+        assert!(definition.commands.iter().any(|command| command.id == action), "{action} must be a workbook command");
+        let args = semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(&row["args"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+        let command = XlsxEditor::command_from_action(action, &mut Some(args), &mut None).unwrap();
+        let SnapshotEditingCommand::Native(native) = &command else { panic!("expected native command") };
+        assert_eq!(native.action_id(), action);
+        let wire = command.encode_op().unwrap();
+        assert_eq!(xlsx_native_edit_encoded_size(&command), Some(wire.len()));
+        assert_eq!(<SnapshotEditingCommand<XlsxEditorCommand>>::decode_op(&wire).unwrap().encode_op().unwrap(), wire);
+        let emitted = xlsx_set_cell_emit(&snapshot, native, None);
+        if row["refused"].as_bool() == Some(true) {
+            assert!(emitted.is_err(), "{row}");
+        } else {
+            for mutation in emitted.unwrap().artifact_mutations {
+                assert!(apply_xlsx_mutation(&mut snapshot, &mutation).messages().is_empty(), "{mutation:?}");
+            }
+        }
+        let bytes = XlsxEditor::encode_natural_file(&snapshot).unwrap();
+        let mut reference: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();
+        let expected: Vec<_> = row["sheets"].as_array().unwrap().iter().map(|name| name.as_str().unwrap()).collect();
+        assert_eq!(reference.sheet_names(), expected, "{row}");
+        assert_eq!(reference.worksheet_range("Sheet 0").unwrap().get_value((0, 0)), Some(&calamine::Data::Float(12.0)));
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn worksheet_navigator_and_grid_are_distinct_registered_windows() {
+    let definition = create_xlsx_editor();
+    for id in ["framework.window.tree", "framework.window.table"] {
+        let window = definition.window_kinds.iter().find(|window| window.id == id).expect("separate worksheet window is registered");
+        assert!(window.interactions.iter().any(|interaction| interaction.as_str() == "worksheets"));
     }
 }

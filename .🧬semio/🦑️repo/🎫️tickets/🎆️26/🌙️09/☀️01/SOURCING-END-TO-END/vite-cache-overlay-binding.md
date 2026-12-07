@@ -1,0 +1,5 @@
+# Vite Cache Overlay Binding
+
+The retained c9 overlay reached dependency binding and rejected `🧰️framework/node_modules/.vite`: the generated cache is a live directory, but package traversal treated it as a workspace package and linked the overlay to it. The land binder and bounded and pinned traversals now share the schema-owned reserved `.vite` name. Binding removes only a pre-existing symbolic link at that name and leaves a real overlay cache directory private. Other dependency names, `.bin`, scoped packages, and workspace package escape checks retain their behavior.
+
+The language-neutral fixture is checked independently by Ajv and SQLite. A real filesystem test covers root and nested caches, stale links, `.bin`, and a workspace package link escaping the overlay. The test failed before the change and passed afterwards. The full focused dependency suite passed: 8 tests, 48 assertions. Existing source-cut tests were updated to supply the now-required explicit `--source-cut` request. No native build was started; actual retained startup remains a separate verification.

@@ -83,3 +83,33 @@ Limit: the hub and the TS e2e hold no CAD engine, so they prove byte-exact event
 - stdio-cad TS: the only TS test is `🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🛠️cad/🧪️tests/🔬️runtime-groups.test.ts`; bun run: 2 pass, 158 expect calls. The `registered-surfaces` test is Rust (`🗂️registered-surfaces/🦀️.rs`); the hub CAD composition (`🌎️hub/🧩️compositions/📐️cad/🧪️tests`) has only Rust tests (assembly, surface, convergence), no TS.
 - `🔬️convergence/🦀️.rs` read against its dependencies: `admit_document_archive_load` (sync, `Result`), `settle_document_archive_load` (async, takes `fixture_identity()`), `dispatch_original_fixture_command` (same argument shape as the existing `history-and-convergence` law), `PluginApp::document_archive`, `semio_plugin::PluginApp` export, `DocumentArchivePack.members` entries with `reference`/`owner`/`envelope_pack` (derives `PartialEq`), `addObject` action (`AddObject.typology` is optional, so `None` args are valid), dev-dependencies present. No compile issue found statically; unverified by a compile.
 - Waiting for the Rust agent's artifact test results before running the hub cargo laws.
+
+## Round 4 (2026-12-06, verification pass; interim, see final lines)
+| Command | Result |
+|---|---|
+| `repo test-file -- 🌎️hub/🧪️tests/🤝️two-client-document/📐️cad-authenticated-root/🧪️tests/🟦️.ts` | green, 6 pass, 0 fail (includes fixture schema, base64 round trip, hash chain, convergence law cases) |
+| `repo test-file -- 🌎️hub/🧪️tests/🔐️cad-root-ingress/🧪️tests/🟦️.ts` | green, 3 pass, 0 fail |
+| `repo test-file -- .../📐️cad-authenticated-root/🧬️convergence/🟦️.ts` | exit 2, 0 run: it is the law module, not a test file; its law is exercised by the `🧪️tests/🟦️.ts` run above |
+| Fixture `🌎️hub/🧪️tests/🧫️fixtures/📐️cad-mutation-envelopes-v1/🔣️.json` | present (4766 bytes, materialised in round 5); drift and replica Rust tests queued (below) |
+| `repo test-file -- <mutations 🔬️unit/🦀️.rs>` (drift + replica) | started, cold build under capacity starvation (load 8 to 17, memory floor), logs `🗑️generated/r6-mutations.txt` |
+| `repo test-file` hub laws: cad `🔬️convergence`, bin-unit `📐️cad-convergence-laws`, stdio-cad `🧪️tests/🗂️registered-surfaces` (script `run-hub-cad-round6.sh`) | started sequentially, log `🗑️generated/r6-hub.txt` |
+| `repo typecheck -- 🌎️hub/🧪️tests/🤝️two-client-document/📐️cad-authenticated-root/🟦️.ts` | waited over 2800 s for a 4 GB capacity grant, log `🗑️generated/r6-tc.txt` |
+| Live e2e `repo ./📜️script.ts test authenticated-cad` | not run: needs a release hub build plus the live acceptance gate, which cannot be admitted on this host (0 to 2 GB spare of the 2 GB floor, the cold dev cargo build alone takes over 1 h) |
+
+### Round 4 final state (2026-12-06)
+- GREEN: the fixture generator crate run `repo test-file -- <mutations 🔬️unit/🦀️.rs>`: 1 file passed, 112 pass, 0 fail in 6961 s (includes `the_hub_envelope_fixture_has_no_drift` against the committed `🧫️fixtures/📐️cad-mutation-envelopes-v1/🔣️.json` and the two-replica hash test). The committed fixture equals the generated output; no regeneration needed.
+- GREEN TS: cad-authenticated-root `🧪️tests/🟦️.ts` 6 pass (covers the `🧬️convergence` law, which is a module and not a test file: `test-file` exit 2 on it), cad-root-ingress `🧪️tests/🟦️.ts` 3 pass.
+- NOT VERIFIED (infrastructure, no code failure observed):
+  - Hub CAD convergence law (`🔬️convergence/🦀️.rs`): first run waited 840 s for a 7355 MB `semio_hub_cad` compile unit grant (grant 1673 MB) and was then SIGTERM-cancelled by another agent's `pkill -f "repo test-file"` (coordinator notice). Rerun in `🗑️generated/r6-hub2.txt`, together with registered-surfaces, bin-unit `cad-convergence-laws`, surface and assembly (one `repo test-file` call), still waiting for memory at the time of writing.
+  - bin-unit `cad-convergence-laws`: run 2 failed in `cargo:owner-preparation` (exit 1, message elided again in the log; the run fell back to the live tree because `snapshot-base-lock-busy`). The direct probe `🐍️stdio-prepare-probe.mjs` afterwards succeeded (contributions=38 apps=180 receipts=35), so it is a transient mid-edit state; included in the rerun above.
+  - stdio-cad registered surfaces: my script had a wrong path (no `🧪️tests/` segment, exit 2, "No such file"); fixed in `run-hub-cad-round6.sh` and included in the rerun.
+  - Typecheck of the live e2e: run 1 failed in `@semio-tech/framework-actor-rs:typegen` on a mid-edit snapshot; run 2 was killed by the pkill; run 3 (`🗑️generated/r6-tc3.txt`) waits for a 4 GB capacity grant.
+- Live authenticated e2e: not run (release hub build plus acceptance gate cannot be admitted with 0 to 2 GB spare above the floor and units of 7 GB).
+- Fixes this round: none to production code; only the path in `run-hub-cad-round6.sh`.
+
+### Round 4 continuation (2026-12-06 09:05)
+- `repo test-file --remote-only` on the 5 hub Rust files: 0 passed, 5 failed in 36 s, all `ran HERE ... no-idle-machine: No compatible worker` (fleet infrastructure fault, no test executed). `🗑️generated/r6-remote.txt`.
+- Local batch `🗑️generated/r6-hub2.txt` (registered-surfaces, cad-convergence-laws, cad convergence, surface, assembly in one `repo test-file`): compiled for over 5000 s, then the log went silent at 08:47 (file size frozen at 29580040 bytes, last line `still checking managed tools rust`), process 99085/99087 still alive at 09:01. No verdict yet.
+- Typecheck of the live e2e `🗑️generated/r6-tc3.txt`: still queued behind capacity (a worker is held by the host). No verdict yet.
+- The owner-preparation failure did not recur in this batch up to the stall, so there was no elided message to root-cause; the probe `🐍️stdio-prepare-probe.mjs` passes on the live tree.
+- To finish: read the `passed`/`FAILED`/`exit` lines at the end of `r6-hub2.txt` and `r6-tc3.txt` once they appear; rerun with `repo test-file -- <files>` if killed.

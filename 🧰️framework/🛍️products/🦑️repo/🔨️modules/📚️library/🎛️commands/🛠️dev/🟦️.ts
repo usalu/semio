@@ -52,7 +52,7 @@ export class DevScript extends Script {
       const argv = ["dev", ...segments];
       const { rootDevPlaygroundRequestV1 } = await import("./🌱️birth/📨️playground-request/🟦️.ts");
       const request = rootDevPlaygroundRequestV1(argv);
-      if (!request) throw Error("usage: dev playground <variant> <react|wgpu|native> <prototype|release> [--source-cut | --published-emitter <binary:receipt:index>]");
+      if (!request) throw Error("usage: dev playground <variant> <react|wgpu|native> <prototype|release> [--published-emitter <binary:receipt:index>] [--source-cut]");
       const { readNativeCallerAuthorityV1 } = await import("../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts");
       const workspace = readNativeCallerAuthorityV1(this.invocation.capabilities).repositoryRoot;
       const { readOwnedBuildInvocationV1 } = await import("../../🏗️build/📥️caller/🟦️.ts");

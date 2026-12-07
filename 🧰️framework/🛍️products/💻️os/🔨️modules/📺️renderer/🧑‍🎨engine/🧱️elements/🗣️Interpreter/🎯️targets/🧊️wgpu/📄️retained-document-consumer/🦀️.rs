@@ -3,6 +3,7 @@
 //! The retained document frame cursor, the flow setter and the render step that consumes one retained UI document.
 
 use semio_renderer_wgpu_ui_engine_focus::ink_and_vfs_focus::close_retiring_focus_clipboard_one;
+pub use semio_ui_wgpu_engine::UiSurfaceToken;
 use crate::retained_ui_engine::{ui_document_close_pending_for, UI_ENGINE};
 use crate::scene_interaction::{drive_mounted_layout_text_one, layout_step_is_window_work, FrameworkSceneHost};
 use crate::element_contracts::{FrameworkWidgetContext, ScenePointerTarget};
@@ -129,6 +130,11 @@ pub fn stamp_ui_document_tree_selected_item(window_id: &str, generation: u64, se
 /// 🚚️ Accepts resource feedback for either current document owner, including an unpublished candidate.
 pub fn ui_document_window_accepts_resource_generation(window_id: &str, generation: u64) -> bool {
     UI_ENGINE.with(|cell| cell.borrow().accepts_resource_generation(window_id, generation))
+}
+
+/// 🪪️ Returns the exact retained surface lifetime for an asynchronous workspace paste.
+pub fn workspace_paste_surface_token(window_id: &str) -> Option<semio_ui_wgpu_engine::UiSurfaceToken> {
+    UI_ENGINE.with(|cell| cell.borrow().surface_token(window_id))
 }
 
 pub fn begin_ui_document_opportunity(consumed: bool) {
@@ -463,3 +469,11 @@ pub fn render_ui_document_step(
     })
 }
 //#endregion 📄️RetainedDocumentConsumer
+
+/// 📋️ Reports whether this process has an installed native bounded clipboard reader.
+pub fn workspace_clipboard_read_available() -> bool {
+    #[cfg(all(any(target_os = "macos", target_os = "windows"), not(any(test, feature = "testkit"))))]
+    { semio_ui_wgpu_hosting::host::native_clipboard_read_available() }
+    #[cfg(not(all(any(target_os = "macos", target_os = "windows"), not(any(test, feature = "testkit")))))]
+    { false }
+}

@@ -140,7 +140,8 @@ impl PluginArtifactChannel {
     pub(crate) fn load_archive_carrier(&mut self, instance: u32, carrier: store::DocumentArchivePack, scope: &ActivationScope) -> Result<(), Fault> {
         let mut load = store::DocumentArchiveLoadHost::new(carrier);
         let started = std::time::Instant::now();
-        let deadline = started + DOCUMENT_LOAD_WALL_BUDGET;
+        let deadline = scope.clamp_before(started + DOCUMENT_LOAD_WALL_BUDGET, COMMAND_RESUME_WALL_BUDGET);
+        let settle_by = scope.clamp_before(deadline + COMMAND_RESUME_WALL_BUDGET, std::time::Duration::ZERO);
         let mut stopped: Option<Fault> = None;
         let (mut polls, mut last) = (0_u64, None);
         loop {
@@ -150,7 +151,7 @@ impl PluginArtifactChannel {
                 if stopped.is_some() {
                     load.request_cancel();
                 }
-            } else if now >= deadline + COMMAND_RESUME_WALL_BUDGET {
+            } else if now >= settle_by {
                 self.discard_instance(instance);
                 return Err(Fault { code: "budget.exceeded".to_string(), message: format!("the document load did not settle its cancel within its wall budget{}; the instance was discarded and the next command starts on a fresh one", load_progress_note(polls, now - started, last)) });
             }

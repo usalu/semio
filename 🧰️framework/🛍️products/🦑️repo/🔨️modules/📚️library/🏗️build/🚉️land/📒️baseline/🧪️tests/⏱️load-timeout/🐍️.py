@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""🐍️ Independent reading of the load timeout rule, written from the documented rule and not from the TypeScript: a red is a load timeout when every failing test timed out, the live tree does not fail the same way, the host runs at least `minimum` runnable jobs per CPU and the second run against the same stage passed. Standard library only; reads `{minimum,verdicts,outputs}` on stdin and prints `{verdicts,timedOut}`."""
+"""🐍️ Independent reading of the load timeout rule, written from the documented rule and not from the TypeScript: a red is a load timeout when every failing test timed out, the live tree yields a definite verdict without the same failure, the host runs at least `minimum` runnable jobs per CPU and the second run against the same stage passed. Standard library only; reads `{minimum,verdicts,outputs}` on stdin and prints `{verdicts,timedOut}`."""
 import json
 import re
 import sys
@@ -10,6 +10,8 @@ def verdict(case, minimum):
     if not names or any(name not in timed for name in names):
         return "failure"
     live = case["live"]
+    if live["status"] == "unknown":
+        return "failure"
     if live["status"] == "failed" and all(name in live["names"] for name in names):
         return "live-red"
     host = case["host"]

@@ -15,8 +15,8 @@ const de = locale === "de";
 const T = de ? {sheets: "Tabellenblätter", refusal: /lassen sich nur Arbeitsblätter umordnen/u} : {sheets: "Sheets", refusal: /Only worksheets can be reordered/u};
 const mod = process.platform === "darwin" ? "Meta" : "Control";
 const press = async (chord: string) => { await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined)); await page.keyboard.press(chord); await page.waitForTimeout(700); };
-const cellEl = (ref: string) => page.locator(`[role="grid"][aria-label="Calc"] [data-table-cell-id="Calc!${ref}"]`).first();
-const selected = () => page.evaluate(() => [...document.querySelectorAll('[role="grid"][aria-label="Calc"] [aria-selected="true"]')].map(e => (e.getAttribute("data-table-cell-id") ?? "").replace("Calc!", "")).sort());
+const cellEl = (ref: string) => page.locator(`[role="grid"][aria-label="Calc"] [data-table-cell-id$="!${ref}"]`).first();
+const selected = () => page.evaluate(() => [...document.querySelectorAll('[role="grid"][aria-label="Calc"] [aria-selected="true"]')].map(e => (e.getAttribute("data-table-cell-id") ?? "").split("!").at(-1) ?? "").sort());
 const same = (got: string[], want: string[]) => JSON.stringify(got) === JSON.stringify([...want].sort());
 const consoleLines: string[] = [];
 page.on("console", m => { consoleLines.push(`${m.type()}: ${m.text().slice(0, 300)}`); if (consoleLines.length > 300) consoleLines.shift(); });
@@ -34,7 +34,7 @@ try {
   record("base-state", (await formula("A1")) === "2" && (await formula("B1")) === "=A1*2" && (await formula("A2")) === "3", `A1=${await formula("A1")} B1=${await formula("B1")} A2=${await formula("A2")}`);
 
   await section("a11y", async () => {
-    const tree = await page.evaluate(() => { const first = document.querySelector('[role="treeitem"][id*="xlsx-sheet-"]'); const tree = first?.closest('[role="tree"]') ?? null; const by = tree?.getAttribute("aria-labelledby"); return {label: tree?.getAttribute("aria-label") ?? null, labelledby: by ? by.split(/\s+/).map(id => document.getElementById(id)?.textContent?.trim() ?? "").join(" ") : null, multi: document.querySelector('[role="grid"]')?.getAttribute("aria-multiselectable") ?? null}; });
+    const tree = await page.evaluate(() => { const first = document.querySelector('[data-ui-node-key="xlsx-sheets"] [role="treeitem"]'); const tree = first?.closest('[role="tree"]') ?? null; const by = tree?.getAttribute("aria-labelledby"); return {label: tree?.getAttribute("aria-label") ?? null, labelledby: by ? by.split(/\s+/).map(id => document.getElementById(id)?.textContent?.trim() ?? "").join(" ") : null, multi: document.querySelector('[role="grid"]')?.getAttribute("aria-multiselectable") ?? null}; });
     record("a11y:sheet-tree-label", tree.label === T.sheets || tree.labelledby === T.sheets, `tree aria-label=${JSON.stringify(tree.label)} labelledby text=${JSON.stringify(tree.labelledby)} (want ${T.sheets})`);
     record("a11y:grid-multiselectable", tree.multi === "true", `aria-multiselectable=${tree.multi}`);
   });

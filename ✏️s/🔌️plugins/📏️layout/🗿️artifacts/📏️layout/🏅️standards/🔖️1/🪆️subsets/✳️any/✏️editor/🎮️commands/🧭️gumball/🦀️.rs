@@ -85,6 +85,12 @@ pub struct LayoutGumballVerb<'a> {
     pub intent: LayoutGumballIntent,
 }
 
+/// 🚦️ App commands admit one-shot or commit phases; streaming and cancellation are window actions.
+pub fn command_verb(mut verb: LayoutGumballVerb<'_>) -> LayoutGumballVerb<'_> {
+    if !matches!(verb.phase, None | Some("commit")) { verb.phase = Some("invalid"); }
+    verb
+}
+
 impl TranslateSelection {
     /// 🎛️ This payload as a gumball verb.
     pub fn verb(&self) -> LayoutGumballVerb<'_> {

@@ -162,6 +162,9 @@ pub enum GumballMotion {
 
 /// 🤏️ One gumball gesture in flight: the handle, the local press point, the pivot, the map, the pinned ids, whether it
 /// streams, the last cumulative pose delta and whether a stream tick went out.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct GumballGestureActions { pub translate: String, pub rotate: String, pub scale: String, pub abort: String }
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct GumballGesture {
     pub kind: GumballHandle,
@@ -170,6 +173,7 @@ pub struct GumballGesture {
     pub model_to_layer: ModelToLayer,
     pub ids: Vec<String>,
     pub live: bool,
+    pub gesture_actions: Option<GumballGestureActions>,
     pub total: Option<GumballMotion>,
     pub streamed: bool,
 }

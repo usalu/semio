@@ -1,0 +1,18 @@
+{
+  "scope": "Source",
+  "before": [
+    {"path":"Source/group","directory":true},
+    {"path":"Source/group/case.ts","directory":false},
+    {"path":"Source/old.rs","directory":false}
+  ],
+  "renames": [
+    {"from":"Source/old.rs","to":"Source/new.rs"},
+    {"from":"Source/group","to":"Source/renamed"}
+  ],
+  "after": [
+    {"path":"Source/new.rs","directory":false},
+    {"path":"Source/renamed","directory":true},
+    {"path":"Source/renamed/case.ts","directory":false}
+  ],
+  "unavailable": ["", "../Source", "source", "Source/old.rs", "Other"]
+}

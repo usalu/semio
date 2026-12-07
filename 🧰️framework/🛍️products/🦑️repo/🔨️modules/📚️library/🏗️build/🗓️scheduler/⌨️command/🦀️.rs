@@ -10,7 +10,7 @@ use semio_framework_warden_pause as warden_pause;
 #[path = "../🔒️writer/🦀️.rs"]
 mod writer;
 
-pub(crate) use writer::ticket::run_ticket;
+pub(crate) use writer::ticket::{run_ticket,run_merged_ticket};
 pub(super) use snapshot::say as ticket_message;
 pub(super) use store::directory as ticket_directory;
 
@@ -213,8 +213,8 @@ fn output(mut record: Option<Run>, mut code: i32, lines: Vec<String>, errors: bo
 #[doc(hidden)]
 pub mod seam {
     pub mod ticket {
-        pub use super::super::writer::ticket::run_ticket;
-        pub use semio_framework_repo_scheduler_ticket::{Completion,Exit,Notice,Progress,TicketPorts,TicketRequest,WorkDone};
+        pub use super::super::writer::ticket::{run_ticket,run_merged_ticket};
+        pub use semio_framework_repo_scheduler_ticket::{Action,Completion,Exit,MergedWorkDone,Notice,PartExit,Position,Progress,Reply,TicketPorts,TicketRequest,WorkDone};
     }
     pub use super::{number, policy, store_protocol, text};
     pub mod store { pub use super::super::store::{apply,load}; }

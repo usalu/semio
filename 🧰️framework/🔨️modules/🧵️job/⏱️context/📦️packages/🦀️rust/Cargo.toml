@@ -26,6 +26,7 @@ path = "🦀️.rs"
 testkit = ["semio-framework-job-context-step/testkit", "semio-framework-job-receiving/testkit"]
 
 [dependencies]
+semio-framework-trace = { workspace = true }
 semio-framework-job-context-step = { workspace = true }
 semio-framework-value-native-outcome = { path = "../../../../🌱️value/🛬️decode/📬️outcome/📦️packages/🦀️rust" }
 semio-framework-value-native-receiving-frame = { path = "../../../../🌱️value/🛬️decode/🏭️construction/📦️effect/🧳️frame/📦️packages/🦀️rust" }

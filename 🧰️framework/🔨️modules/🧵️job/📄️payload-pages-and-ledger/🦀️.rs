@@ -202,6 +202,7 @@ impl RetainedJobPayload {
     /// 🪪️ Identifies the original funded payload stream.
     pub fn stream(&self)->JobPayloadStream{self.stream}
     pub fn empty(stream: JobPayloadStream) -> Self {
+        semio_framework_trace::arm_teardown_guard();
         Self { stream, pages: [const {MaybeUninit::uninit()}; JOB_PAYLOAD_OPERATION_PAGES], page_count: 0, length: 0, ledger: ManuallyDrop::new(None) }
     }
 
@@ -287,8 +288,11 @@ impl Eq for RetainedJobPayload {}
 
 impl Drop for RetainedJobPayload {
     fn drop(&mut self) {
-        assert!(std::thread::panicking()||self.terminal_is_empty(),"retained job payload abandoned original pages or operation ledger");
-        
+        semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"retained job payload abandoned original pages or operation ledger");
     }
 }
 //#endregion 📄️RetainedPayload
+
+#[cfg(test)]
+#[path="🧪️tests/🦀️.rs"]
+mod teardown_tests;

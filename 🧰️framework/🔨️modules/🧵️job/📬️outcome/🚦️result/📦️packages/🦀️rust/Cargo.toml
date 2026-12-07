@@ -23,6 +23,7 @@ name = "semio_framework_job_outcome"
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-trace = { workspace = true }
 semio-framework-job-payload = { workspace = true }
 semio-framework-value-retained-clone = { path = "../../../../../🌱️value/🧬️retained-clone/🧬️contract/📦️packages/🦀️rust" }
 semio-framework-value-derive = { path = "../../../../../🌱️value/✨️derive/📦️packages/🦀️rust" }

@@ -1,0 +1,31 @@
+# FEM 2D remaining matrix failures, 2026-12-06 (run full-1206b)
+
+Isolated re-runs with `run.mjs 2d --only ...` into `🗑️generated/triage-1206b/*` (deleted afterwards), same served wasm (published 06:55).
+
+| Check | Verdict | Root cause | Action / verification |
+| --- | --- | --- | --- |
+| 2d.example.no-example-then-demo | Transient (peer TS breakage), not a defect | The boot-hang screenshot of the full run is the Vite error overlay: `Failed to resolve import "./lifetime.ts"` from `ShellHost/focus-and-input/registers-and-context-menu`. The page reloaded (the check is `fresh: true`) while a peer's module was missing, so no model ever mounted (loading=false modelView=0). | None. Isolated: PASS in 25 s (cleared in 4 s, Demo restored, solved). |
+| 2d.edit.load-area-pressure | Harness budget defect (slow command lane) | Load edits take 16-20 s to read back even in isolation (load-nodal-value 16 s, loadcase-name 15.6 s, this one 19.7 s); `editField` waited 40 s, which the full run (machine shared with the 3D run and other agents) exceeded. No stall tag, no logic fault. | `lib.mjs` `editField` readback window 40 s -> 90 s (still asserts the readback equals the new value). Re-run: PASS (18 s). |
+| 2d.gumball.undo-step | Harness defect (race with the lane backlog) | In the full run the gumball drag took 102 s and produced 16 commands; the History count was still growing (23 -> 26) when the check sampled `n0`, and the undo is queued behind that backlog, so within the fixed 15 s window the count did not change. In isolation the undo itself takes 0.5-18 s. | `checks-core.mjs`: first wait until the History command count is stable for ~4 s, then Ctrl+Z, then wait up to 60 s for the count to change (an undo appends a command). Re-run: PASS (commands 26 -> 27 in 18.5 s). |
+| 2d.clip.copy-paste, 2d.clip.cut-paste | Product defect state: served wasm is stale against the current framework source (needs the coordinator's rebuild); no source defect found | Reproduced in isolation (copy ok, paste refused). Console: `input #8 paste refused: dispatch-failed (user window=fem2d-model) - clipboard.paste.empty`, also with Ctrl+V and with clipboard permissions granted. A trace of the shell input funnel (Playwright route patch, page-local) shows `clipboard=false` for copy and paste: the served manifest (`.cache/b/p/m/browser/prototype/modules/🏗️fem/🔣️.json`) declares copy/cut/paste as app `actions` (kind clipboard), so `resolveProgramCommandAddressV1` returns no command address, `isWorkspaceClipboardAction` is false, and the retained fragment is never injected into the paste args (the copy itself works: the fragment reaches the shell and the system clipboard). The current source (framework `clipboard_command_definitions`, builder `try-build-definition`, test `build_definition_auto_injects_clipboard_commands_and_keybindings`, edited 06:41) declares them as `commands`, which the shell funnel (edited 09:08) expects; the wasm was built before that change. Cut removes the element (effect after 14 s) but its paste fails for the same reason. | None in source (a compatibility layer for actions-declared clipboard would violate the greenfield rule). Re-run both checks after the next wasm rebuild and publish. |
+
+## Files changed
+- `C:\semio\.🧬semio\🦑️repo\🎫️tickets\🎆️26\🌙️11\☀️22\GET-FEM-PLUGIN-WORKING-END-TO-END\matrix-v3\checks-core.mjs` (gumball.undo-step settle + 60 s window)
+- `C:\semio\.🧬semio\🦑️repo\🎫️tickets\🎆️26\🌙️11\☀️22\GET-FEM-PLUGIN-WORKING-END-TO-END\matrix-v3\lib.mjs` (editField readback window 90 s)
+- Probes added: `matrix-v3/clip2d-probe.mjs` (copy/paste with console, `PERM=1`, `KEY=1`), `matrix-v3/clip2d-trace.mjs` (routes the input-funnel module to log the dispatched action; page-local, no repo file touched).
+
+No FEM plugin or framework product source was changed.
+
+## Follow-up: paste via the Command panel had no effect (2D and 3D), wasm with clipboard commands (10:57)
+
+Root cause (shell TS, not the FEM handler, not the position vector): the Command panel dispatches a command in `ShellHost/command-bar/command` (`useCommandState`). Only `setActiveExample` and `kind === "mutation"` commands (`commandRoutesThroughInputFunnelV1`) go through the input funnel (`runShellInput`); every other command, including the `kind: "clipboard"` commands Copy/Cut/Paste, went straight to `dispatchDirectBrowserActorCommand` with the form's args. The funnel is the only place that attaches the retained clipboard fragment (`pasteActionWithRetainedFragment`, `clipboardFragmentRef`, `subscribeWorkspaceClipboardWrites`) and that serialises clipboard operations (`ClipboardActionQueue`). So Paste arrived at the guest with `{anchor: "original"}` and no `fragment`; the framework paste work (`EditorClipboardWork::emit`) correctly refused with `clipboard.paste.empty` (no console error, a transient notice only). The keyboard shortcuts and the old Actions palette already used the funnel, which is why they were not affected. The empty `position` vector is not sent (the form only sent `anchor`), and the anchor default `original` parses.
+
+Evidence: a page-local route patch of the funnel (`matrix-v3/clip2d-trace.mjs`) logged no copy/paste dispatch before the fix; after it `clipboard:true`, `hasRef:true` and `argsOut` carries the fragment (`mediaType {class:"twoD"}`, schema `fem.2d`).
+
+Fix (TS shell, takes effect on reload, no wasm rebuild needed): `commandRoutesThroughInputFunnelV1` now also routes `kind === "clipboard"`.
+- `C:\semio\🧰️framework\🛍️products\💻️os\🔨️modules\📺️renderer\🧑‍🎨engine\🧱️elements\🛠️ShellHelpers\🔩️plumbing\🔀️example-switching\🟦️.ts`
+- Test fixture rows (paste, copy, funnel true) in `C:\semio\🧰️framework\🛍️products\💻️os\🔨️modules\📺️renderer\🧑‍🎨engine\🧪️tests\🔒️shell-option-locks\📚️example-offers-and-switching\command-routing.json` (read by the existing law "routes example switches and mutation commands through the settling input funnel"); verified with `matrix-v3/cr-routing.test.mjs` (vitest, 1 passed).
+- Probes: `matrix-v3/clip2d-trace.mjs` (rewritten, `<2d|3d> <out>`), `matrix-v3/cr-routing.test.mjs`, `matrix-v3/cr-vitest.config.mjs`.
+
+Verification after reload (isolated runs): 2d.clip.copy-paste PASS (paste effect after 16 s, 9 -> 10 elements), 2d.clip.cut-paste PASS, 3d.clip.copy-paste PASS (paste 0.9 s), 3d.clip.cut-paste PASS.
+Wasm rebuild: not needed.

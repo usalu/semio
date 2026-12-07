@@ -1,5 +1,14 @@
 {
  "version": 1,
+ "routing": [
+  {"root":"worktree","state":null,"markers":false,"expected":"worktree/.cache/f/runs"},
+  {"root":"lane/c/406864338958","state":null,"markers":true,"expected":"lane/.cache/f/runs"},
+  {"root":"lane/c/406864338958","state":"declared","markers":true,"expected":"declared/f/runs"},
+  {"root":"lane/c/406864338958","state":"lane/c/406864338958/private","markers":true,"expected":"lane/.cache/f/runs"},
+  {"root":"lane/c/406864338958","state":"relative","markers":true,"expected":"lane/.cache/f/runs"},
+  {"root":"lane/c/406864338958","state":"sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss","markers":true,"expected":"lane/.cache/f/runs"},
+  {"root":"lane/c/406864338958","state":null,"markers":false,"expected":"lane/c/406864338958/.cache/f/runs"}
+ ],
  "ids": [
   {
    "atMs": 0,

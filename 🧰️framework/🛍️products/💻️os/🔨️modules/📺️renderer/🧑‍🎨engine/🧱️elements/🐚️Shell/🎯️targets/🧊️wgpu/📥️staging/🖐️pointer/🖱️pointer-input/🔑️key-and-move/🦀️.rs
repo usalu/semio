@@ -156,7 +156,13 @@ impl<'ctx> PointerCtx<'ctx> {
                 ShellPaletteKind::Find => self.commands.find_selected = index,
             }
         }
-        self.input.route_retained_pointer_move(pointer_id, x, y, input);
+        let captured = semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_pointer_capture_window(pointer_id).is_some();
+        let canvas_hit = input.hit_at(x, y).is_some_and(|hit| self.input.retained_canvas2d_hit_window(hit, x, y).is_some());
+        if captured || !canvas_hit || self.canvas_edit_allowed_at(x, y, input) {
+            self.input.route_retained_pointer_move(pointer_id, x, y, input);
+        } else {
+            self.input.leave_retained_pointer_window(pointer_id, input);
+        }
         self.input.sync_context_menu_hover(input);
         self.input.update_tree_hover(input, &mut self.settle);
         if let Some((ref item_id, ref drag_data)) = self.input.pending_tree_drag {
@@ -184,7 +190,7 @@ impl<'ctx> PointerCtx<'ctx> {
             .is_none()
             .then(|| semio_renderer_wgpu_ui_engine::retained_ui_engine::active_retained_drag_sessions())
             .and_then(|sessions| sessions.into_iter().map(|(_, _, _, drag_data)| drag_data).find(|drag_data| drag_data.contains_key(semio_renderer_wgpu_scene_render::CANVAS_CATALOGUE_DRAG_MIME)));
-        if let Some(drag_data) = tree_drag_payload.as_ref().or(retained_drag_data.as_ref()) {
+        if let Some(drag_data) = tree_drag_payload.as_ref().or(retained_drag_data.as_ref()).filter(|_| self.canvas_edit_allowed_at(x, y, input)) {
             self.input.sync_canvas2d_catalogue_drag(x, y, drag_data, input);
         } else {
             semio_renderer_wgpu_scene_render::cancel_canvas_catalogue_drag(input);

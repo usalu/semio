@@ -32,6 +32,9 @@ def run(command, *, candidate_root=None, **options):
         return root / path.relative_to(origin) if path.is_absolute() and path.is_relative_to(origin) else argument
 
     environment = dict(options.get("env", os.environ))
+    oracle = os.environ.get("SEMIO_QUALIFICATION_RETAINED_REPO")
+    if oracle and Path(command[0]).resolve() == Path(oracle):
+        environment["SEMIO_SOURCE_SNAPSHOT_MODE"] = "off"
     environment["SEMIO_WORKSPACE_ROOT"] = str(root)
     environment["SEMIO_MACHINE_STATE_DIRECTORY"] = str(origin / ".cache")
     return subprocess.run([command[0], *(relocate(argument) for argument in command[1:])],

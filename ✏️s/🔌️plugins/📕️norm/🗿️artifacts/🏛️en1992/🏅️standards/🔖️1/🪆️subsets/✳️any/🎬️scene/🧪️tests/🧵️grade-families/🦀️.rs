@@ -47,7 +47,7 @@ fn the_concrete_diagram_is_table_3_1_of_the_catalogue_and_its_grip_drags_f_ck() 
     assert!((fcm.at.x - fck).abs() < 1e-9 && (fcm.at.y - (fck + 8.0)).abs() < 1e-9, "f_cm = f_ck + 8 of Table 3.1");
     assert_eq!(fcm.bound_check.as_deref(), Some(format!("en1992.m-02.fcm.{}", grade.id).as_str()));
     assert!((check(&report, &format!("en1992.m-02.fcm.{}", grade.id)).computed.value * 1.0e-6 - fcm.at.y).abs() < 1e-6);
-    let grip = marker(g, "fck-grip").binding.as_ref().expect("grip");
+    let grip = marker(g, "reference:fck-grip").binding.as_ref().expect("grip");
     assert_eq!(grip.path, format!("concreteGrades[id={}].fCk", grade.id));
     assert!((grip.value_at(fck) - grade.f_ck).abs() <= 1.0e5);
     let table = |name: &str| g.table_twin.columns.iter().find(|c| c.header.en == name).expect("column").values.clone();

@@ -155,19 +155,18 @@ async fn a_live_pump_records_its_crossing_count_in_the_publication_turn() {
         mock.script_job_step(actor, step).await;
     }
     let (transport, probe) = LoopbackTransport::paired().await;
-    probe.push_inbound(encode_event_envelope(actor, 1, &fixture_instance_close_event()).await).await;
+    let mut kernel = KernelDriver::new(probe);
+    kernel.event(actor, 1, &fixture_instance_close_event()).await;
     let mut shard = ShardLoop::new(Arc::new(GuestRuntimes::Mock(mock.clone())), ShardTransports::Loopback(transport), semio_plugin_host_shard::test_identity_issuer()).await;
     shard.register(actor, instance);
-    assert_eq!(pump(&mut shard).await.expect("spawn pump"), 1);
+    assert!(kernel.pump(&mut shard).await.expect("spawn pump").calls() >= 2);
     let authority = retain_replay_seed(&mut shard, actor, job_id).await.live();
-    probe.push_inbound(encode_payload_envelope(actor, 2, Payload::JobStep { turn: authority }).await).await;
-    assert_eq!(pump(&mut shard).await.expect("batched step"), 1);
+    kernel.push(encode_payload_envelope(actor, 2, Payload::JobStep { turn: authority }).await).await;
+    let step = kernel.pump(&mut shard).await.expect("batched step");
+    assert_eq!(step.driven, 1);
     let crossed = mock.step_admissions();
     assert!(crossed >= 1);
-    let published: Vec<JobPublication> = decode_outcomes(&probe.take_outbound().await).await.into_iter().filter_map(|outcome| match outcome {
-        ShardOutcome::Job { publication, .. } if publication.turn.job == job_id => Some(publication),
-        _ => None,
-    }).collect();
+    let published: Vec<&JobPublication> = step.publications().into_iter().filter(|publication| publication.turn.job == job_id).collect();
     assert_eq!(published.len(), 1, "three crossings are one published step");
     assert_eq!(published[0].turn.crossings as usize, crossed, "the publication records the crossings actually run");
     assert_eq!(published[0].turn.step_sequence, 0);

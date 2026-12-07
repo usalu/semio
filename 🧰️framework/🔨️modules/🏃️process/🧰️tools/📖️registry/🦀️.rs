@@ -68,11 +68,22 @@ pub fn authored() -> &'static Value {
     &DOCUMENT
 }
 
-/// 🔐 Returns the authored execution policy if the workspace differs only in its tool summaries.
+/// 📖 Reads the current registry's usage text in the requested language.
+pub fn exec_usage(bytes: &[u8], language: &str) -> Option<String> {
+    let live;
+    let registry = if bytes == SOURCE.as_bytes() { authored() } else {
+        live = read(std::str::from_utf8(bytes).ok()?)?;
+        &live
+    };
+    registry["messages"]["execUsage"].get(language)?.as_str().map(str::to_owned)
+}
+
+/// 🔐 Supplies the compiled execution policy after checking every operational field.
 pub fn execution(bytes: &[u8]) -> Option<&'static Value> {
     let compiled = authored();
     if bytes == SOURCE.as_bytes() { return Some(compiled); }
     let mut live = read(std::str::from_utf8(bytes).ok()?)?;
+    live["messages"]["execUsage"] = compiled["messages"]["execUsage"].clone();
     for (entry, original) in live["tools"].as_array_mut()?.iter_mut().zip(rows(&compiled["tools"])) {
         entry["summary"] = original["summary"].clone();
     }
@@ -136,6 +147,9 @@ fn execution_registry_keeps_the_compiled_authority() {
                 live.to_string()
             }
         };
+        if let Some(language) = case["replyLocale"].as_str() {
+            assert_eq!(exec_usage(source.as_bytes(), language).as_deref(), case["value"].as_str());
+        }
         let actual = execution(source.as_bytes());
         assert_eq!(actual, (case["allow"] == true).then_some(compiled), "{}", case["id"]);
         if let Some(policy) = actual { assert!(std::ptr::eq(policy, compiled)); }

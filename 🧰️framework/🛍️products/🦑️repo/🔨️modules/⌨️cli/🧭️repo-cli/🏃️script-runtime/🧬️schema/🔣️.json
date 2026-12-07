@@ -10,7 +10,7 @@
       "name": {"type": "string"},
       "platform": {"enum": ["darwin", "linux", "win32"]},
       "kind": {"enum": ["script", "workspace", "build"]},
-      "namespace": {"enum": ["managed", "unmanaged", "cold", "detached", "invalid"]},
+      "namespace": {"enum": ["managed", "unmanaged", "cold", "detached", "drifted", "invalid"]},
       "runtime": {"type": "boolean"},
       "admitted": {"type": "boolean"}
     }

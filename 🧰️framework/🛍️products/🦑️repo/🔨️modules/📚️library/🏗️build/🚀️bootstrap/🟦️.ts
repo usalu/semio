@@ -8,6 +8,7 @@ import {join,dirname,sep,resolve,relative} from "node:path";
 import {createHash} from "node:crypto";
 import {bootstrapKeyV1,lockedVersionV1,type LockGraphV1} from "../../⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🟦️.ts";
 import {currentHostV1,selectPackageManagerV1} from "../../⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/📚️catalog/🟦️.ts";
+import {resolveDependencyBindingsV1} from "../../⚡️caching/🚀️bootstrap/📦️dependencies/🔗️consumers/🟦️.ts";
 import {fileURLToPath} from "node:url";
 import buildPolicy from "../🔣️policy.json" with {type:"json"};
 import type {JavascriptDependencyStoreSelectionV1} from "../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts";
@@ -138,7 +139,7 @@ export async function ensureBuildEnvironmentV1(root:string,invocation:ScriptInvo
     const witness=():BuildParserReceiptV1=>{
       if(!lstatSync(join(base,"node_modules")).isSymbolicLink())throw new Error("Original parser dependency binding required");
       const target=requireNativeStoragePathV1(store.root,realpathSync(join(base,"node_modules"))),stage=dirname(target),bindingPath=requireNativeStoragePathV1(store.root,join(stage,"bindings.json")),bindingBytes=bounded(bindingPath,1048576),binding=readJavascriptDependencySourceOwnerReadyV1(JSON.parse(bindingBytes.toString())).value;
-      if(binding.scope!==scope||binding.generation!==owner.receipts.find(row=>row.scope===scope)?.generation||target!==join(store.root,packageManager.generationDirectory(),binding.generation.slice(0,20),"node_modules")||!binding.bindings.some(row=>row.sourceDirectory===join(base,"node_modules")&&row.targetDirectory===target))throw new Error("Original parser generation receipt required");
+      if(binding.scope!==scope||binding.generation!==owner.receipts.find(row=>row.scope===scope)?.generation||target!==join(store.root,packageManager.generationDirectory(),binding.generation.slice(0,20),"node_modules")||!resolveDependencyBindingsV1(binding.bindings,workspace,store.root).some(row=>row.sourceDirectory===join(base,"node_modules")&&row.targetDirectory===target))throw new Error("Original parser generation receipt required");
       const parsers=parserSchema.definitions.InstalledParserEntries.const.map(({name})=>{
         check();const directory=requireNativeStoragePathV1(store.root,realpathSync(join(target,...name.split("/"))));if(!directory.startsWith(stage+sep))throw new Error("Original installed parser package required");
         const installed=JSON.parse(bounded(join(directory,"package.json"),1048576,true).toString()),entry=requireNativeStoragePathV1(store.root,readInstalledBuildParserEntryPathV1(directory,name,installed));check();if(!entry.startsWith(directory+sep))throw new Error("Original installed parser package required");

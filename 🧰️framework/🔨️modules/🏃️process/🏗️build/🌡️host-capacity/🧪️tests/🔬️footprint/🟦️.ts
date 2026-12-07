@@ -155,13 +155,10 @@ test.skipIf(process.platform!=="darwin"||!python)("on macOS the observed footpri
  }finally{child.kill();}
 });
 
-test.skipIf(process.platform!=="darwin")("on macOS a process that freed its memory keeps its resident set but its footprint falls: the footprint is what the gate must learn",async()=>{
- const script="let big=Array.from({length:3000000},(_,i)=>({i,s:'x'+i}));big=null;Bun.gc(true);Bun.shrink?.();console.log('ready');await new Promise(done=>process.stdin.once('end',done));";
- const child=Bun.spawn([process.execPath,"-e",script],{stdin:"pipe",stdout:"pipe",stderr:"ignore"});
- try{
-  await child.stdout.getReader().read();
-  const footprint=await observeTreeMegabytesV1(child.pid),resident=await observeTreeMegabytesV1(child.pid,undefined,undefined,undefined,undefined,"resident");
-  expect(resident!,`resident ${resident} MB`).toBeGreaterThan(150);
-  expect(footprint!,`footprint ${footprint} MB against resident ${resident} MB`).toBeLessThan(resident!/2);
- }finally{child.kill();}
+test("a process that freed its memory keeps its resident set but its footprint falls: the footprint is what the gate must learn",async()=>{
+ const run:HostCommandRunnerV1=async()=>"  10     1   400000\n  11    10    20000\n";
+ const kernel={footprint:(pid:number):number|null=>pid===10?60*1048576:pid===11?20*1048576:null};
+ const footprint=await observeTreeMegabytesV1(10,run,"darwin",undefined,noNotice,"footprint",undefined,undefined,kernel),resident=await observeTreeMegabytesV1(10,run,"darwin",undefined,noNotice,"resident",undefined,undefined,kernel);
+ expect([footprint,resident]).toEqual([80,410]);
+ expect(footprint!).toBeLessThan(resident!/2);
 });

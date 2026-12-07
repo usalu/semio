@@ -1,0 +1,97 @@
+{
+  "mounted": {
+    "sheetCount": 2,
+    "focusedGrid": "grid-left",
+    "addressedGrid": "grid-right",
+    "pin": "rId2"
+  },
+  "cases": [
+    {
+      "name": "follows navigator",
+      "index": [
+        [
+          "rId1",
+          "First"
+        ],
+        [
+          "rId2",
+          "Second"
+        ]
+      ],
+      "pin": null,
+      "navigator": "rId2",
+      "expected": "rId2"
+    },
+    {
+      "name": "pin wins",
+      "index": [
+        [
+          "rId1",
+          "First"
+        ],
+        [
+          "rId2",
+          "Second"
+        ]
+      ],
+      "pin": "rId1",
+      "navigator": "rId2",
+      "expected": "rId1"
+    },
+    {
+      "name": "stale pin follows navigator",
+      "index": [
+        [
+          "rId1",
+          "First"
+        ],
+        [
+          "rId2",
+          "Second"
+        ]
+      ],
+      "pin": "rId3",
+      "navigator": "rId2",
+      "expected": "rId2"
+    },
+    {
+      "name": "stale selections use first",
+      "index": [
+        [
+          "rId1",
+          "First"
+        ],
+        [
+          "rId2",
+          "Second"
+        ]
+      ],
+      "pin": "rId3",
+      "navigator": "rId4",
+      "expected": "rId1"
+    },
+    {
+      "name": "renamed and moved pin stays",
+      "index": [
+        [
+          "rId2",
+          "Renamed"
+        ],
+        [
+          "rId1",
+          "First"
+        ]
+      ],
+      "pin": "rId1",
+      "navigator": "rId2",
+      "expected": "rId1"
+    },
+    {
+      "name": "empty workbook",
+      "index": [],
+      "pin": "rId1",
+      "navigator": "rId2",
+      "expected": null
+    }
+  ]
+}

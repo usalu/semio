@@ -44,8 +44,11 @@ fn main() {
         }
         let current = std::env::current_exe().expect("Repository bootstrap command path");
         let path = std::env::var_os("PATH").unwrap_or_default();
-        let directories = [Path::new(BUN).parent().unwrap().to_path_buf(), current.parent().unwrap().to_path_buf()];
-        command.env("PATH", std::env::join_paths(directories.into_iter().chain(std::env::split_paths(&path))).expect("Portable repository bootstrap PATH"))
+        let runtime = Path::new(BUN).parent().unwrap();
+        let bootstrap = current.parent().filter(|dir| binding.is_none() && *dir != runtime);
+        let inherited = std::env::split_paths(&path).filter(|dir| dir != runtime && Some(dir.as_path()) != bootstrap);
+        let directories = std::iter::once(runtime).chain(bootstrap).map(Path::to_path_buf).chain(inherited);
+        command.env("PATH", std::env::join_paths(directories).expect("Portable repository bootstrap PATH"))
             .env("SEMIO_WORKSPACE_ROOT", ROOT).env("BUN_RUNTIME_TRANSPILER_CACHE_PATH", "0");
     }
     if !handoff::verify(binding.as_deref()) { refuse_registry(); }

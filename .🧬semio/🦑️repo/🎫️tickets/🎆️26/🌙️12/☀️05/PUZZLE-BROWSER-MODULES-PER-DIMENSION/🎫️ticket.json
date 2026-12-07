@@ -1,0 +1,31 @@
+{
+  "title": "Puzzle Browser Modules Per Dimension",
+  "emoji": "🧩",
+  "status": "closed",
+  "description": "Split the Puzzle browser wasm module per dimension family so Play links only the 2D board (BoardSession); 3D and 5D get their own on-demand modules for Storybook. Edit-only stage under the PLAY ticket; no builds, no landing.",
+  "summary": "Designed the per-dimension Puzzle browser module split as an edit-only stage generator (dry run passes, 37 files); notes and post-release verification sequence written; nothing compiled or landed.",
+  "goal": "🎯runningproducts",
+  "sessions": [
+    "f802e47a-800d-4256-b850-e88a9fec7733"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-05 21:39:49",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Split the Puzzle browser wasm module per dimension family so Play links only the 2D board (BoardSession); 3D and 5D get their own on-demand modules for Storybook. Edit-only stage under the PLAY ticket; no builds, no landing."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-05 21:52:14",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "4061a9d158ad69a5ebcf89805758cf11c1317c8f",
+      "summary": "Designed the per-dimension Puzzle browser module split as an edit-only stage generator (dry run passes, 37 files); notes and post-release verification sequence written; nothing compiled or landed."
+    }
+  ]
+}

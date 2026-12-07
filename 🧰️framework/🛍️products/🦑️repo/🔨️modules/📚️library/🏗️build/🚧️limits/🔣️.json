@@ -81,6 +81,11 @@
     "maximumMembers": 5000,
     "command": "repo cargo --store=shared --configuration=prototype -- generate-lockfile --manifest-path {workspace}/Cargo.toml"
   },
+  "consistency": {
+    "maximumFiles": 20000,
+    "refusedKinds": ["module"],
+    "refusedLockCodes": ["missing", "member", "version", "manifest", "workspace-dependency", "member-duplicate", "path"]
+  },
   "derive": {
     "contract": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🧬️schema/🔣️retire-cold.json",
     "derive": "Mutations",

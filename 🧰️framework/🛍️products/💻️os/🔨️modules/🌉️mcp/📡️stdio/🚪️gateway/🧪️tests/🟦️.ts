@@ -1,3 +1,7 @@
+import spawnFailureSchema from "./spawn-failure.schema.json" with {type:"json"};
+import spawnFailure from "./spawn-failure.json" with {type:"json"};
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import Ajv from "ajv";
 import {Database} from "bun:sqlite";
 import policy from "../🧬️schema/🔣️.json";
@@ -548,3 +552,13 @@ for (const hold of corpus.discoveryHolds) {
     expect(JSON.parse(JSON.stringify(summary))).toEqual(hold.expected);
   });
 }
+
+
+test("gateway settles an executable claim only after the actual child closes",async()=>{
+ const input=new PassThrough(),output=new PassThrough(),events:string[]=[],token={},served=serveWarmMcpGateway({stage:async()=>0,command:()=>process.execPath,args:["-e","process.exit(0)"],cwd:process.cwd(),env:process.env,input,output,onChildBegin:path=>{expect(path).toBe(process.execPath);events.push("begin");return token;},onChildSpawn:(value,pid)=>{expect(value).toBe(token);expect(pid).toBeGreaterThan(0);events.push("spawn");},onChildSettled:value=>{expect(value).toBe(token);events.push("settled");}});for(const frame of[corpus.replies[0]!.request,{jsonrpc:"2.0",method:"notifications/initialized"},{jsonrpc:"2.0",id:2,method:"tools/call",params:{name:"x"}}])input.write(JSON.stringify(frame)+"\n");try{await served;expect(events).toEqual(["begin","spawn","settled"]);}finally{input.end();}
+});
+
+
+test("modern refresh keeps the serving child when replacement cannot spawn",async()=>{
+ const input=new PassThrough(),output=new PassThrough(),{lines}=collect(output);let release!:()=>void,failed!:()=>void,starts=0;const stage=new Promise<void>(resolve=>{release=resolve;}),failedChild=new Promise<void>(resolve=>{failed=resolve;}),tokens:unknown[]=[],peer=`const r=require('node:readline').createInterface({input:process.stdin});r.on('line',line=>{const m=JSON.parse(line);if(m.id!==undefined)console.log(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{origin:'old'}}))})`,served=serveWarmMcpGateway({stage:async(_p,_s,serving)=>{serving();await stage;return 0;},changed:()=>true,command:()=>++starts===1?process.execPath:join(tmpdir(),"semio-mcp-no-such-executable"),args:["-e",peer],cwd:process.cwd(),env:process.env,input,output,onChildBegin:()=>{const token={};tokens.push(token);return token;},onChildSettled:token=>{if(token===tokens[1])failed();}});const until=async(predicate:()=>boolean)=>{const end=Date.now()+1500;while(!predicate()){if(Date.now()>end)throw Error("Expected live serving child");await new Promise(resolve=>setTimeout(resolve,10));}};try{input.write(JSON.stringify({jsonrpc:"2.0",id:1,method:"server/discover",params:{}})+"\n");await until(()=>lines.some(row=>row.id===1));release();await Promise.race([failedChild,new Promise((_,reject)=>setTimeout(()=>reject(Error("Replacement did not settle")),1500))]);input.write(JSON.stringify({jsonrpc:"2.0",id:2,method:"tools/call",params:{name:"x"}})+"\n");await until(()=>lines.some(row=>row.id===2));expect(new Ajv().validate(spawnFailureSchema,spawnFailure)).toBe(true);const origin=(lines.find(row=>row.id===2)!.result as {origin:string}).origin;using db=new Database(":memory:");expect(db.query("select case when ?1='missing' then ?2 else 'candidate' end as selected").get(spawnFailure.candidate,spawnFailure.serving)).toEqual({selected:spawnFailure.result});expect(origin).toBe(spawnFailure.result);}finally{release();input.end();await served;}
+},5000);

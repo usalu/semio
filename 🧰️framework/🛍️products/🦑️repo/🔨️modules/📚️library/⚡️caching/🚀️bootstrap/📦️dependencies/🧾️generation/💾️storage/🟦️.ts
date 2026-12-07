@@ -1,5 +1,6 @@
 import {createHash} from "node:crypto";
 import {holdDependencyGenerationsV1} from "../../♻️collection/🟦️.ts";
+import {dependencyConsumerIdV1} from "../../🔗️consumers/🟦️.ts";
 import {lstatSync,readFileSync,readdirSync,statSync,unlinkSync} from "node:fs";
 import {homedir} from "node:os";
 import {join,resolve} from "node:path";
@@ -23,6 +24,8 @@ import {resolveLanguageV1} from "../../../../../../../../../📦️packages/🟦
 
 const compareBytes=(left:string,right:string):number=>Buffer.compare(Buffer.from(left),Buffer.from(right));
 const scopeKey=(scope:string)=>generationSha256V1(scope).slice(0,16);
+/** 🏷️ Names the receipts one consumer (a checkout or snapshot lane root) owns for one scope: a receipt seals the stamps, inodes and links of that root, so two roots sharing one generation never share, replace or retire each other's receipt. */
+const receiptPrefix=(scope:string,workspace:string)=>scopeKey(scope)+"."+dependencyConsumerIdV1(resolve(workspace))+".";
 const evidenceName=/^[a-f0-9]{64}\.(?:frontier|execution)\.ndjson$/u;
 
 /** 🧬️ Is a completed complete walk plus the topology it retained; only such a walk may be published. The receipt reads the walk through this consumer-owned shape, so it never imports the Source-owner reader that produces it. */
@@ -81,8 +84,8 @@ const controlOf=(context:JavascriptDependencyReadContextV1,control:ResourceLease
  return Object.freeze({signal:control.signal,check:verify,tick:async(work:number)=>{verify();await control.publish({resource:"dependencies:generation-verify:"+work,mode,elapsedMs:performance.now()-started});await control.yieldContinuation();verify();}});
 };
 const readBounded=(path:string,maximum:number):Buffer=>{const facts=lstatSync(path,{bigint:true});if(!facts.isFile()||facts.size>BigInt(maximum))throw Error("Sealed generation evidence required");return readFileSync(path);};
-const receiptNames=(storeRoot:string,scope:string):string[]=>{
- const prefix=scopeKey(scope)+".";
+const receiptNames=(storeRoot:string,scope:string,workspace:string):string[]=>{
+ const prefix=receiptPrefix(scope,workspace);
  try{return readdirSync(join(storeRoot,protocol.directory)).filter(name=>name.startsWith(prefix)&&name.endsWith(protocol.receiptSuffix)).sort();}catch{return[];}
 };
 const portsOf=(workspace:string,context:JavascriptDependencyReadContextV1,control:ResourceLeaseControl,generation:GenerationControlV1,read:(name:string,maximumBytes:number)=>Uint8Array,receipt:GenerationReceiptV1,subject:JavascriptDependencyGenerationSubjectV1,recheck:boolean,vouched?:(paths:readonly string[])=>Promise<ReadonlySet<string>>,frontier?:GenerationVerifyInputV1["frontier"]):GenerationVerifyInputV1=>Object.freeze({
@@ -94,7 +97,7 @@ const portsOf=(workspace:string,context:JavascriptDependencyReadContextV1,contro
 
 /** 🪙️ Proves an unchanged generation by stamps and bounded reads under the caller's shared read custody; any doubt returns a typed mismatch for the complete walk. A `recheck` is the second look of a command at a receipt it has just verified completely: it replays every tier but the provider observations, which only an installer holding the store exclusively can move while this command holds it shared. */
 export async function verifyJavascriptDependencyGenerationReceiptV1(workspace:string,context:JavascriptDependencyReadContextV1,control:ResourceLeaseControl,scope:string,subject:JavascriptDependencyGenerationSubjectV1=javascriptDependencyGenerationSubjectV1(),options:Readonly<{recheck?:boolean;vouch?:(receiptSha256:string)=>Promise<VouchV1|undefined>}>={}):Promise<JavascriptDependencyGenerationVerifyV1>{
- const root=resolve(workspace),names=receiptNames(context.root,scope);let last:JavascriptDependencyGenerationVerifyV1={status:"absent"};
+ const root=resolve(workspace),names=receiptNames(context.root,scope,root);let last:JavascriptDependencyGenerationVerifyV1={status:"absent"};
  for(const name of names){
   context.check(control);let receipt:GenerationReceiptV1;
   try{receipt=parseGenerationReceiptV1(readBounded(join(context.root,protocol.directory,name),protocol.maximumReceiptBytes));}catch{last=Object.freeze({status:"mismatch",class:"receipt-invalid",path:name});continue;}
@@ -195,19 +198,20 @@ async function writeJavascriptDependencyGenerationReceiptV1(workspace:string,sto
  if(captured.status==="deferred"){console.error("[DATA] Store dependency generation receipt deferred "+JSON.stringify({version:1,purpose:"current-dependency-generation-receipt-deferral",scope,reason:captured.reason,...(captured.path===undefined?{}:{path:captured.path})}));return "deferred";}
  const files=new Map(captured.files.map(file=>[file.name,file.bytes])),proof=await verifyGenerationReceiptV1(portsOf(resolve(workspace),context,control,generation,name=>{const bytes=files.get(name);if(!bytes)throw Error("Sealed generation evidence required");return bytes;},captured.receipt,subject,false));
  if(proof.status!=="match"||proof.sha256!==walk.sha256){reportJavascriptDependencyGenerationMismatchV1(scope,proof.status==="mismatch"?proof:{class:"seal"});requireSoundGenerationProofV1(scope,proof,resolveLanguageV1(concurrentProtocolV1.languages,[],process.env).language);return "stale";}
- const receiptName=scopeKey(scope)+"."+captured.receipt.sha256+protocol.receiptSuffix,receiptBytes=Buffer.from(JSON.stringify(captured.receipt)+"\n"),all=[...captured.files,{name:receiptName,bytes:receiptBytes}];
+ const receiptName=receiptPrefix(scope,workspace)+captured.receipt.sha256+protocol.receiptSuffix,receiptBytes=Buffer.from(JSON.stringify(captured.receipt)+"\n"),all=[...captured.files,{name:receiptName,bytes:receiptBytes}];
  await writeJavascriptDependencyGenerationFilesV1(store.root,all,checkpoint,()=>control.yieldContinuation());
  retireJavascriptDependencyGenerationFilesV1(store.root,scope,graceMilliseconds);
  return "published";
 }
 
-/** 🧹️ Removes superseded receipts of one scope and every frontier or execution evidence file no remaining receipt names, never the installed-paths or ownership evidence of other receipt kinds; failure only costs disk. */
+/** 🧹️ Removes the receipts of one scope that their own consumer superseded (the newest of every consumer stays, so a peer root never loses its receipt) and every frontier or execution evidence file no remaining receipt names, never the installed-paths or ownership evidence of other receipt kinds; failure only costs disk. */
 export function retireJavascriptDependencyGenerationFilesV1(storeRoot:string,scope:string,graceMilliseconds:number=0):void{
  const directory=join(storeRoot,protocol.directory),aged=(name:string)=>graceMilliseconds<=0||Date.now()-lstatSync(join(directory,name)).mtimeMs>=graceMilliseconds;
  try{
-  const names=readdirSync(directory),prefix=scopeKey(scope)+".",receipts=names.filter(name=>name.endsWith(protocol.receiptSuffix)),newest=receipts.filter(name=>name.startsWith(prefix)).map(name=>({name,at:lstatSync(join(directory,name)).mtimeMs})).sort((a,b)=>b.at-a.at)[0]?.name,keep=new Set<string>();
+  const names=readdirSync(directory),prefix=scopeKey(scope)+".",receipts=names.filter(name=>name.endsWith(protocol.receiptSuffix)),newest=new Map<string,string>(),keep=new Set<string>(),consumer=(name:string)=>name.split(".",2)[1]!;
+  for(const name of receipts.filter(row=>row.startsWith(prefix)).sort((a,b)=>lstatSync(join(directory,b)).mtimeMs-lstatSync(join(directory,a)).mtimeMs)){if(/^[a-f0-9]{20}$/u.test(consumer(name))&&!newest.has(consumer(name)))newest.set(consumer(name),name);}
   for(const name of receipts){
-   if(name.startsWith(prefix)&&name!==newest&&aged(name)){unlinkSync(join(directory,name));continue;}
+   if(name.startsWith(prefix)&&newest.get(consumer(name))!==name&&aged(name)){unlinkSync(join(directory,name));continue;}
    try{const receipt=parseGenerationReceiptV1(readFileSync(join(directory,name)));keep.add(receipt.membership.frontier.name);keep.add(receipt.execution.evidence.name);}catch{}
   }
   for(const name of names)if(evidenceName.test(name)&&!keep.has(name)&&aged(name))unlinkSync(join(directory,name));

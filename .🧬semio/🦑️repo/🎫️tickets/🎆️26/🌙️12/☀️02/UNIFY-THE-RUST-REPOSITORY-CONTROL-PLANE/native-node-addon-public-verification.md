@@ -1,0 +1,11 @@
+# Native Node addon state verification
+
+The retained English invocation `20261206T063225286Z-51582-yn2pvf` verified protocol 1 through its Bun hook in 3.28 s. The retained planning owner independently identified the installed cache key `darwin-arm64-4b4f57eabcdb4351` and the existing addon at that key.
+
+The public Rust report now delegates the explicit `node-native-core` row to the Node addon domain owner. It observes the designated addon or the source-derived cache entry and retains the authored hook location on success. Its missing report names the looked-up path with the selected locale. The public route performs a state read and keeps addon execution out of verification.
+
+The independent selector law currently recognizes 20 native rows. [Controlled and installed public proof](verify-native-node-addon-public.py).
+
+The native executable `🗑️generated/node-addon-verify/repo`, SHA-256 `dbae3d7179d6091bfdc542e6a9ef68208800ce448cd7e87a3d7b36c89e8d09c6`, passed the actual installed addon check in English and German on macOS ARM64. The controlled ordinary route passed the absent and present states for both the source-derived cache entry and the designated path in both locales. Each invocation recorded exactly one native addon state probe and left the private physical ledger clean. Four Rust laws passed, including the Node domain owner's cross-language cache-key corpus, and the independent selector law agreed on all 20 recognized rows.
+
+The refreshed executable `🗑️generated/node-addon-schema/repo`, SHA-256 `00b431d0e472968f547d4c254793c9a64edfc4b7268c7c2d5fc1553ee5f4e0d1`, resolves the pin from the physical declaration before it observes the addon. In both locales a private alternate workspace exercised an absent declaration, malformed pin, malformed JSON with a resolvable pin, and a valid changed pin of 9. Missing or invalid pins took the pin diagnostic route. Malformed addon state retained the available pin and reported the hook missing. The live installed addon and cached or designated states still passed both locales. A malformed linker emitted the missing hook while preserving pin 1. The source fixture used symbolic links for authored workspace siblings and synthetic pin documents. The ECMAScript oracle passed the three new read-policy vectors and four native Rust tests passed with the wired lossless linker parser.

@@ -17,7 +17,10 @@
      "overlays",
      "leaked-images"
     ],
-    "ownerPrefix": "collect-owner-",
+    "unreferencedPreviewClass": "content-store-unreferenced",
+     "unreferencedPreviewLockMilliseconds": 10000,
+     "unreferencedPreviewScanMilliseconds": 50000,
+     "ownerPrefix": "collect-owner-",
      "ownerLabel": "fleet-collect-pickup-owner",
      "requestPrefix": "collect-request-",
     "withdrawalPrefix": "collect-withdrawal-",
@@ -113,7 +116,15 @@
      "de"
     ],
     "messages": {
-     "error.syntax": {
+     "error.unreferenced-preview": {
+     "en": "Unreferenced content preview requires exactly one cache host, --what=content-store-unreferenced and --dry-run.",
+     "de": "Die Vorschau für nicht referenzierte Inhalte benötigt genau einen Cache-Host, --what=content-store-unreferenced und --dry-run."
+    },
+    "line.unreferenced-preview": {
+     "en": "  Unreferenced blobs: {objects}, {bytes} eligible.",
+     "de": "  Nicht referenzierte Blobs: {objects}, {bytes} sammelbar."
+    },
+    "error.syntax": {
       "en": "Usage: repo fleet collect [<worker>...|--all] [--what=<class>[,<class>]...] [--dry-run] [--no-wait] [--wait=<seconds>] [--json] | repo fleet collect status <id> | repo fleet collect cancel <id> <result-sha256>",
       "de": "Aufruf: repo fleet collect [<Worker>...|--all] [--what=<Klasse>[,<Klasse>]...] [--dry-run] [--no-wait] [--wait=<Sekunden>] [--json] | repo fleet collect status <Id> | repo fleet collect cancel <Id> <Ergebnis-SHA256>"
      },
@@ -272,6 +283,10 @@
      "refusal.busy": {
       "en": "this worker already runs a collection ({detail}); ask again later.",
       "de": "dieser Worker führt schon eine Bereinigung aus ({detail}); frage später erneut."
+     },
+     "refusal.cas-preview-scan-timeout": {
+      "en": "The unreferenced preview acquired the collector lock but did not complete its CAS scan within {seconds} s.",
+      "de": "Die Vorschau für nicht referenzierte Inhalte erhielt die Sammlersperre, schloss den CAS-Scan aber nicht innerhalb von {seconds} s ab."
      },
      "refusal.cas-preview-incomplete": {
       "en": "The content-store preview did not finish its scan.",
@@ -467,6 +482,8 @@
    "description": "EN: One request to one worker: which closed classes of collection it runs, never a command or a path. DE: Eine Anfrage an einen Worker: welche geschlossenen Klassen der Bereinigung er ausführt, nie ein Befehl oder ein Pfad.",
    "type": "object",
    "additionalProperties": false,
+   "if": {"type":"object","properties":{"classes":{"type":"array","contains":{"const":"content-store-unreferenced"}}}},
+   "then": {"type":"object","properties":{"classes":{"const":["content-store-unreferenced"]},"dryRun":{"const":true}}},
    "required": [
     "version",
     "kind",
@@ -539,7 +556,11 @@
    "type": "object",
    "additionalProperties": false,
    "if": {"type":"object","properties":{"casLock":{}},"required":["casLock"]},
-   "then": {"type":"object","properties":{"class":{"const":"content-store"},"state":{"const":"failed"}}},
+   "then": {"type":"object","properties":{"class":{"enum":["content-store","content-store-unreferenced"]},"state":{"const":"failed"}}},
+   "allOf": [
+    {"if":{"type":"object","properties":{"unreferencedPreview":{}},"required":["unreferencedPreview"]},"then":{"type":"object","properties":{"class":{"const":"content-store-unreferenced"},"state":{"const":"dry-run"}}}},
+    {"if":{"type":"object","properties":{"class":{"const":"content-store-unreferenced"},"state":{"const":"dry-run"}}},"then":{"type":"object","properties":{"unreferencedPreview":{}},"required":["unreferencedPreview"]}}
+   ],
    "required": [
     "class",
     "state",
@@ -618,6 +639,10 @@
        }
       }
      }
+    },
+    "unreferencedPreview": {
+     "type":"object","additionalProperties":false,"required":["objects","bytes"],
+     "properties":{"objects":{"type":"integer","minimum":0},"bytes":{"type":"integer","minimum":0}}
     },
     "casLock": {
      "anyOf": [

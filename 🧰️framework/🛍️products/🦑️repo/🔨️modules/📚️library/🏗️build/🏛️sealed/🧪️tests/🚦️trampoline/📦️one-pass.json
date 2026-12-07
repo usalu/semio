@@ -1,5 +1,5 @@
 {
-  "mode": "promote",
+  "mode": "sealed",
   "argv": [
     "repo",
     "run",

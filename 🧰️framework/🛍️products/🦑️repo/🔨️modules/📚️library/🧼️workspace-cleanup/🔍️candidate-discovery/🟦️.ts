@@ -2,7 +2,7 @@ import { generatedOutputHasLiveLease } from "../../../../../../🔨️modules/�
 import { existsSync, lstatSync, readdirSync, realpathSync, type Dirent } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import {HUB_DATA_DIR_NAME,MAP_CACHE_DIR_NAME,SPACE_DATA_DIR_NAME} from "../../🗂️workspaces/🧬️metadata/🟦️.ts";
-import {runProbe} from "../../🏃️process/🔍️probe/🟦️.ts";
+import {runProbe,spawnCapturedSync} from "../../🏃️process/🔍️probe/🟦️.ts";
 import {
   CLEAN_CACHE_DIR_NAME,
   CLEAN_CANONICAL_REPO_DIR,
@@ -180,11 +180,11 @@ export function cleanDiscoverTicketFolders(ticketsRoot: string): string[] {
 
 export function cleanTicketGeneratedOutputRemovals(root: string, ticketFolder: string, protectedPrefixes: readonly string[], now = Date.now()): CleanRemoval[] {
   const out: CleanRemoval[] = [];
+  if (!cleanTicketManifestIsClosed(ticketFolder, CLEAN_PROTECTION_VIEW)) return out;
   cleanWalkDirs(ticketFolder, (abs, name) => {
     if (!cleanIsTicketGeneratedOutputDir(name)) return "enter";
     const applicablePrefixes = protectedPrefixes.filter((prefix) => resolve(prefix) !== resolve(ticketFolder));
     if (cleanIntersectsProtected(abs, applicablePrefixes) || cleanIsProtected(abs, applicablePrefixes)) return "skip";
-    if (!cleanTicketManifestIsClosed(ticketFolder, CLEAN_PROTECTION_VIEW)) return "skip";
     if (generatedOutputHasLiveLease(abs)) return "skip";
     const plan = cleanPlanGeneratedDirectory(root, abs, "generated", now);
     if (plan.skip === undefined) for (const removal of plan.removals) out.push({ kind: "ticket-generated", path: relative(root, removal.path), bytes: removal.bytes });
@@ -205,17 +205,24 @@ export type CleanGeneratedSkip = "not-closed" | "live-writer" | "symlink-root" |
 /** 🔎️ Answers which files below a repository-relative folder the git index tracks; undefined means unknown. */
 export type CleanTrackedFiles = (root: string, folder: string) => ReadonlySet<string> | undefined;
 
-/** 🌿️ Read-only `git ls-files` that cannot climb above the root and ignores any GIT_ redirection of the caller. */
-export const cleanGitTrackedFiles: CleanTrackedFiles = (root, folder) => {
+/** 🌿️ Reads exact NUL-delimited Git paths under the selected workspace. */
+function cleanGitPaths(root: string, selection: readonly string[], timeout: number): string[] | undefined {
   const env: NodeJS.ProcessEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.toUpperCase().startsWith("GIT_")));
   env["GIT_OPTIONAL_LOCKS"] = "0";
   env["GIT_CEILING_DIRECTORIES"] = dirname(resolve(root));
   try {
-    const probe = runProbe("git", ["-c", "core.quotepath=off", "ls-files", "-z", "--cached", "--", folder.split(sep).join("/")], { cwd: root, env, budgetMs: 120_000 });
-    return probe.status === 0 ? new Set(probe.stdout.split("\0").filter(Boolean)) : undefined;
+    const result = spawnCapturedSync("git", ["ls-files", "-z", ...selection], {cwd:root, env, timeout, killSignal:"SIGKILL"});
+    if (result.status !== 0 || result.error) return undefined;
+    const paths = new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(result.stdout);
+    return paths.split("\0").filter(Boolean);
   } catch {
     return undefined;
   }
+}
+
+export const cleanGitTrackedFiles: CleanTrackedFiles = (root, folder) => {
+  const paths = cleanGitPaths(root, ["--cached", "--", folder.split(sep).join("/")], 120_000);
+  return paths && new Set(paths);
 };
 
 const cleanByteOrder = (left: string, right: string): number => Buffer.compare(Buffer.from(left), Buffer.from(right));
@@ -285,69 +292,17 @@ export function cleanPlanGeneratedDirectory(root: string, generated: string, sel
 /** 🧹️ A purge plan: ticket-relative removal paths and the tickets left whole, both in byte order. */
 export type CleanGeneratedPlan = { removals: CleanGeneratedRemoval[]; skips: { ticket: string; reason: CleanGeneratedSkip }[] };
 
-/** 🧹️ Plans the generated-output purge of the given ticket folders, or of every closed ticket below `ticketsDir`. Pure: it reads the filesystem and git, and removes nothing. */
-export function cleanPlanTicketGeneratedPurge(request: { root: string; ticketsDir: string; ticketDirs?: readonly string[]; selection: CleanGeneratedSelection; now: number; tracked?: CleanTrackedFiles }): CleanGeneratedPlan {
-  const root = realpathSync(request.root);
-  const ticketsDir = realpathSync(request.ticketsDir);
-  const folders = request.ticketDirs ?? cleanDiscoverTicketFolders(ticketsDir).filter((folder) => !folder.split(sep).pop()!.startsWith("."));
-  const plan: CleanGeneratedPlan = { removals: [], skips: [] };
-  const identity = (path: string): string => relative(ticketsDir, path).split(sep).join("/");
-  for (const input of folders) {
-    const folder = join(realpathSync(dirname(resolve(input))), resolve(input).split(sep).pop()!);
-    const ticket = identity(folder);
-    if (!cleanTicketManifestIsClosed(folder, CLEAN_PROTECTION_VIEW)) {
-      plan.skips.push({ ticket, reason: "not-closed" });
-      continue;
-    }
-    const outcome = cleanPlanGeneratedDirectory(root, join(folder, CLEAN_TICKET_GENERATED_DIRECTORY), request.selection, request.now, request.tracked);
-    if (outcome.skip !== undefined) plan.skips.push({ ticket, reason: outcome.skip });
-    for (const removal of outcome.removals) plan.removals.push({ ...removal, path: identity(removal.path) });
-  }
-  plan.removals.sort((left, right) => cleanByteOrder(left.path, right.path));
-  plan.skips.sort((left, right) => cleanByteOrder(left.ticket, right.ticket));
-  return plan;
-}
-
-export function cleanGitignoredMapForTicketRoots(root: string, ticketRoots: readonly string[]): Map<string, string[]> {
-  const map = new Map<string, string[]>();
-  for (const ticketRoot of ticketRoots) {
-    const rel = relative(root, ticketRoot);
-    const probe = runProbe("git", ["ls-files", "--others", "-i", "--exclude-standard", "--directory", "--", rel], {
-      cwd: root,
-      budgetMs: 120_000,
-    });
-    if ((probe.status ?? 1) !== 0) continue;
-    for (const line of probe.stdout
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean)) {
-      const abs = join(root, line.replace(/\/$/, ""));
-      const folder = cleanTicketFolderForPath(root, abs);
-      if (folder) {
-        let list = map.get(folder);
-        if (!list) {
-          list = [];
-          map.set(folder, list);
-        }
-        list.push(abs);
-      }
-    }
-  }
-  return map;
-}
-
 export function cleanOversizedIgnoredRemovals(root: string, protectedPrefixes: readonly string[]): CleanRemoval[] {
-  const probe = runProbe("git", ["ls-files", "--others", "-i", "--exclude-standard", "--directory", "-z"], { cwd: root, budgetMs: 900_000 });
-  if ((probe.status ?? 1) !== 0) return [];
+  const paths = cleanGitPaths(root, ["--others", "-i", "--exclude-standard", "--directory"], 900_000);
   const out: CleanRemoval[] = [];
   const seen = new Set<string>();
-  for (const raw of probe.stdout.split("\0")) {
-    const rel = raw.trim().replace(/\/$/, "");
+  for (const raw of paths ?? []) {
+    const rel = raw.replace(/\/$/, "");
     if (!rel || seen.has(rel)) continue;
     if ((rel.startsWith("node_modules/") || rel.includes("/node_modules/")) && !rel.startsWith("node_modules/.cache/")) continue;
     const abs = join(root, rel);
     const ticket = cleanTicketFolderForPath(root, abs);
-    if (cleanIntersectsProtected(abs, protectedPrefixes) && !ticket) continue;
+    if (ticket || cleanIntersectsProtected(abs, protectedPrefixes)) continue;
     if (cleanIsNativeImagePath(abs) || cleanOpenTicketGeneratedOutputProtection(root, abs).length !== 0) continue;
     let st;
     try {
@@ -357,7 +312,7 @@ export function cleanOversizedIgnoredRemovals(root: string, protectedPrefixes: r
     }
     if (st.isDirectory() || st.size <= CLEAN_OVERSIZED_IGNORED_FILE_MAX_BYTES) continue;
     seen.add(rel);
-    out.push({ kind: ticket ? "ticket-generated" : "gitignore", path: rel, bytes: st.size });
+    out.push({ kind: "gitignore", path: rel, bytes: st.size });
   }
   return out;
 }
@@ -398,16 +353,13 @@ export function cleanCollectWindowsIllegal(root: string, protectedPrefixes: read
       }
     }
   }
-  const probe = runProbe("git", ["ls-files", "-z"], { cwd: root, budgetMs: 60_000 });
-  if ((probe.status ?? 1) === 0) {
-    for (const file of probe.stdout.split("\0").filter(Boolean)) {
-      const parts = file.split("/");
-      if (parts.some((part) => cleanIsWindowsIllegalName(part))) {
-        const abs = join(root, file);
-        if (!cleanIntersectsProtected(abs, protectedPrefixes) && !seen.has(abs)) {
-          seen.add(abs);
-          out.push({ kind: "windows-illegal", path: file, bytes: cleanPathBytes(abs) });
-        }
+  for (const file of cleanGitPaths(root, ["--cached"], 60_000) ?? []) {
+    const parts = file.split("/");
+    if (parts.some((part) => cleanIsWindowsIllegalName(part))) {
+      const abs = join(root, file);
+      if (!cleanIntersectsProtected(abs, protectedPrefixes) && !seen.has(abs)) {
+        seen.add(abs);
+        out.push({ kind: "windows-illegal", path: file, bytes: cleanPathBytes(abs) });
       }
     }
   }

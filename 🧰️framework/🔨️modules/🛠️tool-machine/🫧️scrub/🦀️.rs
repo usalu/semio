@@ -320,6 +320,11 @@ impl<M: 'static> ScrubLedger<M> {
         self.windows.iter().filter(|row|!row.state.is_empty()).flat_map(|row|row.state.get().entries.iter().map(|(_,leaf)|leaf))
     }
 
+    /// 🧾️ Why a writer of `window`'s press cannot be admitted right now, named for the wait that reports it: another original writer holds the whole ledger, a retained read holds the window's slot (the tool follow's walk, or any other reader), or nothing does.
+    pub fn writer_blocker(&self, window: &str) -> &'static str {
+        if self.writing { "another original writer holds the press ledger" } else if self.slot(window).is_some_and(RetainedOriginalSlot::has_read) { "a retained read holds the press slot" } else { "neither a writer nor a read holds the press slot" }
+    }
+
     /// 📮️ Runs one input of `window`'s press. A tick or release of the press the window last closed is a silent no-op;
     /// an open scrub of another tool or opened on another document revision is host-aborted first (`captureLost`,
     /// `baseMoved`, zero trace), so the input opens a fresh transaction on the current revision — the leaves are
@@ -451,3 +456,16 @@ impl<M:Send+Sync+'static> ScrubLedger<M>{
 #[path="🧵️original/🦀️.rs"]
 mod original_write;
 pub use original_write::{OriginalScrubRequest,OriginalScrubWrite,OriginalScrubLedgerClose};
+
+#[cfg(test)]
+mod writer_blocker_tests {
+    use super::*;
+
+    #[test]
+    fn a_press_writer_that_cannot_be_admitted_names_who_blocks_it() {
+        let mut ledger = ScrubLedger::<u8>::default();
+        assert_eq!(ledger.writer_blocker("w"), "neither a writer nor a read holds the press slot");
+        ledger.writing = true;
+        assert_eq!(ledger.writer_blocker("w"), "another original writer holds the press ledger");
+    }
+}

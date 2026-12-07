@@ -1,0 +1,115 @@
+{
+  "documentName": "Viewer Painted Drawing Fixture",
+  "pageId": "page-1",
+  "pageWidth": 400,
+  "pageHeight": 500,
+  "rectangle": {
+    "x": 100,
+    "y": 100,
+    "width": 120,
+    "height": 100,
+    "rgba": [
+      0,
+      0,
+      255,
+      255
+    ]
+  },
+  "drawing": {
+    "schema": "drawing.document",
+    "id": "page-drawing-1",
+    "title": "Viewer Painted Drawing",
+    "artboard": {
+      "width": 400,
+      "height": 500
+    },
+    "assets": {},
+    "layers": [
+      {
+        "id": "node-0",
+        "kind": "group",
+        "name": "node-0",
+        "visible": true,
+        "locked": false,
+        "opacity": 1,
+        "blendMode": "normal",
+        "transform": {
+          "x": 0,
+          "y": 0,
+          "scaleX": 1,
+          "scaleY": 1,
+          "shear": 0,
+          "rotation": 0
+        },
+        "attributes": {
+          "fillRule": "nonzero"
+        },
+        "isolation": true,
+        "children": [
+          {
+            "id": "painted-blue-rectangle",
+            "kind": "path",
+            "name": "node-1",
+            "visible": true,
+            "locked": false,
+            "opacity": 1,
+            "blendMode": "normal",
+            "transform": {
+              "x": 0,
+              "y": 0,
+              "scaleX": 1,
+              "scaleY": 1,
+              "shear": 0,
+              "rotation": 0
+            },
+            "attributes": {
+              "fillRule": "nonzero",
+              "fill": {
+                "kind": "solid",
+                "color": [
+                  0.0,
+                  0.0,
+                  1.0,
+                  1.0
+                ]
+              }
+            },
+            "segments": [
+              {
+                "kind": "move",
+                "to": [
+                  100,
+                  100
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  220,
+                  100
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  220,
+                  200
+                ]
+              },
+              {
+                "kind": "line",
+                "to": [
+                  100,
+                  200
+                ]
+              },
+              {
+                "kind": "close"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

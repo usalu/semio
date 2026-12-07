@@ -41,7 +41,8 @@ pub fn diagram(input: &SceneInput, m: &RcMember, kind: EntityKind, path: &str) -
     g.series.push(Series::Polyline { id: "sigma".into(), label: loc("σ_pm0 = P_m0/A_p", "σ_pm0 = P_m0/A_p"), points: xy(&[[0.0, 0.0], [reach * 1.0e-3, reach / ap]]), style: stroke(2.0, Dash::Solid, Tone::Info) });
     g.series.push(Series::Limit { id: "limit".into(), label: loc(&format!("Limit {limit:.0} MPa"), &format!("Grenze {limit:.0} MPa")), axis: AxisRef::Y, value: limit, style: stroke(1.5, Dash::Dashed, Tone::Warning) });
     let grip = FieldBinding { path: format!("{path}.prestress.force"), map: Affine { base: 0.0, k: 1.0e3 }, unit: "N".into(), quantise: Some(Quantise::Round { step: 1.0e3 }) };
-    g.markers.push(Marker { id: "design".into(), at: Vec2::new(ps.force * 1.0e-3, sigma), shape: MarkerShape::Diamond, tone, label: loc(&format!("P_m0 = {:.0} kN, σ_pm0 = {sigma:.0} MPa", ps.force * 1.0e-3), &format!("P_m0 = {:.0} kN, σ_pm0 = {sigma:.0} MPa", ps.force * 1.0e-3)), utilisation: check.map(|c| c.utilization).filter(|u| u.is_finite() && *u > 0.0), bound_check: check.map(|c| c.id.clone()), binding: Some(grip) });
+    let bound_check = check.map(|c| c.id.clone());
+    g.markers.push(Marker { id: super::marker_id("design", &bound_check), at: Vec2::new(ps.force * 1.0e-3, sigma), shape: MarkerShape::Diamond, tone, label: loc(&format!("P_m0 = {:.0} kN, σ_pm0 = {sigma:.0} MPa", ps.force * 1.0e-3), &format!("P_m0 = {:.0} kN, σ_pm0 = {sigma:.0} MPa", ps.force * 1.0e-3)), utilisation: check.map(|c| c.utilization).filter(|u| u.is_finite() && *u > 0.0), bound_check, binding: Some(grip) });
     g.table_twin = DataTable { columns: vec![
         column("Prestressing force P_m0", "Vorspannkraft P_m0", "kN", vec![0.0, ps.force * 1.0e-3, p_max * 1.0e-3]),
         column("Steel stress σ_pm0", "Spannstahlspannung σ_pm0", "MPa", vec![0.0, sigma, limit]),

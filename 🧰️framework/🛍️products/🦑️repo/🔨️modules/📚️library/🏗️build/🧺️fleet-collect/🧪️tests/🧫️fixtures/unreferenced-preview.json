@@ -1,0 +1,70 @@
+[
+  {
+    "id": "owner-preview",
+    "targets": [
+      "g1-server"
+    ],
+    "classes": [
+      "content-store-unreferenced"
+    ],
+    "dryRun": true,
+    "valid": true
+  },
+  {
+    "id": "destructive-refused",
+    "targets": [
+      "g1-server"
+    ],
+    "classes": [
+      "content-store-unreferenced"
+    ],
+    "dryRun": false,
+    "valid": false
+  },
+  {
+    "id": "mixed-scope-refused",
+    "targets": [
+      "g1-server"
+    ],
+    "classes": [
+      "content-store-unreferenced",
+      "content-store"
+    ],
+    "dryRun": true,
+    "valid": false
+  },
+  {
+    "id": "broadcast-refused",
+    "targets": [
+      "--all"
+    ],
+    "classes": [
+      "content-store-unreferenced"
+    ],
+    "dryRun": true,
+    "valid": false
+  },
+  {
+    "id": "multiple-workers-refused",
+    "targets": [
+      "g1-server",
+      "g2-server"
+    ],
+    "classes": [
+      "content-store-unreferenced"
+    ],
+    "dryRun": true,
+    "valid": false
+  },
+  {
+    "id": "ordinary-apply",
+    "targets": [
+      "g1-server"
+    ],
+    "classes": [
+      "content-store"
+    ],
+    "dryRun": false,
+    "valid": true
+  }
+]

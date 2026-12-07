@@ -12,7 +12,8 @@
         "a:b",
         "--configuration=release"
       ],
-      "choice": "snapshot"
+      "choice": "snapshot",
+      "pin": null
     },
     {
       "argv": [
@@ -25,7 +26,8 @@
         "run",
         "a:b"
       ],
-      "choice": "live"
+      "choice": "live",
+      "pin": null
     },
     {
       "argv": [
@@ -36,7 +38,8 @@
         "run",
         "a:b"
       ],
-      "choice": null
+      "choice": null,
+      "pin": null
     },
     {
       "argv": [
@@ -51,7 +54,8 @@
         "--",
         "--source=live"
       ],
-      "choice": null
+      "choice": null,
+      "pin": null
     },
     {
       "argv": [
@@ -65,7 +69,8 @@
         "run",
         "a:b"
       ],
-      "choice": "snapshot"
+      "choice": "snapshot",
+      "pin": null
     },
     {
       "argv": [
@@ -91,6 +96,106 @@
         "--source"
       ],
       "refused": true
+    },
+    {
+      "argv": [
+        "run",
+        "a:b",
+        "--source=snapshot",
+        "--snapshot=last"
+      ],
+      "remaining": [
+        "run",
+        "a:b"
+      ],
+      "choice": "snapshot",
+      "pin": "last"
+    },
+    {
+      "argv": [
+        "run",
+        "a:b",
+        "--snapshot",
+        "sha256:abababababababababababababababababababababababababababababababab",
+        "--configuration=release"
+      ],
+      "remaining": [
+        "run",
+        "a:b",
+        "--configuration=release"
+      ],
+      "choice": null,
+      "pin": "sha256:abababababababababababababababababababababababababababababababab"
+    },
+    {
+      "argv": [
+        "run",
+        "a:b",
+        "--snapshot=last",
+        "--snapshot",
+        "last",
+        "--",
+        "--snapshot=x"
+      ],
+      "remaining": [
+        "run",
+        "a:b",
+        "--",
+        "--snapshot=x"
+      ],
+      "choice": null,
+      "pin": "last"
+    },
+    {
+      "argv": [
+        "run",
+        "a:b",
+        "--source-snapshot=x"
+      ],
+      "remaining": [
+        "run",
+        "a:b",
+        "--source-snapshot=x"
+      ],
+      "choice": null,
+      "pin": null
+    },
+    {
+      "argv": [
+        "run",
+        "a:b",
+        "--snapshot=latest"
+      ],
+      "refused": true,
+      "fragment": "pin.invalid"
+    },
+    {
+      "argv": [
+        "run",
+        "a:b",
+        "--snapshot=sha256:ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+      ],
+      "refused": true,
+      "fragment": "pin.invalid"
+    },
+    {
+      "argv": [
+        "run",
+        "a:b",
+        "--snapshot=last",
+        "--snapshot=sha256:abababababababababababababababababababababababababababababababab"
+      ],
+      "refused": true,
+      "fragment": "pin.invalid"
+    },
+    {
+      "argv": [
+        "run",
+        "a:b",
+        "--snapshot"
+      ],
+      "refused": true,
+      "fragment": "pin.invalid"
     }
   ],
   "declarations": [
@@ -504,5 +609,31 @@
       "target": "session-cad",
       "outputs": null
     }
-  ]
+  ],
+  "reuse": {
+    "keys": [
+      {
+        "task": "@semio-tech/semio-tech-play:build",
+        "roots": [],
+        "key": "44bb83b82684e4b0"
+      },
+      {
+        "task": "@semio-tech/semio-tech-play:build",
+        "roots": [
+          "media",
+          "🧪️tests"
+        ],
+        "key": "39e01fced1ba7cf9"
+      },
+      {
+        "task": "@semio-tech/semio-tech-play:release-export",
+        "roots": [
+          "media",
+          "🧪️tests"
+        ],
+        "key": "87a544395a0049e9"
+      }
+    ],
+    "unknownDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  }
 }

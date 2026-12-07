@@ -2,6 +2,8 @@
 use super::{age, fraction, observed, protocol, reserved, Field, Number};
 use serde_json::Value;
 
+fn fixed_scope(grant:&Value)->bool{grant.text("rebuildScopeMode")=="fixed-retained"}
+
 pub(super) fn retains(grant:&Value)->bool{
     !grant.yes("quiet")&&(grant.yes("retainReservation")||grant.text("operation")=="graph-plan")
 }
@@ -20,7 +22,7 @@ pub(crate) fn idle(memory:&Value,grant:&Value,now:Number)->Option<Number>{
     let rules=memory.get("idle")?;
     let used=grant.optional("observedMegabytes")?;
     let low=now-grant.optional("lowSinceMs")?;
-    if grant.text("operation")=="graph-plan"||grant.has("holder")||grant.text("label")=="graph-farm"||grant.yes("quiet")
+    if fixed_scope(grant)||grant.text("operation")=="graph-plan"||grant.has("holder")||grant.text("label")=="graph-farm"||grant.yes("quiet")
         ||grant.has("lentSinceMs")||grant.text("phase")=="rebuild"||grant.has("rebuildBookedAtMs")
         ||used*10_000.>=reserved(grant)*rules.optional("releaseBasisPoints").unwrap_or_else(||rules.number("observedBasisPoints")){return None;}
     let childless=grant.optional("childlessSinceMs").map_or(-1.,|start|now-start);
@@ -79,6 +81,7 @@ fn elastic(memory:&Value,grant:&Value,now:Number)->Option<Number>{
 }
 
 pub(super) fn charged(memory:&Value,grant:&Value,now:Number)->Number{
+    if fixed_scope(grant){return reserved(grant);}
     settled(memory,grant,now).min(elastic(memory,grant,now).unwrap_or_else(||reserved(grant)))
         .min(idle(memory,grant,now).unwrap_or_else(||reserved(grant)))
 }
@@ -100,7 +103,7 @@ impl Charge<'_>{
     pub fn unrealized(&self,grant:&Value,held:Number)->Number{
         let full=self.reservation(grant);
         let raw=(full-held).max(0.);
-        let raw=match self.memory.optional("rampLookaheadMilliseconds").filter(|_|ramping(self.memory,grant,self.now)){
+        let raw=match self.memory.optional("rampLookaheadMilliseconds").filter(|_|ramping(self.memory,grant,self.now)&&!fixed_scope(grant)){
             Some(look)=>{
                 let ramp=grant.optional("rampMilliseconds").unwrap_or(self.memory.number("rampMilliseconds"));
                 raw.min(((full*(age(grant,self.now)+look).min(ramp)/ramp).ceil()-held).max(0.))

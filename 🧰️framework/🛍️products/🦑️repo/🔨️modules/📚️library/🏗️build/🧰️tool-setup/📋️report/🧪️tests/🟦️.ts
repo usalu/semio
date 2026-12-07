@@ -1,4 +1,7 @@
 import {expect, test} from "bun:test";
+import group from "./default-selection.json" with {type:"json"};
+import namespaceSelection from "./namespace-selection.json" with {type:"json"};
+import {toolRowsV1} from "../../🟦️.ts";
 import Ajv from "ajv";
 import cases from "./🔣️.json" with {type:"json"};
 import goProbes from "./go-probes.json" with {type:"json"};
@@ -64,4 +67,28 @@ test.skipIf(!worker)("issued Go probes use the native verdict and preserve the r
         const stopped=createIssuedResourceControlV1(original,"tools:verify-report-fixture",0,AbortSignal.abort());
         await expect(nativeGoVerificationReportV1(process.cwd(),stopped,row,{pin:"1.2.3",output:"go version go1.2.3",location:"/verified/go"},null,{...process.env,[protocol.environment]:worker!})).rejects.toThrow();
     });
+});
+
+test("an empty tool request follows the authored group order for this host",()=>{
+ const omitted=group.omitted[process.platform as keyof typeof group.omitted] as readonly string[]|undefined;
+ expect(omitted).toBeDefined();
+ expect(toolRowsV1("all").map(row=>row.id)).toEqual(group.order.filter(id=>!omitted?.includes(id)));
+});
+
+test("selects only registered Rustup probes without a JavaScript workspace namespace", () => {
+    const {arguments: head, namespaceIndependentProbes, runtimeProbe} = schema.definitions.NativeVersion.const;
+    const classifies = ajv.compile({
+        type: "array", minItems: 1, items: {enum: namespaceIndependentProbes},
+    });
+    for (const id of namespaceIndependentProbes) {
+        expect(TOOL_SETUP_V1.tools.find(row => row.id === id)?.locate).toEqual([runtimeProbe.rustup.locator]);
+    }
+    for (const row of namespaceSelection) {
+        const [language, ...words] = row.arguments;
+        expect(["--lang=en", "--lang=de"]).toContain(language);
+        expect(words.slice(0, head.length)).toEqual(head);
+        const ids = words.slice(head.length);
+        const known = ids.every(id => TOOL_SETUP_V1.tools.some(row => row.id === id));
+        expect(known ? !classifies(ids) : null).toBe(row.requiresWorkspaceNamespace);
+    }
 });

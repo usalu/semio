@@ -146,19 +146,20 @@ fn protocol_detection_is_read_only_and_rejects_a_damaged_native_store() {
     fs::create_dir(&root).unwrap();
     assert!(!LedgerTransaction::recognizes(&root).unwrap());
     assert_eq!(fs::read_dir(&root).unwrap().count(),0);
-    fs::write(root.join(&LAYOUT.protocol),b"unrecognized").unwrap();
+    fs::write(root.join(&LAYOUT.exclusive_protocol),b"unrecognized").unwrap();
     assert!(LedgerTransaction::recognizes(&root).is_err());
-    fs::remove_file(root.join(&LAYOUT.protocol)).unwrap();
-    fs::write(root.join(&LAYOUT.lock),b"").unwrap();
+    fs::remove_file(root.join(&LAYOUT.exclusive_protocol)).unwrap();
+    fs::write(root.join(&LAYOUT.exclusive_lock),b"").unwrap();
     assert!(LedgerTransaction::recognizes(&root).is_err());
-    fs::remove_file(root.join(&LAYOUT.lock)).unwrap();
+    fs::remove_file(root.join(&LAYOUT.exclusive_lock)).unwrap();
     fs::remove_dir(root.clone()).unwrap();
     LedgerTransaction::initialize(&root).unwrap();
     let _held=LedgerTransaction::try_acquire(&root).unwrap().unwrap();
     assert!(LedgerTransaction::recognizes(&root).unwrap());
-    fs::create_dir(root.join("lock")).unwrap();
-    assert!(LedgerTransaction::recognizes(&root).is_err());
-    assert!(root.join("lock").is_dir());
+    assert!(root.join(&LAYOUT.lock).is_dir());
+    assert!(LedgerTransaction::try_acquire(&root).unwrap().is_none());
+    drop(_held);
+    assert!(!root.join(&LAYOUT.lock).exists());
 }
 
 #[test]
@@ -222,4 +223,72 @@ fn stray_grant_files_follow_the_shared_vector() {
     let strays=super::rows::stray_names(&names,&|name|ages[name].as_u64(),fixture["graceMilliseconds"].as_u64().unwrap());
     let expected:Vec<String>=fixture["expected"].as_array().unwrap().iter().map(|name|name.as_str().unwrap().to_owned()).collect();
     assert_eq!(strays,expected);
+}
+
+#[test]
+fn shared_writer_contends_with_the_directory_owner_wire() {
+    let contract: Value = serde_json::from_str(include_str!("shared-writer.json")).unwrap();
+    let scratch = Scratch::new("shared");
+    let root = scratch.0.join("gate");
+    LedgerTransaction::initialize(&root).unwrap();
+    let lock = root.join(contract["lock"].as_str().unwrap());
+    let owner = lock.join(contract["ownerFile"].as_str().unwrap());
+    fs::create_dir(&lock).unwrap();
+    let template = contract["owner"].as_str().unwrap();
+    let live_owner = template.replacen("123", &std::process::id().to_string(), 1);
+    fs::write(&owner, &live_owner).unwrap();
+    assert_eq!(LedgerTransaction::try_acquire(&root).unwrap().is_some(), contract["contended"]);
+    assert_eq!(fs::read_to_string(&owner).unwrap(), live_owner);
+    fs::remove_dir_all(&lock).unwrap();
+    let holder = LedgerTransaction::try_acquire(&root).unwrap();
+    assert_eq!(holder.is_some(), contract["unlocked"]);
+    assert!(owner.is_file());
+    assert!(LedgerTransaction::try_acquire(&root).unwrap().is_none());
+    drop(holder);
+    assert!(!lock.exists());
+}
+
+#[test]
+fn shared_roster_preserves_the_live_grant_while_its_upgrade_waits() {
+    let contract: Value = serde_json::from_str(include_str!("shared-writer.json")).unwrap();
+    let case: Value = serde_json::from_str(include_str!("transitions.json")).unwrap();
+    let scratch = Scratch::new("shared-upgrade");
+    let root = scratch.0.join("gate");
+    LedgerTransaction::initialize(&root).unwrap();
+    let mut tx = LedgerTransaction::try_acquire(&root).unwrap().unwrap();
+    let grant = case["grant"].clone();
+    let mut active = grant.clone();
+    active.as_object_mut().unwrap().remove("revision");
+    let mut upgrade = case["waiter"].clone();
+    upgrade["upgrade"] = true.into();
+    upgrade["arrivedAtMs"] = (grant["admittedAtMs"].as_u64().unwrap() + 1).into();
+    let grant_file = root.join(&LAYOUT.grants).join(case["grantFile"].as_str().unwrap());
+    let format_file = root.join(&LAYOUT.grants).join(case["formatFile"].as_str().unwrap());
+    let queue_file = root.join(&LAYOUT.queue).join(rows::waiter_name(&upgrade).unwrap());
+    fs::write(&format_file, &LAYOUT.format).unwrap();
+    fs::write(&grant_file, serde_json::to_vec(&active).unwrap()).unwrap();
+    fs::write(&queue_file, serde_json::to_vec(&upgrade).unwrap()).unwrap();
+    let observed = tx.roster(&|| false).unwrap();
+    assert_eq!(observed.grants, vec![active.clone()]);
+    assert_eq!(observed.grants[0]["reservedMegabytes"], contract["activeMegabytes"]);
+    assert_eq!(observed.waiters, vec![upgrade.clone()]);
+    assert!(!tx.retire(&serde_json::to_vec(&grant).unwrap()).unwrap());
+    assert_eq!(tx.roster(&|| true).err().unwrap().kind(), io::ErrorKind::Interrupted);
+    assert_eq!(serde_json::from_slice::<Value>(&fs::read(grant_file).unwrap()).unwrap(), active);
+    assert_eq!(serde_json::from_slice::<Value>(&fs::read(queue_file).unwrap()).unwrap(), upgrade);
+}
+
+#[test]
+fn shared_writer_peer_entry() {
+    let Some(root) = std::env::var_os("SEMIO_TEST_GATE_PATH").map(PathBuf::from) else { return };
+    if std::env::var_os("SEMIO_TEST_GATE_READ_ONLY").is_some() {
+        println!("recognized={}", LedgerTransaction::recognizes(&root).unwrap());
+        return;
+    }
+    let guard = LedgerTransaction::try_acquire(&root).unwrap();
+    println!("writer={}", if guard.is_some() { "held" } else { "busy" });
+    if guard.is_some() && std::env::var_os("SEMIO_TEST_GATE_HOLD").is_some() {
+        let mut release = [0];
+        std::io::Read::read_exact(&mut std::io::stdin(), &mut release).unwrap();
+    }
 }

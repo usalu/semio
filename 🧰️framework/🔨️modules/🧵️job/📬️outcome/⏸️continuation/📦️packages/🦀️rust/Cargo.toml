@@ -21,6 +21,7 @@ workspace = true
 path = "../../📤️owner/🦀️.rs"
 
 [dependencies]
+semio-framework-trace = { workspace = true }
 semio-framework-job-context = { workspace = true }
 semio-framework-job-failure = { workspace = true }
 semio-framework-job-payload = { workspace = true }

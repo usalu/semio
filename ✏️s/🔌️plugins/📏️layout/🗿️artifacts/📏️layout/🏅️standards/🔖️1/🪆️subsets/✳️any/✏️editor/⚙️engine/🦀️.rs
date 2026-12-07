@@ -54,3 +54,6 @@ pub fn layout_io() -> semio_plugin::AppIo {
 #[path = "🎬️scene/🦀️.rs"]
 pub mod scene;
 //#endregion 🪢️TaxonomyMounts
+
+#[path = "🖼️render-work/🦀️.rs"]
+pub mod render_work;

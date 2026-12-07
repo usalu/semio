@@ -1,4 +1,4 @@
-import {afterEach,describe,expect,test} from "bun:test";
+import {afterEach,beforeEach,describe,expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {existsSync,mkdirSync,mkdtempSync,rmSync,statSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -7,7 +7,9 @@ import {MACHINE_STATE_PROTOCOL_V1,machinePathV1,machineStateDirectoryV1,machineS
 import fixture from "./🧫️fixtures/spotlight.json" with {type:"json"};
 
 const name=MACHINE_STATE_PROTOCOL_V1.environment,saved=process.env[name];
-afterEach(()=>{if(saved===undefined)delete process.env[name];else process.env[name]=saved;});
+const liveName=MACHINE_STATE_PROTOCOL_V1.shared.liveRootEnvironment,liveSaved=process.env[liveName];
+beforeEach(()=>{delete process.env[liveName];});
+afterEach(()=>{if(saved===undefined)delete process.env[name];else process.env[name]=saved;if(liveSaved===undefined)delete process.env[liveName];else process.env[liveName]=liveSaved;});
 
 /** 🏠️ The machine state root is one injectable directory resolved in one place; without a declaration every path is `join`. */
 describe("machine state root",()=>{

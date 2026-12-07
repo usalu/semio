@@ -1,0 +1,12 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "✏️s/🔨️modules/🏗️fem",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/s/fem/mesh/surface/component.json": "✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/📐️surface/🧬️schema/🔣️.json",
+    "semio:fem:geometric-cell-fixture": "✏️s/🔨️modules/🏗️fem/⚙️engine/🧱️elements3d/🧬️schema/🌀️geometric-cells/🔣️.json",
+    "semio:fem:paged-ldlt-corpus": "✏️s/🔨️modules/🏗️fem/⚙️engine/🔢️sparse/🧬️schema/📚️paged-ldlt/🔣️.json",
+    "semio:fem:result-source:v1": "✏️s/🔨️modules/🏗️fem/⚙️engine/🧮️analyses/🏷️result-source/🧬️schema/🔣️.json",
+    "semio:fem:symmetric-pencil-corpus": "✏️s/🔨️modules/🏗️fem/⚙️engine/🔢️sparse/🧬️schema/🎼️pencil/🔣️.json",
+    "semio:fem:triplet-csr-corpus": "✏️s/🔨️modules/🏗️fem/⚙️engine/🧮️analyses/🧬️schema/🧮️triplet-csr/🔣️.json"
+  }
+}

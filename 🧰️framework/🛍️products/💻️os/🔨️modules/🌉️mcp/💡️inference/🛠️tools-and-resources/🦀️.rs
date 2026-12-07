@@ -71,11 +71,14 @@ fn inference_get_handler(workspace: Option<&Arc<HeadlessWorkspace>>, arguments: 
             Err(error) => CallToolResult::tool_error(&error),
         };
     }
+    if let Some(result) = retained_inference_result(artifact_id, inference_schema) {
+        return CallToolResult::ok(vec![ContentBlock::Text { text: format!("retained result of `{inference_schema}` on {artifact_id}") }], Some(result));
+    }
     match declared_inferences_for_artifact(workspace, artifact_id) {
         Err(error) => CallToolResult::tool_error(&error),
         Ok((schema, declared)) => match lookup_inference(&declared, inference_schema) {
             InferenceLookup::NoSuchService => CallToolResult::tool_error(&no_such_service_error(&schema, inference_schema)),
-            InferenceLookup::Execute(item) => CallToolResult::tool_error(&execution_not_wired_error(&item)),
+            InferenceLookup::Execute(item) => CallToolResult::tool_error(&inference_not_run_error(&item, artifact_id)),
         },
     }
 }

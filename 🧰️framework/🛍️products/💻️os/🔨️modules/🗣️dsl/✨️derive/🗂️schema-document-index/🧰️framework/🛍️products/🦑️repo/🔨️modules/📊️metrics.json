@@ -1,0 +1,7 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📊️metrics",
+  "documents": {
+    "https://semio-tech.com/schema/repo/metrics.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📊️metrics/🧬️schema/🔣️.json"
+  }
+}

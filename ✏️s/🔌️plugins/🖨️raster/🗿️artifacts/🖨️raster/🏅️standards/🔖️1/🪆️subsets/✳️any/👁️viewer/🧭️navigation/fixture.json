@@ -1,0 +1,5 @@
+{
+  "initial": {"viewport": {"x": 0.0, "y": 0.0, "zoom": 1.0}, "selectionMerge": "replace", "viewportWidth": 0.0, "viewportHeight": 0.0, "cameraInitialized": false},
+  "patch": {"x": 4.0, "y": -2.0, "zoom": 3.0, "cameraInitialized": true},
+  "result": {"viewport": {"x": 4.0, "y": -2.0, "zoom": 3.0}, "selectionMerge": "replace", "viewportWidth": 0.0, "viewportHeight": 0.0, "cameraInitialized": true}
+}

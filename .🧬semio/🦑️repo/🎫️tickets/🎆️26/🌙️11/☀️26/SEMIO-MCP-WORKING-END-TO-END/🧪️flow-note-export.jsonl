@@ -1,2 +1,2 @@
-{"name":"artifact_create","arguments":{"artifactId":"exp-note-1","kind":"s.note.note"}}
-{"name":"artifact_export","arguments":{"artifactId":"exp-note-1"}}
+{"name":"artifact_create","arguments":{"artifactId":"exp-note-1","kind":"s.note.note"},"expect":"ok"}
+{"name":"artifact_export","arguments":{"artifactId":"exp-note-1"},"expect":"ok"}

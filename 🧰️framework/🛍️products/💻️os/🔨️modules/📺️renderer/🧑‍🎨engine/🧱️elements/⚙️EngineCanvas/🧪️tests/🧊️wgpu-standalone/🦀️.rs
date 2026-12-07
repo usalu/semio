@@ -117,7 +117,7 @@ fn gpu_publish_freshness_uses_the_live_cpu_identity_metrics_document_and_scene()
 #[cfg(test)]
 #[test]
 fn superseded_engine_candidate_is_retired_without_publishing() {
-    let packet = raster_lifecycle_packet(11, 13);
+    let mut packet = raster_lifecycle_packet(11, 13);
     let witness = ui_gpu::RasterTextureWitness { scene_revision: 5, preview_generation: 7, operation: 11 };
     for row in include_str!("🔣️freshness.csv").lines().skip(1) {
         let fields: Vec<_> = row.split(',').collect();
@@ -128,6 +128,7 @@ fn superseded_engine_candidate_is_retired_without_publishing() {
         assert_eq!(candidate.check_live_publication(live), expected);
         assert_eq!(candidate.phase, if expected == EngineCanvasRealize::Superseded { EngineGpuBuildPhase::ClosingAdmission } else { EngineGpuBuildPhase::Publish });
     }
+    retire_raster_lifecycle_packet(&mut packet);
 }
 
 #[cfg(test)]
@@ -147,6 +148,15 @@ fn raster_lifecycle_packet(scene_revision: u64, metrics_generation: u64) -> Engi
 }
 
 #[cfg(test)]
+fn retire_raster_lifecycle_packet(packet: &mut EngineCanvasPacket) {
+    for _ in 0..16 {
+        if packet.terminal_is_empty() { return; }
+        semio_renderer_wgpu_engine_registry::fixtures::close_engine_canvas_packet_step(packet);
+    }
+    assert!(packet.terminal_is_empty(), "the packet reaches funded terminal retirement");
+}
+
+#[cfg(test)]
 #[test]
 fn engine_packet_retirement_is_the_scene_cursor_and_terminal_only_after_the_identity_closes() {
     let mut packet = raster_lifecycle_packet(3, 5);
@@ -163,7 +173,7 @@ fn engine_packet_retirement_is_the_scene_cursor_and_terminal_only_after_the_iden
 #[test]
 fn gpu_candidate_executes_reuse_publication_changed_tuple_rejection_and_metrics_invalidation() {
     let expected = ui_gpu::RasterTextureWitness { scene_revision: 5, preview_generation: 7, operation: 11 };
-    let packet = raster_lifecycle_packet(9, 13);
+    let mut packet = raster_lifecycle_packet(9, 13);
     let mut fresh_slot = EngineGpuSlot::new();
     fresh_slot.id = Some(packet.surface.id);
     fresh_slot.generation = packet.surface.token.generation;
@@ -172,7 +182,7 @@ fn gpu_candidate_executes_reuse_publication_changed_tuple_rejection_and_metrics_
     assert_eq!(fresh_slot.publish_candidate(&packet, expected, 17), Ok(false));
     assert!(fresh_slot.candidate.as_ref().is_some_and(EngineGpuCandidate::terminal_is_empty));
 
-    let changed = raster_lifecycle_packet(10, 13);
+    let mut changed = raster_lifecycle_packet(10, 13);
     let mut changed_slot = EngineGpuSlot::new();
     changed_slot.id = Some(packet.surface.id);
     changed_slot.generation = packet.surface.token.generation;
@@ -205,6 +215,9 @@ fn gpu_candidate_executes_reuse_publication_changed_tuple_rejection_and_metrics_
     assert_eq!(candidate.phase, EngineGpuBuildPhase::ClosingAdmission);
     slot.id = None;
     assert!(presenter.terminal_is_empty());
+    for packet in [&mut packet, &mut changed] {
+        retire_raster_lifecycle_packet(packet);
+    }
 }
 
 #[cfg(test)]

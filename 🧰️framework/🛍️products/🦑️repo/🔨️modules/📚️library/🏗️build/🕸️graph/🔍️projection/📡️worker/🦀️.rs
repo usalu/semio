@@ -34,6 +34,7 @@ struct Operation {
 pub fn configure(command: &mut std::process::Command) {
     current::configure(command);
     pinned::configure(command);
+    command.env(crate::resident_inputs::transport().0,"1");
     command.env(worker()["environment"].as_str().unwrap(), "1").env(worker()["unitLayersEnvironment"].as_str().unwrap(), "1");
     command.env(worker()["execArgvEnvironment"].as_str().unwrap(), "1");
     command.env(worker()["execPlanEnvironment"].as_str().unwrap(), "1");
@@ -142,6 +143,10 @@ pub fn try_run(args: &[std::ffi::OsString], cancelled: &dyn Fn() -> bool) -> Opt
         Ok(request) => request.operation,
         Err(_) => return Some(2),
     };
+    if operation == crate::resident_inputs::transport().1 {
+        return Some(crate::resident_inputs::project_request(&source,cancelled)
+            .map_or_else(|code|code,|bytes|write_projection(bytes,maximum,unavailable,cancelled)));
+    }
     let projector = match operation.as_str() {
         "reset-plan" => semio_framework_repo_graph_generation_reader::project_reset,
         "semio-products-reset-plan" => semio_framework_repo_task_model::products_reset::project,

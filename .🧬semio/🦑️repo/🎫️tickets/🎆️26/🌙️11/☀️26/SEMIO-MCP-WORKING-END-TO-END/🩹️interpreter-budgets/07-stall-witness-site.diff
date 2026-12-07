@@ -1,0 +1,11 @@
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🔁️stall-witness-and-unit-advance/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/🔁️stall-witness-and-unit-advance/🦀️.rs
+@@ -62,7 +62,7 @@
+             if self.tools.detached_retirement_receipt.is_some() || selected.is_none() || !self.tools.tool_operations.is_empty()
+                 || self.tools.latest_wins_order.items.front().copied() != selected
+                 || cx.retained_progress() == before || cx.should_yield() || cx.fuel_exhausted()
+-                || cx.now_us().zip(started).is_none_or(|(now, start)| now.saturating_sub(start) >= INTERACTIVE_TURN_WORKER_WALL_US) {
++                || cx.now_us().zip(started).is_none_or(|(now, start)| interactive_turn_worker_wall_reached(cx.deadline_us(), start, now)) {
+                 break;
+             }
+         }

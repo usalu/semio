@@ -99,7 +99,7 @@
           "properties": {
             "class": {
               "type": "string",
-              "pattern": "^(phase:compile|phase:script|phase:cargo:le[0-9]+|capacity:explicit)$"
+              "pattern": "^(phase:compile|phase:script|phase:cargo-meta|phase:cargo:le[0-9]+|capacity:explicit)$"
             },
             "floorMegabytes": {
               "type": "integer",

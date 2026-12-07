@@ -1,0 +1,27 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-renderer-wgpu-render-snapshot"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Immutable cursor, IME and media slot snapshot published with each completed native frame"
+
+[package.metadata.semio]
+role = "framework"
+id = "os-renderer-wgpu-render-snapshot"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+ui_render = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🖌️render/📦️packages/🦀️rust", package = "semio-ui-render" }
+semio-ui-wgpu-hosting = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🧭️hosting/📦️packages/🦀️rust" }
+semio-renderer-wgpu-media-slots = { path = "../../../🎥️media-slots/📦️packages/🦀️rust" }
+semio-framework-job = { workspace = true }
+semio-framework-value = { path = "../../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-job = { workspace = true, features = ["testkit"] }

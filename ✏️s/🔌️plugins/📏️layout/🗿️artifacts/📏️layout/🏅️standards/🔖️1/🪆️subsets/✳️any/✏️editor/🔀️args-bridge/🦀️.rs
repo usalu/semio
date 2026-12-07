@@ -172,13 +172,11 @@ fn preflight_args<'a>(action: &str, args: Option<&'a DslValue>) -> Result<Option
 
 pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<LayoutCommand, Fault> {
     const PAGE: &[(&str, &str)] = &[("id", "page_id"), ("value", "page_id")];
-    const TEXT: &[(&str, &str)] = &[("text", "value"), ("input", "value")];
     let text = |value: &str| DslValue::String(value.into());
     let plain = || fold(args, &[], &[]);
     Ok(match action {
         "setActivePage" => LayoutCommand::SetActivePage(decode(action, fold(args, PAGE, &[]))?),
         "focusPreflightIssue" => LayoutCommand::FocusPreflightIssue(decode(action, fold(preflight_args(action, args)?, &[("id", "object_id"), ("frame_id", "object_id")], &[]))?),
-        "engagementInput" => LayoutCommand::EngagementInput(decode(action, with_text_value(fold(args, TEXT, &[("value", text(""))])))?),
         "canvasPointerDown" => LayoutCommand::CanvasPointerDown(decode(action, fold(args, &[("shift_key", "extend")], &[("button", DslValue::Number(semio_framework_value::Number::Int(0))), ("extend", DslValue::Bool(false))]))?),
         "canvasPointerMove" => LayoutCommand::CanvasPointerMove(decode(action, fold(args, &[], &[("samples", DslValue::Array(Vec::new()))]))?),
         "canvasPointerUp" => LayoutCommand::CanvasPointerUp(decode(action, fold(args, &[], &[("cancelled", DslValue::Bool(false))]))?),
@@ -196,8 +194,11 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Layo
         "exportStep" => LayoutCommand::ExportStep(decode(action, fold(args, PAGE, &[]))?),
         "exportIdml" => LayoutCommand::ExportIdml(decode(action, plain())?),
         "exportPackage" => LayoutCommand::ExportPackage(decode(action, plain())?),
-        "engagementSubmit" => LayoutCommand::EngagementSubmit(decode(action, with_text_value(fold(args, TEXT, &[("value", text(""))])))?),
         "deleteSelection" => LayoutCommand::DeleteSelection(decode(action, plain())?),
+        "streamTranslateSelection" => LayoutCommand::StreamTranslateSelection(decode(action, plain())?),
+        "streamRotateSelection" => LayoutCommand::StreamRotateSelection(decode(action, plain())?),
+        "streamScaleSelection" => LayoutCommand::StreamScaleSelection(decode(action, plain())?),
+        "abortTransform" => LayoutCommand::AbortTransform(decode(action, plain())?),
         "translateSelection" => LayoutCommand::TranslateSelection(decode(action, plain())?),
         "rotateSelection" => LayoutCommand::RotateSelection(decode(action, plain())?),
         "scaleSelection" => LayoutCommand::ScaleSelection(decode(action, plain())?),

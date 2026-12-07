@@ -140,7 +140,8 @@ export function casCollectionOutcomeV1(result:Pick<CasCollectionV1,"status"|"loc
 
 /** 🗄️ Collects only the CAS root actually opened by the fleet cache host. */
 export function cacheHostFleetCollectorsV1(root:string,home?:string):Readonly<Record<string,FleetCollectCollectorV1>>{
- return Object.freeze({"content-store":async({dryRun,signal,advance})=>{
+ const collector=(preview:boolean):FleetCollectCollectorV1=>async({dryRun,signal,advance})=>{
+  if(preview&&!dryRun)return{bytes:0,refusal:fleetCollectRefusalV1("cas-preview-incomplete")};
   const[{collectCasV1,readCasUsageHintV1},{measureCasPartitionV1,casPartitionPolicyForV1},{CAS_POLICY_V1},{casHostAreasV1}]=await Promise.all([
    import("../../🗄️cas/🧹️collector/🟦️.ts"),import("../../🗄️cas/🌡️partition/🟦️.ts"),
    import("../../🗄️cas/🧬️schema/🟦️.ts"),import("../../🗄️cas/📂️areas/🟦️.ts"),
@@ -148,13 +149,29 @@ export function cacheHostFleetCollectorsV1(root:string,home?:string):Readonly<Re
   const partition=measureCasPartitionV1(root);
   if(partition===undefined)throw Error("Cache host CAS partition could not be measured");
   const usage=await readCasUsageHintV1(root),policy=casPartitionPolicyForV1(CAS_POLICY_V1,partition,usage?.bytes);
-  let scanned=0,freed=0;
-  const result=await collectCasV1({root,policy,partition,role:"cache-host",areas:await casHostAreasV1(home),signal,dryRun,waitMs:policy.lockWaitMs,progress:row=>{
-   if(row.entries<=scanned&&row.freedBytes<=freed)return;
-   scanned=row.entries;freed=row.freedBytes;advance();
-  }});
-  return casCollectionOutcomeV1(result);
- }});
+  let scanned=0,freed=0,timer:ReturnType<typeof setTimeout>|undefined;
+  const scanDeadline=new AbortController();
+  const expired=()=>({bytes:0,refusal:fleetCollectRefusalV1("cas-preview-scan-timeout",{seconds:P.unreferencedPreviewScanMilliseconds/1000})});
+  try{
+   const result=await collectCasV1({root,policy,partition,role:"cache-host",areas:preview?[]:await casHostAreasV1(home),dryRun,
+    signal:preview?AbortSignal.any([signal,scanDeadline.signal]):signal,
+    waitMs:preview?Math.min(policy.lockWaitMs,P.unreferencedPreviewLockMilliseconds):policy.lockWaitMs,
+    ...preview?{unreferencedOnly:true,requireLock:true,onLockAcquired:()=>{
+     timer=setTimeout(()=>scanDeadline.abort(),P.unreferencedPreviewScanMilliseconds);
+     timer.unref?.();
+    }}:{},progress:row=>{
+     if(row.entries<=scanned&&row.freedBytes<=freed)return;
+     scanned=row.entries;freed=row.freedBytes;advance();
+    }});
+   if(scanDeadline.signal.aborted&&!signal.aborted)return expired();
+   const outcome=casCollectionOutcomeV1(result);
+   return preview&&outcome.refusal===undefined?{...outcome,unreferencedPreview:{objects:result.evicted,bytes:outcome.bytes}}:outcome;
+  }catch(error){
+   if(scanDeadline.signal.aborted&&!signal.aborted)return expired();
+   throw error;
+  }finally{if(timer!==undefined)clearTimeout(timer);}
+ };
+ return Object.freeze({"content-store":collector(false),[P.unreferencedPreviewClass]:collector(true)});
 }
 
 /** 🛎️ The pickup of this worker's own role: the requests of the fleet store addressed to `origin`, verified with the fleet identity, run with the real collectors of this machine; `undefined` for a machine without a fleet store. `busy` names a reason to refuse (a restart of the role). */

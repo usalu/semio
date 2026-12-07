@@ -22,6 +22,7 @@
     "settleMilliseconds",
     "captureAttempts",
     "blockedRetryMilliseconds",
+    "startReportMilliseconds",
     "coalesceMilliseconds",
     "light",
     "promotion",
@@ -43,10 +44,7 @@
       "$ref": "#/definitions/Variable"
     },
     "defaultMode": {
-      "enum": [
-        "sealed",
-        "live"
-      ]
+      "const": "sealed"
     },
     "modes": {
       "type": "array",
@@ -141,6 +139,10 @@
       "maximum": 8
     },
     "blockedRetryMilliseconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "startReportMilliseconds": {
       "type": "integer",
       "minimum": 0
     },
@@ -327,7 +329,6 @@
         "waiting",
         "promoted",
         "unstable",
-        "fallback",
         "mode",
         "startup",
         "candidateLoader",
@@ -342,7 +343,11 @@
         "commandPublicationBounded",
         "compilerClosureBounded",
         "compilerImageBounded",
-        "workspaceRootMissing"
+        "workspaceRootMissing",
+        "pinAbsent",
+        "pinLost",
+        "partitionIncomplete",
+        "pinDisagrees"
       ],
       "properties": {
         "promoter": {
@@ -390,9 +395,6 @@
         "unstable": {
           "$ref": "#/definitions/Text"
         },
-        "fallback": {
-          "$ref": "#/definitions/Text"
-        },
         "mode": {
           "$ref": "#/definitions/Text"
         },
@@ -422,6 +424,18 @@
         },
         "workspaceRootMissing": {
           "$ref": "#/definitions/Text"
+        },
+        "pinAbsent": {
+          "$ref": "#/definitions/Text"
+        },
+        "pinLost": {
+          "$ref": "#/definitions/Text"
+        },
+        "partitionIncomplete": {
+          "$ref": "#/definitions/Text"
+        },
+        "pinDisagrees": {
+          "$ref": "#/definitions/Text"
         }
       }
     }
@@ -434,7 +448,6 @@
     "Mode": {
       "enum": [
         "sealed",
-        "live",
         "promote"
       ]
     },

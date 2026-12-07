@@ -29,7 +29,7 @@ export type CheckoutProgressV1=Readonly<{phase:"copy"|"seal"|"reuse";files:numbe
 /** 🧹️ The retention a capture applies before and after it; every field defaults to the protocol. */
 export type CheckoutRetentionV1=Readonly<{retained?:number;maximumTotalBytes?:number;minimumFreeBytes?:number;free?:(path:string)=>number}>;
 /** 🎛️ The ports of one capture (see above); `retention` overrides the pruning numbers, `step` names the queue step whose attempts share one snapshot and `fresh` demands a new capture for it. */
-export type CheckoutSnapshotRequestV1=Readonly<{retention?:CheckoutRetentionV1;workspace:string;state?:string;entries?:readonly string[];omitGeneratedOutputLinks?:boolean;signal?:AbortSignal;onProgress?:(event:CheckoutProgressV1)=>void;onEvent?:(text:string)=>void;onReuseTiming?:(stage:"inventory"|"bytes"|"confirmation",milliseconds:number)=>void;environment?:Readonly<Record<string,string|undefined>>;observation?:StableTreeOptionsV1;readOnly?:boolean;step?:string;owner?:number;fresh?:boolean;now?:()=>number;afterCopy?:(path:string)=>void|Promise<void>;settle?:CheckoutSettlerV1|false;fileObserver?:(root:string)=>CheckoutSnapshotFileObserverV1}>;
+export type CheckoutSnapshotRequestV1=Readonly<{retention?:CheckoutRetentionV1;workspace:string;state?:string;entries?:readonly string[];omitGeneratedOutputLinks?:boolean;omitGeneratedDependencyBindingLink?:(path:string)=>boolean;signal?:AbortSignal;onProgress?:(event:CheckoutProgressV1)=>void;onEvent?:(text:string)=>void;onReuseTiming?:(stage:"inventory"|"bytes"|"confirmation",milliseconds:number)=>void;environment?:Readonly<Record<string,string|undefined>>;observation?:StableTreeOptionsV1;readOnly?:boolean;step?:string;owner?:number;fresh?:boolean;now?:()=>number;afterCopy?:(path:string)=>void|Promise<void>;settle?:CheckoutSettlerV1|false;fileObserver?:(root:string)=>CheckoutSnapshotFileObserverV1}>;
 
 type SelectionV1=Readonly<{entries:readonly string[];omitGeneratedOutputLinks:boolean}>;
 type ReceiptV1=Readonly<{version:1;origin:string;digest:string;files:number;links:number;bytes:number;selection?:SelectionV1}>;
@@ -205,7 +205,7 @@ async function reuseCheckoutV1(input:ReuseV1):Promise<CheckoutSnapshotV1|undefin
    if(!receipt||!sameSelection(receipt.selection,selection))return;
    const rowsPath=join(root,protocol.rowsName),document=await readCheckoutMetadata(rowsPath,reusePolicy.maximumRowsBytes,signal);
    if(!document||sha256Of(document.bytes)!==receipt.digest)return;
-   const expected=parseCheckoutRows(document.bytes);
+   const expected=parseCheckoutRows(document.bytes,checkoutFileObservationV1);
    if(expected.files.size!==receipt.files||expected.links.size!==receipt.links)return;
    let processed=0,bytes=0;
    const advance=(size:number)=>{
@@ -240,7 +240,7 @@ async function reuseCheckoutV1(input:ReuseV1):Promise<CheckoutSnapshotV1|undefin
  }catch{signal.throwIfAborted();return;}
 }
 
-async function attestCheckoutRoster(root:string,entries:ReadonlyMap<string,StableTreeEntryV1>,expected:ReturnType<typeof parseCheckoutRows>,observer:CheckoutSnapshotFileObserverV1,signal:AbortSignal,advance:(size:number)=>void,linked?: (path:string)=>boolean){
+async function attestCheckoutRoster(root:string,entries:ReadonlyMap<string,StableTreeEntryV1>,expected:ReturnType<typeof parseCheckoutRows<CheckoutSnapshotFileObservationV1>>,observer:CheckoutSnapshotFileObserverV1,signal:AbortSignal,advance:(size:number)=>void,linked?: (path:string)=>boolean){
  if(entries.size!==expected.files.size+expected.links.size)return;
  const observed:CheckoutRowV1[]=[],files:{path:string;name:string;bytes:number}[]=[];
  let total=0;
@@ -293,6 +293,7 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
   if(path===base||path.startsWith(base+sep))return false;
   if(link(path))return true;
   if(request.omitGeneratedOutputLinks&&relative(origin,path).split(sep).some(part=>protocol.generatedOutputLinkDirectories.includes(part))&&lstatSync(path).isSymbolicLink())return false;
+  if(request.omitGeneratedOutputLinks&&request.omitGeneratedDependencyBindingLink?.(path)&&lstatSync(path,{throwIfNoEntry:false})?.isSymbolicLink())return false;
   if(protocol.excludeEverywhere.includes(name))return false;
   if(dirname(path)===origin&&(protocol.excludeRootEntries.includes(name)||!allow.has(name)))return false;
   return true;
@@ -330,21 +331,27 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
  };
  try{
   const roots=async()=>(await readdir(origin)).sort().map(name=>join(origin,name)).filter(selected);
-  const stagedLeaves=new Set<string>(),stagedDirectories=new Set<string>();
+  const stagedLeaves=new Set<string>(),stagedDirectories=new Set<string>(),createdDirectories=new Map<string,Promise<void>>();
+  const ensureDirectory=(directory:string):Promise<void>=>{
+   let pending=createdDirectories.get(directory);
+   if(!pending){pending=mkdir(directory,{recursive:true}).then(()=>{});createdDirectories.set(directory,pending);}
+   return pending;
+  };
   const consume=async(path:string):Promise<ConsumedV1>=>{
    request.signal?.throwIfAborted();
    const destination=join(stage,relative(origin,path)),row=await lstat(path);
+   const previouslyStaged=stagedLeaves.has(path);
    stagedLeaves.add(path);
    for(let parent=dirname(path);parent!==origin&&!stagedDirectories.has(parent);parent=dirname(parent))stagedDirectories.add(parent);
-   await mkdir(dirname(destination),{recursive:true});
-   await rm(destination,{force:true});
+   await ensureDirectory(dirname(destination));
+   if(previouslyStaged)await rm(destination,{force:true});
    let value:ConsumedV1;
    if(row.isSymbolicLink()||link(path)){
     const target=row.isSymbolicLink()?await readlink(path):path;
     await symlink(target,destination,await linkTypeV1(target,destination));
     value={kind:"link",target};
    }else{
-    await copyFile(path,destination,constants.COPYFILE_FICLONE);
+    await copyFile(path,destination,constants.COPYFILE_FICLONE|constants.COPYFILE_EXCL);
     const copied=await lstat(destination);
     value={kind:"file",sha256:await hashFileV1(destination,copied.size),bytes:copied.size,executable:executableMode(row.mode)};
     bytes+=copied.size;
@@ -368,6 +375,7 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
      await rm(join(stage,relative(origin,path)),{recursive:true,force:true});
     });
     for(const [staged,path] of discard)staged.delete(path);
+    createdDirectories.clear();
    },
   });
   if(seen.files.size>protocol.maximumFiles)throw Error("Bounded checkout snapshot file count required");
@@ -382,7 +390,12 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
    }
    if(rewritten.size)throw Error("Settled checkout snapshot entry is not a captured file: "+[...rewritten].sort().join(", "));
   }
-  for(const directory of seen.directories)await mkdir(join(stage,relative(origin,directory)),{recursive:true});
+  const leafDirectories=new Set(seen.directories);
+  for(const directory of seen.directories)leafDirectories.delete(dirname(directory));
+  await pool([...leafDirectories],64,async directory=>{
+   signal.throwIfAborted();
+   await mkdir(join(stage,relative(origin,directory)),{recursive:true});
+  });
   const rows=sortCheckoutRows(capturedRows);
   progress("seal");
   request.signal?.throwIfAborted();
@@ -476,19 +489,20 @@ export function checkoutSnapshotLiveTextV1(text:string,snapshot:Pick<CheckoutSna
 
 /** 📖️ Reads the rows a snapshot recorded when it was captured, as `path` to `sha256` for files. */
 export async function readCheckoutSnapshotRowsV1(root:string):Promise<ReadonlyMap<string,string>>{
- const {files}=parseCheckoutRows(await readFile(join(root,protocol.rowsName)));
- return new Map(Array.from(files,([path,row])=>[path,row.sha256]));
+ return parseCheckoutRows(await readFile(join(root,protocol.rowsName)),sha256=>sha256).files;
 }
 
 const sha256Pattern=/^[a-f0-9]{64}$/u;
-function parseCheckoutRows(image:Uint8Array){
- const files=new Map<string,CheckoutSnapshotFileObservationV1>(),links=new Map<string,string>();
+const checkoutFileObservationV1=(sha256:string,executable:boolean):CheckoutSnapshotFileObservationV1=>({sha256,executable});
+
+function parseCheckoutRows<FileValue>(image:Uint8Array,fileValue:(sha256:string,executable:boolean)=>FileValue){
+ const files=new Map<string,FileValue>(),links=new Map<string,string>();
  const lines=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(image).split("\n");
  if(lines.pop()!=="")throw Error("Terminated checkout rows required");
  for(const line of lines){
   const parts=line.split("\t"),[kind,path,value,mode]=parts;
   if(!path||path.includes("\0")||path.split("/").some(part=>part===""||part==="."||part==="..")||files.has(path)||links.has(path))throw Error("Unambiguous checkout rows required");
-  if(kind==="f"&&parts.length===4&&value!==undefined&&sha256Pattern.test(value)&&(mode==="x"||mode==="-"))files.set(path,{sha256:value,executable:mode==="x"});
+  if(kind==="f"&&parts.length===4&&value!==undefined&&sha256Pattern.test(value)&&(mode==="x"||mode==="-"))files.set(path,fileValue(value,mode==="x"));
   else if(kind==="l"&&parts.length===3&&value&&!value.includes("\0"))links.set(path,value);
   else throw Error("Invalid checkout row");
  }
@@ -553,26 +567,32 @@ export async function verifyCheckoutSnapshotV1(root:string,options:VerifyCheckou
  const rowsDocument=immutableFiles?await readCheckoutMetadata(rowsPath,reusePolicy.maximumRowsBytes,signal):undefined;
  if(immutableFiles&&(!receiptDocument||!rowsDocument))throw Error("Physical checkout metadata required");
  const receipt=JSON.parse(receiptDocument?.bytes.toString("utf8")??await readFile(receiptPath,{encoding:"utf8",signal})) as {digest:string};
- const image=rowsDocument?.bytes??await readFile(rowsPath,readOptions),{files:rows,links}=parseCheckoutRows(image);
+ const image=rowsDocument?.bytes??await readFile(rowsPath,readOptions),{files:rows,links}=parseCheckoutRows(image,checkoutFileObservationV1);
  const changed:string[]=[],extra:string[]=[],seen=new Set<string>(),seenLinks=new Set<string>();
  let files=0;
  const advance=async()=>{if(onProgress)await onProgress(++files);signal.throwIfAborted();};
- const pending:string[]=[];
- let physicalRoot:string|undefined,buffer:Buffer|undefined;
- const compare=async(name:string,observation?:CheckoutSnapshotFileObservationV1|null)=>{
-  if(observation==null){
-   physicalRoot??=await realpath(root);
-   observation=await observeCheckoutFile(join(root,name),join(physicalRoot,name),buffer??=Buffer.allocUnsafe(64*1024),signal);
-  }
+ const pending:string[]=[],buffers:Buffer[]=[];
+ const batchFiles=fileObserver?.maximumFiles??policy.maximumLocalBatchFiles;
+ let physicalRoot:Promise<string>|undefined;
+ const readPhysical=async(name:string,index:number)=>{
+  const physical=await(physicalRoot??=realpath(root));
+  return await observeCheckoutFile(join(root,name),join(physical,name),buffers[index]??=Buffer.allocUnsafe(64*1024),signal)??null;
+ };
+ const readLocalBatch=async(paths:readonly string[])=>{
+  const results=await Promise.allSettled(paths.map(readPhysical));
+  return results.map(result=>{if(result.status==="rejected")throw result.reason;return result.value;});
+ };
+ const compare=async(name:string,observation:CheckoutSnapshotFileObservationV1|null)=>{
   const expected=rows.get(name)!;
   if(!observation||observation.sha256!==expected.sha256||observation.executable!==expected.executable)changed.push(name);
   await advance();
  };
  const batches:{paths:string[];result:Promise<{observations:FileBatch}|{error:unknown}>}[]=[];
  const enqueue=()=>{
-  if(!fileObserver||pending.length===0)return;
+  if(pending.length===0)return;
   signal.throwIfAborted();
-  const paths=pending.splice(0),result=fileObserver.read(paths,signal).then(observations=>({observations}),error=>({error}));
+  const paths=pending.splice(0),read=fileObserver?fileObserver.read(paths,signal):readLocalBatch(paths);
+  const result=read.then(observations=>({observations}),error=>({error}));
   batches.push({paths,result});
  };
  const flush=async()=>{
@@ -581,9 +601,12 @@ export async function verifyCheckoutSnapshotV1(root:string,options:VerifyCheckou
   signal.throwIfAborted();
   if("error" in outcome)throw outcome.error;
   const {observations}=outcome;
-  if(observations!==undefined&&(observations.length!==paths.length||observations.some(value=>value!==null&&(!value
+  if(fileObserver&&observations!==undefined&&(observations.length!==paths.length||observations.some(value=>value!==null&&(!value
     ||typeof value.executable!=="boolean"||typeof value.sha256!=="string"||value.sha256.length!==64||!sha256Pattern.test(value.sha256)))))throw Error("Invalid checkout byte observation / Ungültige Prüfsummenabfrage für den Snapshot");
-  for(const [index,name] of paths.entries())await compare(name,observations?.[index]);
+  for(const [index,name] of paths.entries()){
+   const observed=observations?.[index]??null;
+   await compare(name,observed??(fileObserver?await readPhysical(name,0):null));
+  }
  };
  const walk=async(directory:string):Promise<void>=>{
   signal.throwIfAborted();
@@ -597,10 +620,10 @@ export async function verifyCheckoutSnapshotV1(root:string,options:VerifyCheckou
     seen.add(name);
     if(!rows.has(name)){extra.push(name);await advance();}
     else if(immutableFiles&&!await lstat(path).then(row=>row.isFile()&&row.nlink===1&&(process.platform==="win32"||(row.mode&0o222)===0))){changed.push(name);await advance();}
-    else if(!fileObserver||!entry.isFile())await compare(name);
+    else if(!entry.isFile())await compare(name,await readPhysical(name,0));
     else {
      pending.push(name);
-     if(pending.length===fileObserver.maximumFiles){enqueue();if(batches.length===pendingBatches)await flush();}
+     if(pending.length===batchFiles){enqueue();if(batches.length===pendingBatches)await flush();}
     }
    }
   }
@@ -616,10 +639,10 @@ export async function verifyCheckoutSnapshotV1(root:string,options:VerifyCheckou
  }
  for(const name of rows.keys()){signal.throwIfAborted();if(!seen.has(name))changed.push(name);}
  if(strictLinks)for(const name of links.keys()){signal.throwIfAborted();if(!seenLinks.has(name))changed.push(name);}
- const recorded=rowsDocument&&sameFile(rowsDocument.info,await lstat(rowsPath,{bigint:true}))?sha256Of(image)
+ const observedDigest=sha256Of(image),recorded=rowsDocument&&sameFile(rowsDocument.info,await lstat(rowsPath,{bigint:true}))?observedDigest
   :rowsDocument?"":sha256Of(await readFile(rowsPath,readOptions));
  signal.throwIfAborted();
- return Object.freeze({ok:recorded===receipt.digest&&recorded===sha256Of(image)&&changed.length===0,digest:recorded,changed:Object.freeze(changed.sort()),extra:Object.freeze(extra.sort())});
+ return Object.freeze({ok:recorded===receipt.digest&&recorded===observedDigest&&changed.length===0,digest:recorded,changed:Object.freeze(changed.sort()),extra:Object.freeze(extra.sort())});
 }
 
 /** 🔒️ Registers the calling process as a holder of snapshot `id`: `<base>/.holders/<id>/<pid>`. A snapshot with a live holder is never removed; a holder is live while its process exists. */

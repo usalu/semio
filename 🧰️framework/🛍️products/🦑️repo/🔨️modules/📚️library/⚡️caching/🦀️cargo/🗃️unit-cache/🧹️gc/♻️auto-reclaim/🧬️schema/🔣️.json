@@ -13,6 +13,7 @@
         "joinMaximumMilliseconds": 60000,
         "roomPercent": 50,
         "stillDueCooldownMilliseconds": 30000,
+        "roomyCooldownMilliseconds": 120000,
         "stampFile": "rust-image-reclaim.stamp",
         "phaseFile": "rust-image-reclaim.phase"
       }
@@ -186,6 +187,7 @@
         "releases"
       ],
       "properties": {
+        "availableAfterWaitGiB": {"type": "integer", "minimum": 0},
         "name": {
           "type": "string",
           "minLength": 1

@@ -863,6 +863,7 @@
         "maximumDirectoryEntries": 65536,
         "maximumLinkBytes": 4096,
         "maximumErrnoAttempts": 4,
+        "maximumFailurePlaceUnits": 160,
         "maximumDirectoryRecordBytes": 1048,
         "maximumReadBytes": 65536,
         "maximumFileReadBytes": 8388608,

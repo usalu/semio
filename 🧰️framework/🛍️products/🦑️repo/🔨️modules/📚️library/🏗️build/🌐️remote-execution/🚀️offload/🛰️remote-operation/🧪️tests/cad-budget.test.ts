@@ -54,10 +54,10 @@ test.each([vectors.cases[0]!,paidRoot,...vectors.cases.filter(row=>row.name.star
  try{
   const cut={"g1-m01":{segment:2,bytes:50}};
   const replica={origin:"g1-m04",cut:async()=>cut,ready:async()=>({ready:true,detail:"ready"}),digest:()=>"d"};
-  const worker=createRemoteOperationsV1({root:"/checkout",repo:"/bin/repo",replica,environment:{},capabilities:["test"],available:async()=>10000,directory,waitMilliseconds:0,pollMilliseconds:1,watch:(options)=>{budget=options.stages[0]!.budgetMilliseconds;return {stage(){},beat(){},end(){}} as never;}});
+  const worker=createRemoteOperationsV1({root:"/checkout",repo:"/bin/repo",replica,environment:{},capabilities:["test"],available:async()=>10000,directory,waitMilliseconds:0,pollMilliseconds:5000,watch:(options)=>{const first=options.stages?.[0];if(first)budget=first.budgetMilliseconds;return {stage(){},beat(){},end(){}} as never;}});
   const request={version:1 as const,kind:"operation" as const,nonce:"1".repeat(32),operation:{id:"test-file",arguments:{json:true,paths:plan.paths}},target:{kind:"worker" as const,name:"g1-m04"},cut,language:"en" as const,budget:{seconds:plan.requested,memoryMegabytes:3072}};
   const begun=await worker.begin(request,new AbortController().signal);
   expect(begun.kind).toBe("run");
-  if(begun.kind==="run"){expect(begun.argv).toEqual(["/bin/repo","test-file","--json","--",...plan.paths]);begun.onSpawn(12345);expect(budget).toBe(plan.seconds*1000);await begun.onEnd("ended");}
+  if(begun.kind==="run"){expect(begun.argv).toEqual(["/bin/repo","test-file","--json","--",...plan.paths]);begun.onSpawn?.(12345);expect(budget).toBe(plan.seconds*1000);await begun.onEnd?.("ended");}
  }finally{rmSync(directory,{recursive:true,force:true});}
 });

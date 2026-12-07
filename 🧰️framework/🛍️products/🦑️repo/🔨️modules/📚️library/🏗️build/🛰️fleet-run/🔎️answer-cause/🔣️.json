@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "causes": [
+    {"name": "empty-tail", "when": "empty", "text": {"en": "the worker returned no output", "de": "der Worker gab keine Ausgabe zurück"}},
+    {"name": "worker-crash", "when": "crash", "text": {"en": "the worker's command crashed before its totals line (boot fault or version skew)", "de": "der Befehl des Workers brach vor der Summenzeile ab (Startfehler oder Versionsabweichung)"}},
+    {"name": "no-totals", "when": "no-totals", "text": {"en": "the returned output has no totals line (cut off or another version)", "de": "die zurückgegebene Ausgabe hat keine Summenzeile (abgeschnitten oder andere Version)"}},
+    {"name": "status-mismatch", "when": "mismatch", "text": {"en": "the worker's exit and its totals line disagree", "de": "Exit des Workers und Summenzeile widersprechen sich"}},
+    {"name": "schema-invalid", "when": "invalid", "text": {"en": "the totals line does not satisfy the result schema", "de": "die Summenzeile erfüllt das Ergebnisschema nicht"}}
+  ],
+  "crash": ["error:", "exception", "panic", "cannot find", "enoent", "typeerror", "command not found", "no such file", "traceback", "segmentation"]
+}

@@ -1,145 +1,283 @@
 {
  "classes": [
   {
-   "name": "a browser journeys script with no dependencies is a script",
+   "name": "a declared compiler-free script with no dependencies is a script",
    "tasks": {
-    "@semio-tech/framework-os-dev:journeys": {
-     "kind": "command",
-     "command": "repo ./📜️script.ts journeys"
+    "fw:journeys": {
+     "execution": {
+      "kind": "command",
+      "command": "repo ./📜️script.ts journeys"
+     },
+     "metadata": {
+      "semio": {
+       "work": {
+        "version": 1,
+        "class": "script"
+       }
+      }
+     }
     }
    },
    "expected": "script"
   },
   {
-   "name": "a journeys variant is a script",
+   "name": "a declared script with arguments is a script",
    "tasks": {
     "fw:journeys-generation3d": {
-     "kind": "command",
-     "command": "repo ./📜️script.ts journeys-generation3d x"
+     "execution": {
+      "kind": "command",
+      "command": "repo ./📜️script.ts journeys ✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json"
+     },
+     "metadata": {
+      "semio": {
+       "work": {
+        "version": 1,
+        "class": "script"
+       }
+      }
+     }
     }
    },
    "expected": "script"
   },
   {
-   "name": "a script with a no-op dependency is a script",
+   "name": "a declared script with a no-op dependency is a script",
    "tasks": {
     "fw:journeys": {
-     "kind": "command",
-     "command": "repo ./📜️script.ts journeys"
+     "execution": {
+      "kind": "command",
+      "command": "repo ./📜️script.ts journeys"
+     },
+     "metadata": {
+      "semio": {
+       "work": {
+        "version": 1,
+        "class": "script"
+       }
+      }
+     }
     },
     "fw:prepare": {
-     "kind": "noop"
+     "execution": {
+      "kind": "noop"
+     }
     }
    },
    "expected": "script"
   },
   {
-   "name": "a script whose dependency compiles is a compile",
+   "name": "a declared script whose executing dependency compiles is a compile",
    "tasks": {
     "fw:journeys": {
-     "kind": "command",
-     "command": "repo ./📜️script.ts journeys"
+     "execution": {
+      "kind": "command",
+      "command": "repo ./📜️script.ts journeys"
+     },
+     "metadata": {
+      "semio": {
+       "work": {
+        "version": 1,
+        "class": "script"
+       }
+      }
+     }
+    },
+    "core:wasm": {
+     "execution": {
+      "kind": "command",
+      "command": "repo cargo build -p core"
+     }
+    }
+   },
+   "expected": "compile"
+  },
+  {
+   "name": "a declared script with an undeclared script dependency is a compile",
+   "tasks": {
+    "fw:journeys": {
+     "execution": {
+      "kind": "command",
+      "command": "repo ./📜️script.ts journeys"
+     },
+     "metadata": {
+      "semio": {
+       "work": {
+        "version": 1,
+        "class": "script"
+       }
+      }
+     }
     },
     "core:build": {
-     "kind": "command",
-     "command": "repo cargo build -p core"
+     "execution": {
+      "kind": "command",
+      "command": "repo ./📜️script.ts build"
+     }
     }
    },
    "expected": "compile"
   },
   {
-   "name": "a script whose dependency is an unknown repo script is a compile",
+   "name": "the same command without a declaration is a compile",
    "tasks": {
     "fw:journeys": {
-     "kind": "command",
-     "command": "repo ./📜️script.ts journeys"
-    },
-    "core:build": {
-     "kind": "command",
-     "command": "repo ./📜️script.ts build"
+     "execution": {
+      "kind": "command",
+      "command": "repo ./📜️script.ts journeys"
+     }
     }
    },
    "expected": "compile"
   },
   {
-   "name": "the test subcommand may compile",
-   "tasks": {
-    "fw:test": {
-     "kind": "command",
-     "command": "repo ./📜️script.ts test"
-    }
-   },
-   "expected": "compile"
-  },
-  {
-   "name": "a chain with one compiling part is a compile",
+   "name": "a declaration whose chain starts a compiler is a compile",
    "tasks": {
     "fw:journeys": {
-     "kind": "command",
-     "command": "repo ./📜️script.ts journeys && repo ./📜️script.ts test"
+     "execution": {
+      "kind": "command",
+      "command": "repo ./📜️script.ts journeys && repo cargo test"
+     },
+     "metadata": {
+      "semio": {
+       "work": {
+        "version": 1,
+        "class": "script"
+       }
+      }
+     }
     }
    },
    "expected": "compile"
   },
   {
-   "name": "a chain of two script parts is a script",
+   "name": "a declaration with a compiler in a pipe is a compile",
    "tasks": {
     "fw:journeys": {
-     "kind": "command",
-     "command": "repo ./📜️script.ts journeys a; repo ./📜️script.ts journeys b"
-    }
-   },
-   "expected": "script"
-  },
-  {
-   "name": "a compiler program in a script command is a compile",
-   "tasks": {
-    "fw:journeys": {
-     "kind": "command",
-     "command": "repo ./📜️script.ts journeys | /usr/bin/cargo build"
+     "execution": {
+      "kind": "command",
+      "command": "repo ./📜️script.ts journeys | /usr/bin/cargo build"
+     },
+     "metadata": {
+      "semio": {
+       "work": {
+        "version": 1,
+        "class": "script"
+       }
+      }
+     }
     }
    },
    "expected": "compile"
   },
   {
-   "name": "a program with arguments that names a compiler is a compile",
+   "name": "a declaration with a literal compiler program is a compile",
    "tasks": {
     "fw:run": {
-     "kind": "command",
-     "program": "cargo",
-     "args": [
-      "check"
-     ]
+     "execution": {
+      "kind": "command",
+      "program": "cargo",
+      "args": [
+       "check"
+      ]
+     },
+     "metadata": {
+      "semio": {
+       "work": {
+        "version": 1,
+        "class": "script"
+       }
+      }
+     }
     }
    },
    "expected": "compile"
   },
   {
-   "name": "a commands list of scripts is a script",
+   "name": "a declared commands list of scripts is a script",
    "tasks": {
     "fw:journeys": {
-     "kind": "command",
-     "commands": [
-      "repo ./📜️script.ts journeys",
-      {
-       "command": "repo ./📜️script.ts journeys again"
+     "execution": {
+      "kind": "command",
+      "commands": [
+       "repo ./📜️script.ts journeys",
+       {
+        "command": "repo ./📜️script.ts journeys again"
+       }
+      ]
+     },
+     "metadata": {
+      "semio": {
+       "work": {
+        "version": 1,
+        "class": "script"
+       }
       }
-     ]
+     }
     }
    },
    "expected": "script"
   },
   {
-   "name": "a commands list with a compile is a compile",
+   "name": "a declared commands list with a compiler is a compile",
    "tasks": {
     "fw:journeys": {
-     "kind": "command",
-     "commands": [
-      "repo ./📜️script.ts journeys",
-      {
-       "command": "repo cargo test"
+     "execution": {
+      "kind": "command",
+      "commands": [
+       "repo ./📜️script.ts journeys",
+       {
+        "command": "repo cargo test"
+       }
+      ]
+     },
+     "metadata": {
+      "semio": {
+       "work": {
+        "version": 1,
+        "class": "script"
+       }
       }
-     ]
+     }
+    }
+   },
+   "expected": "compile"
+  },
+  {
+   "name": "a declaration of another class is refused and compiles",
+   "tasks": {
+    "fw:journeys": {
+     "execution": {
+      "kind": "command",
+      "command": "repo ./📜️script.ts journeys"
+     },
+     "metadata": {
+      "semio": {
+       "work": {
+        "version": 1,
+        "class": "compile"
+       }
+      }
+     }
+    }
+   },
+   "expected": "compile"
+  },
+  {
+   "name": "a declaration of another version is refused and compiles",
+   "tasks": {
+    "fw:journeys": {
+     "execution": {
+      "kind": "command",
+      "command": "repo ./📜️script.ts journeys"
+     },
+     "metadata": {
+      "semio": {
+       "work": {
+        "version": 2,
+        "class": "script"
+       }
+      }
+     }
     }
    },
    "expected": "compile"
@@ -152,10 +290,20 @@
    "expected": "compile"
   },
   {
-   "name": "a command execution that names nothing is a compile",
+   "name": "a declared command execution that names nothing is a compile",
    "tasks": {
     "fw:journeys": {
-     "kind": "command"
+     "execution": {
+      "kind": "command"
+     },
+     "metadata": {
+      "semio": {
+       "work": {
+        "version": 1,
+        "class": "script"
+       }
+      }
+     }
     }
    },
    "expected": "compile"
@@ -163,16 +311,6 @@
   {
    "name": "a plan without tasks is a compile",
    "tasks": {},
-   "expected": "compile"
-  },
-  {
-   "name": "a non-repo program is a compile",
-   "tasks": {
-    "fw:journeys": {
-     "kind": "command",
-     "command": "bun ./📜️script.ts journeys"
-    }
-   },
    "expected": "compile"
   }
  ],
@@ -552,6 +690,128 @@
    ],
    "owner": null,
    "expectedClosure": 1
+  }
+ ],
+ "subcommands": [
+  {
+   "arguments": [
+    "cargo",
+    "--",
+    "metadata",
+    "--format-version",
+    "1"
+   ],
+   "subcommand": "metadata",
+   "light": true
+  },
+  {
+   "arguments": [
+    "cargo",
+    "--store=shared",
+    "--",
+    "tree",
+    "-p",
+    "a"
+   ],
+   "subcommand": "tree",
+   "light": true
+  },
+  {
+   "arguments": [
+    "cargo",
+    "--",
+    "+nightly",
+    "fmt",
+    "--check"
+   ],
+   "subcommand": "fmt",
+   "light": true
+  },
+  {
+   "arguments": [
+    "cargo",
+    "--",
+    "--locked",
+    "generate-lockfile"
+   ],
+   "subcommand": "generate-lockfile",
+   "light": true
+  },
+  {
+   "arguments": [
+    "cargo",
+    "--",
+    "update",
+    "-p",
+    "a"
+   ],
+   "subcommand": "update",
+   "light": true
+  },
+  {
+   "arguments": [
+    "cargo",
+    "--",
+    "version"
+   ],
+   "subcommand": "version",
+   "light": true
+  },
+  {
+   "arguments": [
+    "cargo",
+    "--",
+    "check",
+    "-p",
+    "a"
+   ],
+   "subcommand": "check",
+   "light": false
+  },
+  {
+   "arguments": [
+    "cargo",
+    "--",
+    "build",
+    "--workspace"
+   ],
+   "subcommand": "build",
+   "light": false
+  },
+  {
+   "arguments": [
+    "cargo",
+    "--",
+    "test",
+    "metadata"
+   ],
+   "subcommand": "test",
+   "light": false
+  },
+  {
+   "arguments": [
+    "cargo",
+    "--"
+   ],
+   "subcommand": null,
+   "light": false
+  },
+  {
+   "arguments": [
+    "cargo",
+    "metadata"
+   ],
+   "subcommand": null,
+   "light": false
+  },
+  {
+   "arguments": [
+    "cargo",
+    "--",
+    "--version"
+   ],
+   "subcommand": null,
+   "light": false
   }
  ]
 }

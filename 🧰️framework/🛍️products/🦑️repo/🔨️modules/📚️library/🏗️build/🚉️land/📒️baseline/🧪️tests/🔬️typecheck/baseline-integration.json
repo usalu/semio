@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {"name": "new diagnostic takes precedence over live red and missing baseline", "language": "en", "rows": ["new", "live-red", "unknown"], "status": "failed", "verdict": "caused", "retry": false},
+    {"name": "unknown standalone diagnostic can be retried", "language": "en", "rows": ["unknown"], "status": "unverified", "verdict": "unverified", "retry": true, "message": "live baseline did not complete"},
+    {"name": "live red beside unknown diagnostic still needs the baseline", "language": "de", "rows": ["unknown", "live-red"], "status": "unverified", "verdict": "unverified", "retry": true, "message": "Basislinie des Live-Baums konnte nicht geprüft werden"},
+    {"name": "only live red diagnostics pass", "language": "de", "rows": ["live-red"], "status": "passed", "verdict": "live-red", "retry": false}
+  ]
+}

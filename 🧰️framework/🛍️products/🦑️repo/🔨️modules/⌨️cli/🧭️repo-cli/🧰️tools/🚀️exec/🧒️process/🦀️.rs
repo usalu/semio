@@ -190,29 +190,16 @@ pub(crate) fn capture_combined_scoped(
 
 /// 🗞️ Observes accepted combined output in pipe order while retaining its normal terminal capture.
 pub(crate) fn capture_combined_observed(
-    mut command:Command,timeout:Duration,maximum_bytes:usize,cancelled:Option<&(dyn Fn()->bool+Sync)>,
+    command:Command,timeout:Duration,maximum_bytes:usize,cancelled:Option<&(dyn Fn()->bool+Sync)>,
     progress:impl FnMut()+Send, mut observe:impl FnMut(&[u8])+Send,
 )->io::Result<CombinedCapture>{
-    if cancelled.is_some_and(|check|check()){return Err(io::ErrorKind::Interrupted.into());}
-    let (input, output) = io::pipe()?;
-    command.stdin(Stdio::null()).stdout(Stdio::from(output.try_clone()?)).stderr(Stdio::from(output));
     let mut buffer = Vec::new();
     let mut overflow = false;
-    let completion = platform(&mut command, Some(Instant::now() + timeout), cancelled, progress, |mut child, release| {
-        let exited = AtomicBool::new(false);
-        std::thread::scope(|scope| {
-            let relay = scope.spawn(|| tee::relay(input, io::sink(), &exited, |bytes| {
-                let length = maximum_bytes.saturating_sub(buffer.len()).min(bytes.len());
-                overflow |= length != bytes.len();
-                if length != 0 { observe(&bytes[..length]); }
-                buffer.extend_from_slice(&bytes[..length]);
-            }));
-            let status = child.wait();
-            exited.store(true, Ordering::Release);
-            release();
-            relay.join().map_err(|_| io::Error::other("owned pipe relay failed"))??;
-            status
-        })
+    let completion = stream_combined(command, Some(Instant::now() + timeout), cancelled, progress, |bytes| {
+        let length = maximum_bytes.saturating_sub(buffer.len()).min(bytes.len());
+        overflow |= length != bytes.len();
+        if length != 0 { observe(&bytes[..length]); }
+        buffer.extend_from_slice(&bytes[..length]);
     })?;
     Ok(CombinedCapture {
         exit: completion.exit,
@@ -220,6 +207,27 @@ pub(crate) fn capture_combined_observed(
         timed_out: completion.timed_out,
         output: buffer,
         overflow,
+    })
+}
+
+/// 🌊️ Relays ordered stdout and stderr chunks from the owned child tree.
+pub(crate) fn stream_combined(
+    mut command: Command, deadline: Option<Instant>, cancelled: Option<&(dyn Fn() -> bool + Sync)>,
+    progress: impl FnMut() + Send, mut observe: impl FnMut(&[u8]) + Send,
+) -> io::Result<semio_framework_process_owned_child::Completion> {
+    if cancelled.is_some_and(|check|check()){return Err(io::ErrorKind::Interrupted.into());}
+    let (input, output) = io::pipe()?;
+    command.stdin(Stdio::null()).stdout(Stdio::from(output.try_clone()?)).stderr(Stdio::from(output));
+    platform(&mut command, deadline, cancelled, progress, |mut child, release| {
+        let exited = AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            let relay = scope.spawn(|| tee::relay(input, io::sink(), &exited, |bytes| observe(bytes)));
+            let status = child.wait();
+            exited.store(true, Ordering::Release);
+            release();
+            relay.join().map_err(|_| io::Error::other("owned pipe relay failed"))??;
+            status
+        })
     })
 }
 

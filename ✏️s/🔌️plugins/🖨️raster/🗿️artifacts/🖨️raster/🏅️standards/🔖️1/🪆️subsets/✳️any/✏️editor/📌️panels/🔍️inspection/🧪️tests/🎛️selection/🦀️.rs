@@ -281,3 +281,32 @@ fn inspector_layer_transform_controls_use_localized_commit_bindings(){
         semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);
     }
 }
+
+#[test]
+fn inspector_exposes_semantic_selection_actions() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎛️selection/operations.json")).unwrap();
+    let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
+    document.layers.push(semio_s_artifact_raster_raster_model::create_layer_of_kind("pixel"));
+    let id = layer_node_id(&document.layers[0]).to_owned();
+    for (locale, labels) in [("en", &RasterPlayLabels::NATIVE_EN), ("de", &RasterPlayLabels::NATIVE_DE)] {
+        let tree = render(&document, &RasterConfig::default(), &[id.clone()], labels).unwrap();
+        let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+        let projection: serde_json::Value = serde_json::from_str(&text).unwrap();
+        for row in fixture["selectionActions"].as_array().unwrap() {
+            let key = format!("raster-inspector.{}", row["key"].as_str().unwrap());
+            let mut pending = vec![&projection];
+            let mut found = false;
+            while let Some(node) = pending.pop() {
+                if node["key"] == key {
+                    found = true;
+                    assert!(node.to_string().contains(row[locale].as_str().unwrap()));
+                    assert_eq!(node["component"]["target"]["activation"], "selectPixels");
+                    assert_eq!(node["component"]["target"]["args"]["method"], row["method"]);
+                }
+                pending.extend(node["children"].as_array().unwrap());
+            }
+            assert!(found, "{key}");
+        }
+    }
+    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);
+}

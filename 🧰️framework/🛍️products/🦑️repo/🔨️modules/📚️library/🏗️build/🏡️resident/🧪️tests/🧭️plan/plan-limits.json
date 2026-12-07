@@ -1,0 +1,70 @@
+{
+  "graphSizes": [
+    0,
+    1,
+    63,
+    64,
+    65,
+    127,
+    128,
+    129,
+    191,
+    4000
+  ],
+  "maximumSamples": 64,
+  "dependencyChain": 65536,
+  "sharedCycle": {
+    "tasks": {
+      "app": [
+        "core",
+        "assets"
+      ],
+      "core": [
+        "app",
+        "assets",
+        "absent"
+      ],
+      "assets": [
+        "fonts"
+      ],
+      "fonts": []
+    },
+    "roots": [
+      "core",
+      "app",
+      "core"
+    ],
+    "order": [
+      "fonts",
+      "assets",
+      "core",
+      "app"
+    ]
+  },
+  "edges": {
+    "from": "app",
+    "known": [
+      "asset",
+      "__proto__"
+    ],
+    "observed": [
+      "asset",
+      "toString",
+      "app",
+      "__proto__",
+      "asset"
+    ],
+    "requested": [
+      "^build",
+      "^constructor"
+    ],
+    "owners": [
+      "__proto__",
+      "asset"
+    ],
+    "tasks": [
+      "__proto__:build",
+      "asset:build"
+    ]
+  }
+}

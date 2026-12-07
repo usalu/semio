@@ -1,5 +1,6 @@
 //! 📸️ Immutable cursor and IME directives published with each completed native frame.
 //! Readers retain the last valid snapshot while a new frame is being prepared.
+extern crate semio_renderer_wgpu_media_slots as media_slots;
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use ui_render::{CursorRequest, ImeDirective};

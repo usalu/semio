@@ -1,6 +1,6 @@
 //! 🚢️ Bounded read-only native projections of the fleet status command.
 
-use super::{machine_state, session_store, store_gate, version};
+use super::{session_store, store_gate, version};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;

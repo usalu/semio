@@ -1,0 +1,9 @@
+# Recoverable zero-bound cache uploads
+
+A real Test File request fell back locally when the remote cache reported HTTP 413 for a 313-byte CAS blob, despite a configured entry ceiling of 1,288,437,760 bytes. At that instant its calculated CAS allocation was zero. The HTTP classification made an ordinary blob look permanently oversized. [Public request](🗑️generated/routes/node-addon-key-reference.log)
+
+The store now distinguishes the fixed entry limit from zero available allocation. When the host-backed CAS has zero room, a declared nonempty write within the fixed limit schedules the existing bounded relief operation and returns the established 507 response with Retry-After. A positive bound smaller than the entry continues to report 413. Actual CAS writes still require the host's physical admission.
+
+The new wire case failed with 413 before the fix. It now verifies the fixed entry ceiling, 507 and Retry-After at zero, then a successful write of exactly the same bytes after capacity returns. Five consistency tests passed with 51 assertions. The test supplies a stable partition measurement to the real store guard so unrelated disk pressure on the test machine cannot invalidate its capacity-recovery scenario. Live service rollout and a successful upload to the enrolled endpoint remain unverified. [Before](🗑️generated/routes/cas-zero-bound-red.log) · [After](🗑️generated/routes/cas-zero-bound-recovery.log)
+
+An end-to-end loopback test exercised the actual checkout retry client, HTTP transport, cache handler and physical store. It observed one HTTP 507, one bounded retry wait, and a successful HTTP 200 for the same 313 bytes. A subsequent read returned identical bytes. The complete consistency suite passed all six tests and 54 assertions. [Transport proof](🗑️generated/routes/cas-zero-bound-loopback.log)

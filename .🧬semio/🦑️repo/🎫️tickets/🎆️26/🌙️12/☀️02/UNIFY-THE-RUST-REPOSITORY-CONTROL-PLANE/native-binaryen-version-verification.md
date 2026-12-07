@@ -1,0 +1,9 @@
+# Native Binaryen version verification
+
+Live retained run `20261206T062127768Z-32040-wr0053` verified wasm-opt 130 at the prepared repository Binaryen location and exited 0. Its profile identified the retained Bun door with 4.11 s total frontend time.
+
+The setup row uses a published release record and a managed-only location, like Bazel. The registry already declares the Binaryen layout, tool command admission, and six platform and architecture rows. Its release query uses an unanchored digit capture after `version` and an optional underscore. The archive SHA-256 and captured integer serve different roles. The release digest selects the managed directory and the observed integer determines the report verdict.
+
+The shared Rust packaged-release resolver now verifies Bazel and Binaryen through their existing registry locations and admissions. The independent ECMAScript and Ajv oracle agreed on 18 version or listed rows, 29 output vectors, ten listed vectors, 15 pin vectors, and seven host vectors each for Bazel and Binaryen. Both compiled native Rust contract laws passed.
+
+The linked macOS ARM64 frontend `🗑️generated/packaged-versions/repo` has SHA-256 `af39bf8908822b37ce0325a926146d3b048ccd1c2906ad9cbd90f19713ed9733`. It verified the installed wasm-opt 130 in English (1009.2 ms) and German (89.1 ms). Controlled ordinary commands passed both locales with exact argv, managed-only precedence, and missing, matching, different, malformed and failed statuses. SIGINT exited 130 and reaped the registered child. The same executable verified all six newly migrated tool rows in a single ordered invocation in English (650.7 ms) and German (248.7 ms). Linux and Windows coverage consists of the authored host selection and output laws. [Controlled and installed proof](verify-native-bazel-version.py).

@@ -1,0 +1,65 @@
+[
+  {
+    "id": "direct",
+    "grant": null,
+    "plan": null,
+    "other": null,
+    "expected": "direct"
+  },
+  {
+    "id": "issued-plan",
+    "grant": "grant-0001",
+    "plan": "{\"id\":\"grant-0001\"}",
+    "other": null,
+    "expected": "borrow"
+  },
+  {
+    "id": "missing-plan",
+    "grant": "grant-0001",
+    "plan": null,
+    "other": null,
+    "expected": "decline"
+  },
+  {
+    "id": "missing-grant",
+    "grant": null,
+    "plan": "{\"id\":\"grant-0001\"}",
+    "other": null,
+    "expected": "decline"
+  },
+  {
+    "id": "empty-grant",
+    "grant": "",
+    "plan": "{\"id\":\"grant-0001\"}",
+    "other": null,
+    "expected": "decline"
+  },
+  {
+    "id": "empty-plan",
+    "grant": "grant-0001",
+    "plan": "",
+    "other": null,
+    "expected": "decline"
+  },
+  {
+    "id": "snapshot",
+    "grant": "grant-0001",
+    "plan": "{\"id\":\"grant-0001\"}",
+    "other": "SEMIO_SOURCE_SNAPSHOT",
+    "expected": "decline"
+  },
+  {
+    "id": "verify",
+    "grant": "grant-0001",
+    "plan": "{\"id\":\"grant-0001\"}",
+    "other": "SEMIO_BUILD_GRAPH_VERIFY",
+    "expected": "decline"
+  },
+  {
+    "id": "issued-direct",
+    "grant": null,
+    "plan": null,
+    "other": "SEMIO_SCRIPT_PROCESS_INVOCATION",
+    "expected": "decline"
+  }
+]

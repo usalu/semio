@@ -246,3 +246,5 @@ mod set_result_display;
 mod refused_verbs;
 #[path = "../🕰️history-undo-and-alternatives/🦀️.rs"]
 mod history_undo_and_alternatives;
+#[path = "../🖱️pointer-stall/🦀️.rs"]
+mod pointer_stall;

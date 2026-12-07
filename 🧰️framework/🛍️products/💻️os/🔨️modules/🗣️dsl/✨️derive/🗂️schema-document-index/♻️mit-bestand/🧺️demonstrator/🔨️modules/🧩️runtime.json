@@ -1,0 +1,8 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "♻️mit-bestand/🧺️demonstrator/🔨️modules/🧩️runtime",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/mit-bestand/demonstrator/runtime/catalog/cases.json": "♻️mit-bestand/🧺️demonstrator/🔨️modules/🧩️runtime/📇️catalog/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/mit-bestand/demonstrator/runtime/schema.json": "♻️mit-bestand/🧺️demonstrator/🔨️modules/🧩️runtime/🧬️schema/🔣️.json"
+  }
+}

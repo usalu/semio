@@ -378,6 +378,18 @@
       "en": "Partition {partition} has only {free} free ({usedPercent}% used, limit {limitPercent}%), so no build or cache write starts before space is freed. Free space with `{command}`, then run the command again.",
       "de": "Partition {partition} hat nur noch {free} frei ({usedPercent} % belegt, Grenze {limitPercent} %), daher startet kein Build und kein Cache-Schreiben, bevor Platz frei ist. Schaffe Platz mit `{command}` und führe den Befehl erneut aus."
     },
+    "source.generated-input-exceeds-budget": {
+      "en": "Counting compiler input {path} would exceed the source limit for crate {crate} ({files}/{maxFiles} files, {bytes}/{maxBytes} bytes)",
+      "de": "Die Compilereingabe {path} würde die Quelltextgrenze für Crate {crate} überschreiten ({files}/{maxFiles} Dateien, {bytes}/{maxBytes} Bytes)"
+    },
+    "source.generated-boundary-exceeded": {
+      "en": "Crate {crate} exceeds its source limit after counting {path} ({lines}/{maxLines} active lines, {files}/{maxFiles} files, {bytes}/{maxBytes} bytes)",
+      "de": "Crate {crate} überschreitet nach dem Einlesen von {path} die Quelltextgrenze ({lines}/{maxLines} aktive Zeilen, {files}/{maxFiles} Dateien, {bytes}/{maxBytes} Bytes)"
+    },
+    "source.active-lines-exceeded": {
+      "en": "Rust crate {crate} has {lines} active source lines before compilation. The limit is {maxLines}.",
+      "de": "Rust-Crate {crate} hat vor der Kompilierung {lines} aktive Quellzeilen. Die Grenze liegt bei {maxLines}."
+    },
     "source.boundary-exceeded": {
       "en": "Rust crate {crate} exceeds its source boundary before the compiler: {files} of {maxFiles} files, {bytes} of {maxBytes} bytes",
       "de": "Rust-Crate {crate} überschreitet vor dem Compiler seine Quellgrenze: {files} von {maxFiles} Dateien, {bytes} von {maxBytes} Bytes"

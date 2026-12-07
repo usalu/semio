@@ -164,24 +164,27 @@ async fn results_scene_includes_solid_vertex_colors_3d() {
     assert!(json.contains("Case: dead"), "expected a case-id caption: {json}");
 }
 
-/// 🪶️ A fixed beam under an axial load: the smallest model whose modal and buckling solves both converge, so a law about captions never waits on the house example's debug-build eigen solves.
+/// 🪶️ A fixed three-span beam under an axial load: a model small enough that its modal and buckling solves settle in seconds of debug build, where the house example's eigen solves take longer than any law should wait.
 async fn app_with_axially_loaded_beam() -> (Fem3dApp, String) {
     use semio_s_artifact_fem_2d_model::standards::v1::subsets::any::schema::structure::FemDof;
-    use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::{add_bar, add_load_case, add_material, add_node, add_nodal_load, add_section, add_support, set_analysis_settings};
+    use semio_s_artifact_fem_3d_editor_commands::editor::fem3d::commands::{add_frame, add_load_case, add_material, add_node, add_nodal_load, add_section, add_support, set_analysis_settings};
     let mut app = fem3d_empty_app().await;
-    dispatch(&mut app, Fem3dCommand::AddNode(add_node::AddNode { x: 0.0, y: 0.0, z: 0.0 })).await;
-    dispatch(&mut app, Fem3dCommand::AddNode(add_node::AddNode { x: 4.0, y: 0.0, z: 0.0 })).await;
+    for x in [0.0, 4.0, 8.0, 12.0] {
+        dispatch(&mut app, Fem3dCommand::AddNode(add_node::AddNode { x, y: 0.0, z: 0.0 })).await;
+    }
     dispatch(&mut app, Fem3dCommand::AddMaterial(add_material::AddMaterial { name: "Steel".into(), e: 210e9, g: 81e9 })).await;
     dispatch(&mut app, Fem3dCommand::AddSection(add_section::AddSection { name: "HEA200".into(), area: 0.005, iy: 3.69e-5, iz: 1.34e-5, j: 2.1e-7 })).await;
-    let (start, end, material, section) = {
+    let (nodes, material, section) = {
         let snapshot = app.snapshot().expect("snapshot");
-        (snapshot.nodes[0].id.get().clone(), snapshot.nodes[1].id.get().clone(), snapshot.materials[0].id.get().clone(), snapshot.sections[0].id.clone())
+        (snapshot.nodes.iter().map(|node| node.id.get().clone()).collect::<Vec<_>>(), snapshot.materials[0].id.get().clone(), snapshot.sections[0].id.clone())
     };
-    dispatch(&mut app, Fem3dCommand::AddBar(add_bar::AddBar { start: start.clone(), end: end.clone(), material_id: material, section_id: section })).await;
-    dispatch(&mut app, Fem3dCommand::AddSupport(add_support::AddSupport { node_id: start, fixed: vec![FemDof::Tx, FemDof::Ty, FemDof::Tz, FemDof::Rx, FemDof::Ry, FemDof::Rz] })).await;
+    for span in nodes.windows(2) {
+        dispatch(&mut app, Fem3dCommand::AddFrame(add_frame::AddFrame { start: span[0].clone(), end: span[1].clone(), material_id: material.clone(), section_id: section.clone(), roll: 0.0 })).await;
+    }
+    dispatch(&mut app, Fem3dCommand::AddSupport(add_support::AddSupport { node_id: nodes[0].clone(), fixed: vec![FemDof::Tx, FemDof::Ty, FemDof::Tz, FemDof::Rx, FemDof::Ry, FemDof::Rz] })).await;
     dispatch(&mut app, Fem3dCommand::AddLoadCase(add_load_case::AddLoadCase { name: "dead".into(), self_weight: false })).await;
     let case = app.snapshot().expect("snapshot").load_cases[0].id.clone();
-    dispatch(&mut app, Fem3dCommand::AddNodalLoad(add_nodal_load::AddNodalLoad { node_id: end, dof: FemDof::Tx, value: -1000.0, case_id: Some(case.clone()) })).await;
+    dispatch(&mut app, Fem3dCommand::AddNodalLoad(add_nodal_load::AddNodalLoad { node_id: nodes[3].clone(), dof: FemDof::Tx, value: -1000.0, case_id: Some(case.clone()) })).await;
     dispatch(&mut app, Fem3dCommand::SetAnalysisSettings(set_analysis_settings::SetAnalysisSettings { modal_count: Some(1), buckling_count: Some(1), deformation_scale: None, field: None, value: None, window_id: None })).await;
     (app, case)
 }
@@ -281,7 +284,7 @@ async fn pump_results_host(app: &mut Fem3dApp, drivers: &mut HashMap<u64, semio_
             }
         }
         let mut ended = Vec::new();
-        for (job, driver) in drivers.iter_mut() { let step = driver.step().expect("job step"); if let semio_plugin::reactor::jobs::JobStep::Failed(bytes) = &step { eprintln!("PROBE job failed: {}", String::from_utf8_lossy(bytes)); } if !matches!(step, semio_plugin::reactor::jobs::JobStep::Running(_)) { ended.push(*job); } }
+        for (job, driver) in drivers.iter_mut() { if !matches!(driver.step().expect("job step"), semio_plugin::reactor::jobs::JobStep::Running(_)) { ended.push(*job); } }
         for job in ended { drivers.remove(&job); }
         let _ = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, crate::context::FEM3D_TEST_INSTANCE, semio_plugin::artifact_app_laws::fixture_mounted_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
     }

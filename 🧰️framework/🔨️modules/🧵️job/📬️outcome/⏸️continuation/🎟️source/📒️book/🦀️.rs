@@ -38,7 +38,7 @@ impl OriginalReturnSource{
   *budget=OriginalReturnBudget::empty(budget.birth);RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(P{copied_items:1,copied_bytes:std::mem::size_of::<OriginalReturnBudget>(),..Default::default()})),work:1}
  }
 }
-impl Drop for OriginalReturnSource{fn drop(&mut self){let budget=self.budget.get_mut();assert!(std::thread::panicking()||budget.origin.is_none()&&budget.table.is_none()&&budget.publisher.is_none()&&budget.publication.is_none()&&!budget.publisher_placed&&!budget.publisher_fenced&&budget.held_items==0&&budget.held_copy_bytes==0&&budget.held_fuel==0&&budget.claims==0,"original return source retains its bound budget or live claims");}}
+impl Drop for OriginalReturnSource{fn drop(&mut self){let budget=self.budget.get_mut();semio_framework_trace::assert_terminal_or_failed(budget.origin.is_none()&&budget.table.is_none()&&budget.publisher.is_none()&&budget.publication.is_none()&&!budget.publisher_placed&&!budget.publisher_fenced&&budget.held_items==0&&budget.held_copy_bytes==0&&budget.held_fuel==0&&budget.claims==0,"original return source retains its bound budget or live claims");}}
 pub enum OriginalReturnBudgetReference<'a>{Owned(RetainedOwnerGateGuard<'a,OriginalReturnBudget>),Borrowed(&'a mut OriginalReturnBudget)}
 impl OriginalReturnBudgetReference<'_>{
  pub fn get(&self)->&OriginalReturnBudget{match self{Self::Owned(budget)=>budget,Self::Borrowed(budget)=>budget}}
@@ -94,10 +94,10 @@ impl OriginalReturnClaimCredit{
  fn witness(&self,phase:OriginalReturnPhase,release_capture:bool,copy_bytes:usize)->Result<OriginalReturnWitness,ValueError>{let copied=M::witness_copy(phase==OriginalReturnPhase::Capture,self.local,copy_bytes)?;Ok(OriginalReturnWitness{source:self.source,serial:self.serial,phase,progress:P{copied_items:1,copied_bytes:copied,..Default::default()},work:1,release_capture,redeemed:false,received:false})}
 
 }
-impl Drop for OriginalReturnClaimCredit{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original return claim retains unspent original currencies");}}
+impl Drop for OriginalReturnClaimCredit{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"original return claim retains unspent original currencies");}}
 pub struct OriginalReturnWitness{source:usize,serial:u64,phase:OriginalReturnPhase,progress:P,work:u64,release_capture:bool,redeemed:bool,received:bool}
 impl OriginalReturnWitness{pub fn is_capture(&self)->bool{self.phase==OriginalReturnPhase::Capture}pub fn releases_unused_capture(&self)->bool{self.release_capture}}
-impl Drop for OriginalReturnWitness{fn drop(&mut self){assert!(std::thread::panicking()||self.received,"original held return witness requires its actual receiving caller");}}
+impl Drop for OriginalReturnWitness{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.received,"original held return witness requires its actual receiving caller");}}
 
 impl OriginalReturnBudget{
  pub fn admit_table(&mut self,grant:RetainedCloneGrant,fuel:u64)->RetainedWorkOutcome<Option<P>>{if self.table.is_some(){return RetainedWorkOutcome{result:Ok(None),work:0}}let turn=OriginalReturnEscrowTable::admit(grant,fuel);RetainedWorkOutcome{work:turn.work,result:turn.result.map(|(table,progress)|table.map(|table|{self.table=Some(table);progress}))}}

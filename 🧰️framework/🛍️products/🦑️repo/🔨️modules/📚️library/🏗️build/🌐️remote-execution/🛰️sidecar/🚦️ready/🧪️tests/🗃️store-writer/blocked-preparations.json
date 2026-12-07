@@ -1,0 +1,6 @@
+{
+  "blocked": ["old preparation", "next preparation"],
+  "pending": ["first update", "second update", "latest update"],
+  "unrelated": "another record",
+  "expected": "latest update"
+}

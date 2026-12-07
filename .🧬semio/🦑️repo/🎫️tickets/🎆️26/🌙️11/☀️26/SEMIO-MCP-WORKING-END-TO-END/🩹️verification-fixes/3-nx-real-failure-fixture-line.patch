@@ -1,0 +1,11 @@
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🧶️nx/🪵️failure-tail/🧪️tests/🛰️interruption/🔣️.json
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🧶️nx/🪵️failure-tail/🧪️tests/🛰️interruption/🔣️.json
+@@ -214,7 +214,7 @@
+    "expectCode": 130,
+    "expectReruns": 0,
+    "expectLines": [
+-    "SIGINT ended the run or one of its tasks",
++    "the status of SIGINT, only because dependents of the failed task(s)",
+     "error: could not compile `x`",
+     "- @semio-tech/framework-os-node-graph-rs:wasm:prototype: error: could not compile `x`"
+    ]

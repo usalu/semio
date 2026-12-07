@@ -5,15 +5,19 @@ import { SURFACE_ROLE_CONTROL_IDS, roleSwitchTargetV1, stepModeIdV1 } from "../.
 import { useActionHotkey } from "@semio-tech/ui-react";
 import { sharedDocumentRoleSwitchRefusedV1 } from "../../🧭️opening/🟦️.ts";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
-import { applyFrameworkLayoutSeed } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+import { applyFrameworkLayoutSeed, resolveFrameworkLayoutSeed } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { replayRefusalCodeV1, replayRefusalNoticeTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import { seededActiveWindowId } from "../../🎚️shell-model/🟦️.tsx";
 import { withLocalizedWindowKindLabels } from "../../🧱️built-node-stores/🟦️.ts";
 import { parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
+import { spawnedGuestLayoutToShellV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { clearPendingWorldProjection, registerPendingWorldProjection } from "../../../🌐️World3dHost/🪟️window-view-store/🟦️.tsx";
+import { decodeWorldProjectionTemplateId } from "@semio-tech/framework/infinite/world/r3f";
+import type { ShellCoreAfterTutorialOrchestration } from "../../🎥️tutorial-orchestration/🟦️.ts";
 import type { useScopeState } from "../🔶️scope/🟦️.ts";
 
 /** 🔹 Builds applyNamedLayout, applyModeChange, applyModeStep, switchToSessionRole of useDirectoryLaneAndLayout. */
-export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybindingOverrides, canGoUp, goUp, dispatch, session, appLabelsOverlay, uiTerminology, uiLocale, extraWindowInstancesRef, extraWindowCounterRef, refreshUi, reportRefreshFault, sessionRef, loadedPluginsRef, openDocumentSessionsRef, sharedSpaceAccessRef, showTransientNoticeRef, uiLocaleRef, switchToPluginApp, switchSpawnedRole, focusedSpawnedId }: Pick<ReturnType<typeof useScopeState>, "canGoForward" | "goForward" | "uiKeybindingOverrides" | "canGoUp" | "goUp" | "dispatch" | "session" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "extraWindowInstancesRef" | "extraWindowCounterRef" | "refreshUi" | "reportRefreshFault" | "sessionRef" | "loadedPluginsRef" | "openDocumentSessionsRef" | "sharedSpaceAccessRef" | "showTransientNoticeRef" | "uiLocaleRef" | "switchToPluginApp" | "switchSpawnedRole" | "focusedSpawnedId">) {
+export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybindingOverrides, canGoUp, goUp, dispatch, session, appLabelsOverlay, uiTerminology, uiLocale, extraWindowInstancesRef, extraWindowCounterRef, refreshUi, reportRefreshFault, sessionRef, loadedPluginsRef, openDocumentSessionsRef, sharedSpaceAccessRef, showTransientNoticeRef, uiLocaleRef, switchToPluginApp, switchSpawnedRole, focusedSpawnedId, core }: Pick<ReturnType<typeof useScopeState>, "canGoForward" | "goForward" | "uiKeybindingOverrides" | "canGoUp" | "goUp" | "dispatch" | "session" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "extraWindowInstancesRef" | "extraWindowCounterRef" | "refreshUi" | "reportRefreshFault" | "sessionRef" | "loadedPluginsRef" | "openDocumentSessionsRef" | "sharedSpaceAccessRef" | "showTransientNoticeRef" | "uiLocaleRef" | "switchToPluginApp" | "switchSpawnedRole" | "focusedSpawnedId"> & { readonly core: ShellCoreAfterTutorialOrchestration }) {
   useActionHotkey(
     "ui.nav.forward",
     useCallback(() => {
@@ -63,6 +67,32 @@ export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybinding
 
   const applyModeChange = useCallback(
     (modeId: string) => {
+      if (focusedSpawnedId !== null) {
+        const live = sessionRef.current;
+        const binding = live ? parsePanelState(live.viewState)?.spawnedApps.find(entry => entry.id === focusedSpawnedId && entry.id === parsePanelState(live.viewState)?.activeSpawnedId) : undefined;
+        const app = binding ? loadedPluginsRef.current.find(entry => entry.handle.pluginId === binding.pluginId)?.manifest.apps.find(candidate => candidate.id === binding.appId) : undefined;
+        const workspace = binding ? core.spawnedWorkspacesRef.current.read(binding) : undefined;
+        if (!binding || !app || !workspace || !app.modes.some(mode => mode.id === modeId) || workspace.activeModeId === modeId) return;
+        const layout = resolveLayoutForMode(app, modeId);
+        const seed = layout ? resolveFrameworkLayoutSeed(layout, withLocalizedWindowKindLabels(app.windowKinds), appLabelsOverlay, uiTerminology, uiLocale) : null;
+        const guestLayout = seed?.modeLayout ?? workspace.layout;
+        const guestActive = seed ? seededActiveWindowId(guestLayout) : workspace.activeWindowId;
+        const shellLayout = spawnedGuestLayoutToShellV1(binding.id, guestLayout, app.windowKinds);
+        if (!shellLayout) return;
+        const next = core.spawnedWorkspacesRef.current.changeMode(binding, workspace.generation, modeId, guestLayout, guestActive);
+        const liveIds = new Set(next.windows.map(window => window.id));
+        const retired = workspace.windows.filter(window => !liveIds.has(window.id)).map(window => spawnedWindowInstanceIdV1(binding.id, window.id));
+        for (const id of retired) { clearPendingWorldProjection(id); core.world3dWindowViewRegistry.retireWindow(id); core.writeUtilityRegister(id, null, null); }
+        if (retired.length) dispatch({ type: "WINDOWS_RETIRED", windowIds: retired, programIds: [] });
+        for (const pending of seed?.pendingProjections ?? []) {
+          const projection = decodeWorldProjectionTemplateId(pending.templateId);
+          if (projection) registerPendingWorldProjection(spawnedWindowInstanceIdV1(binding.id, pending.windowId), projection);
+        }
+        core.writeToolRegister(null, null);
+        dispatch({ type: "SET_SHELL_LAYOUT", value: shellLayout });
+        dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: guestActive === null ? null : spawnedWindowInstanceIdV1(binding.id, guestActive) });
+        return;
+      }
       dispatch({ type: "SET_ACTIVE_TOOL", toolId: null });
       dispatch({
         type: "SET_SESSION",
@@ -83,7 +113,7 @@ export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybinding
         },
       });
     },
-    [appLabelsOverlay, refreshUi, uiTerminology, uiLocale],
+    [appLabelsOverlay, refreshUi, uiTerminology, uiLocale, focusedSpawnedId, core],
   );
 
   /** 🎛️⌨️ Keyboard half of the navbar mode group: cycles `session.app.modes` by one step, wrapping.
@@ -94,10 +124,16 @@ export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybinding
     (step: 1 | -1) => {
       const current = sessionRef.current;
       if (!current) return;
-      const next = stepModeIdV1(current.app.modes.map((mode) => mode.id), current.viewState.activeModeId ?? current.app.defaultModeId, step);
+      const panel = focusedSpawnedId === null ? null : parsePanelState(current.viewState);
+      const binding = panel?.spawnedApps.find(entry => entry.id === focusedSpawnedId && entry.id === panel.activeSpawnedId);
+      const app = binding ? loadedPluginsRef.current.find(entry => entry.handle.pluginId === binding.pluginId)?.manifest.apps.find(candidate => candidate.id === binding.appId) : undefined;
+      const workspace = binding ? core.spawnedWorkspacesRef.current.read(binding) : undefined;
+      if (focusedSpawnedId !== null && (!app || !workspace)) return;
+      const modeApp = app ?? current.app;
+      const next = stepModeIdV1(modeApp.modes.map(mode => mode.id), workspace?.activeModeId ?? current.viewState.activeModeId ?? modeApp.defaultModeId, step);
       if (next) applyModeChange(next);
     },
-    [applyModeChange],
+    [applyModeChange, focusedSpawnedId, core],
   );
 
   /** 👁️✏️⌨️ Switches the mounted session to this plugin's OTHER surface for the open document's dialect.

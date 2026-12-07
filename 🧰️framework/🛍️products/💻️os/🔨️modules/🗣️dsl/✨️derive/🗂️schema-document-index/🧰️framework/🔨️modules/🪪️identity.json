@@ -1,0 +1,7 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/🪪️identity",
+  "documents": {
+    "semio:installation-directory/v1": "🧰️framework/🔨️modules/🪪️identity/📁️installation/🧬️schema/🔣️.json"
+  }
+}

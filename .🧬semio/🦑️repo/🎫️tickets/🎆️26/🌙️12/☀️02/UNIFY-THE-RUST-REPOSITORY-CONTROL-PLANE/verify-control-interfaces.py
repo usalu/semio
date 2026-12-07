@@ -52,6 +52,9 @@ modules = Path("🧰️framework/🛍️products/🦑️repo/🔨️modules")
 help_tests = modules / "⌨️cli/🧭️repo-cli/🌳️command-tree/🧪️tests/🟦️.ts"
 graph_tests = modules / "📚️library/🏗️build/🕸️graph/🔍️projection/🧪️tests/🟦️.ts"
 drivers = physical or output
+driver_tests = {"graph-channel"}
+if physical is not None or cut != root:
+    driver_tests.update({"command-help", "build-queries"})
 fixture_digests = {}
 
 def fixture(name):
@@ -66,7 +69,7 @@ def fixture(name):
     return path
 
 def test_path(name, source):
-    if physical is None and name != "graph-channel":
+    if name not in driver_tests:
         return "./" + source.as_posix()
     driver = drivers / f"{name}.test.ts"
     driver.write_text(
@@ -105,7 +108,7 @@ def verify(item):
     if tool == "bun" and not (javascript_client and runtime):
         args = ["--smol", *args]
     command = [repo, "--repo", root, "tools", "exec", "--light", tool, "--", *args] if runtime is None else [runtime, *args]
-    cwd = drivers if name == "graph-channel" or physical and name in ("command-help", "build-queries") else root
+    cwd = drivers if name in driver_tests else root
     client_environment = {**os.environ, **environment}
     if physical:
         client_environment["NODE_PATH"] = str(physical / "node_modules")

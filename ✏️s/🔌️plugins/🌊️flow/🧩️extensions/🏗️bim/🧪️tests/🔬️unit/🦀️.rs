@@ -1,5 +1,5 @@
 use super::*;
-use flow_extension_sdk::{build_manifest_json, evaluate_invoke_json, evaluate_json, flow_extension_topic_contribution};
+use flow_extension_sdk::{build_manifest_json, evaluate_json, flow_extension_topic_contribution};
 
 /// 🧊️ One channel payload, cloned straight into a cold boundary: the clone outlives the OUT
 /// dictionary it came from, so it becomes the FINAL owner of its own pairs and must be retired.
@@ -128,7 +128,6 @@ async fn evaluate_json_wall() {
     let out_json = evaluate_json(&reg, "bim.element.wall", &input_json);
     let out = semio_framework_pack_json::parse(&out_json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     assert_eq!(out.get("wall").and_then(|value| value.get("$schema")).and_then(semio_framework_pack_json::Value::as_str), Some("wall"));
-    semio_plugin::plugin_runtime::extension_dispose_cold().unwrap();
 }
 
 #[semio_framework_async_macros::async_test]
@@ -146,6 +145,8 @@ async fn schema_component_round_trips_wall() {
 #[semio_framework_async_macros::async_test]
 async fn extension_bundle_extends_flow_and_evaluates() {
     use semio_plugin::{extension_activate, extension_invoke, extension_manifest, install_extension_bundle, ExtensionBundle};
+
+    let mut original_caller = semio_plugin::app::OriginalFixtureCaller::admit().expect("original extension fixture caller");
 
     let manifest_json = build_manifest_json("bim", "Bim", "0.1.0", &neural_engine::ColdOwner::new(module_registry()), vec!["onStartup".into()], vec![], vec![], vec![]);
     let flow_topic = flow_extension_topic_contribution("flow-play", "bim", "Bim", "bim", &manifest_json);
@@ -165,9 +166,15 @@ async fn extension_bundle_extends_flow_and_evaluates() {
     let input_json = semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("length".to_string(), json_number(4.0)), ("height".to_string(), json_number(2.8)), ("thickness".to_string(), json_number(0.2))]));
     let req =
         semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("operatorId".to_string(), semio_framework_pack_json::Value::from("bim.element.wall")), ("inputJson".to_string(), semio_framework_pack_json::Value::from(input_json)), ("nodeHash".to_string(), semio_framework_pack_json::Value::from(1_i64))]));
-    let out_bytes = extension_invoke("evaluate", req.as_bytes()).await.unwrap();
-    let envelope = semio_framework_pack_json::parse_bytes(&out_bytes, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let out_bytes = (0..65_536).find_map(|_| {
+        let step = original_caller.host_turn(|cx| semio_framework_async::poll::resolve_ready(extension_invoke("evaluate", req.as_bytes(), cx)).map_err(Into::into)).unwrap();
+        assert!(step.refusal.is_none(), "evaluate refused: {:?}", step.refusal);
+        step.payload
+    }).expect("evaluate publishes its envelope");
+    let envelope = semio_framework_pack_json::from_dsl_value(&pack::record::decode_value_record_body_exact(&out_bytes, 1, &pack::record::DecodeOptions::default().limits).unwrap());
     assert_eq!(envelope.get("done").and_then(semio_framework_pack_json::Value::as_bool), Some(true));
     let out = semio_framework_pack_json::parse(envelope.get("outputJson").and_then(semio_framework_pack_json::Value::as_str).unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     assert_eq!(out.get("wall").and_then(|value| value.get("$schema")).and_then(semio_framework_pack_json::Value::as_str), Some("wall"));
+    original_caller.host_turn(|cx| semio_plugin::plugin_runtime::extension_dispose_cold(cx)).unwrap();
+    original_caller.retire_host().expect("original extension fixture source close");
 }

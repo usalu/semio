@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "registry",
+    "kept": false
+  },
+  {
+    "kind": "sibling",
+    "kept": true
+  },
+  {
+    "kind": "workspace",
+    "kept": true
+  }
+]

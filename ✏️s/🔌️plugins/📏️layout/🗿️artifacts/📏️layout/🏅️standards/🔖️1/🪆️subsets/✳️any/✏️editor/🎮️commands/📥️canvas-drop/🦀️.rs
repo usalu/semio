@@ -64,19 +64,13 @@ fn place_image(payload: &CanvasDrop, doc: &ArtifactView<'_, LayoutSnapshot>, cfg
 
     let config = current(cfg);
     let Some(page) = crate::canvas::active_page(doc.snapshot, &config) else { return Ok(Emit::default()) };
-    let operation = doc.operation_optional();
-    let document_id = operation.map(|operation| operation.parent_document_id.as_str()).or_else(|| doc.parent_document_id());
+    let operation = doc.operation()?;
+    let document_id = operation.parent_document_id.as_str();
     let mut artifact_mutations = Vec::new();
     let link_id = match (&payload.source_document_id, &payload.source_link_id) {
         (None, None) => {
             let artifact_kind = native_artifact_kind(&payload.kind).expect("a native placement");
-            let link_id = operation.map_or_else(
-                || (doc.snapshot.links.len() + 1..)
-                    .map(|index| format!("link-{index}"))
-                    .find(|id| !doc.snapshot.links.iter().any(|link| &link.id == id))
-                    .expect("finite link roster"),
-                |operation| format!("link-{}", operation.authoring_seed),
-            );
+            let link_id = operation.entity_id("link", "canvas-drop-link")?;
             let linked = !payload.artifact_ref.is_empty() || !payload.proxy_data_url.is_empty();
             artifact_mutations.push(LayoutMutation::CreateLink(CreateLink {
                 index: None,
@@ -97,18 +91,12 @@ fn place_image(payload: &CanvasDrop, doc: &ArtifactView<'_, LayoutSnapshot>, cfg
             link_id
         }
         (Some(source_document_id), Some(link_id))
-            if payload.kind == "image" && document_id == Some(source_document_id.as_str())
+            if payload.kind == "image" && document_id == source_document_id.as_str()
                 && payload.artifact_ref.is_empty() && payload.proxy_data_url.is_empty()
                 && doc.snapshot.links.iter().any(|link| &link.id == link_id) => link_id.clone(),
         _ => return Err(Fault::new(FaultOrigin::App, FaultCode::new("layout.catalogue.source-missing"), "The source link is unavailable in this Layout document.")),
     };
-    let frame_id = operation.map_or_else(
-        || (page.frames.len() + 1..)
-            .map(|index| format!("frame-{index}"))
-            .find(|id| !page.frames.iter().any(|frame| frame.id() == id.as_str()))
-            .expect("finite frame roster"),
-        |operation| format!("frame-{}", operation.authoring_seed),
-    );
+    let frame_id = operation.entity_id("frame", "canvas-drop-frame")?;
     let layer_id = page.layer_ids.first().cloned().unwrap_or_else(|| "layer-1".into());
     let frame = Frame::Image {
         id: frame_id.clone(),
@@ -141,7 +129,7 @@ pub fn handle(payload: &CanvasDrop, doc: &ArtifactView<'_, LayoutSnapshot>, cfg:
     } else if payload.kind == "page" {
         add_page::handle(&add_page::AddPage {}, doc, cfg)
     } else {
-        add_frame::handle(&add_frame::AddFrame { kind: payload.kind.clone(), x: Some(wx), y: Some(wy), page_id: Some(current(cfg).active_page_id) }, doc, cfg)
+        add_frame::handle(&add_frame::AddFrame { kind: payload.kind.clone(), x: Some(wx), y: Some(wy), page_id: None }, doc, cfg)
     }
 }
 

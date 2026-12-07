@@ -8,6 +8,7 @@ import{readPhysicalCargoSourceV1}from"../../../../../../🔨️modules/🏃️pr
 import {captureOwnedCommandResultV1,readOwnedCommandEncodingContextV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {parseCargoPreparationStorageV1,type CargoPreparationStorageV1} from "./🛠️preparation/📦️storage/🟦️.ts";
+import {retainedCargoRecipeMemoLookupV1,type CargoPreparationBatchV1} from "./🛠️preparation/🟦️.ts";
 import type {CargoPreparationControlV1,CargoWorkspaceControlV1,CargoWorkspaceProgressV1} from "./🛠️preparation/🎛️control/🟦️.ts";
 import {createHash} from "node:crypto";
 import {runOwnedCommand,type OwnedCommandOptions} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
@@ -16,13 +17,12 @@ import {cargoPreparationWitnessHoldsV1,cargoPriorListingV1,cargoStatTextV1,obser
 import custodySchema from "./🛠️preparation/🧾️custody/🧬️schema/🔣️.json" with { type: "json" };
 import invocationSchema from "./🧬️schema/🏃️invocation/🔣️.json" with { type: "json" };
 import {cargoFrozenLockCommandV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
-import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync, type Dirent } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync, type Dirent } from "node:fs";
 import workspaceModule from "../🟨️.cjs";
 import { runToolSyncV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
 import { runtimeCommandNameV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 const{workspaceTestingCollectionRoot:collectionRoot}=workspaceModule;
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { findWorkspaceRoot } from "../../../../../../🔨️modules/🏃️process/🧭️routing/🏠️workspace/🟦️.ts";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { GlobV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🌐️glob/🟦️.ts";
 import { runtimeParseTomlV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 
@@ -86,7 +86,7 @@ function drain<T>(plan:CargoPhysicalPlanV1<T>,observations?:CargoPhysicalObserva
 /** 🛑️ Preserves original cancellation across every reported physical operation. */
 async function controlled<T>(plan:CargoPhysicalPlanV1<T>,control:CargoWorkspaceControlV1,observations?:CargoPhysicalObservationsV1,beforeRecipe?:()=>void,offset:number=0,bridge?:RetainedCargoPreparationBridgeV1):Promise<T> {
  control.signal.throwIfAborted();const verified=new Set<string>();let count=offset,step=plan.next();
- try{while(!step.done){control.signal.throwIfAborted();const operation=step.value;let value:any;if(operation.operation==="program"||operation.operation==="current"){if(!("leaseControl"in control))throw Error("Actual Cargo preparation phase required");const preparation=control as CargoPreparationControlV1;if(operation.operation==="program"){value=await cargoPreparationProgramSourcesV1(operation.root,operation.path,preparation,bridge);if(bridge)await assertRetainedCargoPreparationProgramV1(bridge,operation.root,operation.path,preparation,value);}else value=await assertCargoPreparationObservationCurrentV1(operation.observation,preparation,bridge);}else if(operation.operation==="settle"){const base=count;value=await retryOnConcurrentEditV1("build",attempt=>controlled(operation.attempt(attempt),control,observations,beforeRecipe,base,bridge).catch(error=>{const edit=concurrentEditOfV1(error);if(edit)console.error(`[cargo-preparation] ${edit.path} changed (${edit.reason}) while ${operation.path} was prepared: preparing it again`);throw error;}),{signal:control.signal,converge:true,onRetry:event=>{console.error(`[cargo-preparation] ${event.text}`);}});}else if(operation.operation==="recipe"){beforeRecipe?.();if(!("childBudget" in control)||typeof control.childBudget!=="function"||!("childOptions" in control)||typeof control.childOptions!=="function")throw Error("Original Cargo preparation child control required");await control.advance({operation:operation.operation,path:operation.path,completedOperations:count+1});control.signal.throwIfAborted();const budget=control.childBudget(30_000),options=control.childOptions(operation.environment);if(!Number.isFinite(budget)||budget<=0||options.signal!==control.signal||!options.output||typeof options.onProgress!=="function")throw Error("Original Cargo preparation child options required");recipeCurrent(operation);try{await runOwnedCommand(process.execPath,[operation.path,...operation.args],operation.cwd,"cargo:owner-preparation",budget,{...options,...bridge?{env:retainedCargoPreparationEnvironmentV1(bridge,control as CargoPreparationControlV1,options.env??{})}:{},stdout:"stderr"});}catch(error){control.signal.throwIfAborted();throw error;}}else value=observations?observeCargoPhysicalV1(observations,operation.operation as CargoPhysicalOperationKindV1,operation.path,()=>operate(operation,verified,observations)):operate(operation,verified,observations);control.signal.throwIfAborted();await control.advance({operation:operation.operation==="program"||operation.operation==="current"||operation.operation==="settle"?"recipe":operation.operation,path:operation.path,completedOperations:++count});control.signal.throwIfAborted();step=plan.next(value);}return step.value;}finally{plan.return(undefined as T);}
+ try{while(!step.done){control.signal.throwIfAborted();const operation=step.value;let value:any;if(operation.operation==="program"||operation.operation==="current"){if(!("leaseControl"in control))throw Error("Actual Cargo preparation phase required");const preparation=control as CargoPreparationControlV1;if(operation.operation==="program"){value=await cargoPreparationProgramSourcesV1(operation.root,operation.path,preparation,bridge);if(bridge)await assertRetainedCargoPreparationProgramV1(bridge,operation.root,operation.path,preparation,value);}else value=await assertCargoPreparationObservationCurrentV1(operation.observation,preparation,bridge);}else if(operation.operation==="settle"){const base=count;value=await retryOnConcurrentEditV1("build",attempt=>controlled(operation.attempt(attempt),control,observations,beforeRecipe,base,bridge).catch(error=>{const edit=concurrentEditOfV1(error);if(edit)console.error(`[cargo-preparation] ${edit.path} changed (${edit.reason}) while ${operation.path} was prepared: preparing it again`);throw error;}),{signal:control.signal,converge:true,onRetry:event=>{console.error(`[cargo-preparation] ${event.text}`);}});}else if(operation.operation==="recipe"){beforeRecipe?.();if(!("childBudget" in control)||typeof control.childBudget!=="function"||!("childOptions" in control)||typeof control.childOptions!=="function")throw Error("Original Cargo preparation child control required");await control.advance({operation:operation.operation,path:operation.path,completedOperations:count+1});control.signal.throwIfAborted();const budget=control.childBudget(30_000),bounded=control.childOptions(operation.environment),options=bridge?{...bounded,env:retainedCargoPreparationEnvironmentV1(bridge,control as CargoPreparationControlV1,{...bounded.env,SEMIO_WORKSPACE_ROOT:operation.root,SEMIO_CARGO_PREPARATION_ACTIVE:operation.environment.SEMIO_CARGO_PREPARATION_ACTIVE,SEMIO_CARGO_PREPARATION_OBSERVATION:operation.environment.SEMIO_CARGO_PREPARATION_OBSERVATION})}:bounded;if(!Number.isFinite(budget)||budget<=0||options.signal!==control.signal||!options.output||typeof options.onProgress!=="function")throw Error("Original Cargo preparation child options required");recipeCurrent(operation);try{await runOwnedCommand(process.execPath,[operation.path,...operation.args],operation.cwd,"cargo:owner-preparation",budget,{...options,stdout:"stderr"});}catch(error){control.signal.throwIfAborted();throw error;}}else value=observations?observeCargoPhysicalV1(observations,operation.operation as CargoPhysicalOperationKindV1,operation.path,()=>operate(operation,verified,observations)):operate(operation,verified,observations);control.signal.throwIfAborted();await control.advance({operation:operation.operation==="program"||operation.operation==="current"||operation.operation==="settle"?"recipe":operation.operation,path:operation.path,completedOperations:++count});control.signal.throwIfAborted();step=plan.next(value);}return step.value;}finally{plan.return(undefined as T);}
 }
 /** 📁️ Refuses escaped or symlink-backed manifest ancestry before reading owner authority. */
 function* physicalPlan(root:string,path:string):CargoPhysicalPlanV1<string> {
@@ -259,17 +259,6 @@ export function cargoDeclaredPackageSelectionsV1(root:string,manifest:string,nam
 /** 🛰️ Binds named packages through the workspace owning `manifest` and inventories the whole repository only when that workspace does not declare them all; a duplicate name outside that workspace is left to the repository inventory's own consumers. */
 export function cargoPackageSelectionsNearV1(root:string,manifest:string,names:readonly string[]):readonly CargoWorkspacePackage[] {
   return cargoDeclaredPackageSelectionsV1(root,manifest,names)??cargoDependencyPackageSelectionsV1(root,names)??cargoRepositoryPackageSelections(root,names);
-}
-
-/** 🏝️ The checkout whose files a Cargo invocation reads: `root` when the manifest lies inside it, else the workspace root (paired build and package markers) that holds the manifest, so a source tree kept outside the repository (a land cache in the machine's cache directory) is its own checkout; a manifest in no workspace, or in one that contains `root`, is a true escape. Locations compare by their real paths.
- * @see ../../🏗️build/🦀️rust-change/🚦️gate/🟦️.ts */
-export function cargoInvocationRootV1(root:string,manifest:string):string{
-  const real=(path:string):string=>{try{return realpathSync(path);}catch{const parent=dirname(resolve(path));return parent===resolve(path)?parent:join(real(parent),resolve(path).slice(parent.length).replace(/^[\\/]+/u,""));}};
-  const inside=(base:string,path:string):boolean=>{const distance=relative(base,path);return distance===""||!(distance===".."||distance.startsWith(".."+sep)||isAbsolute(distance));};
-  const refuse=():never=>{throw new Error(`Cargo workspace path escapes repository: ${slash(relative(root,manifest))}`);};
-  if(inside(real(root),real(manifest)))return root;
-  let found:string;try{found=findWorkspaceRoot(dirname(manifest));}catch{return refuse();}
-  return inside(real(found),real(manifest))&&!inside(real(found),real(root))?real(found):refuse();
 }
 
 /** 🧭️ Selects the actual nearest Cargo workspace for a physical package, including isolated native test workspaces. */
@@ -451,14 +440,15 @@ export function parseCargoPreparation(value: unknown): CargoPreparationV1 {
  const row=object(value);if(Object.keys(row).some(k=>!["script","command"].includes(k)) || (typeof row.script!=="string" || !row.script || isAbsolute(row.script) || /^[A-Za-z]:\//.test(row.script) || row.script.includes("\\")) || row.script.split("/").at(-1)!=="📜️script.ts" || !Array.isArray(row.command) || !row.command.length || row.command.some((v:unknown)=>typeof v!=="string" || !v || v.includes("\0")))throw new Error("Invalid Cargo preparation recipe");return {script:row.script,command:[...row.command]};
 }
 /** 🔗️ Selects only native scopes reached by the current workspace's authored local dependency paths. */
-export type CargoPreparationResultV1=Readonly<{manifests:readonly string[];owners:readonly string[];recipes:readonly CargoPreparationObservationV1[];inventories:Readonly<Record<string,readonly CargoWorkspacePackage[]>>}>;
+export type CargoPreparationResultV1=Readonly<{manifests:readonly string[];owners:readonly string[];recipes:readonly CargoPreparationObservationV1[];recipeKeys:readonly string[];inventories:Readonly<Record<string,readonly CargoWorkspacePackage[]>>}>;
 export function prepareCargoOwners(root:string,selected:CargoWorkspaceScope,names:readonly string[]=[],observationDirectory?:string,observations?:CargoPhysicalObservationsV1):CargoPreparationResultV1 {return drain(preparationPlan(root,selected,names,observationDirectory),observations);}
 /** 🎚️ Keeps selected dependency closure and real recipe execution under the original caller control. */
-export async function prepareCargoOwnersControlledV1(root:string,selected:CargoWorkspaceScope,control:CargoPreparationControlV1,names:readonly string[]=[],observationDirectory?:string,observations?:CargoPhysicalObservationsV1,beforeRecipe?:()=>void,bridge?:RetainedCargoPreparationBridgeV1):Promise<CargoPreparationResultV1> {requireIssuedResourceControlV1(control.leaseControl);if(control.signal!==control.leaseControl.signal)throw Error("Actual Cargo preparation signal required");return controlled(preparationPlan(root,selected,names,observationDirectory,bridge),control,observations,beforeRecipe,0,bridge);}
-function* preparationPlan(root:string,selected:CargoWorkspaceScope,names:readonly string[],observationDirectory?:string,bridge?:RetainedCargoPreparationBridgeV1):CargoPhysicalPlanV1<CargoPreparationResultV1> {
+export async function prepareCargoOwnersControlledV1(root:string,selected:CargoWorkspaceScope,control:CargoPreparationControlV1,names:readonly string[]=[],observationDirectory?:string,observations?:CargoPhysicalObservationsV1,beforeRecipe?:()=>void,bridge?:RetainedCargoPreparationBridgeV1,batch?:CargoPreparationBatchV1):Promise<CargoPreparationResultV1> {requireIssuedResourceControlV1(control.leaseControl);if(control.signal!==control.leaseControl.signal)throw Error("Actual Cargo preparation signal required");return controlled(preparationPlan(root,selected,names,observationDirectory,bridge,batch,control),control,observations,beforeRecipe,0,bridge);}
+function* retainedCargoRecipeAttemptV1(attempt:number,memo:CargoPreparationObservationV1|undefined,root:string,script:string,settle:(attempt:number)=>CargoPhysicalPlanV1<CargoPreparationObservationV1|undefined>):CargoPhysicalPlanV1<CargoPreparationObservationV1|undefined>{if(attempt===1&&memo){yield{operation:"current",path:script,root,observation:memo};return memo;}return yield* settle(attempt);}
+function* preparationPlan(root:string,selected:CargoWorkspaceScope,names:readonly string[],observationDirectory?:string,bridge?:RetainedCargoPreparationBridgeV1,batch?:CargoPreparationBatchV1,control?:CargoPreparationControlV1):CargoPhysicalPlanV1<CargoPreparationResultV1> {
  const timed=process.env.SEMIO_CARGO_PREPARATION_TIMING==="1",started=timed?performance.now():0;
  const diagnostic=(phase:CargoPreparationDiagnosticPhaseV1,owner:string,start:number,items:number):void=>{if(timed)logCargoPreparationDiagnosticV1(phase,owner,performance.now()-start,items);};
- const recipes:CargoPreparationObservationV1[]=[],settles:((attempt:number)=>CargoPhysicalPlanV1<CargoPreparationObservationV1|undefined>)[]=[];let stale=false;
+ const recipes:CargoPreparationObservationV1[]=[],recipeKeys:string[]=[],settles:((attempt:number)=>CargoPhysicalPlanV1<CargoPreparationObservationV1|undefined>)[]=[];let stale=false;
  selected=yield* selectPlan(root,selected.manifest,function*(path){return yield* readPlan(root,path);},new Map());
  let scopes=[selected];const nativeScopes=new Map(scopes.map(scope=>[scope.manifest,scope])), inventories=new Map<string,readonly CargoWorkspacePackage[]>(), documents=new Map<string,Record<string,any>>(), executed=new Set<string>(),observedManifests=new Set<string>(),observedOwners=new Set<string>();
  diagnostic("discovery",selected.manifest,started,scopes.length);
@@ -496,7 +486,8 @@ function* preparationPlan(root:string,selected:CargoWorkspaceScope,names:readonl
  if(!observation)return;
  const captured=admitCargoPreparationObservationV1(readCargoPreparationObservationFileV1(observation,script,recipe.command),bridge);if(captured.root!==root||captured.sourceRoot!==program!.sourceRoot||captured.script!==script||JSON.stringify(captured.command)!==JSON.stringify(recipe.command)||captured.sources.find(input=>input.path===script)?.sha256!==before)throw Error("Preparation observation does not bind its original producer");yield{operation:"current",path:script,root,observation:captured};yield{operation:"current",path:script,root,observation:{...captured,sources:program!.sources,resolverInputs:program!.resolverInputs,inputs:program!.inputs,outputs:[],resolutions:program!.resolutions}};const merged={...captured,resolverInputs:program!.resolverInputs,resolutions:program!.resolutions,sources:[...new Map([...program!.sources,...captured.sources].map(input=>[input.path,input])).values()],inputs:[...new Map([...program!.inputs,...captured.inputs].map(input=>[JSON.stringify([input.path,input.kind]),input])).values()]};yield{operation:"current",path:script,root,observation:merged};return merged;
  };
- const settled=(yield{operation:"settle",path:script,root,attempt:settle})as CargoPreparationObservationV1|undefined;if(settled){recipes.push(settled);settles.push(settle);}
+ const memoKey=JSON.stringify([owner.manifest,manifest,resolve(root,pkg.directory),script,recipe.command]),memo=batch&&bridge&&control?retainedCargoRecipeMemoLookupV1(batch,bridge,root,control.leaseControl,memoKey):undefined;
+ const settled=(yield{operation:"settle",path:script,root,attempt:(attempt:number)=>retainedCargoRecipeAttemptV1(attempt,memo,root,script,settle)})as CargoPreparationObservationV1|undefined;if(settled){recipes.push(settled);recipeKeys.push(memoKey);settles.push(settle);}
  diagnostic("recipe",manifest,recipeStart,1);
  yield* refresh();
  for(const dependency of (yield* localDependencies(manifest,roots.has(manifest)))){pending.add(dependency);yield* visit(dependency);}
@@ -513,7 +504,7 @@ function* preparationPlan(root:string,selected:CargoWorkspaceScope,names:readonl
  }
  for(const [index,recipe] of recipes.entries())recipes[index]=(yield{operation:"settle",path:recipe.script,root,attempt:function*(attempt:number):CargoPhysicalPlanV1<CargoPreparationObservationV1|undefined>{if(attempt>1)return yield* settles[index]!(attempt);yield{operation:"current",path:recipe.script,root,observation:recipe};return recipe;}})as CargoPreparationObservationV1;
  diagnostic("finished",selected.manifest,started,pending.size);
- return {manifests:[...new Set([...observedManifests,...scopes.map(scope=>scope.manifest)])],owners:[...observedOwners],recipes,inventories:Object.fromEntries([...observedOwners].flatMap(owner=>{const value=inventories.get(owner);return value?[[owner,value]]:[];}))};
+ return {manifests:[...new Set([...observedManifests,...scopes.map(scope=>scope.manifest)])],owners:[...observedOwners],recipes,recipeKeys,inventories:Object.fromEntries([...observedOwners].flatMap(owner=>{const value=inventories.get(owner);return value?[[owner,value]]:[];}))};
 }
 
 export type CargoPreparationSelectionV1=Readonly<{manifest:string;packages:readonly string[]}>;
@@ -555,19 +546,19 @@ export type CargoPreparationInvocationV1=Readonly<{command:string;args:readonly 
 /** ▶️ Selects the current owned preparation launch without executing or borrowing a completed receipt. */
 export function cargoWorkspacePreparationInvocationV1(storage:CargoPreparationStorageV1,root: string, args: readonly string[], cwd: string, environment: Readonly<Record<string,string|undefined>>):CargoPreparationInvocationV1|undefined {
   parseCargoPreparationStorageV1(storage);if (!cargoCommandRequiresOwnerPreparationV1(args[0] ?? "") || cargoLockOnlyInvocationV1(args)) return;
-  const path = cargoInvocationManifestV1(args, cwd), source = cargoInvocationRootV1(root, path);
+  const path = cargoInvocationManifestV1(args, cwd);
   if (environment.SEMIO_CARGO_PREPARATION_ACTIVE) throw new Error(`Cargo recursion in owner preparation: ${environment.SEMIO_CARGO_PREPARATION_ACTIVE}`);
   const names:string[]=[];
   for(let cursor=1;cursor<args.length && args[cursor]!=="--";cursor++){const arg=args[cursor]!;if(arg==="-p" || arg==="--package"){const name=args[++cursor];if(!name)throw Error("Cargo package selector requires a current name");names.push(name);}else if(arg.startsWith("--package="))names.push(arg.slice(10));else if(arg.startsWith("-p") && arg.length>2)names.push(arg.slice(2));}
-  const selectedPackage=read(source,slash(relative(source,path))).package?.name;
+  const selectedPackage=read(root,slash(relative(root,path))).package?.name;
   const named=names.length>0;
   if(!named && !args.includes("--workspace") && typeof selectedPackage==="string")names.push(selectedPackage);
-  const explicit=!named||args.some(arg=>arg==="--manifest-path"||arg.startsWith("--manifest-path=")),rows=explicit||!names.length?[]:cargoPackageSelectionsNearV1(source,slash(relative(source,path)),names);
+  const explicit=!named||args.some(arg=>arg==="--manifest-path"||arg.startsWith("--manifest-path=")),rows=explicit||!names.length?[]:cargoPackageSelectionsNearV1(root,slash(relative(root,path)),names);
   if(new Set(rows.map(row=>row.workspace)).size>1)throw Error(`Cargo command selects packages from different workspaces: ${names.join(", ")}`);
-  const owner = cargoWorkspaceForManifest(source, rows[0]?.manifest??slash(relative(source, path))), document = read(source, owner.manifest);
-  if (document.workspace?.metadata?.semio?.repository === undefined)return;
-  const selection=parseCargoPreparationSelectionV1({manifest:owner.manifest,packages:names}),env:Record<string,string>={};for(const [key,value] of Object.entries(environment))if(value!==undefined)env[key]=value;Object.assign(env,cargoPreparationCompilerlessEnvironmentV1);env.SEMIO_WORKSPACE_ROOT=source;env.SEMIO_CARGO_PREPARATION_STORAGE=JSON.stringify(storage);
-  return{command:process.execPath,args:[storage.program,"synchronize","--manifest",selection.manifest,...selection.packages.flatMap(name=>["--package",name])],cwd:source,environment:env};
+  const owner = cargoWorkspaceForManifest(root, rows[0]?.manifest??slash(relative(root, path))), source = read(root, owner.manifest);
+  if (source.workspace?.metadata?.semio?.repository === undefined)return;
+  const selection=parseCargoPreparationSelectionV1({manifest:owner.manifest,packages:names}),env:Record<string,string>={};for(const [key,value] of Object.entries(environment))if(value!==undefined)env[key]=value;Object.assign(env,cargoPreparationCompilerlessEnvironmentV1);env.SEMIO_WORKSPACE_ROOT=root;env.SEMIO_CARGO_PREPARATION_STORAGE=JSON.stringify(storage);
+  return{command:process.execPath,args:[storage.program,"synchronize","--manifest",selection.manifest,...selection.packages.flatMap(name=>["--package",name])],cwd:root,environment:env};
 }
 
 /** ⚖️ Holds when the selected preparation child would only confirm its current receipt, so the launcher need not start it.
@@ -578,16 +569,23 @@ export function cargoPreparationInvocationCurrentV1(storage:CargoPreparationStor
 }
 /** 🛠️ Awaits the selected native workspace child under unchanged original control, unless its witnessed receipt still holds. */
 export async function prepareCargoWorkspaceInvocation(storage:CargoPreparationStorageV1,root:string,args:readonly string[],cwd:string,environment:Readonly<Record<string,string|undefined>>,control:ResourceLeaseControl):Promise<void>{
- const request=profilePhaseV1("cargo.prepare.select",()=>cargoWorkspacePreparationInvocationV1(storage,root,args,cwd,environment));if(!request||profilePhaseV1("cargo.prepare.witness",()=>cargoPreparationInvocationCurrentV1(storage,request.cwd,request)))return;
+ const request=profilePhaseV1("cargo.prepare.select",()=>cargoWorkspacePreparationInvocationV1(storage,root,args,cwd,environment));if(!request||profilePhaseV1("cargo.prepare.witness",()=>cargoPreparationInvocationCurrentV1(storage,root,request)))return;
  const result=await profilePhaseV1("cargo.prepare.child",()=>captureOwnedCommandResultV1(request.command,request.args,request.cwd,{control,env:request.environment,output:{maximumBytes:16777216,maximumLines:65536}}));
  control.signal.throwIfAborted();
  if(result.status===0&&result.signal===null&&result.stderr)process.stderr.write(result.stderr);
  if(result.status!==0||result.signal!==null){
-  const sourceEdit=readCargoPreparationSourceEditV1(result,request.cwd);if(sourceEdit)throw sourceEdit;
+  const sourceEdit=readCargoPreparationSourceEditV1(result,root);if(sourceEdit)throw sourceEdit;
   const encoding=readOwnedCommandEncodingContextV1(result.stderr)||readOwnedCommandEncodingContextV1(result.stdout),program=readCargoPreparationProgramContextV1(result.stderr)||readCargoPreparationProgramContextV1(result.stdout);throw Error("Native Cargo owner preparation failed status="+result.status+" signal="+result.signal+(encoding?" encoding="+JSON.stringify(encoding):"")+(program?" preparation="+JSON.stringify(program):"")+": "+preparationDiagnosticV1(result.stderr||result.stdout));
  }
 }
 
+/** 🎯️ Reduces a selected workspace to what the built package depends on: its owner and whether the member patterns still admit it, so a peer adding, removing or reordering other members never moves it. A manifest that is the workspace owner itself (directory `.`) keeps every member, because it builds all of them.
+ * @see ./🧬️schema/🎯️selection.json */
+export function cargoWorkspaceClosureScopeV1(selected:CargoWorkspaceScope,directory:string):unknown{
+ if(directory===".")return selected;
+ const{members,exclude}=selected.contribution;
+ return{directory:selected.directory,manifest:selected.manifest,lock:selected.lock,member:members.some(pattern=>new GlobV1(pattern).match(directory))&&!exclude.some(pattern=>new GlobV1(pattern).match(directory))};
+}
 export interface CargoWorkspaceSelectionViewV1{readonly scope:CargoWorkspaceScope;readonly control:ResourceLeaseControl;readonly inputs:readonly Readonly<{path:string;digest:string;bytes:number}>[];workspaceManifestText():string;recheck():Promise<void>}
 const selectionLimits=Object.freeze({...selectionSchema.definitions.Protocol.const}),selectionTexts:Readonly<Record<string,string>>=Object.freeze({...selectionSchema.definitions.Texts.const});
 const stampFieldsV1=["dev","ino","mode","kind","nlink","size","mtimeMs","ctimeMs","birthtimeMs"];
@@ -616,7 +614,7 @@ async function withCargoWorkspaceSelectionOnceV1<T>(root:string,manifest:string,
   return selected;
  };
  const decode=(value:Buffer)=>new TextDecoder("utf-8",{fatal:true}).decode(value);
- const project=(selected:CargoWorkspaceScope):string=>{const value=texts.get(resolve(root,selected.manifest));if(!value)throw Error("Captured selected Cargo workspace Source required");const document=object(runtimeParseTomlV1(decode(value)));return JSON.stringify([selected,document.profile??null,document.workspace?.metadata??null]);};
+ const project=(selected:CargoWorkspaceScope):string=>{const value=texts.get(resolve(root,selected.manifest));if(!value)throw Error("Captured selected Cargo workspace Source required");const document=object(runtimeParseTomlV1(decode(value)));return JSON.stringify([cargoWorkspaceClosureScopeV1(selected,slash(relative(resolve(root,selected.directory),dirname(resolve(root,manifest))))||"."),document.profile??null,document.workspace?.metadata??null]);};
  let baseline="",chain:Promise<unknown>=Promise.resolve(),adoptions=0;
  const adopt=async(phase:ResourceLeaseControl,change:ConcurrentEditErrorV1):Promise<void>=>{
   const saved={texts:new Map(texts),observations:new Map(observations),bytes};let current=false;

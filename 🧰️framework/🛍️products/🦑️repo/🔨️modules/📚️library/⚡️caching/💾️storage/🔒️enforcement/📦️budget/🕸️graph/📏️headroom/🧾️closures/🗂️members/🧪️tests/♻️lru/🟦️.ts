@@ -170,7 +170,7 @@ test("the record headers of the newest generation (or of its parent while the po
  const started=now-2*HOUR;
  writeFileSync(join(generations,"s","b".repeat(24)+".json"),JSON.stringify({state:"held",holder:{pid:process.pid,startedMs:started}}));
  writeFileSync(join(generations,"s","c".repeat(24)+".json"),JSON.stringify({state:"held",holder:{pid:2147483000,startedMs:now-90*HOUR}}));
- expect(scan.pinnedOptionalUnitsV1(root)).toEqual({keys:new Set(),sinceMs:started,groups:new Set()});
+ expect(scan.pinnedOptionalUnitsV1(root)).toEqual({keys:new Set(),sinceMs:started,groups:new Set(),graceGroups:new Set()});
  const live=agedImage(group,[{name:loose,bytes:900,ageMs:3*HOUR},{name:fresh,bytes:900,ageMs:HOUR},{name:record(5),bytes:900,ageMs:5*HOUR}],now);
  mkdirSync(join(live,"generations","s"),{recursive:true});writeFileSync(join(live,"generations","s","b".repeat(24)+".json"),JSON.stringify({state:"held",holder:{pid:process.pid,startedMs:now-2*HOUR}}));
  const cut=await scan.retireBuildGraphOptionalEntriesLruV1(live,group,control(),{targetBytes:0,now});
@@ -206,6 +206,32 @@ test("a group whose owner checkpoint is pinned by a live pid keeps its oc packs 
    expect(files(root).some(name=>name.includes("/oc/")),"pinned="+pinned).toBe(pinned);
   }finally{release();}
  }
+});
+
+test("the own-group pass of a full group sheds the oldest pinned oc packs only as far as the target needs, so the newest packs stay and new checkpoints are not declined for ever",async()=>{
+ const now=Date.now(),group="selections/"+"d".repeat(64),rows=[{name:ocPack(0),bytes:5000,ageMs:40*HOUR},{name:ocPack(1),bytes:3000,ageMs:35*HOUR},{name:ocPack(2),bytes:1000,ageMs:30*HOUR}],root=agedImage(group,rows,now),release=scan.pinInflightOptionalGroupV1(root,group);
+ try{
+  const held=await scan.retireBuildGraphOptionalEntriesLruV1(root,group,control(),{targetBytes:4000,now});
+  expect(held.retiredFiles).toBe(0);
+  const shed=await scan.retireBuildGraphOptionalEntriesLruV1(root,group,control(),{targetBytes:4000,now,shedCheckpoints:true});
+  expect(shed).toMatchObject({shedUnits:1,remainingBytes:4000});
+  expect(files(root).filter(name=>name.includes("/oc/")).map(name=>name.slice(name.indexOf("oc/")))).toEqual([ocPack(1),ocPack(2)]);
+ }finally{release();}
+});
+
+test("a cache above its target after the strict round loses the oldest packs pinned only by the grace of a dead holder, while a live pin keeps its packs",async()=>{
+ const now=Date.now(),dead="selections/"+"c".repeat(64),live="selections/"+"b".repeat(64),rows=[{name:ocPack(0),bytes:5000}],root=image([{group:dead,leaves:rows,ageMs:40*HOUR},{group:live,leaves:rows,ageMs:35*HOUR}],now),inflight=join(root,"inflight");
+ mkdirSync(inflight,{recursive:true});
+ writeFileSync(join(inflight,"a".repeat(24)+".999999.json"),JSON.stringify({version:1,group:dead,pid:2147483646,diedAt:now-HOUR}));
+ const release=scan.pinInflightOptionalGroupV1(root,live);
+ try{
+  const pins=scan.pinnedOptionalUnitsV1(root,undefined,now);
+  expect([...pins.graceGroups]).toEqual([dead]);expect(pins.groups.has(live)).toBe(true);
+  const report=await scan.retireBuildGraphOptionalGroupsLruV1(root,leasePort(new Set(),[],{count:0}),control(),{targetBytes:0,now});
+  expect(report).toMatchObject({retiredFiles:1,retiredGroups:1,remainingBytes:5000});
+  const left=files(root).filter(name=>name.includes("/oc/"));
+  expect(left.some(name=>name.includes(live))).toBe(true);expect(left.some(name=>name.includes(dead))).toBe(false);
+ }finally{release();}
 });
 
 test("a pin outlives its dead holder by the declared grace only, so a retry resumes from the checkpoints of a worker the memory guard stopped",()=>{

@@ -190,7 +190,7 @@ impl<T: FixedOperationOwner, const CAPACITY: usize> FixedOperationRegistry<T, CA
 
 impl<T, const CAPACITY: usize> Drop for FixedOperationRegistry<T, CAPACITY> {
     fn drop(&mut self) {
-        assert!(std::thread::panicking() || self.occupied == 0, "fixed operation registry reached Drop before every exact owner was terminal-empty");
+        semio_framework_trace::assert_terminal_or_failed(self.occupied == 0,"fixed operation registry reached Drop before every exact owner was terminal-empty");
     }
 }
 

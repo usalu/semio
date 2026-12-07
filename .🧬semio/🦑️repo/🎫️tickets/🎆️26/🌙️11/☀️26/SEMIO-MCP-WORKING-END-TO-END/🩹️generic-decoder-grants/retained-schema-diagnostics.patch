@@ -1,0 +1,77 @@
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/🧬️schema/⚠️diagnostic/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/🧬️schema/⚠️diagnostic/🦀️.rs
+@@ -1,6 +1,16 @@
+ //! 🧾️ Schema diagnostics preserve the actual retained effects of refused close turns.
+ use semio_framework_value::{ValueError,ValueRefusalKind,retained_clone::RetainedCloneProgress};
+ 
++/// 🧭️ Classifies one decoder fault code: malformed wire is InvalidValue, stale authority and impossible cursor state stay InvariantViolated, capacity and depth keep their own limit kinds.
++pub fn refusal_of(code:&str)->ValueRefusalKind{
++    match code.rsplit('.').next().unwrap_or(code){
++        "stale-authority"|"stale-string-authority"|"stale-hex-authority"|"invalid-nested-state"|"invalid-field-spec"|"duplicate-field-spec"=>ValueRefusalKind::InvariantViolated,
++        "field-capacity"|"string-byte-capacity"|"hex-byte-capacity"|"number-token-too-long"=>ValueRefusalKind::OwnershipLimit,
++        "maximum-depth"=>ValueRefusalKind::DepthLimit,
++        _=>ValueRefusalKind::InvalidValue,
++    }
++}
++
+ #[derive(Clone,Copy,Debug,PartialEq,Eq)]
+ pub struct SchemaDecodeDiagnostic<Path>{pub code:&'static str,pub offset:u64,pub line:u32,pub column:u32,pub path:Path,pub refusal_kind:ValueRefusalKind,pub retained_progress:RetainedCloneProgress}
+ impl<Path> SchemaDecodeDiagnostic<Path>{
+--- 🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️retained/🧬️schema/🗂️record-cursors/🦀️.rs
++++ 🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️retained/🧬️schema/🗂️record-cursors/🦀️.rs
+@@ -87,7 +87,7 @@
+ 
+     pub(super) fn fault(&mut self, code: &'static str, token: OwnedSchemaToken, field_index: Option<u8>) -> OwnedSchemaRecordStep {
+         let path = field_index.and_then(|index| self.spec.fields.get(index as usize)).and_then(|field| OwnedSchemaPath::field(field.key)).unwrap_or(OwnedSchemaPath::ROOT);
+-        let diagnostic = OwnedSchemaDecodeDiagnostic { code, offset: token.start, line: self.tokens.line, column: self.tokens.column, path , refusal_kind: semio_framework_value::ValueRefusalKind::InvariantViolated, retained_progress: RetainedCloneProgress::default() };
++        let diagnostic = OwnedSchemaDecodeDiagnostic { code, offset: token.start, line: self.tokens.line, column: self.tokens.column, path , refusal_kind: schema_diagnostic::refusal_of(code), retained_progress: RetainedCloneProgress::default() };
+         self.state = OwnedSchemaRecordState::Fault(diagnostic);
+         OwnedSchemaRecordStep::Fault(diagnostic)
+     }
+@@ -269,7 +269,7 @@
+ 
+     pub(super) fn fault(&mut self, code: &'static str, token: OwnedSchemaToken, field_index: Option<u8>) -> OwnedSchemaNestedRecordStep {
+         let path = field_index.and_then(|index| self.spec.fields.get(index as usize)).and_then(|field| OwnedSchemaPath::field(field.key)).unwrap_or(OwnedSchemaPath::ROOT);
+-        let diagnostic = OwnedSchemaDecodeDiagnostic { code, offset: token.start, line: 0, column: 0, path , refusal_kind: semio_framework_value::ValueRefusalKind::InvariantViolated, retained_progress: RetainedCloneProgress::default() };
++        let diagnostic = OwnedSchemaDecodeDiagnostic { code, offset: token.start, line: 0, column: 0, path , refusal_kind: schema_diagnostic::refusal_of(code), retained_progress: RetainedCloneProgress::default() };
+         self.state = OwnedSchemaRecordState::Fault(diagnostic);
+         OwnedSchemaNestedRecordStep::Fault(diagnostic)
+     }
+--- 🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️retained/🧬️schema/🔡️path-and-token-cursor/🦀️.rs
++++ 🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️retained/🧬️schema/🔡️path-and-token-cursor/🦀️.rs
+@@ -100,7 +100,7 @@
+     }
+ 
+     pub(super) fn diagnostic(&self, code: &'static str, offset: usize) -> OwnedSchemaDecodeDiagnostic {
+-        OwnedSchemaDecodeDiagnostic { code, offset: offset as u64, line: self.line, column: self.column, path: OwnedSchemaPath::ROOT , refusal_kind: semio_framework_value::ValueRefusalKind::InvariantViolated, retained_progress: RetainedCloneProgress::default() }
++        OwnedSchemaDecodeDiagnostic { code, offset: offset as u64, line: self.line, column: self.column, path: OwnedSchemaPath::ROOT , refusal_kind: schema_diagnostic::refusal_of(code), retained_progress: RetainedCloneProgress::default() }
+     }
+ 
+     fn advance(&mut self, byte: u8) {
+--- 🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️retained/🧬️schema/🔐️string-and-hex-authorities/🦀️.rs
++++ 🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️retained/🧬️schema/🔐️string-and-hex-authorities/🦀️.rs
+@@ -46,7 +46,7 @@
+     }
+ 
+     pub(super) fn diagnostic(&self, code: &'static str) -> OwnedSchemaDecodeDiagnostic {
+-        OwnedSchemaDecodeDiagnostic { code, offset: self.token.start + self.relative as u64, line: 0, column: 0, path: self.path , refusal_kind: semio_framework_value::ValueRefusalKind::InvariantViolated, retained_progress: RetainedCloneProgress::default() }
++        OwnedSchemaDecodeDiagnostic { code, offset: self.token.start + self.relative as u64, line: 0, column: 0, path: self.path , refusal_kind: schema_diagnostic::refusal_of(code), retained_progress: RetainedCloneProgress::default() }
+     }
+ 
+     fn raw_byte(&self, source: &OwnedSchemaRecordCursor) -> Option<u8> {
+@@ -233,13 +233,13 @@
+ impl<const MAXIMUM_BYTES: usize> OwnedSchemaHexAuthority<MAXIMUM_BYTES> {
+     pub fn try_new(replacement: Option<semio_framework_job::ReplacementIdentity>, token: OwnedSchemaToken, path: OwnedSchemaPath) -> Result<Self, OwnedSchemaDecodeDiagnostic> {
+         if token.kind != OwnedSchemaTokenKind::String {
+-            return Err(OwnedSchemaDecodeDiagnostic { code: "schema-json.expected-hex-string", offset: token.start, line: 0, column: 0, path , refusal_kind: semio_framework_value::ValueRefusalKind::InvariantViolated, retained_progress: RetainedCloneProgress::default() });
++            return Err(OwnedSchemaDecodeDiagnostic { code: "schema-json.expected-hex-string", offset: token.start, line: 0, column: 0, path , refusal_kind: schema_diagnostic::refusal_of("schema-json.expected-hex-string"), retained_progress: RetainedCloneProgress::default() });
+         }
+         Ok(Self { replacement, token, path, relative: 1, bytes: Box::new([0; MAXIMUM_BYTES]), len: 0, high: None, complete: false, taken: false })
+     }
+ 
+     pub(super) fn fault(&self, code: &'static str) -> OwnedSchemaHexStep {
+-        OwnedSchemaHexStep::Fault(OwnedSchemaDecodeDiagnostic { code, offset: self.token.start + self.relative as u64, line: 0, column: 0, path: self.path , refusal_kind: semio_framework_value::ValueRefusalKind::InvariantViolated, retained_progress: RetainedCloneProgress::default() })
++        OwnedSchemaHexStep::Fault(OwnedSchemaDecodeDiagnostic { code, offset: self.token.start + self.relative as u64, line: 0, column: 0, path: self.path , refusal_kind: schema_diagnostic::refusal_of(code), retained_progress: RetainedCloneProgress::default() })
+     }
+ 
+     fn nibble(byte: u8) -> Option<u8> {

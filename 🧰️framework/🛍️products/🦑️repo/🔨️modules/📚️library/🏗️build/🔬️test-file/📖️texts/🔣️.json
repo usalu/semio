@@ -98,6 +98,10 @@
       "en": "[test-file] {file}: still preparing managed tools {tools}",
       "de": "[test-file] {file}: verwaltete Werkzeuge {tools} werden weiterhin bereitgestellt"
     },
+    "run.needs-unusable": {
+      "en": "[test-file] {file}: the repo tool of this machine cannot run ({detail}), so managed tools {tools} cannot be checked or prepared here; not verified",
+      "de": "[test-file] {file}: das repo-Werkzeug dieser Maschine lässt sich nicht ausführen ({detail}), verwaltete Werkzeuge {tools} können hier weder geprüft noch bereitgestellt werden; nicht verifiziert"
+    },
     "run.start": {
       "en": "[test-file] {index}/{total} {file} ({mode} {suite})",
       "de": "[test-file] {index}/{total} {file} ({mode} {suite})"
@@ -302,6 +306,10 @@
       "en": "More than one Cargo integration target includes {file}: {targets}. Select a target root explicitly.",
       "de": "Mehr als ein Cargo-Integrationstest bindet {file} ein: {targets}. Eine Zielwurzel ausdrücklich auswählen."
     },
+    "runner.cargo-included": {
+      "en": "{file} is a Rust module the crate(s) {crates} include with #[path]; it has no test target of its own. Run the tests of the including crate instead, e.g. `repo test-file -- <the crate's root file>`.",
+      "de": "{file} ist ein Rust-Modul, das die Crate(s) {crates} mit #[path] einbinden; es hat kein eigenes Testziel. Stattdessen die Tests der einbindenden Crate ausführen, z. B. `repo test-file -- <Wurzeldatei der Crate>`."
+    },
     "runner.cargo-uncompiled": {
       "en": "Not a runnable test file: {file} is declared as a Rust file no crate compiles; wire it into a crate or delete it",
       "de": "Keine ausführbare Testdatei: {file} ist als Rust-Datei deklariert, die keine Crate kompiliert; in eine Crate einbinden oder löschen"
@@ -357,6 +365,18 @@
     "runner.cargo-conditional": {
       "en": "Cannot determine whether Cargo target {targets} includes {file}: an explicit source path has an unsupported native condition.",
       "de": "Es lässt sich nicht feststellen, ob Cargo-Ziel {targets} {file} einbindet: Ein ausdrücklicher Quellpfad hat eine nicht unterstützte native Bedingung."
+    },
+    "prerequisite.start": {
+      "en": "[test-file] Materializing prerequisite {index}/{count}: {task} (cache hit when up to date)",
+      "de": "[test-file] Voraussetzung {index}/{count} wird bereitgestellt: {task} (Cache-Treffer, wenn aktuell)"
+    },
+    "prerequisite.met": {
+      "en": "[test-file] Prerequisite {index}/{count} met: {task}",
+      "de": "[test-file] Voraussetzung {index}/{count} erfüllt: {task}"
+    },
+    "prerequisite.failed": {
+      "en": "[test-file] Prerequisite {task} failed with exit code {code}; the test files were not run",
+      "de": "[test-file] Voraussetzung {task} scheiterte mit Exit-Code {code}; die Testdateien wurden nicht ausgeführt"
     }
   }
 }

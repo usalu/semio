@@ -1,0 +1,9 @@
+[
+  {"action":"setCompositeViewport","args":{"width":640,"height":480},"origin":"left","target":"left","kind":"raster-composite"},
+  {"action":"setSelectionMerge","args":{"value":"add"},"origin":"left","target":"left","kind":"raster-composite"},
+  {"action":"setCamera","args":{"camera":{"x":1,"y":2,"zoom":3}},"origin":"left","target":"left","kind":"raster-composite"},
+  {"action":"setCameraZoom","args":{"value":2},"origin":"navigator","target":"navigator","kind":"raster-navigator"},
+  {"action":"recenterComposite","args":{"targetWindowId":"right","x":1,"y":2},"origin":"navigator","target":"right","kind":"raster-composite"},
+  {"action":"setCompositeViewport","args":{"width":640,"height":480},"origin":"navigator","target":null},
+  {"action":"recenterComposite","args":{"targetWindowId":"right","x":1,"y":2},"origin":"left","target":null}
+]

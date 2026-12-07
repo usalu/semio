@@ -1,0 +1,96 @@
+{
+  "scope": "undo-redo",
+  "commands": [
+    {
+      "id": "undo",
+      "owner": "app",
+      "kind": "history",
+      "chords": [
+        "mod+z"
+      ],
+      "labels": {
+        "en": "Undo",
+        "de": "Rückgängig"
+      }
+    },
+    {
+      "id": "redo",
+      "owner": "app",
+      "kind": "history",
+      "chords": [
+        "mod+shift+z",
+        "mod+y"
+      ],
+      "labels": {
+        "en": "Redo",
+        "de": "Wiederholen"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "editor-history-panel-undo",
+      "role": "editor",
+      "source": "history-panel",
+      "command": "undo",
+      "owner": "app",
+      "expected": "undo-head"
+    },
+    {
+      "id": "editor-keyboard-redo",
+      "role": "editor",
+      "source": "keyboard",
+      "command": "redo",
+      "owner": "app",
+      "expected": "redo-head"
+    },
+    {
+      "id": "empty-undo",
+      "role": "editor",
+      "source": "palette",
+      "command": "undo",
+      "owner": "app",
+      "expected": "no-change"
+    },
+    {
+      "id": "foreign-owner",
+      "role": "editor",
+      "source": "typed-command",
+      "command": "undo",
+      "owner": "foreign-app",
+      "expected": "refuse"
+    },
+    {
+      "id": "viewer-command",
+      "role": "viewer",
+      "source": "typed-command",
+      "command": "undo",
+      "owner": "app",
+      "expected": "refuse"
+    },
+    {
+      "id": "text-input-chord",
+      "role": "editor",
+      "source": "text-input",
+      "command": "undo",
+      "owner": "app",
+      "expected": "native-input"
+    },
+    {
+      "id": "group-undo",
+      "role": "editor",
+      "source": "typed-command",
+      "command": "undo",
+      "owner": "app",
+      "expected": "undo-group"
+    },
+    {
+      "id": "cancel-before-publication",
+      "role": "editor",
+      "source": "typed-command",
+      "command": "redo",
+      "owner": "app",
+      "expected": "no-change"
+    }
+  ]
+}

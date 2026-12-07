@@ -1,6 +1,6 @@
 /** 🖥️ Display chrome panel: the host api, the windows and layout trees, the window kind icons and the Display panel tabs. */
 import { type ReactNode } from "../../⚛️react-port/🟦️.ts";
-import { Button, COMPOSE_WINDOW_TEMPLATE_MIME, Icon, type IconName, Input, type PanelTabNode, type TreeDataItem, type TreePanelConfig, singleTreeLeaf, windowTemplatePaletteTreeDragController, childElementId } from "@semio-tech/ui-react";
+import { Button, COMPOSE_WINDOW_TEMPLATE_MIME, Icon, type IconName, Input, type PanelTabNode, type TreeDataItem, type TreePanelConfig, type WindowTemplateDropPayload, singleTreeLeaf, windowTemplatePaletteTreeDragController, childElementId } from "@semio-tech/ui-react";
 import { type NamedLayout } from "@semio-tech/framework";
 import { createWorldProjectionTemplates, encodeWorldProjectionTemplateId, type WorldProjectionTemplateDescriptor } from "@semio-tech/framework/infinite/world/r3f";
 import { shellLabel, shellTabIcon } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
@@ -10,6 +10,7 @@ import { FRAMEWORK_DISPLAY_LAYOUT_TAB_ID, FRAMEWORK_DISPLAY_WINDOWS_TAB_ID } fro
 //#region DisplayPanel
 export type DisplayHostApi = {
   readonly windowKinds: readonly { readonly id: string; readonly label: string; readonly iconId: IconName; readonly surfaceKind?: string }[];
+  readonly windowTemplateOwnerKey?: string;
   readonly namedLayouts: readonly NamedLayout[];
   readonly userLayouts: readonly NamedLayout[];
   readonly saveCurrentLayout: (label: string) => void;
@@ -74,7 +75,7 @@ function groupNamedLayoutsToTreeItems(layouts: readonly NamedLayout[], onApply: 
  * exercised by existing tests), so the box can grow upward from its anchor without breaking parent/child
  * nesting. We pre-reverse each level here to cancel that out, so the palette still *reads* top-to-bottom as
  * Plan > Top/Bottom/Front/Back/Left/Right (etc.) instead of backwards. */
-function worldProjectionTemplatesToTreeItems(templates: readonly WorldProjectionTemplateDescriptor[], windowKindId: string, idPrefix: string): TreeDataItem[] {
+function worldProjectionTemplatesToTreeItems(templates: readonly WorldProjectionTemplateDescriptor[], source: WindowTemplateDropPayload, idPrefix: string): TreeDataItem[] {
   return [...templates]
     .reverse()
     .map((template) => ({
@@ -82,8 +83,8 @@ function worldProjectionTemplatesToTreeItems(templates: readonly WorldProjection
       label: template.label,
       icon: displayWindowKindIcon(template.iconId as IconName),
       defaultOpen: false,
-      dragData: { [COMPOSE_WINDOW_TEMPLATE_MIME]: JSON.stringify({ windowKindId, templateId: encodeWorldProjectionTemplateId(template.args.spec) }) },
-      ...(template.children?.length ? { items: worldProjectionTemplatesToTreeItems(template.children, windowKindId, childElementId(idPrefix, template.id)) } : {}),
+      dragData: windowTemplateDragData({ ...source, templateId: encodeWorldProjectionTemplateId(template.args.spec) }),
+      ...(template.children?.length ? { items: worldProjectionTemplatesToTreeItems(template.children, source, childElementId(idPrefix, template.id)) } : {}),
     }));
 }
 
@@ -91,32 +92,24 @@ function displayWindowKindIcon(iconId: IconName): ReactNode {
   return <Icon icon={iconId} size={12} className="size-tiny shrink-0" />;
 }
 
+function windowTemplateDragData(payload: WindowTemplateDropPayload) {
+  return { [COMPOSE_WINDOW_TEMPLATE_MIME]: JSON.stringify(payload) };
+}
+
 function buildDisplayWindowsTree(host: DisplayHostApi): TreePanelConfig {
   return {
     dragAndDropController: windowTemplatePaletteTreeDragController(),
     sections: host.windowKinds.length
-      ? host.windowKinds.map((kind) => ({
-          id: childElementId(FRAMEWORK_DISPLAY_WINDOWS_TAB_ID, kind.id),
-          label: kind.label,
-          icon: displayWindowKindIcon(kind.iconId),
-          defaultOpen: false,
-          items:
-            kind.surfaceKind === "world-3d"
-              ? [
-                  ...worldProjectionTemplatesToTreeItems(createWorldProjectionTemplates({ controllerId: kind.id }), kind.id, childElementId(FRAMEWORK_DISPLAY_WINDOWS_TAB_ID, kind.id, "projection")),
-                  { id: childElementId(FRAMEWORK_DISPLAY_WINDOWS_TAB_ID, kind.id, "kind"), label: kind.label, icon: displayWindowKindIcon(kind.iconId), dragData: { [COMPOSE_WINDOW_TEMPLATE_MIME]: JSON.stringify({ windowKindId: kind.id }) } },
-                ]
-              : [
-                  {
-                    id: childElementId(FRAMEWORK_DISPLAY_WINDOWS_TAB_ID, kind.id, "kind"),
-                    label: kind.label,
-                    icon: displayWindowKindIcon(kind.iconId),
-                    dragData: {
-                      [COMPOSE_WINDOW_TEMPLATE_MIME]: JSON.stringify({ windowKindId: kind.id }),
-                    },
-                  },
-                ],
-        }))
+      ? host.windowKinds.map((kind) => {
+          const id = childElementId(FRAMEWORK_DISPLAY_WINDOWS_TAB_ID, kind.id);
+          const icon = displayWindowKindIcon(kind.iconId);
+          const origin = { windowKindId: kind.id, ownerKey: host.windowTemplateOwnerKey };
+          const projections = kind.surfaceKind === "world-3d"
+            ? worldProjectionTemplatesToTreeItems(createWorldProjectionTemplates({ controllerId: kind.id }), origin, childElementId(FRAMEWORK_DISPLAY_WINDOWS_TAB_ID, kind.id, "projection"))
+            : [];
+          const template = { id: childElementId(FRAMEWORK_DISPLAY_WINDOWS_TAB_ID, kind.id, "kind"), label: kind.label, icon, dragData: windowTemplateDragData(origin) };
+          return { id, label: kind.label, icon, defaultOpen: false, items: [...projections, template] };
+        })
       : [{ id: "framework.display.windows.empty", items: [{ id: "empty", label: "—" }] }],
   };
 }

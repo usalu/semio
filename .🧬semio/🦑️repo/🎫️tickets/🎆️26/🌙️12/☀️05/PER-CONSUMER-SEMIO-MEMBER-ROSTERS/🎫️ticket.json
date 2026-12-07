@@ -1,0 +1,31 @@
+{
+  "title": "Per-Consumer Semio Member Rosters",
+  "emoji": "👥",
+  "status": "closed",
+  "description": "Option M of hub-component-carve-plan-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY, 26/11/29): replace the shared SemioMembers roster in semio-s-artifact-stdio-semio with per-consumer member rosters for raster, cad and process so their WASI finals drop the aggregator closure; outside-roster members get a typed bilingual refusal plus routing to the owner of their kind. Edit-only stage with a Python generator, tests with fixture and oracle; no compiles, no landing. Separate short ticket because the parent ticket's path cannot hold staged deep paths under 256 characters.",
+  "summary": "Superseded by ticket 26/12/05/MEMBER-ROSTERS: this slug is too long to stage the deep raster/cad/process paths under 256 characters.",
+  "goal": "🎯runningproducts",
+  "sessions": [
+    "a7eb7a94-0022-4323-9e46-7bf809cd9ac8"
+  ],
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-05 18:45:24",
+      "author": "",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "",
+      "prompt": "Option M of hub-component-carve-plan-2026-12-05.md (ticket PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY, 26/11/29): replace the shared SemioMembers roster in semio-s-artifact-stdio-semio with per-consumer member rosters for raster, cad and process so their WASI finals drop the aggregator closure; outside-roster members get a typed bilingual refusal plus routing to the owner of their kind. Edit-only stage with a Python generator, tests with fixture and oracle; no compiles, no landing. Separate short ticket because the parent ticket's path cannot hold staged deep paths under 256 characters."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-05 18:45:47",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "4061a9d158ad69a5ebcf89805758cf11c1317c8f",
+      "summary": "Superseded by ticket 26/12/05/MEMBER-ROSTERS: this slug is too long to stage the deep raster/cad/process paths under 256 characters."
+    }
+  ]
+}

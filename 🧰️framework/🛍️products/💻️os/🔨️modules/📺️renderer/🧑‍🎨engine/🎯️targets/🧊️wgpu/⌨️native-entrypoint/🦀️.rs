@@ -25,6 +25,31 @@ pub(crate) fn drive_native_entrypoint<F: std::future::Future>(future: F) -> F::O
 /// ⌨️ Runs the native application with a caller-owned inventory of installed document services.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn run_native_entrypoint(services: Vec<semio_os_kernel::os_directory::client::InstalledServiceContributionV1>, catalog:semio_os_kernel::native_catalog::NativeCatalogV1) {
+    #[cfg(target_os = "macos")]
+    {
+        use semio_ui_wgpu_hosting::host::native_read::{NATIVE_CLIPBOARD_READ_FLAG, write_clipboard_text};
+        use std::os::unix::ffi::OsStrExt;
+        let mut arguments = std::env::args_os().skip(1);
+        if arguments.next().is_some_and(|flag| flag.as_bytes() == NATIVE_CLIPBOARD_READ_FLAG.to_bytes()) && arguments.next().is_none() {
+            let mut output = std::io::stdout().lock();
+            let result = write_clipboard_text(&mut output, semio_framework::kernel::CLIPBOARD_TEXT_MAX_BYTES)
+                .and_then(|_| std::io::Write::flush(&mut output));
+            std::process::exit(if result.is_ok() { 0 } else { 1 });
+        }
+        let _ = semio_ui_wgpu_hosting::host::native_read::configure_native_clipboard_helper();
+    }
+    #[cfg(target_os = "windows")]
+    {
+        use semio_ui_wgpu_hosting::host::windows_read::{WINDOWS_CLIPBOARD_READ_FLAG, write_clipboard_text};
+        let mut arguments = std::env::args_os().skip(1);
+        if arguments.next().is_some_and(|flag| flag == std::ffi::OsStr::new(WINDOWS_CLIPBOARD_READ_FLAG)) && arguments.next().is_none() {
+            let mut output = std::io::stdout().lock();
+            let result = write_clipboard_text(&mut output, semio_ui_wgpu_hosting::host::CLIPBOARD_READ_MAX_BYTES)
+                .and_then(|_| std::io::Write::flush(&mut output));
+            std::process::exit(if result.is_ok() { 0 } else { 1 });
+        }
+        let _ = semio_ui_wgpu_hosting::host::windows_read::configure_native_clipboard_helper();
+    }
     crate::native_launch::install_native_launch_admission().expect("Native launch admission refused");
     crate::install_plugin_catalog_v1(catalog).expect("Native renderer catalog refused");
     use crate::{run_native, run_smoke};

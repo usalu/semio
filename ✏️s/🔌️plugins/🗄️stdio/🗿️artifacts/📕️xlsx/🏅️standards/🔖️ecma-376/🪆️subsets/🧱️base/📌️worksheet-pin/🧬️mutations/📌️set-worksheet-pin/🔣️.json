@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📌️worksheet-pin/🧬️mutations/📌️set-worksheet-pin",
+  "semanticKind": "set-worksheet-pin",
+  "displayName": "Set Worksheet Pin",
+  "emoji": "📌",
+  "aggregateVariant": "SetWorksheetPin",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "set-worksheet-pin",
+  "binaryTag": null,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema"
+  ]
+}

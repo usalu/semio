@@ -15,8 +15,15 @@ export function machineStateDirectoryV1(environment:Readonly<Record<string,strin
  return named!==undefined&&named!==""&&isAbsolute(named)&&named.length<=P.maximumDirectoryCharacters?normalize(named):undefined;
 }
 
+/** 🏛️ The root a machine-wide store lives under: inside a snapshot lane (a link farm whose stores are symbolic links) the live root it was cut from (`shared.liveRootEnvironment`, absolute and canonical) for a path below one of the `shared.prefixes` (the lease store), else `root` itself, so every nested command shares the one machine-wide store and the symbolic-link refusal of the stores never has to relax. @see ./🧬️schema/🔣️.json */
+export function machineSharedRootV1(root:string,segments:readonly string[],environment:Readonly<Record<string,string|undefined>>=process.env):string{
+ const live=environment[P.shared.liveRootEnvironment],path=join(".",...segments).split(sep).join("/");
+ return live!==undefined&&isAbsolute(live)&&normalize(live)===live&&P.shared.prefixes.some(prefix=>path===prefix||path.startsWith(prefix+"/"))?live:root;
+}
+
 /** 🧭️ `join(root,...segments)` with the machine state moved (a root inside the declared directory, such as a private test repository, or whose own `.cache` is the declared directory keeps its own state): a path below `<root>/.cache` (or `<root>/.nx`) goes below the declared state directory instead, every other path stays below the root. It is the only place that knows where a machine keeps what it writes; without a declaration it is exactly `join`. @see https://nodejs.org/api/path.html#pathjoinpaths */
 export function machinePathV1(root:string,...segments:string[]):string{
+ const live=machineSharedRootV1(root,segments);if(live!==root)return machinePathV1(live,...segments);
  const directory=machineStateDirectoryV1();
  if(directory===undefined)return join(root,...segments);
  const base=directory.replace(/[\\/]+$/,""),own=normalize(root);

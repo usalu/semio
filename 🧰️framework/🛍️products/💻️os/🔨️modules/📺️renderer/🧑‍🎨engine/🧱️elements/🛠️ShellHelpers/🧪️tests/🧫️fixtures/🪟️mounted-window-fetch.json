@@ -152,5 +152,42 @@
         "skipped": []
       }
     }
+  ],
+  "liveContexts": [
+    {
+      "name": "Closing the base Composite leaves the exact split and Navigator",
+      "mounted": [
+        "raster-navigator",
+        "raster-composite-right"
+      ],
+      "focused": "raster-composite",
+      "expected": [
+        "raster-navigator",
+        "raster-composite-right"
+      ],
+      "expectedFocus": null
+    },
+    {
+      "name": "An empty layout has no addressable window",
+      "mounted": [],
+      "focused": "raster-navigator",
+      "expected": [],
+      "expectedFocus": null
+    },
+    {
+      "name": "Live focus identifies an exact Navigator",
+      "mounted": [
+        "raster-composite-right",
+        "raster-navigator",
+        "raster-composite"
+      ],
+      "focused": "raster-navigator",
+      "expected": [
+        "raster-composite",
+        "raster-navigator",
+        "raster-composite-right"
+      ],
+      "expectedFocus": "raster-navigator"
+    }
   ]
 }

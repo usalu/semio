@@ -11,12 +11,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fixture from "../../🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🪟️mounted-window-fetch.json" with { type: "json" };
 import type { WindowLayoutNode } from "@semio-tech/ui-layout";
+import { normalizeAppLabelsOverlay } from "@semio-tech/framework";
 import { partitionRefreshWindowInstancesV1, windowLayoutWindowIdsV1 } from "@semio-tech/framework-kernel";
 
 
 import React, { act, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import debtFixture from "../../🧱️elements/🏛️ShellHost/🪟️mounted-window-refresh/🧪️tests/🧫️fixtures/🔣️.json";
+import { partitionSessionWindows, mountedFocusWindowId } from "../../🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
+import { useEffectiveModeLayoutState } from "../../🧱️elements/🏛️ShellHost/📋️panel-hosting/🟢️effective-mode-layout/🟦️.tsx";
+import { SpawnedWorkspaceStoreV1 } from "../../🧱️elements/🏛️ShellHost/🪟️spawned-program/🗂️workspace/🟦️.ts";
 import { retireSkippedWindowBodies } from "../../🧱️elements/🏛️ShellHost/🪟️mounted-window-refresh/🟦️.ts";
 
 beforeEach(() => { vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true); });
@@ -43,6 +47,15 @@ describe("🪟️ mounted-window refresh fetch", () => {
     });
   }
 
+  for (const scenario of fixture.liveContexts) {
+    it(scenario.name, () => {
+      const declared = ["raster-composite", "raster-navigator", "raster-composite-right"].map(id => ({ id }));
+      const { fetched } = partitionSessionWindows(declared, new Set(scenario.mounted));
+      expect(fetched.map(instance => instance.id)).toEqual(scenario.expected);
+      expect(mountedFocusWindowId(fetched, scenario.focused) ?? null).toEqual(scenario.expectedFocus);
+    });
+  }
+
   it("drops the cached body of every skipped window, so mounting it later asks with no hash", () => {
     const scenario = fixture.cases[0]!;
     const cache = new Map(scenario.declared.map((instance) => [`window:${instance.id}`, { hash: `h-${instance.id}` }] as const));
@@ -56,6 +69,45 @@ describe("🪟️ mounted-window refresh fetch", () => {
 });
 
 
+
+it("refreshes Navigator and the remaining Composite when the base Composite closes", async () => {
+  const scenario = fixture.liveContexts[0]!;
+  const composite = "raster-composite";
+  const navigator = "raster-navigator";
+  const split = "raster-composite-right";
+  const layout = (ids: readonly string[]): WindowLayoutNode => ({
+    kind: "stack",
+    children: ids.map(id => id === split ? { kind: "window", windowKindId: composite, instanceId: id } : { kind: "window", windowKindId: id }),
+  });
+  type Ports = Parameters<typeof useEffectiveModeLayoutState>[0];
+  const session = {
+    pluginId: "raster", instanceId: 1,
+    app: { id: "raster-editor", windowKinds: [composite, navigator].map(id => ({ id, bodyKey: `${id}.body` })) },
+  } as NonNullable<Ports["session"]>;
+  const refreshUi = vi.fn(async () => {});
+  const ports: Omit<Ports, "shellLayout"> = {
+    activeSpawnedEntry: undefined, activeSpawnedApp: undefined, spawnedWorkspacesRef: { current: new SpawnedWorkspaceStoreV1() },
+    session, extraWindowInstances: [{ id: split, windowKindId: composite, title: "Right" }],
+    appLabelsOverlay: normalizeAppLabelsOverlay(undefined), uiTerminology: "native", uiLocale: "en",
+    effectiveModeLayoutRef: { current: null }, mountedWindowIdsRef: { current: new Set() }, mountedWindowOwnersRef: { current: new Map() },
+    sessionRef: { current: session }, unmountedSkippedWindowBodiesRef: { current: new Map() },
+    refreshUi, dropForRetiredInstance: () => false, dispatch: vi.fn(), noteShellCommand: vi.fn(),
+  };
+  function Host({ ids }: { readonly ids: readonly string[] }) {
+    useEffectiveModeLayoutState({ ...ports, shellLayout: layout(ids) });
+    return null;
+  }
+  const root = createRoot(document.createElement("div"));
+  try {
+    await act(async () => root.render(React.createElement(Host, { ids: [composite, ...scenario.mounted] })));
+    expect(refreshUi).not.toHaveBeenCalled();
+    await act(async () => root.render(React.createElement(Host, { ids: scenario.mounted })));
+    expect(refreshUi).toHaveBeenCalledExactlyOnceWith(session, { kind: "partial", windowBodies: [`${navigator}.body`, `${composite}.body`] });
+    expect([...ports.mountedWindowIdsRef.current]).toEqual(scenario.mounted);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
 
 for (const row of debtFixture.cases) it(`React mounting observes owed bodies: ${row.id}`, async () => {
   let debt: ReadonlyMap<string, string> = new Map(row.previous as [string, string][]);

@@ -3,6 +3,7 @@ import {expect,setDefaultTimeout,test} from "bun:test";
 import Ajv from "ajv";
 import cases from "./📋️cooldown.json" with {type:"json"};
 import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
 import {encodeProtobufV1,REAPI_V1} from "../../../📡️wire/📦️protobuf/🟦️.ts";
 import type {RemoteExecutionContentV1} from "../../../🗄️content/🟦️.ts";
 import {RemoteExecutionSchedulerV1,type RemoteExecutionSchedulerOptionsV1,type RemoteExecutionSnapshotV1} from "../../🟦️.ts";
@@ -12,6 +13,7 @@ import schema from "../../../../🏃️execution/🧬️schema/🌐️remote-exe
 
 const sha=(data:Uint8Array)=>createHash("sha256").update(data).digest("hex");
 const REFUSALS=schema.definitions.Refusal.enum;
+const availableCases=JSON.parse(readFileSync(new URL("./available-projection.json",import.meta.url),"utf8"));
 
 /** ⏱️ Every test here is in-memory logic on a fake clock: one that never settles fails with its name after this bound instead of holding the file for the suite budget. */
 setDefaultTimeout(stretchedBudgetMillisecondsV1(20_000));
@@ -218,4 +220,24 @@ test("fleet load validates an active memory cooldown after a concurrent action c
  elapse(21);scheduler.acceptLoad(report("one"));const next=await polled(scheduler,one.id,200);expect(next.task).not.toBeNull();
  scheduler.report(one.id,next.task!.id,refused("memory"));
  expect(claim(scheduler,"one").claim.cooldowns[0]).toMatchObject({streak:1,secondsLeft:20});
+});
+
+
+test("fleet load exposes only the optional physical available memory",()=>{
+ const validate=new Ajv({strict:false}).compile({...schema,$ref:"#/definitions/FleetLoad"});
+ for(const row of availableCases.cases){
+  const {scheduler}=harness();
+  const need=row.available===null?undefined:{admits:true,availableMegabytes:row.available,floorMegabytes:2048,swapOutMegabytesPerSecond:null,warden:null,background:[]};
+  scheduler.acceptLoad({...report("one"),...need===undefined?{}:{need}});
+  const load=scheduler.fleetLoad(),machine=(load.machines as any[])[0];
+  expect(machine.availableMegabytes??null).toBe(row.available);
+  expect(machine.need).toBeUndefined();
+  expect(()=>requireRemoteExecutionShapeV1("FleetLoad",load,"fleet load")).not.toThrow();
+  expect(validate(load),JSON.stringify(validate.errors)).toBe(true);
+ }
+ const {scheduler}=harness();scheduler.acceptLoad(report("one"));
+ for(const value of availableCases.invalid){
+  const load=structuredClone(scheduler.fleetLoad()) as any;load.machines[0].availableMegabytes=value;
+  expect(()=>requireRemoteExecutionShapeV1("FleetLoad",load,"fleet load")).toThrow();expect(validate(load)).toBe(false);
+ }
 });

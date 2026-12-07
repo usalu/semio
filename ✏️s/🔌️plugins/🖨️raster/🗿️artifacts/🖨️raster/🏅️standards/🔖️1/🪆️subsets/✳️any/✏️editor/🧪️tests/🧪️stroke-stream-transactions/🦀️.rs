@@ -73,3 +73,19 @@ async fn a_host_fact_ends_the_open_stroke_with_zero_trace() {
         retire(snapshot);
     }
 }
+
+#[semio_framework_async_macros::async_test]
+async fn a_base_move_without_a_composite_window_leaves_no_stroke_or_fault() {
+    let mut app = app().await;
+    let base = app.snapshot().expect("the base");
+    let rows = document_rows(&mut app).await.len();
+    let command = RasterCommand::PaintStroke(PaintStroke { phase: Some("refresh".into()), reason: Some("baseMoved".into()), ..Default::default() });
+    let meta = semio_plugin::artifact_app_laws::meta("local");
+    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta, raster_mounted_owner_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("base move admitted");
+    semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, meta.instance_id, raster_mounted_owner_policy(), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("base move settles without a window");
+    let head = app.snapshot().expect("the head");
+    assert_eq!(head, base);
+    assert_eq!(document_rows(&mut app).await.len(), rows);
+    retire(base);
+    retire(head);
+}

@@ -61,6 +61,10 @@ pub use overrun_ledger::*;
 mod thread_roles_and_counters;
 pub use thread_roles_and_counters::*;
 
+#[path = "🪦️thread-teardown/🦀️.rs"]
+mod thread_teardown;
+pub use thread_teardown::*;
+
 #[path = "🛰️operations-and-trace/🦀️.rs"]
 mod operations_and_trace;
 pub use operations_and_trace::*;

@@ -24397,6 +24397,263 @@
     }
    ],
    "expect": []
+  },
+  {
+   "name": "a queued driver is never unadmitted: the loader below a trampoline that holds a scheduler ticket (the warden claim of its process) or holds one itself is covered, the loader of an identical command without one is listed",
+   "rows": [
+    {
+     "pid": 1,
+     "parent": 0,
+     "group": 1,
+     "memoryKilobytes": 1000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "s",
+     "command": "/sbin/launchd"
+    },
+    {
+     "pid": 100,
+     "parent": 1,
+     "group": 100,
+     "memoryKilobytes": 25000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "s",
+     "command": "bun script.ts repo cargo --store=shared -- test -p x"
+    },
+    {
+     "pid": 101,
+     "parent": 100,
+     "group": 101,
+     "memoryKilobytes": 570000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "s",
+     "command": "bun --eval const{inflateRawSync}=await import('node:zlib'); -- 47b4 --semio-role=door repo cargo --store=shared -- test -p x"
+    },
+    {
+     "pid": 200,
+     "parent": 1,
+     "group": 200,
+     "memoryKilobytes": 25000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "s",
+     "command": "bun script.ts repo cargo --store=shared -- test -p y"
+    },
+    {
+     "pid": 201,
+     "parent": 200,
+     "group": 201,
+     "memoryKilobytes": 570000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "s",
+     "command": "bun --eval const{inflateRawSync}=await import('node:zlib'); -- 47b4 --semio-role=door repo cargo --store=shared -- test -p x"
+    },
+    {
+     "pid": 300,
+     "parent": 1,
+     "group": 300,
+     "memoryKilobytes": 25000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "s",
+     "command": "bun script.ts repo cargo --store=shared -- test -p z"
+    },
+    {
+     "pid": 301,
+     "parent": 300,
+     "group": 301,
+     "memoryKilobytes": 570000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "s",
+     "command": "bun --eval const{inflateRawSync}=await import('node:zlib'); -- 47b4 --semio-role=door repo cargo --store=shared -- test -p x"
+    }
+   ],
+   "subjects": [
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 60,
+     "megabytes": 557,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "parent": 100
+    },
+    {
+     "id": "p201",
+     "pid": 201,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 60,
+     "megabytes": 557,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "parent": 200
+    },
+    {
+     "id": "p301",
+     "pid": 301,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 60,
+     "megabytes": 557,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "parent": 300
+    }
+   ],
+   "grants": [],
+   "waiting": [
+    {
+     "pid": 100
+    },
+    {
+     "pid": 201
+    }
+   ],
+   "expect": [
+    301
+   ]
+  },
+  {
+   "name": "nothing queues and nothing is granted: every heavy loader is unadmitted (a truly unadmitted heavy process is still ended)",
+   "rows": [
+    {
+     "pid": 1,
+     "parent": 0,
+     "group": 1,
+     "memoryKilobytes": 1000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "s",
+     "command": "/sbin/launchd"
+    },
+    {
+     "pid": 100,
+     "parent": 1,
+     "group": 100,
+     "memoryKilobytes": 25000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "s",
+     "command": "bun script.ts repo cargo --store=shared -- test -p x"
+    },
+    {
+     "pid": 101,
+     "parent": 100,
+     "group": 101,
+     "memoryKilobytes": 570000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "s",
+     "command": "bun --eval const{inflateRawSync}=await import('node:zlib'); -- 47b4 --semio-role=door repo cargo --store=shared -- test -p x"
+    },
+    {
+     "pid": 200,
+     "parent": 1,
+     "group": 200,
+     "memoryKilobytes": 25000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "s",
+     "command": "bun script.ts repo cargo --store=shared -- test -p y"
+    },
+    {
+     "pid": 201,
+     "parent": 200,
+     "group": 201,
+     "memoryKilobytes": 570000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "s",
+     "command": "bun --eval const{inflateRawSync}=await import('node:zlib'); -- 47b4 --semio-role=door repo cargo --store=shared -- test -p x"
+    },
+    {
+     "pid": 300,
+     "parent": 1,
+     "group": 300,
+     "memoryKilobytes": 25000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "s",
+     "command": "bun script.ts repo cargo --store=shared -- test -p z"
+    },
+    {
+     "pid": 301,
+     "parent": 300,
+     "group": 301,
+     "memoryKilobytes": 570000,
+     "stopped": false,
+     "elapsedSeconds": 60,
+     "start": "s",
+     "command": "bun --eval const{inflateRawSync}=await import('node:zlib'); -- 47b4 --semio-role=door repo cargo --store=shared -- test -p x"
+    }
+   ],
+   "subjects": [
+    {
+     "id": "p101",
+     "pid": 101,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 60,
+     "megabytes": 557,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "parent": 100
+    },
+    {
+     "id": "p201",
+     "pid": 201,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 60,
+     "megabytes": 557,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "parent": 200
+    },
+    {
+     "id": "p301",
+     "pid": 301,
+     "kind": "bun-eval",
+     "rank": 53,
+     "elapsedSeconds": 60,
+     "megabytes": 557,
+     "suspended": false,
+     "suspendedSeconds": 0,
+     "canSuspend": true,
+     "canCancel": true,
+     "admission": 512,
+     "parent": 300
+    }
+   ],
+   "grants": [],
+   "waiting": [],
+   "expect": [
+    101,
+    201,
+    301
+   ]
   }
  ],
  "marks": [

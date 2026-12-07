@@ -1,6 +1,6 @@
 //! 📜️ Carries a conditional physical admission through a child lifetime.
 
-use super::{bounded, grant_id, invalid, parse_record, physical, record_schema, rows::{same_grant,PhaseMark}, LedgerTransaction, HOST_SCHEMA, LAYOUT};
+use super::{bounded, grant_id, invalid, parse_record, record_schema, rows::{same_grant,PhaseMark}, LedgerTransaction, HOST_SCHEMA, LAYOUT};
 use semio_framework_capacity_run_child::{self as child, HeldAdmission, Inheritance, Reservation};
 pub use semio_framework_capacity_run_child::{CommandScope,Minimum,ScopeError,Stop};
 use semio_framework_filesystem_workspace::ObservedDirectory;
@@ -122,7 +122,7 @@ impl MonitorPolicy {
 
 struct GrantAnchor {
     root: PathBuf,
-    lock_file: physical::PhysicalLock,
+    ledger_directory: ObservedDirectory,
     grants_directory: ObservedDirectory,
 }
 
@@ -130,13 +130,16 @@ impl GrantAnchor {
     fn open(root: &Path) -> io::Result<Self> {
         Ok(Self {
             root: root.to_owned(),
-            lock_file: physical::PhysicalLock::open_existing(&root.join(&LAYOUT.lock))?,
+            ledger_directory: ObservedDirectory::open(root).map_err(io::Error::other)?,
             grants_directory: ObservedDirectory::open(&root.join(&LAYOUT.grants)).map_err(io::Error::other)?,
         })
     }
 
     fn verify(&self) -> io::Result<()> {
-        self.lock_file.verify()?;
+        let ledger = ObservedDirectory::open(&self.root).map_err(io::Error::other)?;
+        if ledger.identity().map_err(io::Error::other)? != self.ledger_directory.identity().map_err(io::Error::other)? {
+            return Err(invalid());
+        }
         let named = ObservedDirectory::open(&self.root.join(&LAYOUT.grants)).map_err(io::Error::other)?;
         if named.identity().map_err(io::Error::other)? != self.grants_directory.identity().map_err(io::Error::other)? {
             return Err(invalid());

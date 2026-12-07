@@ -21,11 +21,12 @@ import {readTestFileTablesV1,testFileNeedV1,testFileUnmetTextV1,testFileBunCount
 import {refuseTestFileV1,testFileTextV1,type TestFileLanguageV1} from "../📖️texts/🟦️.ts";
 import {createTestFileCargoCountStreamV1} from "../🧭️runner/🟦️.ts";
 import {CARGO_PREPARATION_CEILING_FACTOR_V1,cargoTestArgumentsV1,cargoTestDeadlineV1} from "./🦀️cargo-phases/🟦️.ts";
+import {CARGO_PHASE_REQUEST_ENVIRONMENT_V1,runNativeCargoTestFileV1,type NativeCargoVerdictV1} from "./🦀️cargo-phases/native.ts";
 import type {TestFileRemoteOutcomeV1,TestFileRemoteV1} from "../🌐️remote/🟦️.ts";
 import type {TestFileCapacityExpiredV1,TestFileCapacityV1} from "../🛂️capacity/🟦️.ts";
 
 /** 🎛️ What a run touches besides the checkout: the clock, the notices, the policy, the suite tables and the host warden ensure (a local run holds a capacity grant of the `capacity` port for its whole child tree and waits for it at most `capacityWaitMs`, else the policy bound, and a file that gets no grant in that time is reported not run (capacity), neither passed nor failed; so the warden never meets a tree without one, and each route makes sure the warden runs; `capacityQueuedSinceMs` is when the caller first queued, so the files of one gate keep their place in the line, and `capacitySignal` cancels a wait for a grant, which reports the file not run); tests replace them. */
-export type TestFileRunPortsV1=Readonly<{now?:()=>number;notice?:(line:string)=>void;policy?:TestFilePolicyV1;tables?:ReadonlyMap<string,ProcessTestTableV1>;ensureWarden?:()=>void;capacity?:TestFileCapacityV1;capacityWaitMs?:number;capacityQueuedSinceMs?:number;capacitySignal?:AbortSignal;remote?:TestFileRemoteV1;needs?:TestFileNeedsPortsV1;schedule?:typeof import("../../🧭️invocation/🗓️schedule/🟦️.ts").runScheduledInvocationV1;runSelection?:typeof runSelectionV1;bootstrap?:typeof createBuildBootstrapCapabilitiesV1;cargoFingerprint?:(...input:Parameters<typeof import("../../🧭️invocation/🗓️schedule/🦀️fingerprint/🟦️.ts").cargoFingerprintInWorkerV1>)=>string|Promise<string>;provisionalCargoReceipt?:(file:string,receipt:import("../../../🏃️process/🦀️cargo/🚪️launcher/🧾️observation/📮️transport/🟦️.ts").CargoReceiptReplyV1)=>Promise<void>}>;
+export type TestFileRunPortsV1=Readonly<{toolRoot?:string;now?:()=>number;notice?:(line:string)=>void;policy?:TestFilePolicyV1;tables?:ReadonlyMap<string,ProcessTestTableV1>;ensureWarden?:()=>void;capacity?:TestFileCapacityV1;capacityWaitMs?:number;capacityQueuedSinceMs?:number;capacitySignal?:AbortSignal;remote?:TestFileRemoteV1;needs?:TestFileNeedsPortsV1;schedule?:typeof import("../../🧭️invocation/🗓️schedule/🟦️.ts").runScheduledInvocationV1;runSelection?:typeof runSelectionV1;bootstrap?:typeof createBuildBootstrapCapabilitiesV1;cargoFingerprint?:(...input:Parameters<typeof import("../../🧭️invocation/🗓️schedule/🦀️fingerprint/🟦️.ts").cargoFingerprintInWorkerV1>)=>string|Promise<string>;provisionalCargoReceipt?:(file:string,receipt:import("../../../🏃️process/🦀️cargo/🚪️launcher/🧾️observation/📮️transport/🟦️.ts").CargoReceiptReplyV1)=>Promise<void>}>;
 
 const ensureWardenV1=():void=>{void import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts").then(module=>module.ensureHostWardenV1()).catch(()=>undefined);};
 
@@ -36,7 +37,7 @@ function testFileSuiteBuildLaunchV1(mode:TestFileRouteV1["mode"],suite?:Pick<Pro
 /** 🧼️ Keeps physical machine state for declared repository builds while removing runner-owned result channels. */
 export function testFileChildEnvironmentV1(environment:NodeJS.ProcessEnv,rules:TestFilePolicyV1=policy as TestFilePolicyV1,mode:TestFileRouteV1["mode"]="plain",suite?:Pick<ProcessTestSuiteV1,"launches">):NodeJS.ProcessEnv{
  const opensMachineState=mode==="cargo"||mode==="case"||testFileSuiteBuildLaunchV1(mode,suite)!==undefined;
- return Object.fromEntries(Object.entries(environment).filter(([name])=>name!=="SEMIO_CARGO_RECEIPT_REQUEST"&&name!=="SEMIO_SNAPSHOT_TERMINAL_REQUEST"&&name!=="SEMIO_NATIVE_SOURCE_REQUEST"&&(!(rules.childScrub as readonly string[]).includes(name)||(opensMachineState&&name===MACHINE_STATE_PROTOCOL_V1.environment))));
+ return Object.fromEntries(Object.entries(environment).filter(([name])=>name!=="SEMIO_CARGO_RECEIPT_REQUEST"&&name!==CARGO_PHASE_REQUEST_ENVIRONMENT_V1&&name!=="SEMIO_SNAPSHOT_TERMINAL_REQUEST"&&name!=="SEMIO_NATIVE_SOURCE_REQUEST"&&(!(rules.childScrub as readonly string[]).includes(name)||(opensMachineState&&name===MACHINE_STATE_PROTOCOL_V1.environment))));
 }
 
 const toolPolicy=policy as TestFilePolicyV1,posix=(path:string)=>path.split(sep).join("/");
@@ -49,13 +50,16 @@ export function fundTestFileRouteV1(mode:TestFileRouteV1["mode"],budgetMs:number
  return Object.freeze({milliseconds,neededMilliseconds:funded.neededMilliseconds,clamped:milliseconds<funded.neededMilliseconds});
 }
 
-function teeOutputV1(json:boolean,keep:number):{text:()=>string;cargoCounts:ReturnType<typeof createTestFileCargoCountStreamV1>["counts"];resetCargoCounts:()=>void;stop:()=>void}{
+function teeOutputV1(json:boolean,keep:number):{text:()=>string;cargoCounts:ReturnType<typeof createTestFileCargoCountStreamV1>["counts"];resetCargoCounts:()=>void;nativeCargoVerdict:(verdict:NativeCargoVerdictV1|undefined)=>void;stop:()=>void}{
  const out=process.stdout.write,err=process.stderr.write,stdout=out.bind(process.stdout),stderr=err.bind(process.stderr);
  let text="",counts=createTestFileCargoCountStreamV1();
- const take=(chunk:unknown)=>{const part=typeof chunk==="string"?chunk:Buffer.from(chunk as Uint8Array).toString("utf8");counts.write(part);text+=part;if(text.length>keep*2)text=text.slice(text.length-keep);};
+ let verdict:NativeCargoVerdictV1|undefined;
+ const take=(chunk:unknown)=>{const part=typeof chunk==="string"?chunk:Buffer.from(chunk as Uint8Array).toString("utf8");if(verdict===undefined)counts.write(part);text+=part;if(text.length>keep*2)text=text.slice(text.length-keep);};
  process.stdout.write=((chunk:unknown,...rest:unknown[])=>{take(chunk);return (json?stderr:stdout)(chunk as never,...(rest as never[]));}) as typeof process.stdout.write;
  process.stderr.write=((chunk:unknown,...rest:unknown[])=>{take(chunk);return stderr(chunk as never,...(rest as never[]));}) as typeof process.stderr.write;
- return {text:()=>text,cargoCounts:()=>counts.counts(),resetCargoCounts:()=>{counts=createTestFileCargoCountStreamV1();},stop:()=>{process.stdout.write=out;process.stderr.write=err;}};
+ return {text:()=>text,cargoCounts:()=>verdict===undefined?counts.counts():verdict.counts??undefined,
+  resetCargoCounts:()=>{if(verdict===undefined)counts=createTestFileCargoCountStreamV1();},
+  nativeCargoVerdict:result=>{verdict=result;},stop:()=>{process.stdout.write=out;process.stderr.write=err;}};
 }
 
 async function withCleanEnvironmentV1<T>(rules:TestFilePolicyV1,work:(environment:NodeJS.ProcessEnv)=>Promise<T>):Promise<T>{
@@ -121,22 +125,37 @@ export async function testFileDeclareLaunchesV1<C extends Readonly<{launches:rea
  return capabilities.launches.some(owned=>JSON.stringify(owned)===JSON.stringify(launch))?capabilities:{...capabilities,launches:[...capabilities.launches,launch]};
 }
 
-async function runSelectionV1(invocation:Parameters<typeof runProcessTestSuiteV1>[0]["invocation"],checkout:string,route:TestFileRouteV1,environment:NodeJS.ProcessEnv,budgetMs:number,preparationMs:number,onTestStart:()=>void,receive?:(receipt:import("../../../🏃️process/🦀️cargo/🚪️launcher/🧾️observation/📮️transport/🟦️.ts").CargoReceiptReplyV1)=>void):Promise<void>{
- const selection=route.selection!,program=selection.program==="go"?"go":(await import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts")).readyRepoBinaryV1(homedir(),environment);
- if(program===undefined)throw refuseTestFileV1("failed","run.repo-missing",{file:route.file});
- const {runRepositoryCommand}=await import("../../../🏃️process/🎛️owned-execution/🟦️.ts"),{repoTestArtifactEnvironment}=await import("../../../🏃️process/🌿️environment/🧪️test-output/🟦️.ts"),env=repoTestArtifactEnvironment(checkout,"test-file-"+route.runner,environment);
- if(selection.program==="go"){await runRepositoryCommand(invocation,program,[...selection.arguments],resolve(checkout,selection.directory),"test-file-"+route.runner,{version:1,maximumElapsedMilliseconds:budgetMs,output:{maximumBytes:134217728,maximumLines:65536}},{stdout:"stderr",env});return;}
+async function runSelectionV1(invocation:Parameters<typeof runProcessTestSuiteV1>[0]["invocation"],checkout:string,route:TestFileRouteV1,environment:NodeJS.ProcessEnv,budgetMs:number,preparationMs:number,onTestStart:()=>void,receive?:(receipt:import("../../../🏃️process/🦀️cargo/🚪️launcher/🧾️observation/📮️transport/🟦️.ts").CargoReceiptReplyV1)=>void,
+ onVerdict:(verdict:NativeCargoVerdictV1|undefined)=>void=()=>{}):Promise<void>{
+ const selection=route.selection!,label="test-file-"+route.runner;
+ const {runRepositoryCommand}=await import("../../../🏃️process/🎛️owned-execution/🟦️.ts"),{repoTestArtifactEnvironment}=await import("../../../🏃️process/🌿️environment/🧪️test-output/🟦️.ts"),env=repoTestArtifactEnvironment(checkout,label,environment);
+ if(selection.program==="go"){await runRepositoryCommand(invocation,"go",[...selection.arguments],resolve(checkout,selection.directory),label,{version:1,maximumElapsedMilliseconds:budgetMs,output:{maximumBytes:134217728,maximumLines:65536}},{stdout:"stderr",env});return;}
  await advanceScriptInvocation(invocation,"test-file:cargo-prepare","running");
  const transport=receive?await import("../../../🏃️process/🦀️cargo/🚪️launcher/🧾️observation/📮️transport/🟦️.ts"):undefined,terminal=receive?(await import("../../📸️snapshot/🧾️terminal/🟦️.ts")).snapshotTerminalRequestOfV1(process.env):undefined,request=transport?.cargoReceiptRequestV1({version:1,token:terminal?.token??randomBytes(16).toString("hex")}),directory=env.SEMIO_TEST_ARTIFACT_DIR;
  if(request&&!directory)throw Error("Owned Cargo receipt directory required");
  const childEnvironment=request?{...env,[transport!.CARGO_RECEIPT_REQUEST_ENV_V1]:JSON.stringify(request)}:env;
+ const arguments_=[...cargoTestArgumentsV1(selection.arguments)],phase=new AbortController();
  let progress:Promise<void>=Promise.resolve();
- const deadline=cargoTestDeadlineV1(preparationMs,budgetMs,()=>{onTestStart();progress=advanceScriptInvocation(invocation,"test-file:cargo-test","running");void progress.catch(error=>deadline.abort(error));},undefined,preparationMs*CARGO_PREPARATION_CEILING_FACTOR_V1);
- try{await withScriptInvocationSignalV1(invocation,AbortSignal.any([invocation.control.signal,deadline.signal]),async child=>{
-  await runRepositoryCommand(child,program,[...cargoTestArgumentsV1(selection.arguments)],checkout,"test-file-"+route.runner,{version:1,maximumElapsedMilliseconds:preparationMs*CARGO_PREPARATION_CEILING_FACTOR_V1+budgetMs,output:{maximumBytes:134217728,maximumLines:65536,stream:true}},{stdout:"stderr",env:childEnvironment,outputConsumer:(bytes,stream)=>{if(stream==="stdout")deadline.write(bytes);}});
-  deadline.finish();await progress;
-  if(request){const reply=await transport!.readCargoReceiptReplyV1(request,directory!,0,child.control.signal),{decodeCargoProvenanceV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts"),receipt=decodeCargoProvenanceV1(JSON.stringify(reply.receipt));if(selection.program!=="repo")throw Error("Owned Cargo selection required");const {cargoSelectedPackagesV1}=await import("../../../🏃️process/🦀️cargo/🧭️package-owner/🟦️.ts"),head=receipt.args.slice(0,receipt.args.indexOf("--")<0?undefined:receipt.args.indexOf("--")),target=selection.kind==="lib"?head.includes("--lib"):head.some((arg,index)=>arg==="--test"&&head[index+1]===selection.target||arg==="--test="+selection.target);if(receipt.command!=="cargo"||receipt.status!==0||receipt.cancelled||resolve(receipt.cwd)!==resolve(checkout)||receipt.units.length===0||head[0]!=="test"||!cargoSelectedPackagesV1(head).includes(selection.crate)||!target)throw Error("Cargo receipt does not match the owned test invocation");receive!(reply);}
- });}finally{deadline.dispose();if(request)await transport!.discardCargoReceiptReplyV1(request,directory!);}
+ const started=()=>{onTestStart();progress=advanceScriptInvocation(invocation,"test-file:cargo-test","running");void progress.catch(error=>phase.abort(error));};
+ const settle=async (signal:AbortSignal)=>{
+  await progress;
+  if(request){const reply=await transport!.readCargoReceiptReplyV1(request,directory!,0,signal),{decodeCargoProvenanceV1}=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts"),receipt=decodeCargoProvenanceV1(JSON.stringify(reply.receipt));const {cargoSelectedPackagesV1}=await import("../../../🏃️process/🦀️cargo/🧭️package-owner/🟦️.ts"),head=receipt.args.slice(0,receipt.args.indexOf("--")<0?undefined:receipt.args.indexOf("--")),target=selection.kind==="lib"?head.includes("--lib"):head.some((arg,index)=>arg==="--test"&&head[index+1]===selection.target||arg==="--test="+selection.target);if(receipt.command!=="cargo"||receipt.status!==0||receipt.cancelled||resolve(receipt.cwd)!==resolve(checkout)||receipt.units.length===0||head[0]!=="test"||!cargoSelectedPackagesV1(head).includes(selection.crate)||!target)throw Error("Cargo receipt does not match the owned test invocation");receive!(reply);}
+ };
+ try{
+  await withScriptInvocationSignalV1(invocation,AbortSignal.any([invocation.control.signal,phase.signal]),async child=>{
+   if(await runNativeCargoTestFileV1(child,checkout,arguments_,label,childEnvironment,preparationMs,budgetMs,started,onVerdict)){
+    await settle(child.control.signal);return;
+   }
+   const program=(await import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts")).readyRepoBinaryV1(homedir(),environment);
+   if(program===undefined)throw refuseTestFileV1("failed","run.repo-missing",{file:route.file});
+   const ceiling=preparationMs*CARGO_PREPARATION_CEILING_FACTOR_V1;
+   const deadline=cargoTestDeadlineV1(preparationMs,budgetMs,started,undefined,ceiling);
+   try{await withScriptInvocationSignalV1(child,AbortSignal.any([child.control.signal,deadline.signal]),async retained=>{
+    await runRepositoryCommand(retained,program,arguments_,checkout,label,{version:1,maximumElapsedMilliseconds:ceiling+budgetMs,output:{maximumBytes:134217728,maximumLines:65536,stream:true}},{stdout:"stderr",env:childEnvironment,outputConsumer:(bytes,stream)=>{if(stream==="stdout")deadline.write(bytes);}});
+    deadline.finish();await settle(retained.control.signal);
+   });}finally{deadline.dispose();}
+  });
+ }finally{if(request)await transport!.discardCargoReceiptReplyV1(request,directory!);}
 }
 
 function messageV1(error:unknown,language:TestFileLanguageV1,limit:number):string{
@@ -186,7 +205,7 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
    }
    if(ports.remote!==undefined&&!remoted.has(route.file)){
     const offered=offers.get(route.file)??ask(route.file),outcome=await(options.remoteOnly?offered.catch((error:unknown):TestFileRemoteOutcomeV1=>({kind:"local",reason:"remote-failed",detail:String(error instanceof Error?error.message:error).slice(0,rules.limits.errorCharacters),attempted:true})):offered);
-    if(outcome.kind==="cancelled")throw refuseTestFileV1("failed","run.cancelled");
+    if(outcome.kind==="cancelled")throw refuseTestFileV1("cancelled","run.cancelled");
     remoted.set(route.file,outcome.kind==="ran"?"ran":"local");
     if(outcome.kind==="ran"){
      for(let at=rows.length-1;at>=0;at--)if(rows[at]!.file===route.file)rows.splice(at,1);
@@ -214,7 +233,7 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
    }
    const need=testFileNeedV1(route.file,rules);
    if(need!==undefined){
-    if(!needed.has(route.file))needed.set(route.file,(async()=>ensureTestFileNeedsV1(need,ports.needs??(await(await import("../🧰️needs/🟦️.ts")).localTestFileNeedsPortsV1(root,process.env)),ports.capacitySignal??new AbortController().signal,rules,{report:event=>{const key=event.phase==="verify"?(event.state==="started"?"run.needs-verify":"run.needs-verify-waiting"):(event.state==="started"?"run.needs-provision":"run.needs-provision-waiting");laneNotice(testFileTextV1(options.language,key,{file:route.file,tools:event.tools.join(", ")}));}}))());
+    if(!needed.has(route.file))needed.set(route.file,(async()=>ensureTestFileNeedsV1(need,ports.needs??(await(await import("../🧰️needs/🟦️.ts")).localTestFileNeedsPortsV1(root,process.env,ports.toolRoot)),ports.capacitySignal??new AbortController().signal,rules,{report:event=>{const key=event.state==="unusable"?"run.needs-unusable":event.phase==="verify"?(event.state==="started"?"run.needs-verify":"run.needs-verify-waiting"):(event.state==="started"?"run.needs-provision":"run.needs-provision-waiting");laneNotice(testFileTextV1(options.language,key,{file:route.file,tools:event.tools.join(", "),...event.state==="unusable"?{detail:event.detail??""}:{}}));}}))());
     const checked=await needed.get(route.file)!;
     if(checked.provisioned.length>0&&!announced.has(route.file)){announced.add(route.file);notice(testFileTextV1(options.language,"run.provisioned",{file:route.file,tools:checked.provisioned.join(", ")}));}
     if(!checked.met){
@@ -256,7 +275,7 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
       return;
      }
      if(route.mode==="oracle"){await runOracleV1(invocation,checkout,route.file,environment,funded.milliseconds,rules);return;}
-     if(route.mode==="cargo"||route.mode==="go"){if(route.mode==="cargo"&&ports.provisionalCargoReceipt&&ports.runSelection)throw Error("Original Cargo selection required for receipt");await (ports.runSelection??runSelectionV1)(invocation,checkout,route,testFileChildEnvironmentV1(environment,rules,route.mode),funded.milliseconds,preparationMs,tee.resetCargoCounts,route.mode==="cargo"&&ports.provisionalCargoReceipt?receipt=>{provisional=receipt;}:undefined);return;}
+     if(route.mode==="cargo"||route.mode==="go"){if(route.mode==="cargo"&&ports.provisionalCargoReceipt&&ports.runSelection)throw Error("Original Cargo selection required for receipt");await (ports.runSelection??runSelectionV1)(invocation,checkout,route,testFileChildEnvironmentV1(environment,rules,route.mode),funded.milliseconds,preparationMs,tee.resetCargoCounts,route.mode==="cargo"&&ports.provisionalCargoReceipt?receipt=>{provisional=receipt;}:undefined,tee.nativeCargoVerdict);return;}
      if(route.mode==="vitest"){await runVitestFileV1(invocation,checkout,route,testFileChildEnvironmentV1(environment,rules));return;}
      let environmentForRun:NodeJS.ProcessEnv=environment;
      if(route.python)try{environmentForRun=await workspaceTestPythonEnvironmentV1(checkout,environment,invocation.control.signal);}catch(error){if(route.mode==="suite"||invocation.control.signal.aborted)throw error;notice(testFileTextV1(options.language,"run.python-unavailable",{reason:messageV1(error,options.language,rules.limits.errorCharacters)}));}
@@ -282,7 +301,7 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
        const counts=tee.cargoCounts();if(counts===undefined||counts.pass+counts.fail===0)throw Error(testFileTextV1(options.language,"run.no-tests",{file:route.file}));
       }});
       shared=outcome.shared;if(shared)schedulerAt=now();
-      if(outcome.exit==="cancelled")throw Object.assign(refuseTestFileV1("failed","run.cancelled"),{schedulerCancelled:true});
+      if(outcome.exit==="cancelled")throw Object.assign(refuseTestFileV1("cancelled","run.cancelled"),{schedulerCancelled:true});
       if(outcome.exit!=="ok")throw Error("Scheduled test-file "+outcome.exit);
      }finally{waiting.dispose();}
     }else await run();

@@ -4,13 +4,15 @@ import {existsSync,mkdirSync,mkdtempSync,readdirSync,rmSync,symlinkSync,unlinkSy
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import Ajv from "ajv";
-import {acquireConcurrentPinsV1}from "../../🚦️concurrent/💾️storage/🟦️.ts";
-import {concurrentPinResourceV1,concurrentProtocolV1}from "../../🚦️concurrent/🟦️.ts";
+import {acquireConcurrentPinsV1,readConcurrentPointersV1,writeConcurrentPointerV1}from "../../🚦️concurrent/💾️storage/🟦️.ts";
+import {concurrentPinResourceV1,concurrentProtocolV1,sealConcurrentPointerV1}from "../../🚦️concurrent/🟦️.ts";
 import {acquireResourceLease}from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import {inspectDependencyGenerationCollectionV1,dependencyGenerationsInUseV1,danglingDependencyEntryV1,discardDependencyGenerationsV1,planDependencyGenerationCollectionV1,collectUnpinnedDependencyGenerationsV1,collectDependencyGenerationsV1,dependencyGenerationCollectionPolicyV1 as policy,holdDependencyGenerationsV1,planDependencyGenerationRetirementV1,readBoundDependencyGenerationsV1,readHeldDependencyGenerationsV1} from "../🟦️.ts";
+import {inspectDependencyGenerationCollectionV1,dependencyGenerationsInUseV1,danglingDependencyEntryV1,discardDependencyGenerationsV1,planDependencyGenerationCollectionV1,collectUnpinnedDependencyGenerationsV1,collectDependencyGenerationsV1,dependencyGenerationCollectionPolicyV1 as policy,holdDependencyGenerationsV1,planDependencyGenerationRetirementV1,readBoundDependencyGenerationsV1,readDependencyBindingFactsV1,readHeldDependencyGenerationsV1,readDeadDependencyGenerationsV1,repointDeadDependencyGenerationsV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json";
 import {javascriptDependencyBindingsV1} from "../../💾️storage/🟦️.ts";
+import {dependencyConsumerNeutralRootV1,readDependencyConsumersV1,registerDependencyConsumerV1} from "../../🔗️consumers/🟦️.ts";
 import cases from "./🔣️.json";
+import deadCases from "./💀️dead-roots.json";
 
 const ajv=new Ajv({strict:false}).addSchema(schema),validate=(name:string,value:unknown)=>ajv.getSchema(schema.$id+"#/$defs/"+name)!(value);
 const K=(c:string)=>c.repeat(20),HOUR=3600;
@@ -108,19 +110,37 @@ test("an installer holds its generation from the first byte, so a live unfinishe
  }finally{rmSync(root,{recursive:true,force:true});rmSync(workspace,{recursive:true,force:true});}
 });
 
-test("a generation that a checkout still binds survives without pointer and without hold, as a stage of an older binary leaves it",async()=>{
+test("a generation that a registered consumer binds survives without pointer and without hold, one whose root is gone does not, and a receipt of an older shape is never judged",async()=>{
+ const{root,make}=store(),first=mkdtempSync(join(tmpdir(),"dgb-")),second=mkdtempSync(join(tmpdir(),"dgb-"));
+ try{
+  make(K("c"),true,99999);make(K("7"),true,99999);make(K("8"),true,99999);make(K("9"),true,99999);
+  const link=join(first,"node_modules");symlinkSync(join(root,"j",K("7"),"node_modules"),link);
+  registerDependencyConsumerV1(root,first,[{scope:".",generation:FULL("7"),links:["node_modules"]}]);
+  registerDependencyConsumerV1(root,second,[{scope:"x",generation:FULL("8"),links:["x/node_modules"]}]);
+  writeFileSync(join(root,"j",K("9"),policy.readyMarker),JSON.stringify({bindings:[{sourceDirectory:join(first,"elsewhere"),targetDirectory:join(root,"j",K("9"),"node_modules")}]}));
+  const old=new Date(Date.now()-99999000);for(const key of["7","8","9"]){utimesSync(join(root,"j",K(key)),old,old);utimesSync(join(root,"j",K(key),policy.readyMarker),old,old);}
+  expect(readBoundDependencyGenerationsV1(root)).toEqual([K("7"),K("8"),K("9")]);
+  expect((await collectDependencyGenerationsV1(root,{commands:()=>[],freeFraction:()=>1,dryRun:false})).retired.map(row=>row.key)).toEqual([K("c")]);
+  expect(readdirSync(join(root,"j")).sort()).toEqual([K("7"),K("8"),K("9")]);
+  rmSync(second,{recursive:true,force:true});
+  expect(readDependencyBindingFactsV1(root)!.dead.length).toBe(1);
+  expect((await collectDependencyGenerationsV1(root,{commands:()=>[],freeFraction:()=>1,dryRun:false})).retired.map(row=>row.key)).toEqual([K("8")]);
+  expect(readDependencyConsumersV1(root).consumers.map(row=>row.value.root)).toEqual([first]);
+  rmSync(first,{recursive:true,force:true});
+  expect((await collectDependencyGenerationsV1(root,{commands:()=>[],freeFraction:()=>1,dryRun:false})).retired.map(row=>row.key)).toEqual([K("7")]);
+  expect(readDependencyConsumersV1(root).consumers).toEqual([]);expect(readdirSync(join(root,"j"))).toEqual([K("9")]);
+ }finally{rmSync(root,{recursive:true,force:true});rmSync(first,{recursive:true,force:true});rmSync(second,{recursive:true,force:true});}
+});
+
+test("a link that a consumer moved to another generation keeps that generation pinned, and the one it left goes once its row names the new one",async()=>{
  const{root,make}=store(),workspace=mkdtempSync(join(tmpdir(),"dgb-"));
  try{
-  make(K("c"),true,99999);make(K("7"),true,99999);make(K("8"),true,99999);
-  const link=join(workspace,"node_modules"),plain=join(workspace,"plain");mkdirSync(plain);symlinkSync(join(root,"j",K("7"),"node_modules"),link);
-  writeFileSync(join(root,"j",K("7"),policy.readyMarker),JSON.stringify({bindings:[{sourceDirectory:link,targetDirectory:join(root,"j",K("7"),"node_modules")}]}));
-  writeFileSync(join(root,"j",K("8"),policy.readyMarker),JSON.stringify({bindings:[{sourceDirectory:plain,targetDirectory:join(root,"j",K("8"),"node_modules")}]}));
-  const old=new Date(Date.now()-99999000);utimesSync(join(root,"j",K("7")),old,old);utimesSync(join(root,"j",K("8")),old,old);utimesSync(join(root,"j",K("7"),policy.readyMarker),old,old);utimesSync(join(root,"j",K("8"),policy.readyMarker),old,old);
-  expect(readBoundDependencyGenerationsV1(root)).toEqual([K("7")]);
-  expect((await collectDependencyGenerationsV1(root,{commands:()=>[],freeFraction:()=>1,dryRun:false})).retired.map(row=>row.key)).toEqual([K("8"),K("c")]);
-  expect(readdirSync(join(root,"j"))).toEqual([K("7")]);
-  unlinkSync(link);
-  expect((await collectDependencyGenerationsV1(root,{commands:()=>[],freeFraction:()=>1,dryRun:false})).retired.map(row=>row.key)).toEqual([K("7")]);
+  make(K("1"),true,99999);make(K("2"),true,99999);
+  symlinkSync(join(root,"j",K("1"),"node_modules"),join(workspace,"node_modules"));
+  registerDependencyConsumerV1(root,workspace,[{scope:".",generation:FULL("2"),links:["node_modules"]}]);
+  expect(readBoundDependencyGenerationsV1(root)).toEqual([K("1"),K("2")]);
+  unlinkSync(join(workspace,"node_modules"));symlinkSync(join(root,"j",K("2"),"node_modules"),join(workspace,"node_modules"));
+  expect(readBoundDependencyGenerationsV1(root)).toEqual([K("2")]);
  }finally{rmSync(root,{recursive:true,force:true});rmSync(workspace,{recursive:true,force:true});}
 });
 
@@ -282,5 +302,58 @@ test("read-only inspection and dry-run preserve dead holds and declare pin uncer
   expect(dry.retired).toEqual(fixture.expectedCandidates);expect(existsSync(dead)).toBe(true);expect(existsSync(live)).toBe(true);
   const oracle=spawnSync("python3",["-I","-c","import json,sys; v=json.load(sys.stdin); print(json.dumps([{'key':v['dead'],'reason':'superseded'}]))"],{input:JSON.stringify(fixture),encoding:"utf8"});
   expect(oracle.status).toBe(0);expect(inspection.candidates).toEqual(JSON.parse(oracle.stdout));
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+const FULL=(c:string)=>c.repeat(64),LANE=(root:string,key:string,scope:string,pinned:boolean,stamp:number,shape:"neutral"|"legacy"="neutral",consumer?:string)=>{
+ const directory=join(root,"j",K(key));
+ mkdirSync(join(directory,"node_modules"),{recursive:true});writeFileSync(join(directory,"node_modules","x.js"),"1");
+ const source=shape==="neutral"?join(dependencyConsumerNeutralRootV1(root),scope,"node_modules"):join(tmpdir(),"legacy-checkout",scope,"node_modules");
+ writeFileSync(join(directory,policy.readyMarker),JSON.stringify({scope,generation:FULL(key),bindings:[{sourceDirectory:source,targetDirectory:join(directory,"node_modules")}]}));
+ if(pinned)registerDependencyConsumerV1(root,consumer!,[{scope:scope+"/"+key,generation:FULL(key),links:[]}]);
+ const at=new Date(Date.now()-stamp*1000);utimesSync(join(directory,policy.readyMarker),at,at);utimesSync(directory,at,at);
+};
+
+test("dead generations equal the python oracle on every fixture row",()=>{
+ const oracle=spawnSync("python3",["-I",join(import.meta.dirname,"🐍️dead-roots.py")],{input:JSON.stringify(deadCases),encoding:"utf8"});expect(oracle.status,oracle.stderr).toBe(0);
+ const expected=JSON.parse(oracle.stdout) as {dead:string[];bound:string[]}[];
+ deadCases.cases.forEach((row,index)=>{
+  const{root}=store(),consumer=mkdtempSync(join(tmpdir(),"dgd-"));
+  try{
+   row.generations.forEach((generation,position)=>LANE(root,generation.key,generation.scope,generation.pinned,99999-position,generation.shape as "neutral"|"legacy",consumer));
+   const facts=readDependencyBindingFactsV1(root)!;
+   expect(readDeadDependencyGenerationsV1(root,facts.consumers).map(dead=>dead.key.slice(0,1)),row.name).toEqual(expected[index]!.dead);
+   expect(facts.bound.map(key=>key.slice(0,1)).sort(),row.name).toEqual(expected[index]!.bound);
+  }finally{rmSync(root,{recursive:true,force:true});rmSync(consumer,{recursive:true,force:true});}
+ });
+});
+
+test("a pointer that names a generation of a vanished lane moves to the live generation of its scope and the dead one is retired at once, even without pressure",async()=>{
+ const{root}=store();
+ try{
+  rmSync(join(root,"pointer"),{recursive:true});
+  const consumer=mkdtempSync(join(tmpdir(),"dgd-"));LANE(root,"a","hub",false,99999);LANE(root,"b","hub",true,99999,"neutral",consumer);LANE(root,"c","other",true,99999,"neutral",consumer);
+  writeConcurrentPointerV1(root,sealConcurrentPointerV1(null,"hub",FULL("a"),1000,111));
+  writeConcurrentPointerV1(root,sealConcurrentPointerV1(null,"other",FULL("c"),1000,222));
+  const dry=await collectDependencyGenerationsV1(root,{commands:()=>[],freeFraction:()=>1,dryRun:true});
+  expect(dry.retired.map(row=>row.key)).toEqual([K("a")]);expect(readConcurrentPointersV1(root).find(pointer=>pointer.scope==="hub")!.generation).toBe(FULL("a"));
+  const done=await collectDependencyGenerationsV1(root,{commands:()=>[],freeFraction:()=>1,dryRun:false});
+  expect(done.retired).toEqual([{key:K("a"),reason:"superseded"}]);
+  expect(readdirSync(join(root,"j")).sort()).toEqual([K("b"),K("c")]);
+  const hub=readConcurrentPointersV1(root).find(pointer=>pointer.scope==="hub")!;
+  expect(hub.generation).toBe(FULL("b"));expect(hub.bytes).toBe(111);expect(hub.retired.map(row=>row.generation)).toEqual([FULL("a")]);
+  expect(readConcurrentPointersV1(root).find(pointer=>pointer.scope==="other")!.generation).toBe(FULL("c"));
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a dead generation whose pointer cannot be rewritten stays, because a pointer still names it",async()=>{
+ const{root}=store();
+ try{
+  rmSync(join(root,"pointer"),{recursive:true});
+  const consumer=mkdtempSync(join(tmpdir(),"dgd-"));LANE(root,"a","hub",false,99999);LANE(root,"b","hub",true,99999,"neutral",consumer);
+  writeConcurrentPointerV1(root,sealConcurrentPointerV1(null,"hub",FULL("a"),1000,1));
+  expect(repointDeadDependencyGenerationsV1(root,[{key:K("a"),scope:"hub",replacement:FULL("b"),replacementKey:K("b")}],5000)).toEqual(["hub"]);
+  expect(readConcurrentPointersV1(root)[0]!.generation).toBe(FULL("b"));
+  expect(repointDeadDependencyGenerationsV1(root,[{key:K("a"),scope:"hub",replacement:FULL("b"),replacementKey:K("b")}],6000)).toEqual([]);
  }finally{rmSync(root,{recursive:true,force:true});}
 });

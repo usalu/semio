@@ -9,7 +9,12 @@
         "version": 1,
         "lockName": "Cargo.lock",
         "manifestName": "Cargo.toml",
-        "excludedFolders": ["target", "node_modules", ".git", ".cache"],
+        "excludedFolders": [
+          "target",
+          "node_modules",
+          ".git",
+          ".cache"
+        ],
         "concurrency": 4
       }
     },
@@ -26,6 +31,49 @@
         "refused": {
           "en": "Snapshot capture refused: the Cargo lockfile of {root} cannot be settled offline: {detail}",
           "de": "Snapshot-Erfassung abgelehnt: Die Cargo-Sperrdatei von {root} lässt sich offline nicht abgleichen: {detail}"
+        }
+      }
+    },
+    "ScopedFixture": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "files",
+          "manifests",
+          "owners",
+          "roots"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "manifests": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "owners": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "roots": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         }
       }
     }

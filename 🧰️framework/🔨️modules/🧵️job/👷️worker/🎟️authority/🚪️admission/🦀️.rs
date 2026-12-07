@@ -34,4 +34,4 @@ impl<J:InteractiveJob> OriginalWorkerJobAdmission<J>{
   self.binding=None;self.closing=false;Self::metadata(cx)?;Ok(InteractiveJobCloseStep::Complete{progress:RetainedCloneProgress{copied_items:1,..Default::default()}})
  }
 }
-impl<J> Drop for OriginalWorkerJobAdmission<J>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"worker admission reached Drop before its genuine paid close")}}
+impl<J> Drop for OriginalWorkerJobAdmission<J>{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"worker admission reached Drop before its genuine paid close")}}

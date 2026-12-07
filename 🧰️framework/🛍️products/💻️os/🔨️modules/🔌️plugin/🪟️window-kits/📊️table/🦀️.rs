@@ -544,10 +544,31 @@ impl TableWindowKit {
         row_label: &str,
         column_label: &str,
         column_total: usize,
-        mut column: impl FnMut(usize) -> UiAssemblyResult<Label>,
+        column: impl FnMut(usize) -> UiAssemblyResult<Label>,
         actions_label: Option<&str>,
         row_total: usize,
         mut row: impl FnMut(usize, std::ops::Range<usize>) -> UiAssemblyResult<BuiltNode>,
+        picks: Option<&TablePicks<'_>>,
+    ) -> UiAssemblyResult<BuiltNode> {
+        Self::render_indexed_matrix_picking_prepared_with_id(
+            windows, id, label, row_label, column_label, column_total, column, actions_label, row_total,
+            |_, _| Ok(()), |index, columns, _| row(index, columns), picks,
+        )
+    }
+
+    /// 🧭️ Prepares one value from the exact admitted viewport before its rows are built.
+    pub fn render_indexed_matrix_picking_prepared_with_id<T>(
+        windows: &TreeWindows<'_>,
+        id: &str,
+        label: &str,
+        row_label: &str,
+        column_label: &str,
+        column_total: usize,
+        mut column: impl FnMut(usize) -> UiAssemblyResult<Label>,
+        actions_label: Option<&str>,
+        row_total: usize,
+        prepare: impl FnOnce(std::ops::Range<usize>, std::ops::Range<usize>) -> UiAssemblyResult<T>,
+        mut row: impl FnMut(usize, std::ops::Range<usize>, &T) -> UiAssemblyResult<BuiltNode>,
         picks: Option<&TablePicks<'_>>,
     ) -> UiAssemblyResult<BuiltNode> {
         TreeWindows::admit_key(id)?;
@@ -562,8 +583,11 @@ impl TableWindowKit {
         let per_row_records = column_slice.len.saturating_add(2).max(1);
         let row_cap = (windows.nodes_remaining() / per_row_records).max(1);
         let row_slice = windows.sliced_capped(&row_path, true, row_total, row_cap);
+        let rows = row_slice.offset..row_slice.offset + row_slice.len;
+        let columns = column_slice.offset..column_slice.offset + column_slice.len;
+        let prepared = prepare(rows, columns.clone())?;
         let mut headers = UiFixedList::default();
-        for index in column_slice.offset..column_slice.offset + column_slice.len {
+        for index in columns.clone() {
             headers.try_push(column(index)?).map_err(|_| ui_assembly_error("table-window.columns"))?;
         }
         let builder = table(Label::try_from(label).map_err(|_| ui_assembly_error("table-window.label"))?, headers)
@@ -590,8 +614,7 @@ impl TableWindowKit {
             }
             None => builder,
         };
-        let columns = column_slice.offset..column_slice.offset + column_slice.len;
-        let builder = tree_window_indexed_rows(builder, windows, id, &row_slice, |index| row(index, columns.clone()))?;
+        let builder = tree_window_indexed_rows(builder, windows, id, &row_slice, |index| row(index, columns.clone(), &prepared))?;
         let builder = match windows.stamp(&row_path, &row_slice) {
             Some(window) => builder.window(window),
             None => builder,

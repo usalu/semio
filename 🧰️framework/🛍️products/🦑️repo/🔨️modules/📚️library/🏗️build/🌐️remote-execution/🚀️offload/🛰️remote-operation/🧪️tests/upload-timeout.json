@@ -10,5 +10,17 @@
     "en": "Action upload timed out.",
     "de": "Zeitüberschreitung beim Hochladen des Auftrags."
   },
-  "otherWorker": "worker-1"
+  "otherWorker": "worker-1",
+  "stages": [
+    {
+      "stage": "missing",
+      "en": "Action upload timed out. Last stage: checking content.",
+      "de": "Zeitüberschreitung beim Hochladen des Auftrags. Letzte Phase: Inhalte prüfen."
+    },
+    {
+      "stage": "write",
+      "en": "Action upload timed out. Last stage: uploading content.",
+      "de": "Zeitüberschreitung beim Hochladen des Auftrags. Letzte Phase: Inhalte hochladen."
+    }
+  ]
 }

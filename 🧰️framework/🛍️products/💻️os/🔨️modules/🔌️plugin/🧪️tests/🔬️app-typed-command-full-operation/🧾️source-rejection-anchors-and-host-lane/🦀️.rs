@@ -277,6 +277,21 @@
         assert!(gesture<unit.find("self.settle_gesture_slot(operation,").expect("the gesture settles"),"before the gesture settlement retries");
     }
 
+    /// 🩺️ A press, scrub or typing admission that declines unfunded names its gate, and the press and scrub ones print the settled quote they needed beside the grant the turn had left, so an admission starved of retained items is proven by its own numbers (ticket 26/11/22, browser `patchNode`/`patchMaterial`: `gate=none` for 10 890 silent units).
+    #[test]
+    fn a_declined_settlement_admission_names_its_gate_quote_and_grant() {
+        let source=instance_source();
+        let helper=slice(&source,"fn note_admission_decline","
+}
+");
+        assert!(helper.contains("cx.note_silent_gate(gate,None)")&&helper.contains("original_construction_settled_quote::<O>")&&helper.contains("cx.retained_grant()"),"the decline records its gate, its settled quote and the grant");
+        for gate in ["tool-settlement:press-admission-declined","tool-settlement:scrub-admission-declined","tool-settlement:typing-admission-declined","tool-settlement:press-writer-blocked-follow-present","tool-settlement:press-writer-blocked-scrub-dispatch-present","tool-settlement:press-writer-blocked-no-follow","tool-settlement:press-phase-unfunded"]{assert!(source.contains(gate),"{gate} is named");}
+        let settle=slice(&source,"pub fn settle_press","pub fn settle_tool_operation");
+        assert!(settle.contains("owner.phase_name()")&&settle.contains("the press settlement cannot admit its writer"),"a press settlement that spent nothing, or whose writer admission is blocked, returns a named wait instead of a silent advance");
+        assert!(!source.contains("follow_wait_exhausted")&&!source.contains("follow_writer_waits"),"no follow patience mechanism remains: it never fired on the stalled path");
+    }
+
+
     /// ⏸️ A blur or a freeze that meets a press, gesture or typing slot the tool follow holds a retained read on is deferred by
     /// its ledger instead of dropped (ledger law `🔗️read/🧪️tests/⏸️deferred`): the host lane requests the refold that makes the
     /// follow return the read, and every follow step that may return one settles the deferred aborts right after it, so the

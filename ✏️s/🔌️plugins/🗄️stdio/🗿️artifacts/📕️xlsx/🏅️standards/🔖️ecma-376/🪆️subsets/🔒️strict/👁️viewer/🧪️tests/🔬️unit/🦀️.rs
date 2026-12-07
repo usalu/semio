@@ -17,3 +17,12 @@ async fn viewer_declares_the_main_window() {
     let def = create_xlsx_strict_viewer();
     assert!(def.window_kinds.iter().any(|w| w.id == main::WINDOW_KIND_ID));
 }
+
+#[semio_framework_async_macros::async_test]
+async fn worksheet_navigator_and_grid_are_distinct_registered_windows() {
+    let definition = create_xlsx_strict_viewer();
+    for id in ["framework.window.tree", "framework.window.table"] {
+        let window = definition.window_kinds.iter().find(|window| window.id == id).expect("separate worksheet window is registered");
+        assert!(window.interactions.iter().any(|interaction| interaction.as_str() == "worksheets"));
+    }
+}

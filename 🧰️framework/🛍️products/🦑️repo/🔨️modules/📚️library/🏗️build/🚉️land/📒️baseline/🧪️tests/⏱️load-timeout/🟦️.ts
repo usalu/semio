@@ -1,4 +1,4 @@
-/** ⏱️ Contract: a test file whose every failing test hit its per-test timeout while the measured host load was high, and that passes when it runs once more against the same stage, is a load timeout: not a stage-caused red and not silently green, a bilingual warning names it. A timeout on a host without load, a timeout that repeats, a failure beside a timeout and a red the live tree shares are judged by the ordinary rules.
+/** ⏱️ Contract: a test file whose every failing test hit its per-test timeout while the measured host load was high, and that passes when it runs once more against the same stage, is a load timeout: not a stage-caused red and not silently green, a bilingual warning names it. A timeout without a live baseline, a timeout on a host without load, a timeout that repeats, a failure beside a timeout and a red the live tree shares are judged by the ordinary rules.
  * @see ../../🧬️schema/🔣️.json */
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
@@ -11,7 +11,7 @@ import fixture from "./🔣️.json";
 const FILE="lib/🧪️tests/🟦️.ts",python=testPythonV1(),here=import.meta.dir;
 const busy:LandBaselineHostV1={load:80,cpus:10},idle:LandBaselineHostV1={load:3,cpus:10};
 const failure=(names:readonly string[],timedOut:readonly string[]):LandTestFailureV1=>({file:FILE,names,timedOut,detail:"d"});
-const split=(row:LandTestFailureV1,host:LandBaselineHostV1,rerun:boolean[],language:"en"|"de"="en",live:"passed"|"failed"="passed")=>{
+const split=(row:LandTestFailureV1,host:LandBaselineHostV1,rerun:boolean[],language:"en"|"de"="en",live:"passed"|"failed"|"unknown"="passed")=>{
  const asked:(readonly string[])[]=[],port:LandBaselinePortV1=async request=>request.files.map(file=>({file,status:live,names:live==="failed"?[...row.names]:[],cached:true}));
  const retry=async(files:readonly string[])=>{asked.push(files);return new Set(rerun.shift()===true?files:[]);};
  return landBaselineSplitV1({failures:[row],port,language,retry,host:()=>host}).then(result=>({...result,asked}));
@@ -55,4 +55,11 @@ test("a timeout that the live tree shares is a live red and is never run again, 
  const port:LandBaselinePortV1=async request=>request.files.map(file=>({file,status:"passed" as const,names:[],cached:true}));
  const bare=await landBaselineSplitV1({failures:[failure(["slow one"],["slow one"])],port,language:"en",host:()=>busy});
  expect(bare.refused.map(row=>row.file)).toEqual([FILE]);expect(bare.loadTimeouts).toEqual([]);
+});
+
+test("a timeout without a live verdict keeps the stage blocked even under host load",async()=>{
+ const result=await split(failure(["slow one"],["slow one"]),busy,[true],"en","unknown");
+ expect(result.asked).toEqual([]);expect(result.refused.map(row=>row.file)).toEqual([FILE]);
+ expect(result.unverified).toEqual([]);expect(result.loadTimeouts).toEqual([]);
+ expect(result.suffix.get(FILE)).toContain("no verdict on the live tree");
 });

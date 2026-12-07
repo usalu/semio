@@ -2,7 +2,7 @@
   "version": 1,
   "cases": [
     {
-      "id": "authored-composite-zoom-in",
+      "id": "navigator-zoom-with-linked-composite",
       "camera": {
         "x": 40,
         "y": -20,
@@ -24,13 +24,17 @@
       ],
       "deltaY": -120,
       "expected": {
-        "x": 20.909090909090907,
-        "y": -30.454545454545467,
+        "x": 37.27272727272727,
+        "y": -21.81818181818182,
         "zoom": 2.2
+      },
+      "recenter": {
+        "x": 10.0,
+        "y": -40.0
       }
     },
     {
-      "id": "missing-composite-viewport",
+      "id": "navigator-zoom-without-composite-extent",
       "camera": {
         "x": -15,
         "y": 30,
@@ -49,9 +53,13 @@
       ],
       "deltaY": 120,
       "expected": {
-        "x": 39.44444444444446,
-        "y": 63.333333333333314,
+        "x": -27.22222222222223,
+        "y": 18.888888888888886,
         "zoom": 0.45
+      },
+      "recenter": {
+        "x": 95.0,
+        "y": 130.0
       }
     },
     {
@@ -77,9 +85,13 @@
       ],
       "deltaY": -80,
       "expected": {
-        "x": 30,
-        "y": -10,
+        "x": 30.0,
+        "y": -10.0,
         "zoom": 32
+      },
+      "recenter": {
+        "x": 28.75,
+        "y": -10.0
       }
     },
     {
@@ -105,10 +117,16 @@
       ],
       "deltaY": 80,
       "expected": {
-        "x": -40,
-        "y": 55,
+        "x": -40.0,
+        "y": 55.0,
         "zoom": 0.05
+      },
+      "recenter": {
+        "x": -40.0,
+        "y": 55.0
       }
     }
-  ]
+  ],
+  "linkedCompositeId": "raster-composite-split-right",
+  "relinkedCompositeId": "composite-other-split"
 }

@@ -204,6 +204,25 @@ for c in corpus["dedupe"]:
             kept.append(p)
     if sorted(kept) != sorted(c["expected"]):
         failures.append("dedupe")
+# 🧾 Independently match the corpus's basename ignore patterns and size threshold.
+import sqlite3
+git = corpus["git"]
+rules = git["files"][".gitignore"].splitlines()
+with sqlite3.connect(":memory:") as db:
+    db.execute("create table rules(pattern text)")
+    db.executemany("insert into rules values (?)", [(rule,) for rule in rules if not rule.endswith("/")])
+    directories = {rule[:-1] for rule in rules if rule.endswith("/")}
+    ignored = []
+    for name in git["files"]:
+        parents = name.split("/")[:-1]
+        if any(segment in directories for segment in parents):
+            continue
+        if db.execute("select exists(select 1 from rules where ? glob pattern)", (name.split("/")[-1],)).fetchone()[0]:
+            ignored.append(name)
+    oversized = sorted(name for name in ignored if git["sizes"].get(name, 0) > 100 * 1024**2
+                       and not any(name.startswith(folder + "/") for folder in git["ticketRoots"]))
+    if oversized != sorted(row["path"] for row in git["oversized"]):
+        failures.append("exact oversized paths")
 shutil.rmtree(root, ignore_errors=True)
 
 print(json.dumps({"failures": failures}))

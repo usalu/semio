@@ -1,5 +1,6 @@
 //! ✏️ ✏️ Layout play app commands command — `add-page`.
 
+use crate::canvas::active_page;
 use semio_plugin::{NoConfig, NoConfigMutation};
 use crate::modes::edit::windows::blueprint::config::current;
 use semio_s_artifact_layout_layout_mutations_content::create_page::CreatePage;
@@ -15,12 +16,11 @@ pub struct AddPage {}
 
 pub fn handle(_payload: &AddPage, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &ConfigView<'_, NoConfig>) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> {
     let document = doc.snapshot;
-    let config = current(cfg);
-    let template = document.pages.iter().find(|page| page.id == config.active_page_id).or_else(|| document.pages.first());
+    let template = active_page(document, &current(cfg));
     let (width, height, spread_id, parent_page_id, margins, columns) = template.map_or((595.0, 842.0, "spread-1".into(), None, PageMargins { top: 48.0, right: 36.0, bottom: 48.0, left: 36.0 }, PageColumns { count: 1, gutter: 0.0 }), |page| {
         (page.width, page.height, page.spread_id.clone(), page.parent_page_id.clone(), page.margins.clone(), page.columns.clone())
     });
-    let page_id = format!("page-{}", document.pages.len() + 1);
+    let page_id = doc.operation()?.entity_id("page", "add-page")?;
     let layer_id = format!("layer-{page_id}");
     let index = document.pages.len();
     let page = semio_s_artifact_layout_layout_model::Page {background_drawing:None,
@@ -41,5 +41,13 @@ pub fn handle(_payload: &AddPage, doc: &ArtifactView<'_, LayoutSnapshot>, cfg: &
     Ok(Emit {
         artifact_mutations: vec![LayoutMutation::CreatePage(CreatePage { page, index: Some(index) })],
         ..Default::default()
+    })
+}
+
+/// 🪪 The page identity emitted by the command, also used to focus its invoking window.
+pub fn created_page_id(mutations: &[LayoutMutation]) -> Option<&str> {
+    mutations.iter().find_map(|mutation| match mutation {
+        LayoutMutation::CreatePage(created) => Some(created.page.id.as_str()),
+        _ => None,
     })
 }

@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "filePathsHex": [
+    "61ff2e7273",
+    "61efbfbd2e7273",
+    "6d697373696e67ff2e7273",
+    "626164ff2f68696464656e2e7273",
+    "626164efbfbd2f72696768742e7273",
+    "6f6e6c79802f68696464656e2e7273"
+  ],
+  "directoryNames": ["a�.rs", "bad�"],
+  "folderNames": ["bad�"],
+  "queries": [
+    {
+      "scope": "",
+      "files": [
+        "a�.rs",
+        "bad�/right.rs"
+      ]
+    },
+    {
+      "scope": "missing�.rs",
+      "files": []
+    },
+    {
+      "scope": "bad�",
+      "files": [
+        "bad�/right.rs"
+      ]
+    },
+    {
+      "scope": "only�",
+      "files": []
+    },
+    {
+      "scope": "a�.rs",
+      "files": [
+        "a�.rs"
+      ]
+    }
+  ]
+}

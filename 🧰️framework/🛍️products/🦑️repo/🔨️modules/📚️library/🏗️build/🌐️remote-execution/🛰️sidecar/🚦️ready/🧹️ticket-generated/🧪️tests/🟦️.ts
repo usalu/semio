@@ -2,12 +2,12 @@
  * @see ../🟦️.ts */
 import{expect,test}from"bun:test";
 import{spawn,spawnSync}from"node:child_process";
-import{closeSync,existsSync,ftruncateSync,mkdirSync,mkdtempSync,openSync,readFileSync,rmSync,symlinkSync,utimesSync,writeFileSync}from"node:fs";
+import{closeSync,existsSync,ftruncateSync,mkdirSync,mkdtempSync,openSync,readFileSync,rmSync,symlinkSync,utimesSync,writeFileSync,writeSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{compileIgnoreV1}from"../../../../../../../../🔨️modules/🤝️shared-worktree/🚧️boundary/🟦️.ts";
 import{LOCAL_OUTPUT_POLICY_V1 as limits}from"../../../../../../🧼️workspace-cleanup/🏠️local-outputs/🟦️.ts";
-import{TICKET_GENERATED_POLICY_V1 as policy,createTicketGeneratedSweepV1,sweepTicketGeneratedV1,ticketGeneratedFoldersV1,ticketGeneratedPressureV1}from"../🟦️.ts";
+import{TICKET_GENERATED_POLICY_V1 as policy,createTicketGeneratedSweepV1,sweepTicketGeneratedV1,ticketGeneratedEntriesV1,ticketGeneratedFoldersV1,ticketGeneratedPressureV1}from"../🟦️.ts";
 
 const quiet={holders:async()=>[] as number[],audit:()=>{}};
 const HOUR=3600000,NOW=Date.UTC(2026,10,27,12,0,0);
@@ -56,7 +56,7 @@ test("the sweep removes exactly the folders that an independent walk finds idle,
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-test("an open ticket loses nothing, not a big, long idle folder on a short volume either, whatever holds or does not hold it",async()=>{
+test("an open ticket within its cap loses nothing, not a big, long idle sparse folder on a short volume either, whatever holds or does not hold it",async()=>{
  const root=mkdtempSync(join(tmpdir(),"ticket-generated-open-")),base=join(root,".🧬semio",ticket);
  try{
   const make=(name:string,hoursAgo:number,size:number)=>{
@@ -291,5 +291,118 @@ test("with a real git repository the sweep keeps a folder that holds an index en
   expect(names(found)).toMatchObject({OLD:["kept","tracked"],NOFE0F:["removed","age"]});
   expect(existsSync(join(root,".🧬semio",ticket,"OLD/🗑️generated/target/a.o"))).toBe(true);
   expect(existsSync(join(root,".🧬semio",ticket,"NOFE0F/🗑generated/x"))).toBe(false);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+const KIB=1024,CAP=700*KIB,capped={...limits,openCapBytes:CAP};
+const lanes=(name:string,status:string="open",extraHours:number=0):{root:string;base:string;folder:string;entry:(lane:string)=>string}=>{
+ const root=mkdtempSync(join(tmpdir(),"ticket-generated-trim-")),base=join(root,".🧬semio",ticket,name),folder=join(base,"🗑️generated");
+ mkdirSync(folder,{recursive:true});writeFileSync(join(base,"🎫️ticket.json"),JSON.stringify({status}));
+ const put=(lane:string,hoursAgo:number,size:number,file:string="out.bin")=>{
+  const path=lane.includes(".")?join(folder,lane):join(folder,lane,"deep",file);mkdirSync(join(path,".."),{recursive:true});
+  const handle=openSync(path,"w");writeSync(handle,Buffer.alloc(size,7));closeSync(handle);
+  const when=(NOW-hoursAgo*HOUR)/1000;utimesSync(path,when,when);
+  for(let dir=join(path,"..");dir.length>folder.length;dir=join(dir,".."))utimesSync(dir,when,when);
+ };
+ put("note.log",100+extraHours,10);put("L1",48+extraHours,300*KIB);put("L2",30+extraHours,300*KIB);put("L3",12+extraHours,300*KIB);put("L4",1+extraHours,300*KIB);
+ const old=(NOW-(100+extraHours)*HOUR)/1000;utimesSync(folder,old,old);utimesSync(base,old,old);
+ return{root,base,folder,entry:lane=>join(folder,lane)};
+};
+const trimOracle=(folder:string,nowSeconds:number,idleSeconds:number,capBytes:number):string[]=>{
+ const run=spawnSync("python3",["-I","-c","import os,sys,json\nfolder,now,idle,cap=sys.argv[1],float(sys.argv[2]),float(sys.argv[3]),int(sys.argv[4])\nrows=[]\nfor name in os.listdir(folder):\n p=os.path.join(folder,name);newest=os.lstat(p).st_mtime;total=0\n for r,ds,fs in os.walk(p):\n  newest=max([newest,os.lstat(r).st_mtime]+[os.lstat(os.path.join(r,f)).st_mtime for f in fs])\n  for f in fs:total+=os.lstat(os.path.join(r,f)).st_blocks*512\n if not os.path.isdir(p):total=os.lstat(p).st_blocks*512\n rows.append((newest,name,total))\nrows.sort()\nsum_=sum(r[2] for r in rows);out=[]\nfor newest,name,total in rows:\n if sum_<=cap:break\n if now-newest>=idle:\n  out.append(name);sum_-=total\nprint(json.dumps(out))",folder,String(nowSeconds),String(idleSeconds),String(capBytes)],{encoding:"utf8"});
+ expect(run.status,run.stderr).toBe(0);
+ return JSON.parse(run.stdout);
+};
+const rowsOf=(rows:readonly{path:string;state:string;reason?:string}[])=>rows.filter(row=>row.path.includes("/🗑️generated/")).map(row=>[row.path.split("/🗑️generated/")[1],row.state,row.reason]);
+
+test("an open ticket over its cap loses exactly the idle entries an independent walk picks, the longest rested first, and stops once it is within the cap",async()=>{
+ const{root,folder,entry}=lanes("OPEN");
+ try{
+  const expected=trimOracle(folder,NOW/1000,limits.openEntryIdleMilliseconds/1000,CAP);
+  expect(expected).toEqual(["note.log","L1","L2"]);
+  const lines:string[]=[],found=await sweepTicketGeneratedV1(root,{...quiet,now:()=>NOW,limits:capped,report:line=>lines.push(line)});
+  expect(rowsOf(found)).toEqual(expected.map(name=>[name,"removed","trim"]));
+  for(const name of expected)expect(existsSync(entry(name))).toBe(false);
+  for(const name of["L3","L4"])expect(existsSync(entry(name))).toBe(true);
+  expect(existsSync(folder)).toBe(true);
+  expect(found.find(row=>row.path.endsWith("/L1"))).toMatchObject({files:1,bytes:300*KIB,idleHours:48});
+  expect(found.find(row=>row.path.endsWith("/🗑️generated")&&row.reason==="open-ticket")).toBeDefined();
+  expect(lines).toHaveLength(3);expect(lines[1]).toContain("over its 700 KiB cap");expect(lines[1]).toContain("liegt über seiner Grenze");
+  const again=await sweepTicketGeneratedV1(root,{...quiet,now:()=>NOW,limits:capped});
+  expect(rowsOf(again)).toEqual([]);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("a trim never touches an entry something holds, one whose holders are unknown, one with a tracked file or a live writer, and a dry run removes nothing",async()=>{
+ const made:string[]=[],fresh=()=>{const lane=lanes("OPEN");made.push(lane.root);return lane;};
+ try{
+  const a=fresh(),held=await sweepTicketGeneratedV1(a.root,{...quiet,now:()=>NOW,limits:capped,holders:async(_ticket,path)=>path===a.entry("L1")?[4242]:[]});
+  expect(rowsOf(held)).toEqual([["note.log","removed","trim"],["L1","kept","held"],["L2","removed","trim"],["L3","removed","trim"]]);
+  expect(held.find(row=>row.path.endsWith("/L1"))!.pids).toEqual([4242]);
+  expect(existsSync(a.entry("L1"))).toBe(true);expect(existsSync(a.entry("L4"))).toBe(true);
+  const b=fresh(),unknown=await sweepTicketGeneratedV1(b.root,{...quiet,now:()=>NOW,limits:capped,holders:async()=>null});
+  expect(rowsOf(unknown)).toEqual(["note.log","L1","L2","L3"].map(name=>[name,"kept","holders-unknown"]));
+  for(const name of["note.log","L1","L2","L3","L4"])expect(existsSync(b.entry(name))).toBe(true);
+  const c=fresh(),tracked=await sweepTicketGeneratedV1(c.root,{...quiet,now:()=>NOW,limits:capped,tracked:async(_root,path)=>path===c.entry("L1")?["x"]:[]});
+  expect(rowsOf(tracked)).toEqual([["note.log","removed","trim"],["L1","kept","tracked"],["L2","removed","trim"],["L3","removed","trim"]]);
+  expect(existsSync(c.entry("L1"))).toBe(true);
+  const d=fresh(),writers=await sweepTicketGeneratedV1(d.root,{...quiet,now:()=>NOW,limits:capped,tracked:async()=>[],writers:()=>[31]});
+  expect(rowsOf(writers)).toEqual(["note.log","L1","L2","L3"].map(name=>[name,"kept","writers-live"]));
+  for(const name of["note.log","L1","L2","L3","L4"])expect(existsSync(d.entry(name))).toBe(true);
+  const e=fresh(),lines:string[]=[],dry=await sweepTicketGeneratedV1(e.root,{...quiet,now:()=>NOW,limits:capped,tracked:async()=>[],writers:()=>[],dryRun:true,report:line=>lines.push(line)});
+  expect(rowsOf(dry)).toEqual([["note.log","would-remove","trim"],["L1","would-remove","trim"],["L2","would-remove","trim"]]);expect(lines[0]).toContain("Würde");
+  for(const name of["note.log","L1","L2","L3","L4"])expect(existsSync(e.entry(name))).toBe(true);
+ }finally{for(const root of made)rmSync(root,{recursive:true,force:true});}
+});
+
+test("a short volume trims entries by the pressure limit, a calm one keeps the rested-too-little ones, and a closed ticket's folder is still removed whole",async()=>{
+ const{root,entry}=lanes("OPEN"),short={freeBytes:16*2**30,totalBytes:475*2**30},calm={freeBytes:200*2**30,totalBytes:475*2**30};
+ try{
+  const calmRows=await sweepTicketGeneratedV1(root,{...quiet,now:()=>NOW,limits:{...capped,openCapBytes:CAP/2},volume:()=>calm});
+  expect(rowsOf(calmRows).map(row=>row[0])).toEqual(["note.log","L1","L2","L3"]);
+  expect(existsSync(entry("L4"))).toBe(true);
+  const shortRows=await sweepTicketGeneratedV1(root,{...quiet,now:()=>NOW,limits:{...capped,openCapBytes:CAP/4},volume:()=>short});
+  expect(rowsOf(shortRows)).toEqual([["L4","removed","trim"]]);
+ }finally{rmSync(root,{recursive:true,force:true});}
+ const closed=lanes("CLOSED","closed",100);
+ try{
+  const rows=await sweepTicketGeneratedV1(closed.root,{...quiet,now:()=>NOW,limits:capped});
+  expect(rows.map(row=>[row.state,row.reason])).toEqual([["removed","age"]]);expect(existsSync(closed.folder)).toBe(false);
+ }finally{rmSync(closed.root,{recursive:true,force:true});}
+});
+
+test("a real process that names an entry of an open ticket's folder holds that entry and nothing else",async()=>{
+ if(process.platform==="win32")return;
+ const{root,entry}=lanes("OPEN"),child=spawn("sh",["-c","sleep 30; true",entry("L1")],{stdio:"ignore"});
+ try{
+  await new Promise(done=>setTimeout(done,200));
+  const found=await sweepTicketGeneratedV1(root,{now:()=>NOW,audit:()=>{},limits:capped});
+  expect(rowsOf(found)).toEqual([["note.log","removed","trim"],["L1","kept","held"],["L2","removed","trim"],["L3","removed","trim"]]);
+  expect(found.find(row=>row.path.endsWith("/L1"))!.pids).toContain(child.pid!);
+  expect(existsSync(entry("L1"))).toBe(true);
+ }finally{child.kill();rmSync(root,{recursive:true,force:true});}
+});
+
+test("the entry measure counts physical bytes like an independent block walk, never follows a link, counts a sparse image by what it holds, and is no basis once the budget ends",async()=>{
+ const{root,folder}=lanes("OPEN");
+ try{
+  const handle=openSync(join(folder,"sparse.img"),"w");ftruncateSync(handle,3*2**30);closeSync(handle);
+  symlinkSync(root,join(folder,"link"));
+  const measured=await ticketGeneratedEntriesV1(folder,{budget:1000}),by=Object.fromEntries(measured.entries.map(row=>[row.name,row]));
+  expect(measured.complete).toBe(true);
+  expect(by["L1"]).toMatchObject({files:1,bytes:300*KIB});
+  expect(by["sparse.img"]!.bytes).toBeLessThan(2**20);
+  expect(by["link"]!.files).toBe(1);expect(by["link"]!.bytes).toBeLessThan(2**14);
+  if(process.platform!=="win32"){
+   const run=spawnSync("python3",["-I","-c","import os,sys,json\nf=sys.argv[1];print(json.dumps({n:sum(os.lstat(os.path.join(r,x)).st_blocks*512 for r,_,fs in os.walk(os.path.join(f,n)) for x in fs) for n in ['L1','L2','L3','L4']}))",folder],{encoding:"utf8"});
+   expect(run.status,run.stderr).toBe(0);
+   const walked=JSON.parse(run.stdout) as Record<string,number>;
+   for(const[name,bytes]of Object.entries(walked))expect(by[name]!.bytes,name).toBe(bytes);
+  }
+  expect((await ticketGeneratedEntriesV1(folder,{budget:2})).complete).toBe(false);
+  const controller=new AbortController();controller.abort();
+  expect((await ticketGeneratedEntriesV1(folder,{budget:1000,signal:controller.signal})).complete).toBe(false);
+  const found=await sweepTicketGeneratedV1(root,{...quiet,now:()=>NOW,limits:capped,entryBudget:2});
+  expect(found.map(row=>row.state)).toEqual(["unknown"]);expect(existsSync(join(folder,"L1"))).toBe(true);
  }finally{rmSync(root,{recursive:true,force:true});}
 });

@@ -56,6 +56,11 @@ export function autoReclaimDueV1(availableBytes:number,rule:RustImageReclaimRule
 /** 🎯️ The bytes a due reclaim must free to reach the target, none while not due. Pure. */
 export function autoReclaimDemandBytesV1(availableBytes:number,rule:RustImageReclaimRuleV1):number{return autoReclaimDueV1(availableBytes,rule)?Math.max(0,rule.targetAvailableBytes-availableBytes):0;}
 
+function imageHasRoom(availableBytes:number,rule:RustImageReclaimRuleV1):boolean{return availableBytes>=rule.softAvailableBytes*policy.roomPercent/100;}
+function stampStillFresh(stamp:number|undefined,at:number,availableBytes:number,rule:RustImageReclaimRuleV1):boolean{
+ return stamp!==undefined&&at-stamp<(imageHasRoom(availableBytes,rule)?policy.roomyCooldownMilliseconds:policy.stillDueCooldownMilliseconds);
+}
+
 /** 💬️ One operator message with its placeholders filled. */
 export function autoReclaimTextV1(kind:keyof typeof messages,parameters:Readonly<Record<string,string|number>>,language:"en"|"de"):string{return messages[kind][language].replace(/\{(\w+)\}/gu,(_,name:string)=>String(parameters[name]??""));}
 
@@ -110,7 +115,7 @@ async function runFlight(options:RustImageReclaimRequestV1,signal:AbortSignal):P
  if(!first.unmeasured&&typeof options.rule==="function")rule=options.rule(first.volumeBytes);
  if(first.unmeasured||!autoReclaimDueV1(first.freeBytes,rule))return{outcome:"not-due",availableBytes:first.freeBytes,freedBytes:0};
  const key=options.root,cooled=cooling.get(key),locks=rustImageReclaimDirectoryV1(options.root),stamped=readReclaimStampV1(locks);
- if(cooled!==undefined&&now()-cooled<policy.cooldownMilliseconds||stamped!==undefined&&now()-stamped<policy.stillDueCooldownMilliseconds)return{outcome:"cooling",availableBytes:first.freeBytes,freedBytes:0};
+ if(cooled!==undefined&&now()-cooled<policy.cooldownMilliseconds||stampStillFresh(stamped,now(),first.freeBytes,rule))return{outcome:"cooling",availableBytes:first.freeBytes,freedBytes:0};
  options.report(text("due",{free:gib(first.freeBytes)}));
  let claim:ClaimV1|undefined,announced=false;
  const proceeded=(reason:"reasonRoom"|"reasonTimeout",freeBytes:number):RustImageReclaimResultV1=>{options.report(text("proceeding",{reason:autoReclaimTextV1(reason,{},language),free:gib(freeBytes)}));return{outcome:"proceeded",availableBytes:freeBytes,freedBytes:0};};
@@ -125,7 +130,7 @@ async function runFlight(options:RustImageReclaimRequestV1,signal:AbortSignal):P
     announced=true;lastWaiting=now();const holder=(options.holder??claimHolderV1)(locks,policy.claim),phase=readReclaimPhaseV1(locks);
     options.report(text("waiting",{holder:holder?.command?.split(" ").slice(1,3).join(" ")||"?",pid:holder?.pid??phase?.pid??"?",phase:phase?.phase??"?",held:Math.round((now()-(phase?.atMs??holder?.atMs??now()))/1000),waited:Math.round(waited/1000),maximum:Math.round(policy.joinMaximumMilliseconds/1000),free:gib(current.freeBytes)}));
    }
-   if(current.freeBytes>=rule.softAvailableBytes*policy.roomPercent/100)return proceeded("reasonRoom",current.freeBytes);
+   if(imageHasRoom(current.freeBytes,rule))return proceeded("reasonRoom",current.freeBytes);
    if(waited>=policy.joinMaximumMilliseconds)return proceeded("reasonTimeout",current.freeBytes);
    await sleep(policy.joinPollMilliseconds,signal);
    const meanwhile=read();
@@ -135,7 +140,7 @@ async function runFlight(options:RustImageReclaimRequestV1,signal:AbortSignal):P
   if(!autoReclaimDueV1(before.freeBytes,rule))return{outcome:announced?"joined":"not-due",availableBytes:before.freeBytes,freedBytes:0};
   signal.throwIfAborted();
   const completed=readReclaimStampV1(locks);
-  if(completed!==undefined&&now()-completed<policy.stillDueCooldownMilliseconds)return{outcome:"cooling",availableBytes:before.freeBytes,freedBytes:0};
+  if(stampStillFresh(completed,now(),before.freeBytes,rule))return{outcome:"cooling",availableBytes:before.freeBytes,freedBytes:0};
   let lastProgress=-Infinity;
   const progress=(stage:string,done:number,total:number)=>{const at=now();writeReclaimPhaseV1(locks,stage,at);if(at-lastProgress<policy.progressMilliseconds)return;lastProgress=at;options.report(text("progress",{stage,done,total}));};
   const demandBytes=autoReclaimDemandBytesV1(before.freeBytes,rule);

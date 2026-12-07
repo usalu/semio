@@ -6,6 +6,7 @@ import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
 import {brokerWouldWaitV1,recallProvenanceV1,replayCachedUnitV1} from "../../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️broker/🟦️.ts";
 import {ADMISSION_POLICY_V1,sourceKlocV1,startAdmissionBrokerV1,unitKeyV1,type AdmitRequestV1,type RecallRequestV1,type UnitObservationV1,type UnitRecordV1} from "../../../🟦️.ts";
 import requests from "../../🧫️fixtures/🔣️.json" with {type:"json"};
@@ -15,7 +16,7 @@ import targetFixture from "../../../../🧩️component-pass/🧵️job-slots/�
 const MiB=1048576,GiB=1024*MiB,base=requests.requests.valid[0]! as unknown as AdmitRequestV1,pass={id:"wasm-release-00",profile:"release",target:"wasm32-wasip2"};
 const unit=(crate:string):AdmitRequestV1=>({...base,crate,package:crate.replaceAll("_","-"),crateTypes:["lib"],target:"host",externs:[],pid:1});
 const historyOf=(crates:readonly string[],peakBytes:number)=>new Map<string,readonly UnitObservationV1[]>(crates.map(crate=>[unitKeyV1(unit(crate),pass.profile),[{v:1,key:unitKeyV1(unit(crate),pass.profile),peakRssBytes:peakBytes,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}]]));
-const margin=Math.floor(16*GiB*ADMISSION_POLICY_V1.available.marginBasisPoints/10000);
+const margin=Math.floor(corpus.physicalStatus.totalGiB*GiB*ADMISSION_POLICY_V1.available.marginBasisPoints/10000);
 
 type Client={rows:Record<string,unknown>[];verdict:(count:number)=>Promise<boolean>;send:(row:object)=>void;close:()=>void};
 const connect=(endpoint:string,request:AdmitRequestV1|RecallRequestV1):Promise<Client>=>new Promise((done,fail)=>{
@@ -107,16 +108,17 @@ test("a build script sizes its Rust mounts and retains the directory estimate if
 });
 
 test("a unit that does not fit is not started, and starts when the availability rises",async()=>{
- let available=3*GiB;const broker=await open({now:()=>1_000_000,available:()=>available,warden:()=>"calm",cancels:()=>[]},["semio_a"]);
+ let available=corpus.physicalStatus.availableGiB*GiB;const broker=await open({now:()=>1_000_000,available:()=>available,warden:()=>"calm",cancels:()=>[]},["semio_a"],corpus.physicalStatus.peakGiB*GiB);
  try{
   const client=await connect(broker.endpoint,unit("semio_a"));
   expect(await client.verdict(1)).toBe(false);
   await settle();resample(broker);await settle();
-  expect(broker.stats()).toMatchObject({running:0,waiting:1});
+  expect(broker.stats()).toMatchObject({running:0,waiting:1,physicalHolds:{available:1,warden:0,swap:0,spendableBytes:available-margin}});
+  using db=new Database(":memory:");expect(db.query("select ?1 - ?2 as spendable").get(available,margin)).toEqual({spendable:broker.stats().physicalHolds.spendableBytes});
   expect(client.rows).toHaveLength(1);
   available=2*GiB*1.15+margin+1;resample(broker);
   expect(await client.verdict(2)).toBe(true);
-  expect(broker.stats()).toMatchObject({running:1,waiting:0});
+  expect(broker.stats()).toMatchObject({running:1,waiting:0,physicalHolds:{available:0,warden:0,swap:0,spendableBytes:null}});
   client.close();
  }finally{await broker.close();}
 });
@@ -138,9 +140,9 @@ test("a warden at guard or danger holds every start, even if available memory is
   const client=await connect(broker.endpoint,unit("semio_a"));
   expect(await client.verdict(1)).toBe(false);
   clock+=10*ADMISSION_POLICY_V1.available.waitMilliseconds;resample(broker);await settle();
-  expect(broker.stats()).toMatchObject({running:0,waiting:1});
+  expect(broker.stats()).toMatchObject({running:0,waiting:1,physicalHolds:{available:0,warden:1,swap:0,spendableBytes:null}});
  level="danger";resample(broker);await settle();
-  expect(broker.stats()).toMatchObject({running:0,waiting:1});
+  expect(broker.stats()).toMatchObject({running:0,waiting:1,physicalHolds:{available:0,warden:1,swap:0,spendableBytes:null}});
   level="calm";resample(broker);
   expect(await client.verdict(2)).toBe(true);
   client.close();
@@ -154,7 +156,7 @@ test("an idle broker holds low memory past its wait bound during active swap and
   expect(await client.verdict(1)).toBe(false);
   clock+=ADMISSION_POLICY_V1.available.waitMilliseconds;
   broker.observe({nonRustcBytes:0,swapOutBytesPerSecond:ADMISSION_POLICY_V1.swapOutBytesPerSecond+1});
-  expect(broker.stats()).toMatchObject({running:0,waiting:1});
+  expect(broker.stats()).toMatchObject({running:0,waiting:1,physicalHolds:{available:0,warden:0,swap:1,spendableBytes:null}});
   expect(lines.at(-1)).toContain("host is actively swapping");
   resample(broker);
   expect(await client.verdict(2)).toBe(true);
@@ -376,29 +378,41 @@ test("the fitting head takes priority before a queued follower",async()=>{
  }finally{await broker.close();}
 });
 
-test("primary native link waits for physical room even after forced rescue and resumes when it fits",async()=>{
- let available=margin+3*GiB,clock=1_000_000;
- const logs:string[]=[];
+test("a primary native link that fits the whole parent grant starts at once while nothing of the broker runs, whatever the host spare is",async()=>{
+ const available=margin+3*GiB,clock=1_000_000;
  const request={...unit("cold_native"),primary:true,crateTypes:["bin"],emitsLink:true};
- const broker=await grantOpen({log:line=>logs.push(line),parentMemoryAllowanceBytes:8*GiB,now:()=>clock,available:()=>available,warden:()=>"calm",cancels:()=>[],bounds:{stallMilliseconds:100}},{});
+ const broker=await grantOpen({parentMemoryAllowanceBytes:8*GiB,now:()=>clock,available:()=>available,warden:()=>"calm",cancels:()=>[],bounds:{stallMilliseconds:100}},{});
  try{
   const {v:_v,op:_op,pass:_pass,pid:_pid,...facts}=request;
   const env={SEMIO_UNIT_CACHE_BROKER_REPLAY:"on",[ADMISSION_POLICY_V1.brokerEnvironment]:broker.endpoint,[ADMISSION_POLICY_V1.passEnvironment]:request.pass};
+  expect(await brokerWouldWaitV1(env,facts)).toBe(false);
+  const client=await connect(broker.endpoint,request);expect(await client.verdict(1)).toBe(true);
+  expect(broker.stats()).toMatchObject({running:1,waiting:0,predictedRunningBytes:4*GiB});client.close();
+ }finally{await broker.close();}
+});
+
+test("a primary native link waits for physical room while another unit of the broker runs and resumes when it fits",async()=>{
+ let available=margin+3*GiB;
+ const request={...unit("cold_native"),primary:true,crateTypes:["bin"],emitsLink:true};
+ const broker=await grantOpen({parentMemoryAllowanceBytes:8*GiB,available:()=>available,warden:()=>"calm",cancels:()=>[],bounds:{stallMilliseconds:100}},{small:200});
+ try{
+  const first=await connect(broker.endpoint,unit("small"));expect(await first.verdict(1)).toBe(true);
+  const {v:_v,op:_op,pass:_pass,pid:_pid,...facts}=request;
+  const env={SEMIO_UNIT_CACHE_BROKER_REPLAY:"on",[ADMISSION_POLICY_V1.brokerEnvironment]:broker.endpoint,[ADMISSION_POLICY_V1.passEnvironment]:request.pass};
   expect(await brokerWouldWaitV1(env,facts)).toBe(true);
-  const client=await connect(broker.endpoint,request);expect(await client.verdict(1)).toBe(false);
-  clock+=ADMISSION_POLICY_V1.available.waitMilliseconds*10;broker.observe({nonRustcBytes:0,swapOutBytesPerSecond:null});await settle();
-  expect(broker.stats()).toMatchObject({running:0,waiting:1});
-  expect(logs.some(line=>line.includes("selected for the next solo admission check")&&line.includes("für die nächste Einzelzulassung ausgewählt"))).toBe(true);
-  available=margin+4*GiB;broker.observe({nonRustcBytes:0,swapOutBytesPerSecond:null});
+  const client=await connect(broker.endpoint,{...request,pid:2});expect(await client.verdict(1)).toBe(false);
+  broker.observe({nonRustcBytes:0,swapOutBytesPerSecond:null});await settle();
+  expect(broker.stats()).toMatchObject({running:1,waiting:1});
+  available=margin+8*GiB;broker.observe({nonRustcBytes:0,swapOutBytesPerSecond:null});
   for(let spin=0;spin<100&&!client.rows.some(row=>row.admitted===true);spin++)await new Promise(done=>setTimeout(done,10));
-  expect(client.rows.some(row=>row.admitted===true)).toBe(true);expect(broker.stats().predictedRunningBytes).toBe(4*GiB);client.close();
+  expect(client.rows.some(row=>row.admitted===true)).toBe(true);expect(broker.stats()).toMatchObject({running:2,waiting:0});first.close();client.close();
  }finally{await broker.close();}
 });
 
 test("cold component broker forecasts use their own target even after another target was queried",async()=>{
  const oracle=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️targets.py",import.meta.url))],{input:JSON.stringify(targetFixture),encoding:"utf8"});
  expect(oracle.status,oracle.stderr).toBe(0);expect(JSON.parse(oracle.stdout)).toEqual(targetFixture.brokerCases.map(row=>row.expected));
- const rows=targetFixture.history.map(row=>({v:1,key:row.key,peakRssBytes:row.peak*MiB,outputBytes:0,wallMs:100,cpuMs:100,remainingMs:0,atMs:1,lines:0}));
+ const rows=targetFixture.history.map(row=>({v:1 as const,key:row.key,peakRssBytes:row.peak*MiB,outputBytes:0,wallMs:100,cpuMs:100,remainingMs:0,atMs:1,lines:0}));
  const history=new Map(rows.map(row=>[row.key,[row]])),broker=await open({history,available:()=>16*GiB,warden:()=>"calm",cancels:()=>[]},[]);
  try{
   for(const {target,expected} of targetFixture.brokerCases){
@@ -408,4 +422,16 @@ test("cold component broker forecasts use their own target even after another ta
    client.close();await settle();
   }
  }finally{await broker.close();}
+});
+
+
+test("physical hold snapshot uses the same decision and clears on freeze or removal",async()=>{
+ let available=16*GiB;const broker=await open({available:()=>available,warden:()=>"calm",cancels:()=>[]},["semio_first","semio_second"],corpus.physicalStatus.peakGiB*GiB);
+ try{const first=await connect(broker.endpoint,unit("semio_first"));expect(await first.verdict(1)).toBe(true);available=corpus.physicalStatus.runningAvailableGiB*GiB;const second=await connect(broker.endpoint,unit("semio_second"));expect(await second.verdict(1)).toBe(false);await settle();const snapshot=broker.stats();using db=new Database(":memory:");const oracle=db.query("select ?1-?2-max(0,?3-?4) as spendable").get(available,margin,snapshot.predictedRunningBytes,snapshot.chargedRunningBytes) as {spendable:number};expect(snapshot.physicalHolds).toEqual({available:1,warden:0,swap:0,spendableBytes:oracle.spendable});
+ broker.observe({nonRustcBytes:0,swapOutBytesPerSecond:ADMISSION_POLICY_V1.swapOutBytesPerSecond+1});expect(broker.stats().frozen).toBe(true);expect(broker.stats().physicalHolds).toEqual({available:0,warden:0,swap:0,spendableBytes:null});resample(broker);expect(broker.stats().physicalHolds.available).toBe(1);second.close();await settle();expect(broker.stats().physicalHolds).toEqual({available:0,warden:0,swap:0,spendableBytes:null});first.close();}finally{await broker.close();}
+});
+
+
+test("unknown physical headroom remains unknown for a strict final",async()=>{
+ const request={...unit("strict_unknown"),primary:true,crateTypes:["bin"],emitsLink:true},broker=await open({strictFinals:true,available:()=>undefined,warden:()=>"calm",cancels:()=>[]},[]);try{const client=await connect(broker.endpoint,request);expect(await client.verdict(1)).toBe(false);expect(broker.stats().physicalHolds).toEqual({available:1,warden:0,swap:0,spendableBytes:null});client.close();await settle();expect(broker.stats().physicalHolds.available).toBe(0);}finally{await broker.close();}
 });

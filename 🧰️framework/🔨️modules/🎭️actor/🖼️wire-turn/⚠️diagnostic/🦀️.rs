@@ -75,7 +75,7 @@ impl OperationDiagnosticPublication{
  pub fn acknowledge(&mut self,token:TypedOperationResultToken)->bool{if self.awaiting!=Some(token){return false}self.awaiting=None;self.acknowledged=true;true}
  pub fn begin_close(&mut self){self.closing=true;if let Some(cursor)=self.encoder.as_mut(){cursor.begin_close()}}
  #[cfg(test)]
- fn original_rows(&self)->Option<&[Diagnostic]>{self.input.as_ref().map(|rows|rows.as_slice()).or_else(||self.original.as_ref().and_then(|owner|if owner.terminal_is_empty(){None}else{Some(owner.borrow().get().as_slice())}))}
+ fn original_rows(&self)->Option<&[Diagnostic]>{self.input.as_ref().map(|rows|rows.as_slice()).or_else(||self.admission.as_ref().and_then(StagedSourceAdmission::original_authority).map(Vec::as_slice)).or_else(||self.original.as_ref().and_then(|owner|if owner.terminal_is_empty(){None}else{Some(owner.borrow().get().as_slice())}))}
 }
 impl Drop for OperationDiagnosticPublication{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"operation diagnostics reached Drop before exact ACK and original retirement")}}
 #[cfg(test)]

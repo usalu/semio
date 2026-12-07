@@ -1,6 +1,6 @@
 //! 📋️ Builds and renders the report for the admitted physical source inventory.
 
-use super::{cargo_locks,crates,derive,inventory,peaks,policy,rust_probes};
+use super::{cargo_locks,crates,derive,inventory,module_paths,peaks,policy,rust_probes};
 use serde_json::{Value,json};
 use std::{cmp::Ordering,collections::{HashMap,HashSet},path::Path,sync::LazyLock};
 
@@ -228,6 +228,11 @@ pub(super) fn measure(root:&Path,source:&inventory::Inventory,observations:peaks
     let mut lookup=crates::Crates::new(root,cancelled);
     let mut known=memory(root,source,&observations,&aggregates,&mut lookup,&mut emit,cancelled)?;
     for row in cargo_locks::check(root,&source.manifests,cancelled)?{emit(row);}
+    for mount in module_paths::check(root,&module_paths::scope(root,&source.files,cancelled),cancelled)?{
+        emit(json!({"kind":"module","code":"path-missing","subject":format!("{} {}",mount.file,mount.path),
+            "file":mount.file,"item":mount.path,"line":mount.line,"status":"over",
+            "detail":{"module":mount.module,"target":mount.candidates}}));
+    }
     let mut truncated=rows.len()>maximum||source.truncated;
     rows.truncate(maximum);
     let mut over=rows.iter().filter(|row|row["status"]=="over").count();

@@ -57,12 +57,12 @@ pub(super) fn bounded_native_edit_reduce<E: BoundedNativeEditingEditor>(
     _interaction: &kernel::InteractionState,
     _hover: &semio_plugin::app::InteractionHoverState,
     _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<E>>>,
-    _operation: &AppOperationContext,
+    operation: &AppOperationContext,
 ) -> Result<Emit<E::Mutation, E::ConfigMutation, E::DraftMutation>, Fault> {
     if !E::NATIVE_TOOL_IDS.contains(&E::command_id(command)) {
         return Err(edit_fault("bounded-native-edit.command-mismatch", "bounded native edit factory received a command for another tool"));
     }
-    E::native_edit_mutations(command, snapshot)
+    E::finalize_edit_emission(E::native_edit_mutations(command, snapshot)?, snapshot, operation)
 }
 
 pub fn admit_bounded_native_command<C: OpBinary>(command: &C, maximum_bytes: usize) -> Result<usize, Fault> {
@@ -252,10 +252,10 @@ fn snapshot_edit_reduce<E: SnapshotEditingEditor>(
     _interaction: &kernel::InteractionState,
     _hover: &semio_plugin::app::InteractionHoverState,
     _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<E>>>,
-    _operation: &AppOperationContext,
+    operation: &AppOperationContext,
 ) -> Result<Emit<E::Mutation, E::ConfigMutation, E::DraftMutation>, Fault> {
     let event = E::snapshot_edit_event(command).ok_or_else(|| edit_fault("stdio.snapshot-edit.command-mismatch", "snapshot edit factory received a native command"))?;
-    E::snapshot_edit_emit(event, snapshot)
+    E::finalize_edit_emission(E::snapshot_edit_emit(event, snapshot)?, snapshot, operation)
 }
 
 pub(super) fn snapshot_edit_contextual_once<T>(consumed:&mut bool,cx:&mut semio_framework_job::StepContext<'_>,reduce:impl FnOnce(&mut semio_framework_job::StepContext<'_>)->Result<T,Fault>)->Result<T,Fault>{
@@ -274,7 +274,8 @@ impl<E:SnapshotEditingEditor> semio_plugin::retained_command::ArtifactCommandWor
     fn step(&mut self,input:&semio_plugin::retained_command::ArtifactCommandInputs<'_,EditorApp<E>>,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_plugin::retained_command::ArtifactCommandWorkStep<EditorApp<E>>,semio_framework_job::OriginalTurnFailure>{
         snapshot_edit_contextual_once(&mut self.consumed,cx,|cx|{
             let event=E::snapshot_edit_event(input.command).ok_or_else(||edit_fault("stdio.snapshot-edit.command-mismatch","snapshot edit factory received a native command"))?;
-            E::snapshot_edit_emit_in_context(event,input.snapshot,cx).map(semio_plugin::retained_command::ArtifactCommandWorkStep::Complete)
+            let emit=E::snapshot_edit_emit_in_context(event,input.snapshot,cx)?;
+            E::finalize_edit_emission(emit,input.snapshot,input.operation).map(semio_plugin::retained_command::ArtifactCommandWorkStep::Complete)
         }).map_err(semio_framework_job::OriginalTurnFailure::from)
     }
 }

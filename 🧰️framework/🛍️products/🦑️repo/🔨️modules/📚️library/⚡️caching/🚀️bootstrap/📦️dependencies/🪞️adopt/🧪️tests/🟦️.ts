@@ -208,7 +208,7 @@ test("adopt key and ready laws: the generation key is install-relevant and the r
  const inputs=text("inspectJavascriptDependencyInputsReadV1");
  expect(inputs).toContain('key!=="workspaces"&&!javascriptDependencyInertManifestFieldsV1.has(key)');
  expect(inputs).toContain("manifest=Object.fromEntries(Object.entries(JSON.parse(capture(rootPath)");
- expect(inputs.indexOf("javascriptDependencyInertManifestFieldsV1.has(key)")).toBeLessThan(inputs.indexOf("const hash=createHash"));
+ expect(inputs.indexOf("javascriptDependencyInertManifestFieldsV1.has(key)")).toBeLessThan(inputs.indexOf("const generation=javascriptDependencyContentKeyV1("));
  expect(source).toContain("new Set(adoptProtocolV1.adopt.inertManifestFields)");
  const ready=text("javascriptDependencySourceOwnerReadyReceiptV1");expect(ready).toContain('version:4,purpose:"current-dependency-source-owner-ready"');expect(ready).not.toContain("executionSha256");
  expect(text("readJavascriptDependencySourceOwnerReadyV1")).not.toContain("executionSha256");

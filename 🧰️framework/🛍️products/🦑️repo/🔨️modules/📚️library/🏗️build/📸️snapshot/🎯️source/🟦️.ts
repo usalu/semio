@@ -20,25 +20,31 @@ const hashV1=(path:string):string=>createHash("sha256").update(readFileSync(path
 const bytesV1=(left:string,right:string):number=>Buffer.compare(Buffer.from(left),Buffer.from(right));
 const placeV1=(root:string,path:string):string=>join(root,...path.split("/"));
 
+/** 🚫️ A refusal the front door states and answers with exit code 2 instead of starting the command. */
+export class SnapshotRefusalV1 extends Error{}
+
 /** 🗣️ A refusal stated in the chosen language, or in both when none is chosen (no default language). */
-export function snapshotSourceRefusalV1(environment:NodeJS.ProcessEnv,key:SnapshotTextKeyV1,values:Readonly<Record<string,string>>={}):Error{
+export function snapshotSourceRefusalV1(environment:NodeJS.ProcessEnv,key:SnapshotTextKeyV1,values:Readonly<Record<string,string>>={}):SnapshotRefusalV1{
  const languages=environment.SEMIO_LANGUAGE==="de"?["de"] as const:environment.SEMIO_LANGUAGE==="en"?["en"] as const:["en","de"] as const;
- return Error(languages.map(language=>snapshotTextV1(language,key,values)).join("\n"));
+ return new SnapshotRefusalV1(languages.map(language=>snapshotTextV1(language,key,values)).join("\n"));
 }
 
-/** ✂️ Takes `--source=<snapshot|live>` (or `--source <value>`) out of the arguments before the `--` tail: the remaining arguments never contain it, so no later reader needs to know it. A value outside the two, or two disagreeing values, is refused in both languages. */
-export function takeSnapshotSourceOptionV1(argv:readonly string[],environment:NodeJS.ProcessEnv={}):Readonly<{argv:readonly string[];choice?:SnapshotSourceKindV1}>{
- const boundary=argv.indexOf("--"),head=boundary<0?argv:argv.slice(0,boundary),tail=boundary<0?[]:argv.slice(boundary),kept:string[]=[],values:string[]=[];
+/** 📌️ A pin of `--snapshot` or `SEMIO_SOURCE_SNAPSHOT_REUSE`: `last` or one full digest. */
+export const snapshotPinV1=(value:string):boolean=>/^(last|sha256:[a-f0-9]{64})$/u.test(value);
+
+/** ✂️ Takes `--source=<snapshot|live>` and `--snapshot=<last|digest>` (or the same with a space) out of the arguments before the `--` tail: the remaining arguments never contain them, so no later reader needs to know them. A value outside the allowed ones, or two disagreeing values of one option, is refused in both languages. */
+export function takeSnapshotSourceOptionV1(argv:readonly string[],environment:NodeJS.ProcessEnv={}):Readonly<{argv:readonly string[];choice?:SnapshotSourceKindV1;pin?:string}>{
+ const boundary=argv.indexOf("--"),head=boundary<0?argv:argv.slice(0,boundary),tail=boundary<0?[]:argv.slice(boundary),kept:string[]=[],values:Record<"source"|"snapshot",string[]>={source:[],snapshot:[]};
  for(let index=0;index<head.length;index++){
-  const word=head[index]!;
-  if(word==="--source")values.push(head[++index]??"");
-  else if(word.startsWith("--source="))values.push(word.slice(9));
-  else kept.push(word);
+  const word=head[index]!,name=/^--(source|snapshot)(=|$)/u.exec(word);
+  if(name===null)kept.push(word);
+  else values[name[1] as "source"|"snapshot"].push(name[2]==="="?word.slice(name[0].length):head[++index]??"");
  }
- if(!values.length)return {argv};
- const choice=values[0];
- if(choice!=="snapshot"&&choice!=="live"||values.some(value=>value!==choice))throw snapshotSourceRefusalV1(environment,"source.invalid",{value:values.join(",")});
- return {argv:[...kept,...tail],choice};
+ const [choice]=values.source,[pin]=values.snapshot;
+ if(choice!==undefined&&(choice!=="snapshot"&&choice!=="live"||values.source.some(value=>value!==choice)))throw snapshotSourceRefusalV1(environment,"source.invalid",{value:values.source.join(",")});
+ if(pin!==undefined&&(!snapshotPinV1(pin)||values.snapshot.some(value=>value!==pin)))throw snapshotSourceRefusalV1(environment,"pin.invalid",{value:values.snapshot.join(",")});
+ if(choice===undefined&&pin===undefined)return {argv};
+ return {argv:[...kept,...tail],...choice===undefined?{}:{choice:choice as SnapshotSourceKindV1},...pin===undefined?{}:{pin}};
 }
 
 type OwnerV1=Readonly<{name:string;root:string;manifest:string}>;

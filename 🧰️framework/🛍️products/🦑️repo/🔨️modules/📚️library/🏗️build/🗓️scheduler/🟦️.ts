@@ -54,11 +54,24 @@ const live=(job:SchedulerJobV1):[string,TicketV1][]=>Object.entries(job.tickets)
 const rank=(_policy:SchedulerPolicyV1,priority:SchedulerPriorityV1|"top"):number=>-hostPriorityOrderV1(priority);
 const cost=(policy:SchedulerPolicyV1,reserveMegabytes:number):number=>Math.max(policy.minimumCostMilli,Math.floor(reserveMegabytes*1000/policy.referenceMegabytes));
 
+function finishedParts(job:SchedulerJobV1,parts:Readonly<Record<string,SchedulerExitV1>>):Record<string,SchedulerExitV1>{
+ const explicit=Object.entries(parts).filter(([ticket])=>Object.hasOwn(job.tickets,ticket));
+ if(job.group===undefined)return Object.fromEntries(explicit);
+ const byPart=new Map<string,SchedulerExitV1>();
+ for(const [ticket,exit] of explicit){
+  const part=job.tickets[ticket]!.part;
+  if(part===undefined)continue;
+  const previous=byPart.get(part);
+  byPart.set(part,previous===undefined||previous===exit?exit:"split");
+ }
+ return Object.fromEntries([...explicit,...live(job).flatMap(([ticket,{part}])=>part===undefined||Object.hasOwn(parts,ticket)?[]:[[ticket,byPart.get(part)??"split"] as const])]);
+}
+
 const closeGroup=(state:SchedulerStateV1,job:SchedulerJobV1):void=>{if(job.group!==undefined&&state.groupJob?.[job.group]===job.id)delete state.groupJob[job.group];};
 function finish(policy:SchedulerPolicyV1,state:SchedulerStateV1,job:SchedulerJobV1,exit:SchedulerExitV1,at:number,observedPeakMegabytes?:number,reason?:string,parts?:Readonly<Record<string,SchedulerExitV1>>,record:Readonly<{code?:number;output?:string}>={}):void{
  for(const ticket of Object.keys(job.tickets))delete state.ticketJob[ticket];
  delete state.keyJob[job.key];delete state.jobs[job.id];closeGroup(state,job);
- const partExits=parts===undefined?undefined:Object.fromEntries(Object.entries(parts).filter(([ticket])=>ticket in job.tickets));
+ const partExits=parts===undefined?undefined:finishedParts(job,parts);
  const cancelledTickets=Object.entries(job.tickets).filter(([,row])=>row.state==="cancelled").map(([ticket])=>ticket);state.finished.push({jobId:job.id,key:job.key,exit,atMs:at,tickets:Object.keys(job.tickets),...cancelledTickets.length?{cancelledTickets}:{},estimateClass:job.estimateClass,...observedPeakMegabytes===undefined?{}:{observedPeakMegabytes},...reason===undefined||exit==="ok"?{}:{reason},...record.code===undefined?{}:{code:record.code},...record.output===undefined?{}:{output:record.output},...partExits===undefined||Object.keys(partExits).length===0?{}:{partExits}});
  if(state.finished.length>policy.maxFinished)state.finished.splice(0,state.finished.length-policy.maxFinished);
  const agent=state.agents[job.owner];if(agent)agent.lastActive=at;
@@ -142,7 +155,8 @@ export function decideSubmitV1(policy:SchedulerPolicyV1,state:SchedulerStateV1,r
  const existing=state.keyJob[request.key],job=existing===undefined?undefined:state.jobs[existing];
  if(job){
   if(Object.keys(job.tickets).length>=policy.maxAttached)return{events:[],outcome:{kind:"busy",jobId:job.id}};
-  return{events:[{type:"attached",at,jobId:job.id,subscriber:subscriberOf(request)}],outcome:{kind:"attached",jobId:job.id}};
+  const part=job.tickets[job.id]?.part;
+  return{events:[{type:"attached",at,jobId:job.id,subscriber:{...subscriberOf(request),...part===undefined?{}:{part}}}],outcome:{kind:"attached",jobId:job.id}};
  }
  const grouped=request.merge===undefined?undefined:state.groupJob?.[request.merge.group],merged=grouped===undefined?undefined:state.jobs[grouped];
  if(merged?.status==="queued"&&Object.keys(merged.tickets).length<policy.maxAttached&&new Set(Object.values(merged.tickets).flatMap(row=>row.part===undefined?[]:[row.part])).size<policy.maxMergedParts)
@@ -175,7 +189,7 @@ export function liveSilenceBoundMsV1(policy:Pick<SchedulerPolicyV1,"heartbeatTim
  return loadPerCore===undefined||!Number.isFinite(loadPerCore)?cap:Math.min(cap,policy.heartbeatTimeoutMs*(1+2*Math.ceil(Math.max(0,loadPerCore))));
 }
 
-/** ⏱️ Decides everything that is due at `at`: lost heartbeats, expired deadlines, then as many starts as fairness, priority, lanes and the host budget allow (work-conserving: an agent is held to its fair share, the larger of `maxPerAgent` and `maxConcurrent` over the agents with work, only while another agent has queued work that is under its own share; otherwise it may take every free slot, and running jobs are never preempted) (a job marked top starts before every other band, ages no one past it and is never overtaken by a smaller job while it waits for memory); a head that does not fit is backfilled by smaller jobs that fit while it waited less than `agingMs`, reserves strictly until it waited twice `agingMs`, and from then on is backfilled only by jobs that fit beside it once every job that started since it was submitted has ended, so it is never delayed beyond the end of the jobs that ran when it arrived and the host does not idle behind it; while the host `shedding` (the warden suspends or cancels work) nothing starts beside a running job; stale agents are pruned last.
+/** ⏱️ Decides everything that is due at `at`: lost heartbeats, expired deadlines, then as many starts as fairness, priority, lanes and the host budget allow (work-conserving: an agent is held to its fair share, the larger of `maxPerAgent` and `maxConcurrent` over the agents with work, only while another agent has queued work that is under its own share; otherwise it may take every free slot, and running jobs are never preempted) (a job marked top starts before every other band, ages no one past it and is never overtaken by a smaller job while it waits for memory); a head that does not fit, top or not, is also backfilled by light jobs (a class of `backfillClasses` or a reservation of at most `backfillMaxMegabytes`, at most `backfillMaxRunning` of them at once) that fit the budget and the host now and leave room for the head beside every light job that runs (so the head still starts the moment the non-light jobs that block it end, the EASY-backfill bound); a head that does not fit is backfilled by smaller jobs that fit while it waited less than `agingMs`, reserves strictly until it waited twice `agingMs`, and from then on is backfilled only by jobs that fit beside it once every job that started since it was submitted has ended, so it is never delayed beyond the end of the jobs that ran when it arrived and the host does not idle behind it; while the host `shedding` (the warden suspends or cancels work) nothing starts beside a running job; stale agents are pruned last.
  * @see ./🧪️tests/🟦️.ts */
 export function decideTickV1(policy:SchedulerPolicyV1,source:SchedulerStateV1,at:number,host:SchedulerHostV1):SchedulerEventV1[]{
  const state=structuredClone(source),events:SchedulerEventV1[]=[],emit=(event:SchedulerEventV1):void=>{events.push(event);applySchedulerEventV1(policy,state,event);};
@@ -211,6 +225,10 @@ export function decideTickV1(policy:SchedulerPolicyV1,source:SchedulerStateV1,at
   else if(head.top!==true&&policy.agingMs>0&&at-head.submittedAt>=2*policy.agingMs){
    const newer=running.reduce((sum,row)=>sum+(row.startedAt!==undefined&&row.startedAt>=head.submittedAt?row.reserveMegabytes:0),0);
    chosen=pick(policy,state,eligible.filter(job=>job!==head&&fits(job)&&newer+job.reserveMegabytes+head.reserveMegabytes<=host.budgetMegabytes),at);
+  }
+  if(!chosen&&!fits(head)&&policy.backfillMaxRunning>0){
+   const light=(job:SchedulerJobV1):boolean=>(policy.backfillClasses as readonly string[]).includes(job.class)||job.reserveMegabytes<=policy.backfillMaxMegabytes,lights=running.filter(light),held=lights.reduce((sum,row)=>sum+row.reserveMegabytes,0);
+   if(lights.length<policy.backfillMaxRunning)chosen=pick(policy,state,eligible.filter(job=>job!==head&&light(job)&&fits(job)&&held+job.reserveMegabytes+head.reserveMegabytes<=host.budgetMegabytes),at);
   }
   if(!chosen)break;
   emit({type:"started",at,jobId:chosen.id,runner:live(chosen).sort((a,b)=>a[1].order-b[1].order)[0]![0],reserveMegabytes:chosen.reserveMegabytes});

@@ -1,8 +1,11 @@
 //! 📤️ Layout export uses the common original retained producer and one supplied output queue.
 use super::*;
-#[path="🧾️metadata/🦀️.rs"]pub mod metadata;
+pub use semio_s_artifact_layout_layout_export_sources::metadata;
 #[path="🧵️retained/🦀️.rs"]mod retained;
-pub(crate) use retained::drawing::{OriginalExportDrawingRead,OriginalExportDrawingContext,ParentSource};
+#[cfg(test)]
+#[path = "🧪️tests/🦀️wire-page.rs"]
+mod wire_page_tests;
+pub(crate) use semio_s_artifact_layout_layout_export_sources::drawing::{OriginalExportDrawingRead,OriginalExportDrawingContext,ParentSource};
 pub(super) use retained::LayoutOriginalExportWork;
 
 pub struct LayoutExportToolPayload {
@@ -27,6 +30,15 @@ pub struct LayoutExportToolJob {
     pub(super) slot: LayoutPublicationSlot,
     pub(super) pending_download: Option<ArtifactDownloadOutput>,
     pub(super) rejected_download: semio_framework_value::retained_clone::RetainedCloneClose,
+}
+
+
+fn wire_export_matches(kind: LayoutExportKind, prepared_page: Option<&str>, raw_bytes: &[u8]) -> bool {
+    let Ok(command) = <crate::LayoutCommand as protocol::OpBinary>::decode_op(raw_bytes) else { return false };
+    if command.command_id() != kind.tool_id() {
+        return false;
+    }
+    retained::explicit_page_id(&command).is_ok_and(|page| page.is_none_or(|page| prepared_page == Some(page)))
 }
 
 impl LayoutExportToolJob {
@@ -62,20 +74,8 @@ impl LayoutExportToolJob {
     /// faulted at the first byte of every real export, which the shell only showed as an empty
     /// `typed-operation failed:`. Verb and page target must match the reducer-built request.
     fn decoded_wire_command_matches(&self) -> bool {
-        let Ok(command) = <crate::LayoutCommand as protocol::OpBinary>::decode_op(&self.raw_bytes) else { return false };
-        if command.command_id() != self.kind.tool_id() {
-            return false;
-        }
-        let page_id = match &command {
-            crate::LayoutCommand::ExportPng(payload) => payload.page_id.clone(),
-            crate::LayoutCommand::ExportSvg(payload) => payload.page_id.clone(),
-            crate::LayoutCommand::ExportPdf(payload) => payload.page_id.clone(),
-            _ => None,
-        };
-        match self.kind {
-            LayoutExportKind::Package => page_id.is_none(),
-            _ => page_id.as_ref().is_none_or(|page_id| self.pending_request.as_ref().and_then(|request| request.page_id.as_ref()) == Some(page_id)),
-        }
+        let prepared_page = self.pending_request.as_ref().and_then(|request| request.page_id.as_deref());
+        wire_export_matches(self.kind, prepared_page, &self.raw_bytes)
     }
 }
 

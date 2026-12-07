@@ -1,7 +1,7 @@
 //! 📊️ Serves public Semio task cache status under the normal run and language ports.
 
 use super::message_language;
-use crate::repo_cli::{machine_state, run_record::Run, version};
+use crate::repo_cli::{run_record::Run, version};
 use semio_framework_process_stdio::WorkerOutput;
 use semio_framework_repo_task_cache_status as task_status;
 use semio_framework_repo_profile as profile;

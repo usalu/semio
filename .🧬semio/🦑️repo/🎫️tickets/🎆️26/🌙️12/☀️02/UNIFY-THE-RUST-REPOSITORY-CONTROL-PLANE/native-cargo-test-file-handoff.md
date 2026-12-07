@@ -1,0 +1,23 @@
+# Native Cargo Test-File Registry Handoff
+
+A released frontend could bind the live registry and delegate to the retained launcher when native workspace preparation deferred. That path ran the public test-file command with both Cargo worker bindings absent. The process tree showed the ordinary Cargo subprocess directly beneath the retained Bun command. The direct Rust runtime fallback on the earlier release had selected the worker successfully.
+
+The registry handoff now carries an authority issued by the native runtime. A supported live registry and the catalogue-selected public `test-file` build route grant the canonical current executable as the registered Repo tool and the Cargo worker. Both worker bindings are removed for every other handoff. The ordinary registry argument still precedes literal argv, and the worker still checks the exact Original and the registered Cargo command before launching it.
+
+A neutral conformance corpus covers the authorized build, the unclassified launcher, a script argument, other registered build verbs, an unsupported loaded registry, and a literal test-file spelling in a child tail. The Rust law checks the real loaded registry argument and whether inherited worker variables are replaced or removed.
+
+A separate live build-door import failure was repaired in the Cargo relay. Publication now gives each completed Cargo invocation its own reusable `CurrentPhysicalFilesV1` custody over all its provenance observers. This uses the active filesystem owner's existing API. The separately authored persistent digest-memo integration remains outside this repair.
+
+The full CLI library and binary entry point type-checked for Linux ARM64 with the current authority and compiler dependency graph. Its Rust library test unit type-checked with the same Configuration. The separately signed test source closure and public execution attempts are in [CLI Cargo Test Source Closure](cli-test-source-closure.md). A focused macOS library build also compiled the current handoff owner against the real 3295 release dependency frame. Its separately queued final link and public verdict remain in progress.
+
+## Public 4068 diagnostic actor
+
+The actual registered Cargo build for source `4068643389582872210ee4e422af8b334610df97fce2b80b10a754632772e2ae` produced diagnostic executable SHA-256 `86cc0c7f684b596baeecf8b2651de5882a5447340859077d29f88464414fed15`. The release process refused canonical publication against strict source verification, so this executable is private diagnostic evidence. The test driver invokes it through the public command in the live workspace and passes no native provider environment value.
+
+Two actual Bun continuations received the validated provider pointing at the exact diagnostic actor. After the ordinary Cargo grant admitted, the first public request started that executable’s `--run-owned-test-file-cargo-v1` mode as its direct child. The private evidence is in `🗑️generated/routes/cargo-automatic-worker-environment-63024.json`, `cargo-automatic-worker-environment-73940.json`, and `cargo-test-file-automatic-4068-worker.json`. This observed actor is independent of the previously qualified older binary with a fixture-supplied provider.
+
+A parallel request for the same file joined the scheduled public flight. SIGINT exited that follower 130, produced the localized cancellation notice and let the owner continue through the native phase. This establishes cancellation while waiting on a shared request. The active harness SIGINT and native output verdict belong to the separate running phase fixture.
+
+The admitted owner reached the managed prototype Rust image gate, which repeatedly observed less than the required 17.5 GiB free on the host. The fixture deadline delivered SIGINT while that automatic native worker was still preparing. The public command exited 130, emitted no JSON result, and reaped both the private native worker and its Cargo continuation. The full stderr and exit record are in `🗑️generated/cargo-public-l9hjbz4v`. The English and German successful result and active harness cancellation remain gated on completing actual Cargo execution.
+
+The ordinary managed `repo cargo --store=shared --configuration=prototype -- test -p semio-framework-repo-cli --lib registry_bound_test_file_handoff_preserves_only_its_frontend -- --test-threads=1` run completed with one passing native test and 97 filtered tests. It compiled the real CLI test harness after 48 minutes, including the neutral authority cases, and checked a live registry handoff rather than a fixture-assigned provider. A targeted replay of that exact test executable recorded its physical digest and stdout in `🗑️generated/routes/public-cargo-provider-real-cli-law.json`.

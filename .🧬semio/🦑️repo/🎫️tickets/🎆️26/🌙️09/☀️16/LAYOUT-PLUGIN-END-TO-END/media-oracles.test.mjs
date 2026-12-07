@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
-import { validateMedia, compareEditedGeometry, validateCanvasCapture } from "./media-oracles.mjs";
+import { validateMedia, compareEditedGeometry, validateCanvasCapture, countChangedCanvasPixels } from "./media-oracles.mjs";
 import { assertSurfaceHealthy } from "./browser-health.mjs";
 const require = createRequire(import.meta.url);
 const sharp = require("sharp");
@@ -82,4 +82,29 @@ test("actual surface status channels reject malformed or refused payloads withou
       else assert.throws(() => assertSurfaceHealthy(host), undefined, row.name);
     }
   } finally { window.close(); }
+});
+
+test("canvas witnesses count visibly changed pixels and enforce stable dimensions", async () => {
+  const encode = (rgba, width) => sharp(Buffer.from(rgba), { raw: { width, height: 1, channels: 4 } }).png().toBuffer();
+  const baseline = await encode([0, 0, 0, 255, 0, 0, 0, 255], 2);
+  const updated = await encode([8, 0, 0, 255, 0, 0, 0, 245], 2);
+  const single = await encode([0, 0, 0, 255], 1);
+  assert.equal(await countChangedCanvasPixels(baseline, baseline), 0);
+  assert.equal(await countChangedCanvasPixels(baseline, updated), 1);
+  await assert.rejects(countChangedCanvasPixels(baseline, single), /canvas width/);
+});
+
+test("a shell focus edge is outside the canvas content witness", async () => {
+  const shape = { width: 4, height: 4, channels: 4 };
+  const rgba = Buffer.alloc(shape.width * shape.height * shape.channels, 255);
+  const updated = Buffer.from(rgba);
+  updated[(1 * shape.width + 0) * shape.channels] = 0;
+  updated[(2 * shape.width + 2) * shape.channels] = 0;
+  const encode = bytes => sharp(bytes, { raw: shape }).png().toBuffer();
+  const baseline = await encode(rgba);
+  const moved = await encode(updated);
+  const cut = image => sharp(image).extract({ top: 1, left: 1, width: 2, height: 2 }).png().toBuffer();
+  assert.equal(await countChangedCanvasPixels(baseline, moved), 2);
+  assert.equal(await countChangedCanvasPixels(await cut(baseline), await cut(moved)), 1);
+  assert.equal(await countChangedCanvasPixels(baseline, moved, { inset: 1 }), 1);
 });

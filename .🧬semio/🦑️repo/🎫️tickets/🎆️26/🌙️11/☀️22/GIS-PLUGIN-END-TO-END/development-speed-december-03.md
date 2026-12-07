@@ -280,3 +280,46 @@ Expose source-capture and worker-setup times next to test execution. The rendere
 A worker streamed the expected four renderer assertions and a source-cut binding. The originating command requeued and still lacked a terminal result several minutes later. A second worker reseeded a snapshot on another attempt. The standard local route passed all seven tests with 3.5 seconds of execution and 41.5 seconds of admission wait, after its source snapshot. The remote logs on their own do not identify which handoff took the time.
 
 Emit bounded transitions for test exit, result sealing, action completion, output download, receipt validation, and retry reason with the same attempt and cut identity. Treat a validated exit-one result as final and test that it arrives exactly once. Add lost-terminal and cancellation fixtures. Use these measurements to decide where transport, setup, or scheduling changes have the most impact.
+
+## Prove reuse at the producer input boundary
+
+The Surface browser package was built for two different retained roots and its WASM bytes were identical in both. The newly built package also rendered in a separate Chrome session through strict Vite delivery. Add a producer-specific input closure and receipt comparison so a change elsewhere in the whole source capture can reuse this output whenever the actual compiler inputs match. The identical result motivates measuring the producer's closure. Verify input equality independently before allowing reuse.
+
+Use the same compiler policy compatibility check before native Hub compilation and component production. Both entry points now require the schema available to the actual launcher. A read-only check accepted the newer held preview and refused the older Hub cut immediately. Preserve this early check when changing broker or scheduler contracts.
+
+## Give long native builds a durable resume point
+
+The prior signed attempt emitted 2,068 Cargo artifacts before its owner cancelled. Four of six sampled artifact paths were already missing when recovery began. The native orchestration policy gives the issued child a finite four-hour maximum. The outer supervisor lived longer, and the known cancellation record does not establish whether that maximum triggered the stop. Record the deadline and its typed reason next to the exact child start and artifact-plan identity. Hold verified unit results independently of the process under a storage-accounted lease so a legitimate fresh execution can resume from them.
+
+The XLSX source gate correctly stopped the next run before rustc. An advisory closure sweep reproduced the measured failure and surfaced nearby limits. Expose a compile-free check for the exact release graph and report every source-budget failure discovered from the same observation. This keeps the production gate authoritative and avoids one fresh capture per offender.
+
+## Establish coherent inputs for multi-file edits
+
+The journal-backed worksheet-pin check captured a parent module declaration before it had captured the new child directory. Its receipt reported consistency relative to the journal cursor. The explicit fresh physical capture contained all six repair files and admitted the same source graph. Give callers a way to acquire an issued replica barrier for jointly authored files, and surface the observation mode and input completeness in test results. A missing source dependency should identify the exact captured module path and distinguish a graph error from a source generation that observed only part of the edit. [Journal snapshot audit](journal-snapshot-partial-input-audit.md)
+
+The worksheet-pin check then waited 120 seconds for an existing shared compiler unit before starting its own compile. It was cancelled when it began duplicating the active dependency build. Expose a bounded join mode for an eligible, progressing compiler owner so an independent test can share the result and release its unused reservation. Return the terminal outcome and exact unit key to each caller.
+
+## Validate macro dependency contracts before native release compilation
+
+The signed Hub release spent about 2½ hours reaching worksheet-pin. Rust then reported that the aggregate derive depended directly on two crates absent from the package manifest. The same producer had already spent a comparable interval reaching the same crate to expose its noncanonical mutation locations.
+
+Put the derive's canonical-file and direct dependency requirements in a machine-readable contract shared by the proc macro and the source graph validator. At source admission, resolve the exact target and scan only matching derive sites. Validate canonical module paths, the derived variant’s semantic kind against its descriptor, and normal Cargo dependencies, including renamed crate keys and target predicates. Give each failure an owner path and the exact missing declaration. Follow changed crates with a bounded release-config compiler check. Measure time to first actionable diagnostic on the equivalent retained source cut and confirm that the gate rejects the observed failures before the expensive native producer.
+
+
+## Run focused verification on the signed producer’s source cut
+
+The Cargo wrapper verified a fresh listing with zero pending events and byte-equal worksheet-pin inputs. Its managed snapshot and the signed Hub checkout generation use different receipt and hold protocols. The signed launcher verifies the physical checkout, receipt, row digest, and an active hold. The CLI snapshot selector applies to supported build targets, and the managed signed artifact API currently supports build and rustc. An audit found no supported narrow check on the retained signed generation.
+
+Add a bounded managed check entry point that takes the same held checkout capability as the Hub producer. Run the changed package’s type check under the same compiler and relevant feature configuration before native code generation begins. Record the successful check against the cut and invocation identities. Keep release code generation, linking, and browser acceptance as separate proofs. This would eliminate a second source capture and make the result apply to precisely the inputs the signed producer receives.
+
+## Trim broad codec dependencies from narrow type checks
+
+The managed release check of worksheet-pin required both binary-editor and binary-io-registry. The retained manifests show the mandatory chain through xlsx-base-model, zip, and binary, with each link declared as an ordinary dependency. The binary-editor check waited for the fleet, then passed locally after the managed fallback deadline. The next binary unit entered the same queue. This is a package-boundary issue as well as a scheduler issue.
+
+Keep the data model’s ZIP requirements in a small archive contract and place binary editor and IO provider registration in their respective startup owners. Measure the selected Cargo unit graph before and after the split. Report cumulative fleet waits and local memory forecast per unit. For focused checks, compare the supported local-only offload policy under a measured grant with fleet-first routing. Keep separately verified cache access and machine memory admission.
+
+The next focused run used a 4,096 MiB reservation with rustc offload disabled. On a fresh retained listing it finished Cargo in six minutes with 581 local hits, 212 compiled units, and zero fleet offloads. The rerun changed the grant, routing policy, and cache state together. A benchmark should vary those three conditions independently and include setup as well as Cargo time.
+
+## Bind the executable to the captured inputs
+
+A dependency generation changed the live workspace binding while the installed November launcher was still in use, interrupting new repository commands. The previous occurrence also showed that replacing the global launcher could interrupt an older frozen release. Make the capture and job receipt identify a full launcher build and keep that executable available for the hold lifetime. Resolve every nested repo invocation through the same captured executable. Before publishing dependency bindings, exercise real read-only commands through the selected launcher. Help output alone succeeded on a newer launcher that lacked the full command handoff. [Earlier launch failure and recovery](../../☀️29/PLAY-SEMIO-TECH-STATIC-RELEASE-DEPLOY/launcher-source-binding-2026-12-06.md)

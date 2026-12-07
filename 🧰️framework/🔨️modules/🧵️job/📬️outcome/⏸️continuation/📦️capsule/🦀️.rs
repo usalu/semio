@@ -43,4 +43,4 @@ impl OriginalJobContinuation{
   crate::close_original_retained_step(cx,RetirementDemand{release_bytes:size_of::<OriginalReturnFrame>(),depth:1,..Default::default()},|_|{self.frame.take();self.source=None;RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,released_bytes:size_of::<OriginalReturnFrame>(),..Default::default()})),work:1}})
  }
 }
-impl Drop for OriginalJobContinuation{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"owned original continuation retains its exact results or paid frame");}}
+impl Drop for OriginalJobContinuation{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"owned original continuation retains its exact results or paid frame");}}

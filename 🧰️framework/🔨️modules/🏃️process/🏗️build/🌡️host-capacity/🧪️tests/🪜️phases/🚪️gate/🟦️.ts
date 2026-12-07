@@ -82,8 +82,8 @@ test("a lent owner replacement credits its resident memory exactly once and igno
  const database=new Database(":memory:"),now=Date.now(),strict=readHostCapacityPolicyV1({...policy,memory:{...policy.memory,floorBasisPoints:1000,floorMinimumMegabytes:1000,floorMaximumMegabytes:1000,budgetBasisPoints:10000}});
  try{for(const row of rebuildFixture.lentReplacement){
   const sample={...host(),totalMegabytes:row.totalMegabytes,availableMegabytes:row.availableMegabytes},id="rebuild-owner";
-  const grant:HostGrantV1={id,operation:"show",jobs:1,cpu:1,reservedMegabytes:row.observedMegabytes,observedMegabytes:row.observedMegabytes,admittedAtMs:now-1000,lentSinceMs:now-100,pid:1234,bootAtMs:1,rebuildScope:"funding-current"};
-  const waiter:HostWaiterV1={request:request({id,fixedMegabytes:row.requiredMegabytes}),arrivedAtMs:now-50,pid:grant.pid,upgrade:true,rebuild:row.current?grant.rebuildScope:"funding-old"};
+  const grant:HostGrantV1={id,operation:"show",jobs:1,cpu:1,reservedMegabytes:row.observedMegabytes,observedMegabytes:row.observedMegabytes,admittedAtMs:now-1000,lentSinceMs:now-100,pid:1234,startMs:1,bootAtMs:1,rebuildScope:"funding-current"};
+  const waiter:HostWaiterV1={request:request({id,fixedMegabytes:row.requiredMegabytes}),arrivedAtMs:now-50,pid:grant.pid,startMs:1,upgrade:true,rebuild:row.current?grant.rebuildScope:"funding-old"};
   expect(grant.rebuildScope).toBeDefined();
   const expected=database.query("select case when ?1=0 then 'stale' when ?2>?3-?4 then 'never' when ?2-?5>?6-?4 then 'memory' else 'fits' end as reason").get(Number(row.current),row.requiredMegabytes,row.totalMegabytes,hostFloorMegabytesV1(strict,sample),row.observedMegabytes,row.availableMegabytes)as{reason:string};
   const result=evaluateHostCapacityV1(strict,withUnmanagedHostV1(sample,[grant]),[grant],[waiter],now),mine=result.decisions[0];

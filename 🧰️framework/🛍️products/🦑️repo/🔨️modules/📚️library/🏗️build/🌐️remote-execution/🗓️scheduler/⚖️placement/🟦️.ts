@@ -1,3 +1,4 @@
+import {REMOTE_OPERATION_PROPERTY_V1,remoteOperationUsableMegabytesV1} from "../../🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts";
 import {remoteExecutionMatchPropertiesV1,remoteExecutionPlatformMatchesV1,type RemoteExecutionPropertyV1} from "../../🟦️.ts";
 import type {RemoteExecutionLoadReportV1} from "../../🌡️load/🟦️.ts";
 import {checkoutTestCapabilityRequestedV1} from "../../🚀️offload/🔬️checkout-test/📐️policy/🟦️.ts";
@@ -87,13 +88,21 @@ export function placementNeedWhyV1(worker:Pick<PlacementWorkerV1,"committedMegab
  return `${remoteExecutionNeedTextV1("en",klass,refused)} / ${remoteExecutionNeedTextV1("de",klass,refused)}`;
 }
 
+/** 🧮️ Remaining ledger capacity, bounded for remote operations by observed physical availability above the worker reserve. */
+export function placementOperationRoomV1(worker:Pick<PlacementWorkerV1,"committedMegabytes">,entry:RemoteExecutionLoadEntryV1|undefined,platform:readonly RemoteExecutionPropertyV1[]):number{
+ const report=entry?.report;
+ if(!report)return 0;
+ const physical=platform.some(item=>item.name===REMOTE_OPERATION_PROPERTY_V1)?remoteOperationUsableMegabytesV1(report.need?.availableMegabytes??0):Infinity;
+ return Math.max(0,Math.min(report.freeMegabytes,physical)-(worker.committedMegabytes??0));
+}
+
 /** 🚦️ Whether a worker has headroom to be given one more action now: not draining and a free slot, and either (a gate action, `needClass`) its machine's need decision admits it (`placementNeedVerdictV1`: the memory physically free against the need of the class, whatever the host capacity ledger says, and only a worker-wide refusal cool-down stops it) or (any other action) not in a refusal cool-down that covers the action (a worker-wide one, or one of a memory class the action's declared peak reaches) and, when its machine reports, neither critical pressure nor its own admission saying no. An action with a declared peak (`peakMegabytes`) also needs the machine's reported free memory, less what the scheduler already placed on it, to cover that peak, so a machine that has not reported never gets one. A machine that has not reported yet has headroom for every other action. */
-export function placementHasHeadroomV1(worker:PlacementWorkerV1,entry:RemoteExecutionLoadEntryV1|undefined,nowMs:number,peakMegabytes:number=0,needClass?:RemoteExecutionNeedClassV1):boolean{
+export function placementHasHeadroomV1(worker:PlacementWorkerV1,entry:RemoteExecutionLoadEntryV1|undefined,nowMs:number,peakMegabytes:number=0,needClass?:RemoteExecutionNeedClassV1,platform:readonly RemoteExecutionPropertyV1[]=[]):boolean{
  if(worker.draining||worker.running>=worker.concurrency||nowMs<worker.refusedUntilMs)return false;
  if(needClass!==undefined)return placementNeedVerdictV1(worker,entry,needClass,peakMegabytes>0?peakMegabytes:undefined)?.verdict==="admit";
  if((worker.cooldowns??[]).some(row=>nowMs<row.untilMs&&peakMegabytes>=row.peakMegabytes))return false;
  if(entry===undefined)return peakMegabytes<=0;
- return entry.report.pressure!=="critical"&&entry.report.headroom&&(peakMegabytes<=0||entry.report.freeMegabytes-(worker.committedMegabytes??0)>=peakMegabytes);
+ return entry.report.pressure!=="critical"&&entry.report.headroom&&(peakMegabytes<=0||placementOperationRoomV1(worker,entry,platform)>=peakMegabytes);
 }
 
 /** 💸️ What one running action still costs on top of its machine's reported free memory, so it is charged once over its life: the free memory already shows what the action holds, so only the part of its declared peak it has not grown into yet is reserved. With the action's measured memory (heartbeat of a worker that reports it) that is `max(0, declared - measured)`: nothing before it is declared, all of it before it grew, nothing at its peak. Without a measurement (a worker that does not report it, or before its first heartbeat) the whole declared peak is reserved (a gate action: its `startingBasisPoints` share of it) until a load report arrived `rampMs` after the action started, from then on the free memory is trusted. */
@@ -127,7 +136,7 @@ export function planDispatchV1(queue:readonly PlacementOperationV1[],workers:rea
   const required=placementRequiredV1(operation.platform,operation.requester===undefined?undefined:table.get(operation.requester));
   let best:PlacementWorkerV1|undefined,bestScore=Infinity;
   for(const worker of free.values()){
-   if(!placementCompatibleV1(operation,worker,required)||!placementHasHeadroomV1(worker,table.get(worker.origin),nowMs,operation.peakMegabytes??0,operation.needClass))continue;
+   if(!placementCompatibleV1(operation,worker,required)||!placementHasHeadroomV1(worker,table.get(worker.origin),nowMs,operation.peakMegabytes??0,operation.needClass,operation.platform))continue;
    const score=placementScoreV1(worker,table.get(worker.origin));
    if(score<bestScore||score===bestScore&&best!==undefined&&(worker.running<best.running||worker.running===best.running&&worker.name<best.name)){best=worker;bestScore=score;}
   }
@@ -138,14 +147,14 @@ export function planDispatchV1(queue:readonly PlacementOperationV1[],workers:rea
 }
 
 /** 🧮️ How many actions of `peakMegabytes` a worker with headroom can take at once: its free action slots, and for a sized action also the whole multiples of the peak its machine's reported free memory, less what the scheduler already placed on it, still covers (for a gate action the memory its machine reports available above its floor against the need of its class; at least one: headroom already said one fits). A machine that has not reported counts its free action slots. */
-export function placementSlotsV1(worker:PlacementWorkerV1,entry:RemoteExecutionLoadEntryV1|undefined,peakMegabytes:number=0,needClass?:RemoteExecutionNeedClassV1):number{
+export function placementSlotsV1(worker:PlacementWorkerV1,entry:RemoteExecutionLoadEntryV1|undefined,peakMegabytes:number=0,needClass?:RemoteExecutionNeedClassV1,platform:readonly RemoteExecutionPropertyV1[]=[]):number{
  const actions=Math.max(1,worker.concurrency-worker.running);
  if(needClass!==undefined){
   const need=entry?.report.need;
   return need===undefined?1:Math.max(1,Math.min(actions,Math.floor((need.availableMegabytes-need.floorMegabytes-(worker.committedMegabytes??0))/remoteExecutionNeedMegabytesV1(needClass,peakMegabytes>0?peakMegabytes:undefined))));
  }
  if(peakMegabytes<=0||entry===undefined)return actions;
- return Math.max(1,Math.min(actions,Math.floor((entry.report.freeMegabytes-(worker.committedMegabytes??0))/peakMegabytes)));
+ return Math.max(1,Math.min(actions,Math.floor(placementOperationRoomV1(worker,entry,platform)/peakMegabytes)));
 }
 
 /** 📐️ How many lent actions of `perFileMegabytes` a worker takes at once, from what its machine reports now: the whole multiples of the budget that fit into its free memory (less what the scheduler already placed on it), the cores still below the load ceiling (`ceilingPermille` thousandths of a load per core, one core per action) and its free slots; `count` is the smallest of the three, 0 for a machine whose own admission says no headroom, and `limit` names that smallest one (slots when the machine has not reported). Pure.
@@ -161,7 +170,7 @@ export function placementWidthV1(worker:PlacementWorkerV1,entry:RemoteExecutionL
 export function placementIdleCountV1(operation:PlacementOperationV1,workers:readonly PlacementWorkerV1[],table:Pick<RemoteExecutionLoadTableV1,"get">,nowMs:number):Readonly<{workers:number;compatible:number;headroom:number;candidates:number;slots:number}>{
  const required=placementRequiredV1(operation.platform,operation.requester===undefined?undefined:table.get(operation.requester));
  let compatible=0,headroom=0,candidates=0,slots=0;
- for(const worker of workers){const fits=placementCompatibleV1(operation,worker,required),room=placementHasHeadroomV1(worker,table.get(worker.origin),nowMs,operation.peakMegabytes??0,operation.needClass);if(fits)compatible++;if(room)headroom++;if(fits&&room){candidates++;slots+=placementSlotsV1(worker,table.get(worker.origin),operation.peakMegabytes??0,operation.needClass);}}
+ for(const worker of workers){const fits=placementCompatibleV1(operation,worker,required),room=placementHasHeadroomV1(worker,table.get(worker.origin),nowMs,operation.peakMegabytes??0,operation.needClass,operation.platform);if(fits)compatible++;if(room)headroom++;if(fits&&room){candidates++;slots+=placementSlotsV1(worker,table.get(worker.origin),operation.peakMegabytes??0,operation.needClass,operation.platform);}}
  return Object.freeze({workers:workers.length,compatible,headroom,candidates,slots});
 }
 

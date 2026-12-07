@@ -1,0 +1,5 @@
+# Component Describe Published Emitter
+
+`components describe` accepts an optional `--published-emitter <binary:receipt:index>` for prototype. The schema requires three lowercase 64-digit SHA-256 values and rules out release. The parser invokes the same `descriptorEmitterPinArgumentsV1` as the component builder. The describe driver forwards its parsed selection into the existing component pass, which uses `ensurePinnedDescriptorEmitterV1` and the existing retained/recheck custody; descriptor mode remains `write`.
+
+The language-neutral six-case fixture covers valid input, ordering, release rejection, malformed, missing and duplicate pins. A focused managed test was RED against the previous parser. The full component-stage suite then passed 11 tests / 87 assertions, including independent Node argument parsing, Ajv schema validation and SQLite case accounting. A separate driver-source route test passed 1 test / 5 assertions. Both used `repo tools exec --light bun -- test`; no descriptor compilation or real pinned emitter publication was run, so end-to-end descriptor refresh remains to be verified by the calling build.

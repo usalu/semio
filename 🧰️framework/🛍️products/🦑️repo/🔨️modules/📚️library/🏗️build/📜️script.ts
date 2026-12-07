@@ -100,6 +100,17 @@ export class RepoScript extends Script {
       const {admitPlannedTaskExecutionV1}=await import("./🧭️invocation/🏃️run/🎫️admission/🟦️.ts");
       const control=createIssuedResourceControlV1(this.invocation,"repository:command",0);
       await admitPlannedTaskExecutionV1(this.repoRoot,control,phase?.needsDependencies);
+      if(phase?.residentInputs){
+        const {source,hash,size,target}=phase.residentInputs;
+        const {nativeResidentTaskInputsV1}=await import("./🕸️graph/🔍️projection/📡️worker/🟦️.ts");
+        const document=await nativeResidentTaskInputsV1(this.repoRoot,source,{hash,size},target,this.invocation,control);
+        if(document!==undefined){
+          checkResourceLeaseControl(control);
+          profileMarkV1("inputs.resident-slice.served");
+          console.log(document);
+          return;
+        }
+      }
       await runOwnedBuildInvocationV1(this.repoRoot,args,this.invocation,control,verifiedPlanBytes,phase?.verifiedTaskExecution);
     }});
   }

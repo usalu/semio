@@ -1,4 +1,6 @@
 [
+  {"name":"bootstrap owns cold child repo","marker":"direct","selector":"none","registry":"original","reentry":"bootstrap","exit":0},
+  {"name":"authenticated caller owns child repo","marker":"valid","selector":"none","registry":"original","reentry":"caller","runtimeCopies":1,"exit":0},
   {"name":"direct seed","marker":"direct","selector":"none","registry":"original","exit":0},
   {"name":"bound checkout","marker":"valid","selector":"none","registry":"original","exit":0},
   {"name":"separate leading selector","marker":"valid","selector":"separate","registry":"original","exit":0},

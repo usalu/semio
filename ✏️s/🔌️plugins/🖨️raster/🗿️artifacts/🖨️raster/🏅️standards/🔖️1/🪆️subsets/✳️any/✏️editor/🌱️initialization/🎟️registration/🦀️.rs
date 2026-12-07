@@ -1,13 +1,14 @@
-//! 🎟️ Raster's native declaration installs its actual presence, image member family and Composite transient owner.
+//! 🎟️ Raster's native declaration installs its presence, members and concrete Window owners.
 use crate::RasterPlayApp;
-use semio_plugin::{ArtifactEditor,EditorApp,WindowConfigOwnerRegistry,WindowTransientOwnerRegistry,OriginalWindowTransientOwnerRegistration};
+use semio_plugin::{ArtifactEditor,EditorApp,WindowConfigOwnerRegistry,WindowTransientOwnerRegistry,OriginalWindowOwnerRegistration,OriginalWindowTransientOwnerRegistration};
 use semio_plugin::original_instance_registration::{OriginalNativeRegistration,OriginalInstanceDeclarations,OriginalWindowSequence,OriginalNoWindows};
+use crate::modes::edit::windows::composite::config::{RasterCompositeWindowConfigOwner,RasterNavigatorWindowConfigOwner};
 use crate::modes::edit::windows::composite::transient::RasterCompositeWindowTransientOwner;
-/// 🧩️ Camera and viewport persist in RasterConfig; Composite gesture state belongs only to its concrete window.
+/// 🧩️ Camera and viewport belong to their concrete windows; Composite gesture state is transient.
 pub struct RasterInstanceDeclarations;
 impl OriginalInstanceDeclarations<EditorApp<RasterPlayApp>> for RasterInstanceDeclarations{
  type Ephemeral=crate::app::original_ephemeral::RasterEphemeralDeclaration;
- type ConfigWindows=OriginalNoWindows<WindowConfigOwnerRegistry>;
+ type ConfigWindows=OriginalWindowSequence<OriginalWindowOwnerRegistration<RasterCompositeWindowConfigOwner>,OriginalWindowSequence<OriginalWindowOwnerRegistration<RasterNavigatorWindowConfigOwner>,OriginalNoWindows<WindowConfigOwnerRegistry>>>;
  type TransientWindows=OriginalWindowSequence<OriginalWindowTransientOwnerRegistration<RasterCompositeWindowTransientOwner>,OriginalNoWindows<WindowTransientOwnerRegistry>>;
 }
 /// 🌱️ The native builder selects this original registrar with its unchanged mounted owner policy.

@@ -5,7 +5,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { afterAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, posix, win32 } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,6 +19,7 @@ import { semioActivationVitePlugin } from "../../../🔌️vite-plugins/🚀️a
 import { staticDirMountVitePlugins } from "../../../../../../../🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import vectors from "./🧫️fixtures/🔣️.json" with { type: "json" };
+import cutInventory from "./🧫️fixtures/cut-inventory.json" with { type: "json" };
 import { allocateServeInstancePortV1, claimServeInstanceV1, listServeInstancesV1, parseServeInstanceLeaseV1, publishServeInstanceLeaseV1, readServeInstanceLeaseV1, releaseServeInstanceV1, seedServeInstanceV1, serveInstanceDataDirectoryV1, serveInstanceNeedsLocalDataV1, serveInstanceEnvironmentV1, serveInstanceLayoutV1, serveInstanceOwnerKeyV1, serveInstanceRootsV1, stageServeInstanceComponentV1, type ServeInstanceLayoutV1, type ServeInstanceLeaseV1 } from "../🟦️.ts";
 
 const workspace = findWorkspaceRoot(), here = dirname(fileURLToPath(import.meta.url)), run = randomUUID().slice(0, 8), roots: string[] = [];
@@ -91,6 +92,23 @@ describe("serve instance lease", () => {
     releaseServeInstanceV1(a, 20);
     expect(readServeInstanceLeaseV1(a)).toBeUndefined();
   });
+  test("serve inventory remains inside its exact source-cut scope", () => {
+    const cut = (digest: string | null) => digest === null ? undefined : { version: 1 as const, sourceDigest: digest };
+    const owner = `test-cut-${run}`, variant = vectors.isolation.variant;
+    for (const row of cutInventory.instances) {
+      const owned = serveInstanceLayoutV1(workspace, owner, variant, "prototype", cut(row.digest));
+      roots.push(owned.root);
+      expect(claimServeInstanceV1(owned, lease(owned, row.pid), () => false).role).toBe("holder");
+    }
+    const alive = (pid: number) => cutInventory.instances.some(row => row.pid === pid && row.alive);
+    const sql = "import json,sqlite3,sys; f=json.load(sys.stdin); d=sqlite3.connect(':memory:'); d.execute('create table leases (digest,pid,alive)'); d.executemany('insert into leases values (:digest,:pid,:alive)',f['instances']); print(json.dumps([[p for p, in d.execute('select pid from leases where digest is ? and alive order by pid',(v['digest'],))] for v in f['selections']]))";
+    const oracle = spawnSync(requireTestToolV1("python"), ["-I", "-c", sql], { input: JSON.stringify(cutInventory), encoding: "utf8" });
+    expect(oracle.status, oracle.stderr).toBe(0);
+    expect(JSON.parse(oracle.stdout)).toEqual(cutInventory.selections.map(row => row.pids));
+    for (const row of cutInventory.selections) {
+      expect(listServeInstancesV1(workspace, "prototype", alive, cut(row.digest)).filter(value => value.owner === owner).map(value => value.pid)).toEqual(row.pids);
+    }
+  });
   test("operating-system ports are distinct and outside the catalog range", async () => {
     const ports = await Promise.all([allocateServeInstancePortV1(), allocateServeInstancePortV1()]);
     for (const port of ports) expect(port < 6012 || port > 6205).toBe(true);
@@ -141,6 +159,12 @@ describe("serve instance staging", () => {
     rmSync(shared.root, { recursive: true, force: true });
   });
 
+  test("a receipt that omits the support digest is refused instead of seeded", async () => {
+    const shared = sharedBuild(), target = layout("outdated-receipt");
+    const outdated = nextActivationReceipt(vectors.isolation.variant, "prototype", await Promise.all(vectors.isolation.components.map(async row => ({ pluginId: row.pluginId, artifactSha256: await activationComponentDigestV1(join(shared.root, row.directoryName)) }))), undefined, 100);
+    await expect(seedServeInstanceV1(target, { sourceModuleRoot: shared.root, sourceReceipt: outdated, directoryName: directoryOf, fontAsset: shared.font })).rejects.toThrow("Activation artifact differs");
+    expect(existsSync(join(target.activation, ACTIVATION_RECEIPT_FILE))).toBe(false);
+  });
   test("a changed core stages and publishes even when its bridge is unchanged", async () => {
     const shared = sharedBuild(), a = layout("core-a"), b = layout("core-b");
     const pluginId = vectors.isolation.rebuilt, directoryName = directoryOf(pluginId), core = vectors.coreOnlyRebuild;
@@ -156,6 +180,19 @@ describe("serve instance staging", () => {
 
       await expect(stageServeInstanceComponentV1(a, { ...input, signal: AbortSignal.abort() })).rejects.toThrow();
       expect(readFileSync(join(a.modules, directoryName, core.file), "utf8")).toBe(core.before);
+
+      const empty = layout("core-stale");
+      await expect(stageServeInstanceComponentV1(empty, { ...input, expectedSourceDigest: expected.before })).rejects.toThrow("Browser component changed during staging");
+      expect(existsSync(join(empty.activation, ACTIVATION_RECEIPT_FILE))).toBe(false);
+
+      await expect(stageServeInstanceComponentV1(a, { ...input, beforePublish: () => {
+        const stages = readdirSync(a.modules).filter(name => name.startsWith(directoryName + ".") && name.endsWith(".stage"));
+        expect(stages).toHaveLength(1);
+        writeFileSync(join(a.modules, stages[0]!, core.file), core.before);
+      } })).rejects.toThrow("Browser component changed before publication");
+      expect(readActivationReceipt(a.activation).plugins.find(row => row.pluginId === pluginId)).toEqual(original);
+      expect(readFileSync(join(a.modules, directoryName, core.file), "utf8")).toBe(core.before);
+
       expect((await stageServeInstanceComponentV1(a, input)).changed).toBe(true);
       expect(original?.artifactSha256).toBe(expected.before);
       expect(readActivationReceipt(a.activation).plugins.find(row => row.pluginId === pluginId)?.artifactSha256).toBe(expected.after);

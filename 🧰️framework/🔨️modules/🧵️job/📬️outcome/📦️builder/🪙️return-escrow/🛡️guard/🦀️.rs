@@ -22,7 +22,7 @@ impl OriginalReturnGuardPermit{
  pub fn receipt_address(&self)->usize{self.identity.destination as usize}
  pub fn identity(&self)->OriginalReturnEscrowIdentity{self.identity}
 }
-impl Drop for OriginalReturnGuardPermit{fn drop(&mut self){assert!(std::thread::panicking()||self.phase==3,"guard permit requires actual Source observation")}}
+impl Drop for OriginalReturnGuardPermit{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.phase==3,"guard permit requires actual Source observation")}}
 impl OriginalReturnEscrowTable{
  /// 📐️ Recognizes a fixed Core receipt extent before minting its exact guard.
  pub const fn supports_core_header_extent(length:usize)->bool{matches!(length,144|152|184|200)}

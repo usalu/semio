@@ -61,7 +61,8 @@ pub fn diagram(input: &SceneInput, m: &RcMember, sec: &checks::Sec, kind: Entity
     );
     g.series.push(Series::Polyline { id: "wk".into(), label: loc("Crack width w_k(M)", "Rissbreite w_k(M)"), points: xy(&curve), style: stroke(2.0, Dash::Solid, Tone::Info) });
     g.series.push(Series::Limit { id: "w-max".into(), label: loc(&format!("w_max = {w_max:.2} mm"), &format!("w_max = {w_max:.2} mm")), axis: AxisRef::Y, value: w_max, style: stroke(1.0, Dash::Dashed, Tone::Warning) });
-    g.markers.push(Marker { id: "design".into(), at: Vec2::new(at_design.moment * 1e-3, at_design.width * 1e3), shape: MarkerShape::Diamond, tone, label: loc(&format!("w_k = {:.3} mm at M = {:.1} kNm", at_design.width * 1e3, at_design.moment * 1e-3), &format!("w_k = {:.3} mm bei M = {:.1} kNm", at_design.width * 1e3, at_design.moment * 1e-3)), utilisation: Some(at_design.width * 1e3 / w_max), bound_check: binding.map(|b| b.check_id), binding: None });
+    let bound_check = binding.map(|b| b.check_id);
+    g.markers.push(Marker { id: super::marker_id("design", &bound_check), at: Vec2::new(at_design.moment * 1e-3, at_design.width * 1e3), shape: MarkerShape::Diamond, tone, label: loc(&format!("w_k = {:.3} mm at M = {:.1} kNm", at_design.width * 1e3, at_design.moment * 1e-3), &format!("w_k = {:.3} mm bei M = {:.1} kNm", at_design.width * 1e3, at_design.moment * 1e-3)), utilisation: Some(at_design.width * 1e3 / w_max), bound_check, binding: None });
     if let Some(cr) = cracking {
         g.markers.push(Marker { id: "reference:cracking".into(), at: Vec2::new(cr, 0.0), shape: MarkerShape::Triangle, tone: Tone::Neutral, label: loc(&format!("Cracking from M = {cr:.1} kNm"), &format!("Rissbildung ab M = {cr:.1} kNm")), utilisation: None, bound_check: None, binding: None });
     }

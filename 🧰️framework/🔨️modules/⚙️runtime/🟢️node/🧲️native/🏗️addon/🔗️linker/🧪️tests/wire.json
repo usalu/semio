@@ -1,0 +1,188 @@
+{
+  "source": "fn main() {}",
+  "cases": [
+    {
+      "name": "empty arguments",
+      "platform": "linux",
+      "wire": " { \"arguments\" : [], \"command\" : \"\\/bin\\/ld\", \"version\" : 10e-1 } ",
+      "canonical": "{\"version\":1,\"command\":\"/bin/ld\",\"arguments\":[]}",
+      "key": "linux-x64-af57b71e9c0334c4"
+    },
+    {
+      "name": "single surrogate escapes",
+      "platform": "linux",
+      "wire": "{\"command\":\"/bin/\\uD801\",\"arguments\":[\"\\uDFFF\",\"\\uD800x\",\"\\uD800\\uD901\",\"\\uDC00\\uD800\"],\"version\":1}",
+      "canonical": "{\"version\":1,\"command\":\"/bin/\\ud801\",\"arguments\":[\"\\udfff\",\"\\ud800x\",\"\\ud800\\ud901\",\"\\udc00\\ud800\"]}",
+      "key": "linux-x64-8c0c092383cb8fb8"
+    },
+    {
+      "name": "surrogate pairs and JSON punctuation",
+      "platform": "darwin",
+      "wire": "{\"arguments\":[\"\\ud83d\\ude00\",\"🧰\",\"\\u2028\",\"\\u2029\",\"a\\\"b\\\\c\\/d\",\"\\\\uD800\"],\"command\":\"\\u002fbin\\/ld\",\"version\":1}",
+      "canonical": "{\"version\":1,\"command\":\"/bin/ld\",\"arguments\":[\"😀\",\"🧰\",\" \",\" \",\"a\\\"b\\\\c/d\",\"\\\\uD800\"]}",
+      "key": "darwin-x64-166ddd37a535a260"
+    },
+    {
+      "name": "duplicate keys and rounded version",
+      "platform": "linux",
+      "wire": "{\"arguments\":[{\"old\":\"\\uDa00\"}],\"command\":\"ignored\",\"version\":1e309,\"co\\u006dmand\":\"/bin/ld\",\"version\":1.0000000000000001,\"arguments\":[\"last\"]}",
+      "canonical": "{\"version\":1,\"command\":\"/bin/ld\",\"arguments\":[\"last\"]}",
+      "key": "linux-x64-b1f14edc31af40b9"
+    },
+    {
+      "name": "Windows drive rooted",
+      "platform": "win32",
+      "wire": "{\"arguments\":[],\"command\":\"c:\\\\SDK\\\\link.exe\",\"version\":1}",
+      "canonical": "{\"version\":1,\"command\":\"c:\\\\SDK\\\\link.exe\",\"arguments\":[]}",
+      "key": "win32-x64-00405e89d6b7ef5f"
+    },
+    {
+      "name": "Windows volume-rooted",
+      "platform": "win32",
+      "wire": "{\"arguments\":[],\"command\":\"\\\\SDK\\\\link.exe\",\"version\":1}",
+      "canonical": "{\"version\":1,\"command\":\"\\\\SDK\\\\link.exe\",\"arguments\":[]}",
+      "key": "win32-x64-49c011f62db9fa4e"
+    },
+    {
+      "name": "Windows UNC",
+      "platform": "win32",
+      "wire": "{\"arguments\":[],\"command\":\"\\\\\\\\server\\\\share\\\\link.exe\",\"version\":1}",
+      "canonical": "{\"version\":1,\"command\":\"\\\\\\\\server\\\\share\\\\link.exe\",\"arguments\":[]}",
+      "key": "win32-x64-5535a0560d57c9b4"
+    },
+    {
+      "name": "Windows mixed separators",
+      "platform": "win32",
+      "wire": "{\"arguments\":[],\"command\":\"d:/SDK\\\\link.exe\",\"version\":1}",
+      "canonical": "{\"version\":1,\"command\":\"d:/SDK\\\\link.exe\",\"arguments\":[]}",
+      "key": "win32-x64-f31a21718484e3b5"
+    },
+    {
+      "name": "Windows drive relative",
+      "platform": "win32",
+      "wire": "{\"arguments\":[],\"command\":\"c:link.exe\",\"version\":1}",
+      "canonical": null
+    },
+    {
+      "name": "Windows non-ASCII drive",
+      "platform": "win32",
+      "wire": "{\"arguments\":[],\"command\":\"Ç:/link.exe\",\"version\":1}",
+      "canonical": null
+    },
+    {
+      "name": "POSIX Windows volume-rooted",
+      "platform": "linux",
+      "wire": "{\"arguments\":[],\"command\":\"\\\\SDK\\\\link.exe\",\"version\":1}",
+      "canonical": null
+    },
+    {
+      "name": "POSIX relative command",
+      "platform": "darwin",
+      "wire": "{\"arguments\":[],\"command\":\"bin/ld\",\"version\":1}",
+      "canonical": null
+    },
+    {
+      "name": "POSIX double slash",
+      "platform": "linux",
+      "wire": "{\"arguments\":[],\"command\":\"//sdk/bin/ld\",\"version\":1}",
+      "canonical": "{\"version\":1,\"command\":\"//sdk/bin/ld\",\"arguments\":[]}",
+      "key": "linux-x64-68532923af16ca5d"
+    },
+    {
+      "name": "escaped control in argument",
+      "platform": "linux",
+      "wire": "{\"arguments\":[\"\\u0000\"],\"command\":\"/bin/ld\",\"version\":1}",
+      "canonical": null
+    },
+    {
+      "name": "escaped newline in command",
+      "platform": "linux",
+      "wire": "{\"arguments\":[],\"command\":\"/bin/\\nld\",\"version\":1}",
+      "canonical": null
+    },
+    {
+      "name": "DEL in command",
+      "platform": "linux",
+      "wire": "{\"arguments\":[],\"command\":\"/bin/\\u007Fld\",\"version\":1}",
+      "canonical": null
+    },
+    {
+      "name": "empty argument",
+      "platform": "linux",
+      "wire": "{\"arguments\":[\"\"],\"command\":\"/bin/ld\",\"version\":1}",
+      "canonical": null
+    },
+    {
+      "name": "non-string argument",
+      "platform": "linux",
+      "wire": "{\"arguments\":[1],\"command\":\"/bin/ld\",\"version\":1}",
+      "canonical": null
+    },
+    {
+      "name": "arguments object",
+      "platform": "linux",
+      "wire": "{\"arguments\":{},\"command\":\"/bin/ld\",\"version\":1}",
+      "canonical": null
+    },
+    {
+      "name": "non-numeric version",
+      "platform": "linux",
+      "wire": "{\"arguments\":[],\"command\":\"/bin/ld\",\"version\":\"1\"}",
+      "canonical": null
+    },
+    {
+      "name": "version rounds above one",
+      "platform": "linux",
+      "wire": "{\"arguments\":[],\"command\":\"/bin/ld\",\"version\":1.0000000000000002}",
+      "canonical": null
+    },
+    {
+      "name": "missing member",
+      "platform": "linux",
+      "wire": "{\"command\":\"/bin/ld\",\"version\":1}",
+      "canonical": null
+    },
+    {
+      "name": "extra member",
+      "platform": "linux",
+      "wire": "{\"arguments\":[],\"command\":\"/bin/ld\",\"version\":1,\"k\":0}",
+      "canonical": null
+    },
+    {
+      "name": "lone surrogate key",
+      "platform": "linux",
+      "wire": "{\"arguments\":[],\"command\":\"/bin/ld\",\"version\":1,\"\\uD800\":0}",
+      "canonical": null
+    },
+    {
+      "name": "invalid surrogate escape",
+      "platform": "linux",
+      "wire": "{\"arguments\":[\"\\uD80X\"],\"command\":\"/bin/ld\",\"version\":1}",
+      "canonical": null
+    },
+    {
+      "name": "malformed overwritten value",
+      "platform": "linux",
+      "wire": "{\"arguments\":[\"\\uD80X\"],\"arguments\":[],\"command\":\"/bin/ld\",\"version\":1}",
+      "canonical": null
+    },
+    {
+      "name": "trailing data",
+      "platform": "linux",
+      "wire": "{\"arguments\":[],\"command\":\"/bin/ld\",\"version\":1} {}",
+      "canonical": null
+    },
+    {
+      "name": "top-level array",
+      "platform": "linux",
+      "wire": "[[], \"/bin/ld\", 1]",
+      "canonical": null
+    },
+    {
+      "name": "empty wire",
+      "platform": "linux",
+      "wire": "",
+      "canonical": null
+    }
+  ]
+}

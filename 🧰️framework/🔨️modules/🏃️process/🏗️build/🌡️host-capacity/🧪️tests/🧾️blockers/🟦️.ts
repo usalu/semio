@@ -70,7 +70,7 @@ test("Waiting arithmetic shows the managed-budget adjustment in English and Germ
   const decisions=[{id:"ahead00000000001",verdict:"admit",jobs:1,reservedMegabytes:row.ahead,reason:"fits"},{id:request.id,verdict:"wait",jobs:0,reservedMegabytes:0,reason:"memory"}] as const;
   const binding=row.binding as "available"|"budget",evaluation={floorMegabytes:row.floor,unrealizedMegabytes:row.held,headroomMegabytes:row.headroom,binding,loadRoom:null,reachableMegabytes:Number.MAX_SAFE_INTEGER,decisions};
   for(const [language,spareLabel,budgetLabel] of [["en","MB spare","MB unavailable under the managed budget"],["de","MB frei","MB im verwalteten Budget nicht verfügbar"]] as const){
-   const line=hostWaitingLineV1(language,request,machine(row.available),evaluation,0,1,policy,[],[{request,pid:process.pid,arrivedAtMs:now}],now);
+   const line=hostWaitingLineV1(language,request,machine(row.available),evaluation,0,1,policy,[],[{request,pid:process.pid,startMs:1,arrivedAtMs:now}],now);
    expect(line).toContain(oracle.spare+" "+spareLabel);
    if(oracle.adjustment)expect(line).toContain(" - "+oracle.adjustment+" "+budgetLabel);
    else expect(line).not.toContain(budgetLabel);
@@ -90,5 +90,5 @@ test("A globally admitted candidate held by its lane reports its effective wait 
  const request:HostRequestV1={id:"dashaaaaaa000001",operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:2048,perJobMegabytes:0,cpuPerJob:1},now=Date.now();
  const evaluation={floorMegabytes:2048,unrealizedMegabytes:0,headroomMegabytes:4096,binding:"available" as const,loadRoom:null,reachableMegabytes:8192,decisions:[{id:request.id,verdict:"admit" as const,jobs:1,reservedMegabytes:2048,reason:"fits" as const}]};
  const oracle=new Database(":memory:");const reason=(oracle.query("select json_extract(?1, \"$.effectiveReason\") as reason").get(JSON.stringify(laneWait)) as {reason:string}).reason;oracle.close();expect(reason).toBe("occupied");
- for(const language of ["en","de"] as const){let facts:unknown;const line=hostWaitingLineV1(language,request,machine(6144),evaluation,1,0,policy,[],[{request,pid:process.pid,arrivedAtMs:now}],now,value=>{facts=value;},laneWait.effectiveReason as "occupied");expect(line).toContain(laneWait[language]);expect(line).not.toContain("undefined");expect(facts).toMatchObject({reason:laneWait.effectiveReason});expect(isHostCapacityV1("WaitProgress",facts)).toBe(true);}
+ for(const language of ["en","de"] as const){let facts:unknown;const line=hostWaitingLineV1(language,request,machine(6144),evaluation,1,0,policy,[],[{request,pid:process.pid,startMs:1,arrivedAtMs:now}],now,value=>{facts=value;},laneWait.effectiveReason as "occupied");expect(line).toContain(laneWait[language]);expect(line).not.toContain("undefined");expect(facts).toMatchObject({reason:laneWait.effectiveReason});expect(isHostCapacityV1("WaitProgress",facts)).toBe(true);}
 });

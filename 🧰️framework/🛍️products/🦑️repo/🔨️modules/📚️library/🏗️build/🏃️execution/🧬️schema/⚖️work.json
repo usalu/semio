@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Repository Target Work Declaration",
+  "description": "⚖️ What one target declares about the work it does for the host scheduler: `script` says the target runs a compiler-free script (a browser journey, a report) and never starts a compiler itself, so a run whose executing tasks are all such scripts books the small script reservation and not the compile reservation. A target that declares nothing is treated as compiling.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "class"],
+  "properties": {
+    "version": {"const": 1},
+    "class": {"const": "script"}
+  }
+}

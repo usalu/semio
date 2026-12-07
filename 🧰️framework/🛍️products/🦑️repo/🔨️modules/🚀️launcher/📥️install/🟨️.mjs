@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import { accessSync, constants, statSync, fsyncSync, lstatSync, mkdirSync, mkdtempSync, openSync, closeSync, readFileSync, realpathSync, renameSync, rmSync, chmodSync } from "node:fs";
 import { homedir } from "node:os";
-import { delimiter, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { delimiter, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { nativeRepoDigestV1 } from "../../💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs";
 import { validateJsonSchemaSubset } from "../../../../../🔨️modules/🧬️schema/✅️validator/🟦️.ts";
@@ -38,9 +38,19 @@ function publication(file) {
     try { fsyncSync(descriptor); } finally { closeSync(descriptor); }
 }
 
-function replaceable(file) {
+/** 📍️ Checks whether atomic rename may publish a seed over this installation entry. */
+export function replaceableBootstrapExecutableV1(file) {
     const existing = lstatSync(file, {throwIfNoEntry:false});
-    return !existing || existing.isFile();
+    if (!existing || existing.isFile()) return true;
+    if (!existing.isSymbolicLink()) return false;
+    try {
+        const target = realpathSync(file);
+        const inside = relative(dirname(file), target);
+        return inside !== "" && inside !== ".." && !inside.startsWith(".."+sep) && !isAbsolute(inside) && statSync(target).isFile();
+    } catch (error) {
+        if (["ENOENT","ENOTDIR","ELOOP"].includes(error.code)) return false;
+        throw error;
+    }
 }
 
 /** 🧷️ Keeps an already identical physical seed at its existing path. */
@@ -74,7 +84,7 @@ async function install(destination) {
     destination = directory(resolve(destination));
     const executable = join(destination, policy.binary + suffix);
     if (!bounded(executable) || !bounded(join(destination, ".repo-stage-000000", policy.binary + suffix))) throw Error("Bootstrap executable exceeds the path bound");
-    if (!replaceable(executable)) throw Error("Owned bootstrap executable required");
+    if (!replaceableBootstrapExecutableV1(executable)) throw Error("Owned bootstrap executable required");
     const toolchain = join(source, policy.toolchain);
     pinnedFile(toolchain, 4096);
     const registryFile=join(source,policy.registry), seed=join(dirname(fileURLToPath(import.meta.url)),policy.seed);
@@ -149,7 +159,7 @@ async function install(destination) {
         check();
         const currentRegistry=readBootstrapFileV1(registryFile,1 << 20,check);
         if (!currentRegistry?.equals(registryBytes) || relative(realpathSync(registryFile),registryFile)) throw Error("Bootstrap registry changed during preparation");
-        if (!replaceable(executable)) throw Error("Owned bootstrap executable required");
+        if (!replaceableBootstrapExecutableV1(executable)) throw Error("Owned bootstrap executable required");
         if (sameBootstrapExecutableV1(executable,expected,check)) {
             say(`Verified repository command already prepared at ${executable}`, `Geprüfter Repo-Befehl liegt bereits unter ${executable}`);
             return;

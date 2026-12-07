@@ -1,0 +1,10 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs",
+  "documents": {
+    "os/vcs/genesis/producer/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚪️io/💾️binary/🌱️genesis/🧬️schema/🔣️.json",
+    "semio://vcs/genesis": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🌱️genesis/🧬️schema/🔣️.json",
+    "semio://vcs/native/genesis-hex": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚪️io/📝️text/🌱️genesis/🧬️schema/🔣️.json",
+    "semio://vcs/repository": "🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🌱️genesis/🧬️schema/🌿️repository/🔣️.json"
+  }
+}

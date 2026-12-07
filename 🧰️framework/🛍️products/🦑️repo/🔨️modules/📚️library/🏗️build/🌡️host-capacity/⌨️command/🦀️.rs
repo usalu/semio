@@ -27,6 +27,23 @@ fn unit_policy_holds(root:&Path,prepared:&semio_framework_capacity_run_request::
     !prepared.unit_sized || unit_registry_holds(root)
 }
 
+/// 🔍️ Keeps a current Graph reader under its verified physical ancestor's issued booking.
+pub(crate) fn inherited_graph_read<T>(root:&Path,env:crate::repo_cli::version::Environment<'_>,grant:&str,plan:&str,
+    cancelled:&(dyn Fn()->bool+Sync),body:impl FnOnce(&dyn Fn()->bool,&dyn Fn()->bool)->T,
+)->Option<Result<semio_framework_capacity_run_admission::ScopedOutcome<T>,semio_framework_capacity_run_admission::InheritedError>>{
+    use semio_framework_capacity_run_admission::{with_inherited_observation,GatePolicy};
+    use semio_framework_capacity_ledger::Stop;
+    let protocol=&host_capacity::SCHEMA["definitions"]["Protocol"]["const"];
+    let setting=|key:&str|protocol[key].as_str().and_then(env);
+    if !policy_holds(root) || setting("switchEnvironment").as_deref()==Some("off")
+        || setting("handoverEnvironment").is_some_and(|value|!value.is_empty()){return None;}
+    let directory=host_capacity::directory(env)?;
+    let policy=GatePolicy::from_document(POLICY["hostCapacity"].clone()).ok()?;
+    Some(with_inherited_observation(&directory,&policy,grant,plan,&||cancelled().then_some(Stop::Interrupt),|scope|{
+        body(&||scope.stop().is_some(),&||policy_holds(root)&&scope.reserved_megabytes().is_ok())
+    }))
+}
+
 /// 🐹️ Holds the exact native reader's proof for a registered Go test child.
 pub(crate) fn verify_test_file_parent(root:&Path)->Option<()> {
     if !policy_holds(root){return None;}

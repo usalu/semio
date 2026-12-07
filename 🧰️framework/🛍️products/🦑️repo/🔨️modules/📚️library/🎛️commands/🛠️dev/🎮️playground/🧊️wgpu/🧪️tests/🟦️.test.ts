@@ -38,7 +38,7 @@ test("renderer publication reuses only a current source witness", async () => {
   using db = new Database(":memory:");
   for (const row of witnessCases) {
     const oracle = db.query("select not ? as builds, ? as accepted, ? and not ? and not coalesce(?, 0) as recoveries")
-      .get(row.witnesses[0], row.witnesses.at(-1), row.recovery ?? false, row.witnesses[0], row.witnesses[1] ?? null) as { builds: number; accepted: number; recoveries: number };
+      .get(Number(row.witnesses[0]), row.witnesses.at(-1) === undefined ? null : Number(row.witnesses.at(-1)), Number(row.recovery ?? false), Number(row.witnesses[0]), row.witnesses[1] === undefined ? null : Number(row.witnesses[1])) as { builds: number; accepted: number; recoveries: number };
     expect(Boolean(oracle.builds)).toBe(Boolean(row.builds)); expect(Boolean(oracle.accepted)).toBe(row.accepted);
     expect(oracle.recoveries).toBe(row.recoveries ?? 0);
     let builds = 0, checks = 0, recoveries = 0;

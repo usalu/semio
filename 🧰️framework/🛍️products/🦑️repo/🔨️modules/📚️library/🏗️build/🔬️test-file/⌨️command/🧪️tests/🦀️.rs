@@ -159,6 +159,29 @@ fn public_helper_refusal_uses_the_declaring_table_in_both_languages() {
 }
 
 #[test]
+fn refused_oracle_preserves_adjacent_routes_and_notices() {
+    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/native-table-ownership.json")).unwrap();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors()
+        .find(|path| path.join("MODULE.bazel").is_file()).unwrap();
+    let file = fixture["mixedOracles"]["orphan"].as_str().unwrap();
+    let admitted = fixture["mixedOracles"]["admitted"].as_str().unwrap();
+    let helper = fixture["publicHelper"]["file"].as_str().unwrap();
+    let table = fixture["publicHelper"]["table"].as_str().unwrap();
+    for language in ["en", "de"] {
+        let uncompiled = fixture["uncompiledCargo"].as_str().unwrap();
+        let args = ["test-file","--dry-run","--json","--",helper,file,uncompiled,admitted].map(str::to_owned);
+        let Some(Outcome::RefusedPlan { output, notices }) = direct_plan(root,root,&args,language,&|| false) else {
+            panic!("Expected partial plan");
+        };
+        let plan: Value = serde_json::from_str(&output).unwrap();
+        let rows = plan["files"].as_array().unwrap();
+        assert_eq!(rows.len(),1);
+        assert_eq!(rows[0]["file"],admitted);
+        assert_eq!(notices,[text(language,"file.helper",&[("file",helper),("table",table)]),text(language,"oracle.orphan",&[("file",file)]),text(language,"runner.cargo-uncompiled",&[("file",uncompiled)])]);
+    }
+}
+
+#[test]
 fn affected_direct_patterns_match_the_shared_change_corpus() {
     let cases: Value = serde_json::from_str(include_str!("../../🎯️affected/🧪️tests/direct-tests.json")).unwrap();
     for case in cases.as_array().unwrap() {
@@ -242,4 +265,19 @@ fn deleted_operands_remain_checkout_relative_changes() {
         assert_eq!(paths(&root, &root, &[file,file], true, &|| false).unwrap().ok(), Some(vec![file.to_owned()]));
         assert_eq!(paths(&root, &root, &[file], false, &|| false).unwrap().err().unwrap().key, "file.missing");
     }
+}
+
+#[test]
+fn native_law_inside_suite_selects_cargo_package() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors()
+        .find(|path| path.join("MODULE.bazel").is_file()).unwrap().canonicalize().unwrap();
+    let law: Value = serde_json::from_str(include_str!("../../🧪️tests/native-suite-overlap.json")).unwrap();
+    let args = ["test-file", "--dry-run", "--json", "--", law["file"].as_str().unwrap()].map(str::to_owned);
+    let Some(Outcome::Output(output)) = direct_plan(&root, &root, &args, "en", &|| false) else { panic!("native Cargo route") };
+    let plan: Value = serde_json::from_str(&output).unwrap();
+    let row = &plan["files"][0];
+    assert_eq!(row["mode"], law["mode"]);
+    assert_eq!(row["runner"], law["runner"]);
+    assert_eq!(row["runsOnHost"], true);
+    assert!(row["selection"]["arguments"].as_array().unwrap().contains(&law["package"]));
 }

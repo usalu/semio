@@ -29,32 +29,6 @@ pub struct RasterConfig {
     pub image_grid:RasterImageGrid,
     #[state(config)]
     pub pixel_selection:Option<RasterPixelSelection>,
-    #[state(config)]
-    pub composite_viewport: Option<RasterConfigViewportSize>,
-    #[state(config)]
-    pub camera: RasterCamera,
-}
-
-#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, ArtifactSchema)]
-#[value(rename_all = "camelCase")]
-#[artifact_schema(id = "s.raster.raster.rastercamera")]
-pub struct RasterCamera {
-    #[state(config)]
-    pub x: f64,
-    #[state(config)]
-    pub y: f64,
-    #[state(config)]
-    pub zoom: f64,
-}
-
-#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, ArtifactSchema)]
-#[value(rename_all = "camelCase")]
-#[artifact_schema(id = "s.raster.raster.rasterconfigviewportsize")]
-pub struct RasterConfigViewportSize {
-    #[state(config)]
-    pub width: f64,
-    #[state(config)]
-    pub height: f64,
 }
 
 //region 📎 App-schema descriptor

@@ -7,6 +7,14 @@ use std::mem::ManuallyDrop;
 pub(super) struct SelectionSpanWriter{builder:RasterSelectionSpansBuilder,pending:Option<RasterSelectionSpan>,output:ManuallyDrop<Option<RasterSelectionSpans>>,retirement:RetainedCloneClose,total_pixels:usize,cursor:usize,complete_span:bool,finishing:bool}
 impl SelectionSpanWriter{
     pub fn new(rows:usize,pixels:usize)->Result<Self,ValueError>{Ok(Self{builder:RasterSelectionSpansBuilder::new(rows)?,pending:None,output:ManuallyDrop::new(None),retirement:Default::default(),total_pixels:pixels,cursor:0,complete_span:false,finishing:false})}
+    pub(super) fn full(pixels: usize) -> Result<Self, ValueError> {
+        let length = u32::try_from(pixels).map_err(|_| value_refused("raster-selection-extent-invalid"))?;
+        let mut writer = Self::new(1, pixels)?;
+        writer.cursor = pixels;
+        writer.pending = Some(RasterSelectionSpan { start: 0, length, coverage: 255 });
+        writer.complete_span = true;
+        Ok(writer)
+    }
     pub fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{
         if self.builder.output_ready(){return self.builder.take_demands();}
         if self.complete_span{return if self.builder.accepts_row(){self.builder.push_demands()}else{self.builder.demands()};}
@@ -26,7 +34,7 @@ impl SelectionSpanWriter{
             if self.pending.is_none(){self.complete_span=false;}
             return Ok((false,step.progress()));
         }
-        if self.cursor==coverage.len()&&!self.complete_span{
+        if self.cursor==self.total_pixels&&!self.complete_span{
             if self.pending.is_some(){
                 if !effect.performed(1)?{return Ok((false,Default::default()));}
                 self.complete_span=true;return Ok((false,RetainedCloneProgress{copied_items:1,..Default::default()}));

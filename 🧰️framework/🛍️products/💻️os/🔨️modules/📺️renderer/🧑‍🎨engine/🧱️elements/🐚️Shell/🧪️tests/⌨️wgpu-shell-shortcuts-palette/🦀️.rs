@@ -26,6 +26,67 @@ fn workspace_clipboard_fragment(label: &str) -> ClipboardFragment {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn held_clipboard_writes_preserve_order_and_wait_for_original_deferred_source() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🛠️ShellHelpers/🧪️tests/🧫️fixtures/📋️clipboard-order.json")).unwrap();
+    let expected: Vec<&str> = fixture["copied"].as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect();
+    let mut shell = host_test_shell();
+    let session = shell.docs.session.as_ref().map(|session| (session.plugin_id.clone(), session.instance_id));
+    let effects: Vec<_> = expected.iter().map(|label| {
+        let mut fragment = workspace_clipboard_fragment(label);
+        fragment.dsl_text = (*label).into();
+        Effect::ClipboardWrite { fragment }
+    }).collect();
+    let original = effects.as_ptr();
+    shell.settle.held_host_effects.push_back(semio_renderer_wgpu_shell_surfaces::DeferredHostEffects { session, controller_id: "puzzle.2d".into(), effects: effects.into_iter() });
+    assert!(!WindowActionsCtx::of(&mut shell).poll_deferred_document_effects());
+    assert!(shell.docs.workspace_clipboard.is_none());
+    let mut caller = semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1::new(ui_contract::UI_WORKER_RETIREMENT_POLICY);
+    let mut input = InputState::<ActionDescriptor>::default();
+    let mut writes = Vec::new();
+    for (index, label) in expected.iter().enumerate() {
+        let admitted = caller.turn_funded(64, |cx| {
+            let epoch = cx.original_source_epoch().unwrap();
+            if !input.bind_original_clipboard_dispatch(cx, epoch)? { return Ok(false); }
+            shell.docs.native_clipboard.bind(input.original_clipboard_source.unwrap(), cx)
+        }).unwrap();
+        assert!(admitted);
+        assert!(WindowActionsCtx::of(&mut shell).poll_deferred_document_effects());
+        assert_eq!(shell.docs.workspace_clipboard.as_ref().unwrap().dsl_text, *label);
+        if index == 0 {
+            assert_eq!(shell.settle.held_host_continuation.as_ref().unwrap().effects.as_slice().as_ptr(), original.wrapping_add(1));
+            assert!(!WindowActionsCtx::of(&mut shell).poll_deferred_document_effects());
+        }
+        let mut complete = false;
+        for _ in 0..64 {
+            let pending = caller.turn_funded(64, |cx| {
+                let docs = &mut shell.docs;
+                docs.native_clipboard.advance(docs.workspace_clipboard.as_ref().map(|fragment| fragment.dsl_text.as_str()), input.original_clipboard_source, true, cx, |text| writes.push(text))
+            }).unwrap();
+            if !pending { complete = true; break; }
+        }
+        assert!(complete);
+    }
+    assert_eq!(writes, expected);
+    assert!(shell.settle.held_host_continuation.is_none());
+    caller.finish();
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn held_clipboard_write_from_a_replaced_session_is_discarded() {
+    let mut shell = host_test_shell();
+    let session = shell.docs.session.as_ref().map(|session| (session.plugin_id.clone(), session.instance_id));
+    shell.settle.held_host_effects.push_back(semio_renderer_wgpu_shell_surfaces::DeferredHostEffects {
+        session, controller_id: "puzzle.2d".into(), effects: vec![Effect::ClipboardWrite { fragment: workspace_clipboard_fragment("stale") }].into_iter(),
+    });
+    shell.docs.session.as_mut().unwrap().instance_id += 1;
+    assert!(WindowActionsCtx::of(&mut shell).poll_deferred_document_effects());
+    assert!(shell.docs.workspace_clipboard.is_none());
+    assert!(shell.settle.held_host_effects.is_empty());
+}
+
 #[test]
 fn workspace_clipboard_keeps_the_latest_effect_and_preserves_paste_placement() {
     use semio_framework_value::ToValue;
@@ -33,36 +94,144 @@ fn workspace_clipboard_keeps_the_latest_effect_and_preserves_paste_placement() {
     let mut shell = host_test_shell();
     let effects = fixture["copied"].as_array().unwrap().iter().map(|label| Effect::ClipboardWrite { fragment: workspace_clipboard_fragment(label.as_str().unwrap()) }).collect();
     WindowActionsCtx::of(&mut shell).queue_host_effects("puzzle.2d", effects);
-    let mut paste = ActionDescriptor {
-        controller_id: "puzzle.2d".into(),
-        action: "paste".into(),
-        args: Some(semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::from_json_str(&fixture["placement"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap())),
+    let placement = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::from_json_str(&fixture["placement"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+    let mut paste = semio_framework::manifest::CommandInvocation {
+        address: semio_framework::manifest::CommandAddress { owner: CommandOwnerAddress::App { plugin_id: "puzzle.2d".into(), app_id: "editor".into() }, command_id: "paste".into() },
+        arguments: placement.as_object().unwrap().iter().cloned().collect(),
     };
-    let placement = paste.args.clone().unwrap();
-    shell.docs.bind_workspace_paste(&mut paste);
-    let args = paste.args.as_ref().unwrap();
+    shell.docs.bind_workspace_paste(&mut paste).unwrap();
+    let args = &paste.arguments;
     let latest = workspace_clipboard_fragment(fixture["pasted"][1].as_str().unwrap()).to_value();
     assert_eq!(args.get("fragment"), Some(&latest));
     for (key, value) in placement.as_object().unwrap() {
         assert_eq!(args.get(key), Some(value));
     }
     let supplied = workspace_clipboard_fragment("explicit fragment").to_value();
-    paste.args = Some(DslValue::Object(vec![("fragment".into(), supplied.clone())]));
-    shell.docs.bind_workspace_paste(&mut paste);
-    assert_eq!(paste.args.as_ref().unwrap().get("fragment"), Some(&supplied));
+    paste.arguments.insert("fragment".into(), supplied.clone());
+    shell.docs.bind_workspace_paste(&mut paste).unwrap();
+    assert_eq!(paste.arguments.get("fragment"), Some(&supplied));
+}
+
+#[test]
+fn workspace_paste_routes_platform_text_and_preserves_exact_command_arguments() {
+    use semio_framework_value::{DslValue, ToValue};
+    let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../🛠️ShellHelpers/🧪️tests/🧫️fixtures/📋️clipboard-text-routing.json")).unwrap();
+    let mut shell = host_test_shell();
+    for row in rows {
+        let retained_text = row["retained"].as_str().unwrap();
+        let system_text = row["system"].as_str().unwrap();
+        let mut retained = workspace_clipboard_fragment("rich");
+        retained.dsl_text = retained_text.into();
+        retained.pack_bytes = Some(vec![0, 128, 255]);
+        let retained_value = retained.to_value();
+        shell.docs.workspace_clipboard = Some(retained);
+        let mut paste = semio_framework::manifest::CommandInvocation {
+            address: semio_framework::manifest::CommandAddress {
+                owner: CommandOwnerAddress::App { plugin_id: "puzzle.2d".into(), app_id: "editor".into() },
+                command_id: "paste".into(),
+            },
+            arguments: [
+                ("windowId".into(), DslValue::String("blueprint-2".into())),
+                ("anchor".into(), DslValue::String("top-left".into())),
+                ("systemText".into(), DslValue::String(system_text.into())),
+            ].into(),
+        };
+        let address = paste.address.clone();
+        shell.docs.bind_workspace_paste(&mut paste).unwrap();
+        assert_eq!(paste.address, address);
+        assert_eq!(paste.arguments.get("anchor").and_then(DslValue::as_str), Some("top-left"));
+        assert_eq!(paste.arguments.get("windowId").and_then(DslValue::as_str), Some("blueprint-2"));
+        assert!(!paste.arguments.contains_key("systemText"));
+        let fragment = &paste.arguments["fragment"];
+        if row["keep"].as_bool().unwrap() {
+            assert_eq!(fragment, &retained_value);
+        } else {
+            assert_eq!(fragment.get("schema").and_then(DslValue::as_str), Some("text.plain"));
+            assert_eq!(fragment.get("dslText").and_then(DslValue::as_str), Some(system_text));
+            assert!(fragment.get("packBytes").is_none());
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn workspace_paste_reuses_the_original_request_and_refuses_a_replaced_window() {
+    use semio_framework_value::DslValue;
+    use semio_renderer_wgpu_shell_docs::WorkspacePasteRequest;
+    use semio_renderer_wgpu_ui_engine::retained_document_consumer::UiSurfaceToken;
+    use semio_ui_wgpu_input::ClipboardIntentRecipient;
+
+    let invocation = semio_framework::manifest::CommandInvocation {
+        address: semio_framework::manifest::CommandAddress {
+            owner: CommandOwnerAddress::App { plugin_id: "puzzle.2d".into(), app_id: "editor".into() },
+            command_id: "paste".into(),
+        },
+        arguments: [
+            ("windowId".into(), DslValue::String("blueprint-2".into())),
+            ("anchor".into(), DslValue::String("top-left".into())),
+        ].into(),
+    };
+    let address = invocation.address.clone();
+    let surface = UiSurfaceToken::new(0, 3);
+    let mut request = WorkspacePasteRequest::capture(invocation, ViewModel::default(), 12, surface).unwrap();
+    assert!(request.accepts_target(12, Some(surface)));
+    assert!(!request.accepts_target(13, Some(surface)));
+    assert!(!request.accepts_target(12, Some(UiSurfaceToken::new(0, 4))));
+    assert!(!request.accepts_target(12, None));
+    let mut input = InputState::<ActionDescriptor>::default();
+    let mut caller = semio_renderer_wgpu_ui_engine_tests::fixture_original_turn::FixtureTurnV1::new(ui_contract::UI_WORKER_RETIREMENT_POLICY);
+    caller.turn_funded(64, |cx| {
+        let epoch = cx.original_source_epoch().unwrap();
+        assert!(input.bind_original_clipboard_dispatch(cx, epoch).unwrap());
+    });
+    assert!(!caller.turn_funded(64, |cx| request.advance(&mut input, cx)).unwrap());
+    let intent = input.original_clipboard_intents.iter_mut().find_map(Option::take).unwrap();
+    let ClipboardIntentRecipient::Workspace(token) = intent.recipient else { panic!("workspace receipt") };
+    let text = String::from("✏️ system text");
+    let text_pointer = text.as_ptr();
+    input.record_workspace_clipboard_result(token, Ok(Some(text))).unwrap();
+    for _ in 0..8 {
+        if caller.turn_funded(64, |cx| request.advance(&mut input, cx)).unwrap() { break; }
+    }
+    assert!(request.ready());
+    assert!(request.start());
+    assert!(!request.start());
+    let shell = host_test_shell();
+    {
+        let (wire, view) = request.prepare_wire(&shell.docs).unwrap();
+        assert_eq!(view, &ViewModel::default());
+        assert!(wire.contains("blueprint-2"));
+    }
+    let resumed = request.invocation();
+    assert_eq!(resumed.address, address);
+    assert_eq!(resumed.arguments.get("windowId").and_then(DslValue::as_str), Some("blueprint-2"));
+    assert_eq!(resumed.arguments.get("anchor").and_then(DslValue::as_str), Some("top-left"));
+    let text = resumed.arguments["fragment"].get("dslText").and_then(DslValue::as_str).unwrap();
+    assert_eq!(text, "✏️ system text");
+    assert_eq!(text.as_ptr(), text_pointer);
+    let mut retired = false;
+    for _ in 0..512 {
+        if caller.turn_funded(64, |cx| request.close(&mut input, cx)).unwrap() {
+            retired = true;
+            break;
+        }
+    }
+    assert!(retired);
+    caller.finish();
 }
 
 thread_local! {
     static CLIPBOARD_INVOCATIONS: std::cell::RefCell<Vec<serde_json::Value>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
-fn clipboard_fixture_action(instance: u32, payload: &str, view: &ViewModel) -> Result<semio_framework::kernel::InvocationResult, String> {
-    let invocation: serde_json::Value = serde_json::from_str(payload).map_err(|error| error.to_string())?;
+fn clipboard_fixture_command(instance: u32, payload: &str, view: &ViewModel) -> Result<semio_framework::kernel::InvocationResult, String> {
+    let mut invocation: serde_json::Value = serde_json::from_str(payload).map_err(|error| error.to_string())?;
     let mut response = accept_find_fixture_action(instance, payload, view)?;
     response.ui_scope = semio_framework::kernel::UiDirtyScope::None;
-    if invocation["address"]["actionId"] == "copy" {
+    if invocation["address"]["commandId"] == "copy" {
         response.requested_effects.push(Effect::ClipboardWrite { fragment: workspace_clipboard_fragment("copied from shortcut") });
     }
+    invocation["windowProjection"] = serde_json::json!({ "windowId": view.window_id, "kind": view.active_window_kind_id, "utility": view.active_utility_id });
     CLIPBOARD_INVOCATIONS.with(|log| log.borrow_mut().push(invocation));
     Ok(response)
 }
@@ -70,22 +239,28 @@ fn clipboard_fixture_action(instance: u32, payload: &str, view: &ViewModel) -> R
 #[test]
 fn workspace_clipboard_keeps_copy_through_the_next_paste_shortcut() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🛠️ShellHelpers/🧪️tests/🧫️fixtures/📋️clipboard-order.json")).unwrap();
+    let projection = &fixture["windowProjection"];
     CLIPBOARD_INVOCATIONS.with(|log| log.borrow_mut().clear());
     let mut shell = host_test_shell();
     shell.plugins.app_catalogue_instance = shell.docs.session.as_ref().map(|session| session.instance_id);
     let app = &mut shell.docs.session.as_mut().unwrap().app;
-    app.actions = semio_framework::clipboard_action_definitions();
-    app.keybindings = app.actions.iter().filter_map(|action| {
-        Some(semio_framework::manifest::Keybinding {
-            keys: action.keys.clone()?,
-            action: ActionDescriptor { controller_id: app.controller_id.clone(), action: action.id.clone(), args: None },
-        })
-    }).collect();
-    shell.plugins.plugins.iter_mut().find(|program| program.plugin_id == "space").unwrap().install_fixture_action(clipboard_fixture_action);
+    app.commands = semio_framework::clipboard_command_definitions();
+    app.keybindings = app.commands.iter().flat_map(|command| command.keybindings.iter().map(|binding| {
+        semio_framework::manifest::Keybinding {
+            keys: binding.chord.clone(),
+            action: ActionDescriptor { controller_id: app.controller_id.clone(), action: command.id.clone(), args: None },
+        }
+    })).collect();
+    shell.plugins.plugins.iter_mut().find(|program| program.plugin_id == "space").unwrap().install_fixture_command(clipboard_fixture_command);
     shell.dock.dock.root = semio_renderer_wgpu_dock::DockNode::Stack { windows: vec![DockStackTab::new("main")], active: "main".into() };
     shell.dock.dock.active_window_id = Some("main".into());
     shell.windows.active_window_id = Some("main".into());
     SessionCtx::of(&mut shell).sync_dock_tabs();
+    let view = &mut shell.docs.session.as_mut().unwrap().view_state;
+    view.window_id = Some(projection["target"].as_str().unwrap().into());
+    view.active_window_kind_id = Some(projection["previousKind"].as_str().unwrap().into());
+    view.active_utility_id = Some(projection["previousUtility"].as_str().unwrap().into());
     let mut input = InputState::<ActionDescriptor>::default();
     for chord in ["mod+c", "mod+v"] {
         let (action, modifiers) = chord_event(chord);
@@ -94,10 +269,15 @@ fn workspace_clipboard_keeps_copy_through_the_next_paste_shortcut() {
     CLIPBOARD_INVOCATIONS.with(|log| {
         let invocations = log.borrow();
         assert_eq!(invocations.len(), 2, "{invocations:?}");
-        assert_eq!(invocations[0]["address"]["actionId"], "copy");
-        assert_eq!(invocations[1]["address"]["actionId"], "paste");
-        assert_eq!(invocations[1]["address"]["windowInstanceId"], "main");
+        assert_eq!(invocations[0]["address"]["commandId"], "copy");
+        assert_eq!(invocations[1]["address"]["commandId"], "paste");
+        assert_eq!(invocations[1]["arguments"]["windowId"], projection["target"]);
         assert_eq!(invocations[1]["arguments"]["fragment"]["label"], "copied from shortcut");
+        for invocation in invocations.iter() {
+            assert_eq!(invocation["windowProjection"]["windowId"], projection["target"]);
+            assert_eq!(invocation["windowProjection"]["kind"], projection["expectedKind"]);
+            assert_eq!(invocation["windowProjection"]["utility"], projection["expectedUtility"]);
+        }
     });
     shell.docs.retire_documents_outside(&[], true, &mut shell.chrome).unwrap();
     shell.docs.retire_documents_outside(&[], false, &mut shell.chrome).unwrap();

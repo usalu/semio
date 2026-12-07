@@ -27,3 +27,15 @@ test("physical store aliases share generation pins and store gates",async()=>{
   const gc=readFileSync(new URL("../../../../../../🏗️build/🧹️cache-gc/⌨️command/🟦️.ts",import.meta.url),"utf8");expect(gc.match(/concurrentStoreIdentityV1\(store\)/gu)?.length).toBe(2);
  }finally{db.close();rmSync(area,{recursive:true,force:true});}
 });
+
+test("two checkout roots over one machine state share the lease directory and the store identity, so their builds serialize on one lease",async()=>{
+ const{repositoryLeaseDirectoryV1}=await import("../../../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts"),state=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"machine-")),previous=process.env.SEMIO_MACHINE_STATE_DIRECTORY;
+ try{
+  mkdirSync(join(state,"shared"));process.env.SEMIO_MACHINE_STATE_DIRECTORY=join(state,"shared");
+  const first=repositoryLeaseDirectoryV1(join(state,"lane-a")),second=repositoryLeaseDirectoryV1(join(state,"lane-b")),store=join(state,"store");mkdirSync(store);
+  expect(first).toBe(second);
+  const ports=glue.concurrentLeasePortsV1(first,undefined,new AbortController().signal,undefined,()=>{}),held=await glue.acquireConcurrentLeaseV1("build",glue.concurrentStoreIdentityV1(store),"exclusive",ports,1000);expect(held).not.toBeNull();
+  expect(await glue.concurrentLeasePortsV1(second,undefined,new AbortController().signal,undefined,()=>{}).acquire(core.concurrentLeaseResourceV1("build",glue.concurrentStoreIdentityV1(store)),"exclusive")).toBeNull();
+  held!.release();
+ }finally{if(previous===undefined)delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;else process.env.SEMIO_MACHINE_STATE_DIRECTORY=previous;rmSync(state,{recursive:true,force:true});}
+});

@@ -1,4 +1,18 @@
 {
+  "human": {
+    "args": ["run", "--on=g1-m04", "test-file", "--", "a.rs"],
+    "tail": "passed a.rs (1 pass, 0 fail)",
+    "languages": {
+      "en": {
+        "diagnostic": "Could not verify the test result from g1-m04.",
+        "summary": "1 passed"
+      },
+      "de": {
+        "diagnostic": "Das Testergebnis von g1-m04 konnte nicht verifiziert werden.",
+        "summary": "1 bestanden"
+      }
+    }
+  },
   "cases": [
     {
       "status": "passed",

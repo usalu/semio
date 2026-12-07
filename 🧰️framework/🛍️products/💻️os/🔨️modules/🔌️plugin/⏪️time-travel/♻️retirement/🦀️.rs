@@ -128,8 +128,9 @@ impl<P,Mu> TimeTravelStoreState<P,Mu> where P: ::protocol::ArtifactPack + ::semi
   if self.discarded_pending.is_some(){self.discarded_factory.as_ref().ok_or_else(||original_refusal("actor original mutation retains its missing issuer"))?;let mut demand=FactoryOwnedRetirement::<Mu>::original_admission_demands(&self.discarded_pending);demand.depth+=1;return Ok(demand);}
   if !self.discarded.is_empty(){return Ok(RetirementDemand{depth:1,..Default::default()});}
   if self.discarded_has_physical_capacity(){return Ok(RetirementDemand{release_bytes:self.discarded.capacity().checked_mul(size_of::<Mu>()).ok_or_else(||original_refusal("actor original mutation vector capacity overflow"))?,depth:1,..Default::default()});}
+  if let Some(owner)=self.discarded_factory_close.as_ref(){return nested(owner.demands(body)?)}
   if self.discarded_factory.is_some(){return Ok(RetirementDemand{depth:1,..Default::default()});}
-  self.discarded_factory_close.as_ref().map_or(Ok(Default::default()),|owner|nested(owner.demands(body)?))
+  Ok(Default::default())
  }
  pub(crate) fn original_retirement_step(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<RetainedCloneStep>,ValueError>{self.original_retirement_step_with_control(effect,None)}
  pub(crate) fn original_retirement_step_controlled(&mut self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>,control:&mut dyn semio_framework_value::OriginalRetirementControl)->Result<Option<RetainedCloneStep>,ValueError>{self.original_retirement_step_with_control(effect,Some(control))}
@@ -163,7 +164,7 @@ impl<P,Mu> TimeTravelStoreState<P,Mu> where P: ::protocol::ArtifactPack + ::semi
   if self.discarded_pending.is_some(){let mut issuer=Some(std::sync::Arc::clone(self.discarded_factory.as_ref().unwrap()));let child=RetainedCloneGrant{maximum_items:1,maximum_depth:grant.maximum_depth-1,..grant};let step=lifted(FactoryOwnedRetirement::<Mu>::admit_original(&mut self.discarded_pending,&mut issuer,&mut self.discarded_active,&mut effect.nested(child)))?;if !step.progress().fits(child){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"actor mutation issuer exceeded its original admission"));}return Ok(Some(progress(step)));}
   if !self.discarded.is_empty(){self.discarded_pending=self.discarded.pop();return Ok(Some(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()})));}
   if self.discarded_has_physical_capacity(){drop(std::mem::take(&mut self.discarded));return Ok(Some(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,released_bytes:demand.release_bytes,..Default::default()})));}
-  if let Some(factory)=self.discarded_factory.take(){self.discarded_factory_close=Some(FactoryAuthority::new(factory));return Ok(Some(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()})));}
+  if self.discarded_factory_close.is_none(){if let Some(factory)=self.discarded_factory.take(){self.discarded_factory_close=Some(FactoryAuthority::new(factory));return Ok(Some(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,..Default::default()})));}}
   if let Some(owner)=self.discarded_factory_close.as_mut(){let child=RetainedCloneGrant{maximum_items:1,maximum_depth:grant.maximum_depth-1,..grant};let step=store::os_store::snapshot_read::settle_close_poll(owner.step(body,&mut effect.nested(child)))?;if !step.progress().fits(child){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"actor issuer exceeded its retained retirement grant"));}if owner.terminal_is_empty(){drop(self.discarded_factory_close.take());}return Ok(Some(progress(step)));}
   Ok(None)
  }

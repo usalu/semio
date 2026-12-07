@@ -1,6 +1,6 @@
 //! 🔒️ Owns the public lease status query and requests admission from the machine capacity reader.
 
-use crate::repo_cli::{lease_status, machine_state, owned_child, session_store, version};
+use crate::repo_cli::{lease_status, owned_child, session_store, version};
 use serde_json::Value;
 use std::io::{self,Write};
 use std::path::{Component,Path,PathBuf};

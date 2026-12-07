@@ -24,7 +24,7 @@ use semio_framework_value::RetainedCloneGrant;
 
 #[path="⚠️failure.rs"]
 mod failure_service;
-use failure_service::FailureStep;
+use failure_service::{FailureStep,InputRefusal,crosses_failure_service};
 
 #[cfg(test)]
 #[path="../🧪️tests/🦀️.rs"]
@@ -63,13 +63,13 @@ pub struct GuestPollSession<T:NativeReceive<DslValue>+RetireOwned+Send+Sync+'sta
  next_place:OriginalCallerReturnPlace,next_result:ManuallyDrop<Option<Result<bool,OriginalTurnFailure>>>,
  diagnostic: GuestRelayFaultHome,
  trace: Option<PollTrace>,
- failure_step:Option<FailureStep>,actor_fault_bytes:ManuallyDrop<Option<Vec<u8>>>,actor_fault_place:OriginalCallerReturnPlace,actor_fault_complete:bool,
+ failure_step:Option<FailureStep>,input_refusal:InputRefusal,actor_fault_bytes:ManuallyDrop<Option<Vec<u8>>>,actor_fault_place:OriginalCallerReturnPlace,actor_fault_complete:bool,
  guest:Option<GuestRelayGuestSubloan>,request:Option<GuestPollGuestLoan>,frozen:Option<GuestPollFrozenKind>,producer_id:Option<OriginalNativeRecipientIdentity>,history_id:Option<OriginalNativeRecipientIdentity>,witness:Option<OriginalNativeRetiredWitness>,stage:u8,capture:GuestFrozenHistoryCapture,close_phase:u8,opened:bool,closing:bool,closed:bool,delivered:bool,limits:Option<semio_framework_kernel_identity::OwnedCorePollLimits>,
 }
 impl<T:NativeReceive<DslValue>+RetireOwned+Send+Sync+'static,R:GuestPollFailureReceiving> GuestPollSession<T,R>{
  pub fn new(driver:GuestRelayWakeDriver,actor:ActorId,origin:GuestRelayNativeOrigin,policy:OriginalNativeDecodePolicy,limits:JsonReadLimits,receiver:R)->Self{
   let(admission,unopened,failure)=match NativeHomeAdmission::new(actor,origin,GuestPoll::new(policy,limits,receiver)){Ok(admission)=>(Some(admission),None,None),Err((state,error))=>(None,Some(state),Some(GuestRelayAdmissionFailure::from(error)))};
-  Self{driver:ManuallyDrop::new(driver),admission:ManuallyDrop::new(admission),unopened:ManuallyDrop::new(unopened),producer:ManuallyDrop::new(None),history_input:ManuallyDrop::new(Some(GuestIssuedHistoryHome::empty())),history:ManuallyDrop::new(None),fault_input:ManuallyDrop::new(Some(semio_plugin_host_actor_failure::ActorFailureHome::empty())),fault:ManuallyDrop::new(None),fault_id:None,failure:ManuallyDrop::new(failure),cleanup_failure:ManuallyDrop::new(None),next_place:OriginalCallerReturnPlace::empty(),next_result:ManuallyDrop::new(None),diagnostic:GuestRelayFaultHome::empty(),trace:PollTrace::enabled(),failure_step:None,actor_fault_bytes:ManuallyDrop::new(None),actor_fault_place:OriginalCallerReturnPlace::empty(),actor_fault_complete:false,guest:None,request:None,frozen:None,producer_id:None,history_id:None,witness:None,stage:0,capture:GuestFrozenHistoryCapture::default(),close_phase:0,opened:false,closing:false,closed:false,delivered:false,limits:None}
+  Self{driver:ManuallyDrop::new(driver),admission:ManuallyDrop::new(admission),unopened:ManuallyDrop::new(unopened),producer:ManuallyDrop::new(None),history_input:ManuallyDrop::new(Some(GuestIssuedHistoryHome::empty())),history:ManuallyDrop::new(None),fault_input:ManuallyDrop::new(Some(semio_plugin_host_actor_failure::ActorFailureHome::empty())),fault:ManuallyDrop::new(None),fault_id:None,failure:ManuallyDrop::new(failure),cleanup_failure:ManuallyDrop::new(None),next_place:OriginalCallerReturnPlace::empty(),next_result:ManuallyDrop::new(None),diagnostic:GuestRelayFaultHome::empty(),trace:PollTrace::enabled(),failure_step:None,input_refusal:InputRefusal::Open,actor_fault_bytes:ManuallyDrop::new(None),actor_fault_place:OriginalCallerReturnPlace::empty(),actor_fault_complete:false,guest:None,request:None,frozen:None,producer_id:None,history_id:None,witness:None,stage:0,capture:GuestFrozenHistoryCapture::default(),close_phase:0,opened:false,closing:false,closed:false,delivered:false,limits:None}
  }
  #[cfg(test)]
  pub(crate) fn fixture_guest_request(&self)->Option<(bool,OriginalJobBudget,GuestPollGuestLoan)>{
@@ -164,13 +164,13 @@ impl<T:NativeReceive<DslValue>+RetireOwned+Send+Sync+'static,R:GuestPollFailureR
  fn acknowledge(&mut self,cleanup:bool)->Option<GuestPollSessionStatus>{
   let trace=self.trace.as_ref().is_some_and(|trace|!cleanup&&trace.sample());
   let mut observation=None;
-  let producer=self.producer.as_mut().unwrap();let diagnostic=&mut self.diagnostic;let mut status=None;let mut request=None;let mut frozen=None;let mut refusal=None;let mut start_failure=false;let fault_bytes_ready=self.actor_fault_bytes.is_some();let mut awaiting_control=false;let mut result=self.driver.dispatch_operation_step(false,cleanup,|cx|{producer.with_native(cx,|home,cx|{home.with_native(cx,|_,_,_,poll,cx|{
+  let producer=self.producer.as_mut().unwrap();let diagnostic=&mut self.diagnostic;let mut status=None;let mut request=None;let mut frozen=None;let mut refusal=None;let mut start_failure=false;let mut input_refused=false;let input_crossed=self.input_refusal==InputRefusal::Crossed;let fault_bytes_ready=self.actor_fault_bytes.is_some();let mut awaiting_control=false;let mut result=self.driver.dispatch_operation_step(false,cleanup,|cx|{producer.with_native(cx,|home,cx|{home.with_native(cx,|_,_,_,poll,cx|{
    if trace {
     let kind=if poll.input_progress_pending(){"input-progress"}else if poll.scalar_progress().is_some(){"scalar-progress"}else if poll.scalar_result().is_some(){"scalar-result"}else if poll.raw_word().is_some(){"raw-word"}else if poll.fixed_receipt().is_some(){"fixed-receipt"}else if poll.outcome.is_some()||poll.settlement.is_some(){"outcome-retirement"}else{"frozen-or-next-loan"};
     observation=Some(PollAcknowledgmentTrace{phase:poll.phase,kind,receipt:poll.fixed_receipt().map(|call|(call.kind,call.work_units_spent)).or(poll.fixed_seen),grant:cx.retained_grant(),work:cx.fuel_remaining()});
    }
    let actor_failure=poll.journal_identity.is_none()&&poll.actor_failure.is_some();
-   let poll_failure_returning=actor_failure&&matches!(poll.phase,Phase::ReleaseHeader|Phase::CloseOutput);
+   let poll_failure_returning=actor_failure&&crosses_failure_service(poll.phase);
    if !cleanup&&(actor_failure&&!poll_failure_returning||poll.scalar_progress().is_some_and(scalar_failed)||poll.failed&&poll.decoding_outcome().is_some()){
     status=Some(GuestPollSessionStatus::Refused);refusal=Some(poll.refusal_cause());return Ok(())
    }
@@ -195,10 +195,15 @@ impl<T:NativeReceive<DslValue>+RetireOwned+Send+Sync+'static,R:GuestPollFailureR
    if poll.raw_word().is_some(){awaiting_control=poll.take_raw_word_step(cx)?.is_none();return Ok(())}
    if poll.fixed_receipt().is_some(){awaiting_control=!poll.acknowledge_fixed_step(cx)?;return Ok(())}
    if poll.outcome.is_some()||poll.settlement.is_some(){poll.retire_outcome_step(cx)?;return Ok(())}
-   if !cleanup&&poll_failure_returning&&poll.phase==Phase::CloseOutput{
+   if !cleanup&&poll_failure_returning&&matches!(poll.phase,Phase::CloseOutput|Phase::Input){
     if poll.return_place.is_admitted(){awaiting_control=!poll.return_place.settle_return(cx)?;return Ok(())}
+    input_refused=poll.phase==Phase::Input;
     start_failure=true;
     status=Some(GuestPollSessionStatus::Ready);
+    return Ok(())
+   }
+   if !cleanup&&input_crossed&&fault_bytes_ready&&poll.phase==Phase::Input&&poll.failure_terminal_is_empty(){
+    status=Some(GuestPollSessionStatus::Complete);
     return Ok(())
    }
    if poll.terminal_is_empty(){
@@ -233,7 +238,7 @@ impl<T:NativeReceive<DslValue>+RetireOwned+Send+Sync+'static,R:GuestPollFailureR
   }
   self.retain(result,cleanup);
   if self.failure.is_some()||self.cleanup_failure.is_some(){return Some(GuestPollSessionStatus::Refused)}
-  if start_failure{self.failure_step=Some(FailureStep::Bind);}
+  if start_failure{self.failure_step=Some(FailureStep::Bind);if input_refused{self.input_refusal=self.input_refusal.after_start()}}
   if status==Some(GuestPollSessionStatus::Complete)&&fault_bytes_ready&&!cleanup{self.actor_fault_complete=true;self.delivered=true;}
   if let Some(frozen)=frozen{self.frozen=Some(frozen);self.stage=if matches!(frozen,GuestPollFrozenKind::Boot|GuestPollFrozenKind::CloseContext){9}else{10};}else if let Some(request)=request{self.request=Some(request);self.stage=1;}status
  }

@@ -4,7 +4,7 @@ import type { ShellCoreAfterDockAssembly } from "../../🏗️dock-assembly/🟦
 import { CurrentDocumentUnsavedMarker } from "../../🚪️close-guard/🟦️.tsx";
 import { type CSSProperties, useMemo } from "../../../⚛️react-port/🟦️.ts";
 import { type AppDefinition, type LocalizedLabel } from "@semio-tech/framework";
-import { spawnedGuestWindowInstancesV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { childElementId, ChromeAwareWindowScrollSurface, type ModeWindowDescriptor, WindowBodySkeleton } from "@semio-tech/ui-react";
 import { surfaceContentLayout } from "../../../🗣️Interpreter/🖼️surface-views/content-layout";
 import { InterpretedUiNode } from "../../../🗣️Interpreter/🟦️.tsx";
@@ -13,9 +13,9 @@ import { MediaTransportOwnerScope } from "../../../🎬️MediaTransportHost/�
 import type { MediaTransportOwnerV1 } from "@semio-tech/framework-os/modules/renderer/engine/media/lifecycle";
 import { ShellFaultBoundary } from "../../../🐚️Shell/🧯️fault-boundary/🟦️.tsx";
 import { allowsWorld3dCameraSync, World3dCameraSyncContext, World3dWindowViewStoreContext } from "../../../🌐️World3dHost/🪟️window-view-store/🟦️.tsx";
-import { allowsCanvas2dCameraSync, Canvas2dCameraSyncContext } from "../../../📐️Canvas2dHost/📷️camera-owner/🟦️.ts";
+import { allowsCanvas2dCameraSync, Canvas2dCameraSyncContext, Canvas2dWindowInputContext, resolveCanvas2dWindowInput } from "../../../📐️Canvas2dHost/📷️camera-owner/🟦️.ts";
 import { wireLabel, WindowInstanceIdContext } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
-import { appBreadcrumb, appWindowLabel, resolveAppBreadcrumb, resolveFrameworkLayoutSeed, frameworkLayoutDeclaredInstances, resolveWindowEngagement, spawnedWindowChromeForKind, windowEngagementToSearchSpec, windowEngagementToSpec } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+import { appBreadcrumb, appWindowLabel, resolveAppBreadcrumb, resolveFrameworkLayoutSeed, resolveWindowEngagement, spawnedWindowChromeForKind, windowEngagementToSearchSpec, windowEngagementToSpec } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { introductionTargetsWindow } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { resolveAppLabel, resolveManifestLabel, shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { resolveUtilityNodes } from "../../../🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx";
@@ -28,7 +28,7 @@ import { PENDING_WINDOW_UI_NODE, withLocalizedWindowKindLabels } from "../../�
 import type { useBrandState } from "../🔶️brand/🟦️.tsx";
 
 /** 🟡 Builds modeWindows of usePanelHosting. */
-export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, dispatch, hostMode, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, appLabelsOverlay, uiTerminology, uiLocale, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, panel }: Pick<ReturnType<typeof useBrandState>, "session" | "loadedPlugins" | "actionPaneExpandedByWindowId" | "actionPaneStagedArgsByKey" | "activeUtilityByWindowId" | "introductionActionWindowSegment" | "actionPaneFoldedByWindowId" | "introductionUtilityWindowId" | "introductionMeasureWindowId" | "dispatch" | "hostMode" | "activeSpawnedEntry" | "activeSpawnedApp" | "focusedSpawnedId" | "world3dWindowViewRegistry" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "spawnedWindowEngagements" | "spawnedWindowMeasures" | "onActionStable" | "utilityGenerationFor" | "spawnedWindowActivityByWindowId" | "builtNodeStoreCacheRef" | "windowIconsById" | "timeTravelIndicator" | "introductionUtilityId" | "localPrograms" | "selectedSpaceArtifactKinds" | "onIntentStable" | "spawnedWindowFault" | "currentBrowserActorUi" | "builtNodeStoreFor" | "windowMeasuresByWindowId" | "windowEngagementsByWindowId" | "windowTitlesById" | "windowUiByWindowId" | "primaryWorld3dOwner" | "world3dWindowViews" | "instanceFault" | "windowTreeContext" | "currentLocalDocumentOwner" | "currentDocumentRuntimeKey" | "onBrowserActorIntent" | "extraWindowInstances" | "registerRevision" | "browserActorUiVersion" | "panel"> & Pick<ShellCoreAfterDockAssembly, "openDocumentSessionsRef">) {
+export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, dispatch, hostMode, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, appLabelsOverlay, uiTerminology, uiLocale, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, panel, spawnedWorkspacesRef, spawnedWorkspaceGeneration }: Pick<ReturnType<typeof useBrandState>, "session" | "loadedPlugins" | "actionPaneExpandedByWindowId" | "actionPaneStagedArgsByKey" | "activeUtilityByWindowId" | "introductionActionWindowSegment" | "actionPaneFoldedByWindowId" | "introductionUtilityWindowId" | "introductionMeasureWindowId" | "dispatch" | "hostMode" | "activeSpawnedEntry" | "activeSpawnedApp" | "focusedSpawnedId" | "world3dWindowViewRegistry" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "spawnedWindowEngagements" | "spawnedWindowMeasures" | "onActionStable" | "utilityGenerationFor" | "spawnedWindowActivityByWindowId" | "builtNodeStoreCacheRef" | "windowIconsById" | "timeTravelIndicator" | "introductionUtilityId" | "localPrograms" | "selectedSpaceArtifactKinds" | "onIntentStable" | "spawnedWindowFault" | "currentBrowserActorUi" | "builtNodeStoreFor" | "windowMeasuresByWindowId" | "windowEngagementsByWindowId" | "windowTitlesById" | "windowUiByWindowId" | "primaryWorld3dOwner" | "world3dWindowViews" | "instanceFault" | "windowTreeContext" | "currentLocalDocumentOwner" | "currentDocumentRuntimeKey" | "onBrowserActorIntent" | "extraWindowInstances" | "registerRevision" | "browserActorUiVersion" | "panel"> & Pick<ShellCoreAfterDockAssembly, "openDocumentSessionsRef" | "spawnedWorkspacesRef"> & { readonly spawnedWorkspaceGeneration: number | null }) {
   const primaryScope = session === null ? null : windowDocumentScopeV1(openDocumentSessionsRef.current.values(), { pluginId: session.pluginId, appId: session.app.id, instanceId: session.instanceId });
   const spawnedScope = activeSpawnedEntry === undefined || activeSpawnedEntry === null ? null : windowDocumentScopeV1(openDocumentSessionsRef.current.values(), { pluginId: activeSpawnedEntry.pluginId, appId: activeSpawnedEntry.appId, instanceId: activeSpawnedEntry.instanceId });
   const modeWindows = useMemo((): ModeWindowDescriptor[] => {
@@ -61,7 +61,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
       const spawnedWorld3dViews = world3dWindowViewRegistry.scope(`${spawned.pluginId}:${spawned.appId}:${spawned.instanceId}`);
       const spawnedKindById = new Map(spawnedApp.windowKinds.map((kind) => [kind.id, kind] as const));
       const spawnedDeclaredTitles = new Map(resolveFrameworkLayoutSeed(spawnedApp.defaultLayout, withLocalizedWindowKindLabels(spawnedApp.windowKinds), appLabelsOverlay, uiTerminology, uiLocale).extraInstances.map((extra) => [extra.id, extra.title] as const));
-      return spawnedGuestWindowInstancesV1(spawnedApp.windowKinds, frameworkLayoutDeclaredInstances(spawnedApp.defaultLayout, spawnedApp.windowKinds)).flatMap((guest) => {
+      return (spawnedWorkspacesRef.current.read(spawned)?.windows ?? []).flatMap((guest) => {
         const kind = spawnedKindById.get(guest.windowKindId);
         return kind ? [{ guestId: guest.id, windowKind: kind }] : [];
       }).map(({ guestId, windowKind }) => {
@@ -93,6 +93,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
             <ChromeAwareWindowScrollSurface data-window-focus-boundary="" data-window-content-layout={surfaceContentLayout(windowKind.surfaceKind)} {...windowIdentityAttributesV1({ app: spawnedApp.id, role: spawnedApp.role, instance: spawned.instanceId, window: windowId, kind: windowKind.id, document: spawnedScope })} id={childElementId("framework.window", windowId)} className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" style={cursorFor(spawnedApp, windowId)} {...windowHostEventHandlersV1(spawnedApp.controllerId, windowId, onActionStable)}>
               <World3dWindowViewStoreContext.Provider key={`${spawned.pluginId}:${spawned.appId}:${spawned.instanceId}`} value={spawnedWorld3dViews}>
                 <World3dCameraSyncContext.Provider value={cameraSync}>
+                <Canvas2dWindowInputContext.Provider value={resolveCanvas2dWindowInput(spawnedApp, windowKind)}>
                 <Canvas2dCameraSyncContext.Provider value={allowsCanvas2dCameraSync(spawnedApp, windowKind)}>
                 <WindowInstanceIdContext.Provider value={windowId}>
                   <ShellFaultBoundary boundaryId={`window-${windowId}`} fallbackLabel={shellLabel("ui.common.renderError")}>
@@ -100,6 +101,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
                   </ShellFaultBoundary>
                 </WindowInstanceIdContext.Provider>
                 </Canvas2dCameraSyncContext.Provider>
+                </Canvas2dWindowInputContext.Provider>
                 </World3dCameraSyncContext.Provider>
               </World3dWindowViewStoreContext.Provider>
             </ChromeAwareWindowScrollSurface>
@@ -134,6 +136,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
           <ChromeAwareWindowScrollSurface data-window-focus-boundary="" data-window-content-layout={surfaceContentLayout(kind.surfaceKind)} {...windowIdentityAttributesV1({ app: session.app.id, role: session.app.role, instance: session.instanceId, window: kind.id, kind: kind.id, document: primaryScope })} id={childElementId("framework.window", kind.id)} className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" style={cursorFor(session.app, kind.id)} {...windowHostEventHandlersV1(session.app.controllerId, kind.id, onActionStable)}>
             <World3dWindowViewStoreContext.Provider key={primaryWorld3dOwner} value={world3dWindowViews}>
               <World3dCameraSyncContext.Provider value={cameraSync}>
+              <Canvas2dWindowInputContext.Provider value={resolveCanvas2dWindowInput(session.app, kind)}>
               <Canvas2dCameraSyncContext.Provider value={allowsCanvas2dCameraSync(session.app, kind)}>
               <WindowInstanceIdContext.Provider value={kind.id}>
                 <ShellFaultBoundary boundaryId={`window-${kind.id}`} fallbackLabel={shellLabel("ui.common.renderError")}>
@@ -144,6 +147,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
                 </ShellFaultBoundary>
               </WindowInstanceIdContext.Provider>
               </Canvas2dCameraSyncContext.Provider>
+              </Canvas2dWindowInputContext.Provider>
               </World3dCameraSyncContext.Provider>
             </World3dWindowViewStoreContext.Provider>
           </ChromeAwareWindowScrollSurface>
@@ -186,6 +190,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
             >
               <World3dWindowViewStoreContext.Provider key={primaryWorld3dOwner} value={world3dWindowViews}>
                 <World3dCameraSyncContext.Provider value={cameraSync}>
+                <Canvas2dWindowInputContext.Provider value={resolveCanvas2dWindowInput(session.app, kind)}>
                 <Canvas2dCameraSyncContext.Provider value={allowsCanvas2dCameraSync(session.app, kind)}>
                 <WindowInstanceIdContext.Provider value={instance.id}>
                   <ShellFaultBoundary boundaryId={`window-${instance.id}`} fallbackLabel={shellLabel("ui.common.renderError")}>
@@ -196,6 +201,7 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
                   </ShellFaultBoundary>
                 </WindowInstanceIdContext.Provider>
                 </Canvas2dCameraSyncContext.Provider>
+                </Canvas2dWindowInputContext.Provider>
                 </World3dCameraSyncContext.Provider>
               </World3dWindowViewStoreContext.Provider>
             </ChromeAwareWindowScrollSurface>
@@ -237,6 +243,8 @@ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins
     activeSpawnedEntry,
     activeSpawnedApp,
     focusedSpawnedId,
+    spawnedWorkspacesRef,
+    spawnedWorkspaceGeneration,
     instanceFault,
     hostMode,
     uiLocale,

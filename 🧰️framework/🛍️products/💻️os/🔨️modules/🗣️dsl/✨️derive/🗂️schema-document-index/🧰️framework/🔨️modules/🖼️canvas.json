@@ -1,0 +1,9 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/🖼️canvas",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/canvas/draw-list/schema.json": "🧰️framework/🔨️modules/🖼️canvas/🧬️schema/🎬️draw-list/🔣️.json",
+    "https://semio.tech/framework/canvas/theme-color-fields/v1": "🧰️framework/🔨️modules/🖼️canvas/🧬️schema/🎨️theme-color-fields/🔣️.json",
+    "semio.canvas.label-shapes/v1": "🧰️framework/🔨️modules/🖼️canvas/🧬️schema/🏷️label-shapes/🔣️.json"
+  }
+}

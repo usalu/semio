@@ -9,7 +9,7 @@ fn observed<T>(run:impl FnOnce()->T)->(T,(usize,usize)){let(result,heap)=semio_f
 fn run(bytes:&[u8],expected:Option<&AppCommand>){
  let(cursor,heap)=observed(||{let mut pages=CommandPageSet::try_new(bytes.len().div_ceil(COMMAND_PAGE_MAXIMUM_BYTES)).unwrap();for page in bytes.chunks(COMMAND_PAGE_MAXIMUM_BYTES){pages.try_push(FixedCommandPage::try_copy_from(page).unwrap()).unwrap()}PagedAppCommandDecodeCursor::new(PagedCommand::try_from_pages(pages).unwrap())});run_cursor(cursor,heap,expected)
 }
-fn run_encoded(command:&AppCommand){let(cursor,heap)=observed(||PagedAppCommandDecodeCursor::new(semio_framework_async::block_on(encode_app_command(command))));run_cursor(cursor,heap,Some(command))}
+fn run_encoded(command:&AppCommand){let(cursor,heap)=observed(||PagedAppCommandDecodeCursor::new(semio_framework_async::block_on(encode_app_command(command)).unwrap()));run_cursor(cursor,heap,Some(command))}
 fn run_cursor(mut cursor:PagedAppCommandDecodeCursor,heap:(usize,usize),expected:Option<&AppCommand>){
  let stock=grant();let authority=RetainedCloneGrant{maximum_items:1000000,maximum_copy_bytes:268435456,..stock};let mut caller=OriginalJobFixtureCaller::admit(OperationId(818),Generation(1),authority,clock,10000000,10000000);
  let(mut born,mut freed)=heap;let mut output=None;let mut failed=false;
@@ -23,7 +23,7 @@ fn run_cursor(mut cursor:PagedAppCommandDecodeCursor,heap:(usize,usize),expected
 #[test]
 fn original_cursor_decodes_actual_binary_commands_and_keeps_refused_originals(){
  let law:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let seed=[AppCommand::ReadDocument{seq:1},AppCommand::CommandText{seq:300,line:"€".into()},AppCommand::LoadConfig{seq:2,pack:vec![1,2],spr:vec![3]}];
- for(command,row)in seed.iter().zip(law["cases"].as_array().unwrap()){let encoded=semio_framework_async::block_on(encode_app_command(command));let fixture:Vec<u8>=row["wire"].as_array().unwrap().iter().map(|v|v.as_u64().unwrap()as u8).collect();assert_eq!(encoded.page_len(),1);assert_eq!(encoded.front_page().unwrap().as_slice(),fixture);run(&fixture,Some(command));run_encoded(command);let mut trailing=fixture;trailing.push(0);run(&trailing,None)}
+ for(command,row)in seed.iter().zip(law["cases"].as_array().unwrap()){let encoded=semio_framework_async::block_on(encode_app_command(command)).unwrap();let fixture:Vec<u8>=row["wire"].as_array().unwrap().iter().map(|v|v.as_u64().unwrap()as u8).collect();assert_eq!(encoded.page_len(),1);assert_eq!(encoded.front_page().unwrap().as_slice(),fixture);run(&fixture,Some(command));run_encoded(command);let mut trailing=fixture;trailing.push(0);run(&trailing,None)}
  let commands=[
  AppCommand::ConfigCommand{seq:1,command:vec![1;5000]},AppCommand::Command{seq:2,command:vec![1;17],view_state:vec![2;31]},AppCommand::ContextMenu{seq:3,request:vec![1;7]},AppCommand::ArtifactCommand{seq:4,command:vec![1;9]},
  AppCommand::PureCommand{seq:5,command:vec![1;3],head:vec![2;5]},AppCommand::MediaIn{seq:6,port:"é".into(),descriptor:vec![1;7],data:vec![2;11]},AppCommand::MediaOut{seq:7,port:"o".into(),request:vec![1;13]},AppCommand::MediaFingerprint{seq:8,port:"f".into()},
@@ -36,4 +36,18 @@ fn original_cursor_decodes_actual_binary_commands_and_keeps_refused_originals(){
  ];
  for command in commands{run_encoded(&command)}
  run(&[2,1,2,0xc0,0x80],None);run(&[7,128,128,128,128,128,128,128,128,128,2],None);run(&[37,1,1,b'p',1,b'd',0,2],None);
+}
+#[test]
+fn a_field_larger_than_the_finite_stock_faults_typed_within_bounded_turns(){
+ let stock=RetainedCloneGrant{maximum_items:128,maximum_copy_bytes:32768,maximum_capacity_bytes:65536,maximum_release_bytes:1048576,maximum_depth:256};
+ let command=AppCommand::ConfigCommand{seq:1,command:vec![7;200_000]};
+ let mut cursor=PagedAppCommandDecodeCursor::new(semio_framework_async::block_on(encode_app_command(&command)).unwrap());
+ let authority=RetainedCloneGrant{maximum_items:1000000,maximum_copy_bytes:268435456,..stock};let mut caller=OriginalJobFixtureCaller::admit(OperationId(819),Generation(1),authority,clock,10000000,10000000);
+ let mut output=None;let mut fault=None;
+ for turn in 0..64{match caller.turn(stock,|cx|cursor.step_original(&mut output,cx)){Err(failure)=>{fault=Some((turn,failure));break},Ok(ready)=>assert!(!ready)}}
+ let(turn,failure)=fault.expect("an unaffordable field reservation faults instead of idling");
+ assert!(turn<16,"the fault surfaces promptly, not after {turn} turns");
+ assert_eq!(failure.primary_value().map(|error|error.kind),Some(semio_framework_value::ValueRefusalKind::OwnershipLimit));
+ assert!(output.is_none());
+ let mut closed=false;for _ in 0..100000{if caller.turn(stock,|cx|cursor.close_original_step(cx)).unwrap(){closed=true;break}}assert!(closed);caller.retire(stock);
 }

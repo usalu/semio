@@ -1,0 +1,24 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-layout-layout-clipboard-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Bounded Layout Clipboard selection and dependency scans"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-job = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-pack-json = { workspace = true }
+semio-framework-value-sort = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📶️sort/📦️packages/🦀️rust" }
+semio-s-artifact-layout-layout-model = { workspace = true }
+

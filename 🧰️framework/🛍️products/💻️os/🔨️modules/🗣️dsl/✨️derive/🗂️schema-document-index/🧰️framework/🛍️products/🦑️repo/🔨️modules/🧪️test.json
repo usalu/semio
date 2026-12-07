@@ -1,0 +1,14 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/repo/test/acceptance/schema.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🎯️acceptance/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/repo/test/inventory/providers/schema.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🏭️inventory/🔌️providers/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/repo/test/inventory/schema.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🏭️inventory/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/repo/test/schema.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/repo/test/storage/schema.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/💾️storage/🧬️schema/🔣️.json",
+    "semio.repo.fault-notice/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🧬️schema/🔣️fault-notices-gate/🔣️.json",
+    "semio.repo.mutation-input-declaration/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🧬️schema/🔣️mutation-input-declarations/🔣️.json",
+    "semio.repo.mutation-leaf-bounds/v1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🧬️schema/🔣️mutation-caps/🔣️.json"
+  }
+}

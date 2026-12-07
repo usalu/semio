@@ -1,10 +1,10 @@
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 
-/** 🏔️ The compile-memory budget of a worker class (`Policy.unitCeiling.classes`): the host the class stands for, what the machine keeps beside builds (`osReserveMegabytes`), the library budget, the higher allowance of a final `cdylib` link unit, the peak of the resident graph plan and the reasoning of the figures. The single source of the limits check, the land gate and the capacity admission defaults. */
-export type CompileBudgetClassV1 = Readonly<{ hostMegabytes: number; osReserveMegabytes: number; libraryMegabytes: number; finalMegabytes: number; graphPlanMegabytes: number; finalBackend: string; reasoning: string }>;
+/** 🏔️ The compile-memory budget of a worker class (`Policy.unitCeiling.classes`): the host the class stands for, what the machine keeps beside builds (`osReserveMegabytes`), the library budget, the higher allowance of a final `cdylib` link unit, the peak of the resident graph plan, the peak of one post-link wasm tool (`postLinkMegabytes`) and the reasoning of the figures. The single source of the limits check, the land gate and the capacity admission defaults. */
+export type CompileBudgetClassV1 = Readonly<{ hostMegabytes: number; osReserveMegabytes: number; libraryMegabytes: number; finalMegabytes: number; graphPlanMegabytes: number; postLinkMegabytes: number; finalBackend: string; reasoning: string }>;
 
-/** 🏷️ The budget kind of a unit: `final` for a linked unit (`cdylib`, `bin`, `dylib`, `staticlib`; a `--test` executable is a `bin`), `library` for everything else. */
-export type CompileBudgetKindV1 = "library" | "final";
+/** 🏷️ The budget kind of a unit: `postLink` for a post-link wasm tool (its target is `Policy.postLink.target`), `final` for a linked unit (`cdylib`, `bin`, `dylib`, `staticlib`; a `--test` executable is a `bin`), `library` for everything else. */
+export type CompileBudgetKindV1 = "library" | "final" | "postLink";
 
 /** 🪚️ One entry of the closed carving list: a unit known to exceed its kind's budget, its measured peak and the budget the host warden enforces for it while it runs. */
 export type CompileCarvingEntryV1 = Readonly<{ crate: string; target: string; measuredMegabytes: number; budgetMegabytes: number }>;
@@ -46,14 +46,14 @@ export function workerClassHoldableMegabytesV1(budget: CompileBudgetClassV1): nu
   return Math.max(0, budget.hostMegabytes - budget.osReserveMegabytes);
 }
 
-/** 🧮️ The memory one machine of the class needs when its largest consumers coincide: the reserve, one serial final link, one graph plan and two library units. The class is buildable only when this stays within the physical memory. */
+/** 🧮️ The memory one machine of the class needs when its largest consumers coincide: the reserve, one serial final link, one graph plan, one library unit and one post-link tool. The class is buildable only when this stays within the physical memory. */
 export function workerClassDemandMegabytesV1(budget: CompileBudgetClassV1): number {
-  return budget.osReserveMegabytes + budget.finalMegabytes + budget.graphPlanMegabytes + 2 * budget.libraryMegabytes;
+  return budget.osReserveMegabytes + budget.finalMegabytes + budget.graphPlanMegabytes + budget.libraryMegabytes + budget.postLinkMegabytes;
 }
 
 /** ✅️ Whether the budgets of a worker class fit its machine (`workerClassDemandMegabytesV1` within `hostMegabytes`) and are ordered (library under final link). */
 export function workerClassFitsV1(budget: CompileBudgetClassV1): boolean {
-  return workerClassDemandMegabytesV1(budget) <= budget.hostMegabytes && budget.libraryMegabytes < budget.finalMegabytes && budget.graphPlanMegabytes < budget.finalMegabytes;
+  return workerClassDemandMegabytesV1(budget) <= budget.hostMegabytes && budget.libraryMegabytes < budget.finalMegabytes && budget.graphPlanMegabytes < budget.finalMegabytes && budget.postLinkMegabytes < budget.finalMegabytes;
 }
 
 /** 🔗️ The crate types whose unit links an artifact and therefore carries the `final` budget. */
@@ -61,6 +61,7 @@ export const LINKED_CRATE_TYPES_V1: readonly string[] = ["cdylib", "bin", "dylib
 
 /** 🏷️ The budget kind of a unit key: a key whose crate types hold a linked type (`LINKED_CRATE_TYPES_V1`) is a `final` link unit, every other key a `library` unit. */
 export function unitBudgetKindV1(key: string): CompileBudgetKindV1 {
+  if (key.split("|")[1] === schema.definitions.Policy.const.postLink.target) return "postLink";
   return (key.split("|")[3] ?? "").split(",").some((type) => LINKED_CRATE_TYPES_V1.includes(type)) ? "final" : "library";
 }
 
@@ -68,7 +69,8 @@ export function unitBudgetKindV1(key: string): CompileBudgetKindV1 {
 export function unitBudgetMegabytesV1(policy: CompileBudgetPolicyV1, key: string): number {
   const budget = policy.classes[policy.workerClass];
   if (!budget) throw Error(`Unknown worker class ${policy.workerClass}`);
-  return unitBudgetKindV1(key) === "final" ? budget.finalMegabytes : budget.libraryMegabytes;
+  const kind = unitBudgetKindV1(key);
+  return kind === "postLink" ? budget.postLinkMegabytes : kind === "final" ? budget.finalMegabytes : budget.libraryMegabytes;
 }
 
 /** 🏔️ The runtime ceiling of a running compile unit: `unit` is `<crate>|<target>`, `kind` its budget kind, `megabytes` the most its resident footprint may reach, `listed` whether it is on the carving list (then `measuredMegabytes` is its measured peak). */

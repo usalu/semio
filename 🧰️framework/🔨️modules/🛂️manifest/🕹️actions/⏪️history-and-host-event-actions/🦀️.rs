@@ -4,17 +4,11 @@ use super::*;
 
 // #region 🛂️Manifest
 //#region 🔖️Manifest
-/// 🕹️ The seven framework-owned History verbs, auto-injected into every `AppDefinition`: they move the applied stack or
+/// 🕹️ The five framework-owned History actions, auto-injected into every `AppDefinition`: they move the applied stack or
 /// the head of the artifact. A feature that reserves further history verbs contributes them through a
 /// [`ReservedContribution`].
 pub fn history_action_definitions() -> Vec<ActionDefinition> {
     vec![
-        ActionDefinition { keys: Some("mod+z".into()), ..ActionDefinition::resumable_framework("undo", LocalizedLabel::native("Undo", "Rückgängig"), ActionKind::History, "undo-2") }
-            .describe(LocalizedLabel::native("Reverts the most recent edit on the open artifact and moves its head back one revision.", "Macht die letzte Änderung am geöffneten Artefakt rückgängig und setzt den Kopf eine Revision zurück."))
-            .use_when(["undo the last change", "take that back", "revert my last edit"]),
-        ActionDefinition { keys: Some("mod+shift+z".into()), ..ActionDefinition::resumable_framework("redo", LocalizedLabel::native("Redo", "Wiederholen"), ActionKind::History, "redo-2") }
-            .describe(LocalizedLabel::native("Re-applies the edit that was last undone and moves the artifact head forward one revision.", "Wendet die zuletzt rückgängig gemachte Änderung erneut an und setzt den Kopf eine Revision vor."))
-            .use_when(["redo", "re-apply what I undid"]),
         ActionDefinition::resumable_framework("commitCheckpoint", LocalizedLabel::native("Commit Checkpoint", "Checkpoint festschreiben"), ActionKind::History, "git-commit")
             .describe(LocalizedLabel::native("Writes a named checkpoint into the artifact's history so a later edit can be reverted back to exactly this state.", "Schreibt einen benannten Checkpoint in die Historie des Artefakts, auf den später zurückgesetzt werden kann."))
             .use_when(["save a checkpoint", "mark this state"]),
@@ -36,6 +30,21 @@ pub fn history_action_definitions() -> Vec<ActionDefinition> {
         ActionDefinition { in_palette: false, ..ActionDefinition::resumable_framework(REVERT_TO_COMMAND_ACTION_ID, LocalizedLabel::native("Revert to Command", "Auf Befehl zurücksetzen"), ActionKind::History, "clock") }
             .describe(LocalizedLabel::native("Rewinds the artifact to the state it had just after one numbered entry of the session command log.", "Setzt das Artefakt auf den Zustand direkt nach einem nummerierten Eintrag des Sitzungsprotokolls zurück."))
             .with_args([ActionArgDef::number("entrySeq", LocalizedLabel::native("Entry", "Eintrag")).required()]),
+    ]
+}
+
+/// ⏪️ App-wide history commands provided to every editor.
+pub fn history_command_definitions() -> Vec<CommandDefinition> {
+    vec![
+        CommandDefinition::resumable_framework("undo", LocalizedLabel::native("Undo", "Rückgängig"), "history", "undo-2", ActionKind::History)
+            .with_keys("mod+z")
+            .describe(LocalizedLabel::native("Reverts the most recent edit on the open artifact and moves its head back one revision.", "Macht die letzte Änderung am geöffneten Artefakt rückgängig und setzt den Kopf eine Revision zurück."))
+            .use_when(["undo the last change", "take that back", "revert my last edit"]),
+        CommandDefinition::resumable_framework("redo", LocalizedLabel::native("Redo", "Wiederholen"), "history", "redo-2", ActionKind::History)
+            .with_keys("mod+shift+z")
+            .with_keys("mod+y")
+            .describe(LocalizedLabel::native("Re-applies the edit that was last undone and moves the artifact head forward one revision.", "Wendet die zuletzt rückgängig gemachte Änderung erneut an und setzt den Kopf eine Revision vor."))
+            .use_when(["redo", "re-apply what I undid"]),
     ]
 }
 
@@ -146,10 +155,9 @@ pub fn note_shell_command_action_definition() -> ActionDefinition {
 }
 
 //#region 🔖️Clipboard
-/// 📋️ The three framework-owned Clipboard actions, auto-injected into every `AppDefinition` —
-/// mirrors `history_action_definitions`. `paste` carries a staged `anchoring` choice (defaulting to
+/// 📋️ App-owned Clipboard commands. `paste` carries a staged `anchoring` choice (defaulting to
 /// `original`) plus an optional `position` override, both consumed as a `PastePlacement`.
-pub fn clipboard_action_definitions() -> Vec<ActionDefinition> {
+pub fn clipboard_command_definitions() -> Vec<CommandDefinition> {
     let anchoring_options = vec![
         ActionArgOption::new("original", LocalizedLabel::native("Original", "Original")),
         ActionArgOption::new("middle", LocalizedLabel::native("Middle", "Mitte")),
@@ -160,11 +168,14 @@ pub fn clipboard_action_definitions() -> Vec<ActionDefinition> {
         ActionArgOption::new("topRight", LocalizedLabel::native("Top Right", "Oben rechts")),
     ];
     vec![
-        ActionDefinition { keys: Some("mod+c".into()), ..ActionDefinition::resumable_framework("copy", LocalizedLabel::native("Copy", "Kopieren"), ActionKind::Clipboard, "copy") }
+        CommandDefinition::resumable_framework("copy", LocalizedLabel::native("Copy", "Kopieren"), "edit", "copy", ActionKind::Clipboard)
+            .with_keys("mod+c")
             .describe(LocalizedLabel::native("Copies the current selection of the focused window onto the workspace clipboard.", "Kopiert die aktuelle Auswahl des fokussierten Fensters in die Zwischenablage.")),
-        ActionDefinition { keys: Some("mod+x".into()), ..ActionDefinition::resumable_framework("cut", LocalizedLabel::native("Cut", "Ausschneiden"), ActionKind::Clipboard, "scissors") }
+        CommandDefinition::resumable_framework("cut", LocalizedLabel::native("Cut", "Ausschneiden"), "edit", "scissors", ActionKind::Clipboard)
+            .with_keys("mod+x")
             .describe(LocalizedLabel::native("Removes the current selection from the artifact and puts it on the workspace clipboard.", "Entfernt die aktuelle Auswahl aus dem Artefakt und legt sie in der Zwischenablage ab.")),
-        ActionDefinition { keys: Some("mod+v".into()), ..ActionDefinition::resumable_framework("paste", LocalizedLabel::native("Paste", "Einfügen"), ActionKind::Clipboard, "clipboard") }
+        CommandDefinition::resumable_framework("paste", LocalizedLabel::native("Paste", "Einfügen"), "edit", "clipboard", ActionKind::Clipboard)
+            .with_keys("mod+v")
             .describe(LocalizedLabel::native("Inserts the workspace clipboard's contents into the artifact at the chosen anchoring.", "Fügt den Inhalt der Zwischenablage an der gewählten Verankerung in das Artefakt ein."))
             .with_args([
             ActionArgDef::select("anchor", LocalizedLabel::native("Anchoring", "Verankerung"), anchoring_options).default_value(&"original"),

@@ -1,0 +1,11 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/🗺️surface",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/surface/node-graph/scene/schema.json": "🧰️framework/🔨️modules/🗺️surface/🕸️node-graph/📡️scene/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/surface/paint/editing.json": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧬️schema/✏️editing/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/surface/terrain/grid-pick/schema.json": "🧰️framework/🔨️modules/🗺️surface/🏔️terrain/🎯️pick/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/surface/terrain/overlays.json": "🧰️framework/🔨️modules/🗺️surface/🏔️terrain/🗺️overlay/🧬️schema/🔣️.json",
+    "schema://surface.tiled-map/MapPolicyDescriptorV1": "🧰️framework/🔨️modules/🗺️surface/🗺️tiled-map/🎛️map-policy/🧬️schema/🔣️.json"
+  }
+}

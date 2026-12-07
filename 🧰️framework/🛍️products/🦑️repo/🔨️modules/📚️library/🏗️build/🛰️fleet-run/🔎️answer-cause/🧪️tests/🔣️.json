@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "vectors": [
+    {"name": "empty output", "answer": {"tail": "", "passed": false, "totals": false, "parsed": "none"}, "cause": "empty-tail"},
+    {"name": "blank output", "answer": {"tail": "  \n ", "passed": true, "totals": false, "parsed": "none"}, "cause": "empty-tail"},
+    {"name": "boot crash", "answer": {"tail": "error: Cannot find module 'x'", "passed": false, "totals": false, "parsed": "none"}, "cause": "worker-crash"},
+    {"name": "enoent", "answer": {"tail": "ENOENT: no file", "passed": false, "totals": false, "parsed": "none"}, "cause": "worker-crash"},
+    {"name": "crash words but exit zero", "answer": {"tail": "error: noise", "passed": true, "totals": false, "parsed": "none"}, "cause": "no-totals"},
+    {"name": "cut off tail", "answer": {"tail": "a.ts(1,1): TS1 x", "passed": false, "totals": false, "parsed": "none"}, "cause": "no-totals"},
+    {"name": "garbage", "answer": {"tail": "garbage", "passed": true, "totals": false, "parsed": "none"}, "cause": "no-totals"},
+    {"name": "exit and totals disagree", "answer": {"tail": "totals", "passed": true, "totals": true, "parsed": "disagrees"}, "cause": "status-mismatch"},
+    {"name": "schema broken", "answer": {"tail": "totals", "passed": false, "totals": true, "parsed": "invalid"}, "cause": "schema-invalid"},
+    {"name": "reads fine", "answer": {"tail": "totals", "passed": true, "totals": true, "parsed": "agrees"}, "cause": null}
+  ]
+}

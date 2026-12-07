@@ -6,6 +6,7 @@ import {buildPatternV1} from "../../🟦️.ts";
 import {planScopedTargetsV1,type ScopeNodeV1,type ScopeSourceV1,type TargetScopeV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️.json" with {type:"json"};
+import {requirePinnedTestToolV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 type Case=typeof fixture.cases[number]&{error?:string;nx?:boolean;tasks?:string[];projects?:string[];readsAtMost?:number};
 const projects=fixture.projects as unknown as Record<string,ScopeNodeV1>,cases=fixture.cases as Case[],ids=(plan:{tasks:readonly {project:string;target:string}[]})=>plan.tasks.map(row=>row.project+":"+row.target);
 const counting=(reads:string[]):ScopeSourceV1=>({select:patterns=>Object.keys(projects).filter(name=>patterns.some(pattern=>buildPatternV1(pattern,name))),node:async name=>{reads.push(name);return projects[name];}});
@@ -46,7 +47,7 @@ test("the scoped plan equals the restriction of the whole-workspace plan",async(
 });
 
 test("the scoped plan agrees with the independent Python oracle",async()=>{
- const run=Bun.spawnSync([process.env.SEMIO_TEST_PYTHON_BINARY??"python3","-I",join(import.meta.dir,"🐍️oracle.py"),join(import.meta.dir,"🔣️.json")]),oracle=JSON.parse(run.stdout.toString());
+ const run=Bun.spawnSync([requirePinnedTestToolV1("python"),"-I",join(import.meta.dir,"🐍️oracle.py"),join(import.meta.dir,"🔣️.json")]),oracle=JSON.parse(run.stdout.toString());
  expect(run.exitCode,run.stderr.toString()).toBe(0);
  for(const row of cases.filter(row=>!row.error)){const plan=await planScopedTargetsV1(counting([]),row.scope);expect({tasks:ids(plan),projects:[...plan.projects]},row.name).toEqual(oracle[row.name]);}
 });

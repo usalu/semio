@@ -1,0 +1,65 @@
+{
+ "version": 1,
+ "description": "Post-link tool grants: the memory grant a post-link wasm tool asks the capacity gate for, in bytes, from its input size and the peaks recorded for comparable inputs.",
+ "budgetMegabytes": 2048,
+ "cases": [
+  {
+   "name": "a cold wasm-bindgen run is sized by its declared base plus its scaling with the input",
+   "tool": "wasm-bindgen",
+   "inputBytes": 10485760,
+   "peaksMegabytes": [],
+   "expectedBytes": 788529152
+  },
+  {
+   "name": "a cold wasm-opt run of a huge input is bounded by the post-link budget of the worker class",
+   "tool": "wasm-opt",
+   "inputBytes": 104857600,
+   "peaksMegabytes": [],
+   "expectedBytes": 2147483648
+  },
+  {
+   "name": "a cold wasm-tools run of an empty input costs its base",
+   "tool": "wasm-tools",
+   "inputBytes": 0,
+   "peaksMegabytes": [],
+   "expectedBytes": 402653184
+  },
+  {
+   "name": "one recorded peak is raised by the headroom of the unit forecast",
+   "tool": "wasm-bindgen",
+   "inputBytes": 10485760,
+   "peaksMegabytes": [
+    900
+   ],
+   "expectedBytes": 1085276160
+  },
+  {
+   "name": "two recorded peaks follow the 95th percentile",
+   "tool": "wasm-bindgen",
+   "inputBytes": 10485760,
+   "peaksMegabytes": [
+    800,
+    1000
+   ],
+   "expectedBytes": 1193803776
+  },
+  {
+   "name": "a recorded peak below the base of the tool never grants less than the base",
+   "tool": "wasm-opt",
+   "inputBytes": 1048576,
+   "peaksMegabytes": [
+    100
+   ],
+   "expectedBytes": 805306368
+  },
+  {
+   "name": "a recorded peak above the budget is never capped",
+   "tool": "wasm-bindgen",
+   "inputBytes": 31457280,
+   "peaksMegabytes": [
+    3000
+   ],
+   "expectedBytes": 3617587200
+  }
+ ]
+}

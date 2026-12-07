@@ -33,8 +33,8 @@ test("the verdict equals an independent Python oracle on every language-agnostic
  const expected=JSON.parse(run.stdout) as unknown[];
  fixture.verdicts.forEach((row,index)=>{
   const got=sliceRunAloneV1({...row.input,...fixture.policy});
-  expect(got,row.id).toEqual({alone:row.alone,reason:row.reason,ceilingMegabytes:row.ceilingMegabytes,wantedMegabytes:row.wantedMegabytes});
-  expect(got,row.id+" (oracle)").toEqual(expected[index]);
+  expect<unknown>(got,row.id).toEqual({alone:row.alone,reason:row.reason,ceilingMegabytes:row.ceilingMegabytes,wantedMegabytes:row.wantedMegabytes});
+  expect<unknown>(got,row.id+" (oracle)").toEqual(expected[index]);
  });
 });
 

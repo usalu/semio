@@ -19,6 +19,7 @@ path = "🦀️.rs"
 testkit = ["semio-framework-job/testkit"]
 
 [dependencies]
+semio-framework-trace = { workspace = true }
 semio-framework-job = { workspace = true }
 semio-framework-job-worker = { workspace = true }
 semio-framework-job-worker-authority = { workspace = true }

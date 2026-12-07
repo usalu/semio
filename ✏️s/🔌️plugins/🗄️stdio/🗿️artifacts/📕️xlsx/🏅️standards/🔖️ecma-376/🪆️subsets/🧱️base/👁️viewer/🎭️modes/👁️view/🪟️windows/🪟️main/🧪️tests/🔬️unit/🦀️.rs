@@ -39,6 +39,9 @@ async fn render_projects_used_cells_and_a_vacant_edge_as_a_read_only_grid() {
 #[test]
 fn viewer_projects_requested_sparse_grid_windows_against_calamine() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    use crate::worksheet_pin::{SHEETS_DOMAIN, WorksheetPin, displayed_index};
+    use semio_os_kernel::{DomainSelection, InteractionState};
+    use semio_plugin::app::{InteractionHoverState, InteractionView, PeerPresenceRoot};
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCell;
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCellValue;
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSheet;
@@ -76,24 +79,33 @@ fn viewer_projects_requested_sparse_grid_windows_against_calamine() {
     let reference_window = (row_offset..row_offset + row_count).map(|row| (column_offset..column_offset + column_count).map(|column| oracle.get(&(row as u32 + 1, column as u32)).cloned().unwrap_or_default()).collect::<Vec<_>>()).collect::<Vec<_>>();
     assert_eq!(serde_json::to_value(&reference_window).unwrap(), fixture["expectedCells"]);
 
+    let index = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(&document).unwrap();
+    let navigator_index = fixture["navigatorSheetIndex"].as_u64().unwrap() as usize;
+    let navigator = &index[navigator_index].0;
+    let mut state = InteractionState::default();
+    state.selection.insert(SHEETS_DOMAIN.into(), DomainSelection { anchor_id: Some(navigator.clone()), granularity: "worksheet".into(), ids: vec![navigator.clone()] });
+    let hover = InteractionHoverState::default();
+    let peers = PeerPresenceRoot::EMPTY;
+    let references = std::collections::BTreeMap::new();
+    let interaction = InteractionView::new(&state, &hover, &peers, &references);
+    let pin = WorksheetPin { relationship_id: Some(index[sheet_index].0.clone()) };
+    let displayed = displayed_index(&index, Some(&pin), &interaction);
+    assert_eq!(displayed, Some(sheet_index));
+    assert_eq!(displayed_index(&index, None, &interaction), Some(navigator_index));
+
     for (locale, language) in [(Locale::En, "en"), (Locale::De, "de")] {
-        let section_id = "xlsx-viewer-sheets";
-        let item_id = format!("xlsx-viewer-sheet-{sheet_index}");
         let table_id = format!("xlsx-viewer-sheet-{sheet_index}-grid");
-        let item_path = format!("{section_id}{TREE_WINDOW_PATH_SEPARATOR}{item_id}");
-        let table_path = format!("{item_path}{TREE_WINDOW_PATH_SEPARATOR}{table_id}");
-        let column_path = format!("{item_path}{TREE_WINDOW_PATH_SEPARATOR}{}", semio_plugin::app::table_column_window_key(&table_id));
+        let table_path = table_id.clone();
+        let column_path = semio_plugin::app::table_column_window_key(&table_id);
         let view = ViewModel {
             locale,
             tree_windows: vec![
-                TreeWindowRequest { body_key: BODY_KEY.into(), node_key: section_id.into(), open: Some(true), offset: sheet_index as u32, rows: 1 },
-                TreeWindowRequest { body_key: BODY_KEY.into(), node_key: item_path, open: Some(true), offset: 0, rows: 1 },
                 TreeWindowRequest { body_key: BODY_KEY.into(), node_key: table_path, open: Some(true), offset: row_offset as u32, rows: row_count as u32 },
                 TreeWindowRequest { body_key: BODY_KEY.into(), node_key: column_path, open: Some(true), offset: column_offset as u32, rows: column_count as u32 },
             ],
             ..ViewModel::new(locale, semio_ui_locale::Terminology::Native)
         };
-        let node = render(&document, locale, &TreeWindows::for_body(&view, BODY_KEY)).unwrap();
+        let node = render_indexed(&document, locale, &TreeWindows::for_body(&view, BODY_KEY), &index, displayed).unwrap();
         semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node), |node| {
             let table = descendant(node, &table_id).expect("requested worksheet table");
             let Component::Table(props) = &table.component else { panic!("expected windowed table") };

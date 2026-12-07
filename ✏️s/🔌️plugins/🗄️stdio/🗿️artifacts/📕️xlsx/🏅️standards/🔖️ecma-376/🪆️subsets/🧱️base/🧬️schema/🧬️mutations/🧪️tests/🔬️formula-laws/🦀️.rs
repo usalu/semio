@@ -294,6 +294,9 @@ fn rewrite_case_base(case: &serde_json::Value) -> XlsxSnapshot {
 // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
 #[test]
 fn sheet_rename_and_removal_rewrite_every_formula_like_excel_and_undo_restores_them() {
+    use calamine::Reader;
+    use semio_s_artifact_stdio_xlsx_base::standards::v_ecma_376::subsets::base::io::export::serializers::encode_xlsx;
+
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🏷️sheet-reference-rewrite/🔣️.json")).unwrap();
     for case in fixture["cases"].as_array().unwrap() {
         let id = case["id"].as_str().unwrap();
@@ -321,6 +324,16 @@ fn sheet_rename_and_removal_rewrite_every_formula_like_excel_and_undo_restores_t
                 (XlsxCellValue::InlineString(left), serde_json::Value::String(right)) => assert_eq!(left, right, "{id}: {key}"),
                 (XlsxCellValue::Error(left), serde_json::Value::Object(right)) => assert_eq!(left, right["error"].as_str().unwrap(), "{id}: {key}"),
                 other => panic!("{id}: {key} cache {other:?}"),
+            }
+        }
+        let bytes = encode_xlsx(&after).unwrap();
+        let mut saved: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(bytes)).unwrap();
+        for sheet in after.project_workbook().unwrap().sheets {
+            let formulas = saved.worksheet_formula(&sheet.name).unwrap();
+            for cell in &sheet.cells {
+                if let XlsxCellValue::Formula { expr, .. } = &cell.value {
+                    assert_eq!(formulas.get_value((cell.row - 1, cell.col)), Some(expr), "{id}: {}", sheet.name);
+                }
             }
         }
         for inverse in inverses.iter().rev().flatten() {

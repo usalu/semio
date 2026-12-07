@@ -247,7 +247,8 @@
           "width": 4,
           "height": 5
         },
-        "wrapMode": "none"
+        "wrapMode": "box",
+        "idmlWrapMode": "BoundingBoxTextWrap"
       },
       "page": {
         "margins": {

@@ -1,0 +1,8 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/📓️print/🔨️modules/🔤print-font-catalog",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/print/print-font-catalog/schema.json": "🧰️framework/🛍️products/📓️print/🔨️modules/🔤print-font-catalog/🧬️schema/🔣️.json",
+    "https://semio.tech/print/font-metrics.schema.json": "🧰️framework/🛍️products/📓️print/🔨️modules/🔤print-font-catalog/📏️metrics/🧬️schema/🔣️.json"
+  }
+}

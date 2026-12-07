@@ -103,8 +103,6 @@ use semio_plugin::SelectionMethod;
 use semio_plugin::SelectionMode;
 use semio_plugin::SelectionSpec;
 use semio_plugin::WindowEngagement;
-use semio_plugin::WindowEngagementInput;
-use semio_plugin::WindowEngagementPossible;
 use semio_plugin::WindowEngagementStatus;
 use semio_plugin::CLEAR_SELECTION_ACTION_ID;
 use semio_plugin::INTERACTION_HOVER_ACTION_ID;
@@ -148,6 +146,9 @@ use window_engagement_and_labels::layout_window_engagement;
 mod layout_play_app;
 pub use layout_play_app::LayoutPlayApp;
 
+#[path = "📋️clipboard/🦀️.rs"]
+mod clipboard;
+
 #[path = "🧱️create-layout-app/🦀️.rs"]
 mod layout_app_manifest;
 pub use layout_app_manifest::create_layout_app;
@@ -167,6 +168,12 @@ pub use media_export_job_and_factories::{LayoutMediaExportJob, LayoutMediaExport
 
 //#endregion 🔖️Constants
 
+fn local_transform_without_window<T>(_: &T, _: &ArtifactView<'_, LayoutSnapshot>, _: &ConfigView<'_, NoConfig>) -> Result<Emit<LayoutMutation, NoConfigMutation>, Fault> { Err(Fault::from("layout-window-view-required")) }
+mod stream_translate { pub type StreamTranslateSelection = super::gumball::TranslateSelection; pub(super) use super::local_transform_without_window as handle; }
+mod stream_rotate { pub type StreamRotateSelection = super::gumball::RotateSelection; pub(super) use super::local_transform_without_window as handle; }
+mod stream_scale { pub type StreamScaleSelection = super::gumball::ScaleSelection; pub(super) use super::local_transform_without_window as handle; }
+mod abort_transform { pub type AbortTransform = super::gumball::TranslateSelection; pub(super) use super::local_transform_without_window as handle; }
+
 //#region 🔖️Commands
 semio_plugin::app_commands! {
     /// 🎯️ `LayoutPlayApp::Command` — the SOLE dispatch surface for layout's own behavior, assembled from
@@ -177,7 +184,6 @@ semio_plugin::app_commands! {
     pub enum LayoutCommand for LayoutSnapshot, LayoutMutation, NoConfig, NoConfigMutation {
         "setActivePage" as "active-page" => set_active_page::SetActivePage,
         "focusPreflightIssue" as "focus-preflight-issue" => focus_preflight_issue::FocusPreflightIssue,
-        "engagementInput" as "engagement-input" => engagement_input::EngagementInput,
         "canvasPointerDown" as "canvas-pointer-down" => canvas_pointer_down::CanvasPointerDown,
         "canvasPointerMove" as "canvas-pointer-move" => canvas_pointer_move::CanvasPointerMove,
         "canvasPointerUp" as "canvas-pointer-up" => canvas_pointer_up::CanvasPointerUp,
@@ -195,12 +201,15 @@ semio_plugin::app_commands! {
         "exportStep" as "export-step" => export_step::ExportStep,
         "exportIdml" as "export-idml" => export_idml::ExportIdml,
         "exportPackage" as "export-package" => export_package::ExportPackage,
-        "engagementSubmit" as "engagement-submit" => engagement_submit::EngagementSubmit,
         "deleteSelection" as "delete-selection" => delete_selection::DeleteSelection,
         "translateSelection" as "translate-selection" => gumball::TranslateSelection,
         "rotateSelection" as "rotate-selection" => rotate_selection::RotateSelection,
         "scaleSelection" as "scale-selection" => scale_selection::ScaleSelection,
         "patchDocument" as "patch-document" => patch_document::PatchDocument,
+        "streamTranslateSelection" as "stream-translate-selection" => stream_translate::StreamTranslateSelection,
+        "streamRotateSelection" as "stream-rotate-selection" => stream_rotate::StreamRotateSelection,
+        "streamScaleSelection" as "stream-scale-selection" => stream_scale::StreamScaleSelection,
+        "abortTransform" as "abort-transform" => abort_transform::AbortTransform,
     }
 }
 
@@ -215,8 +224,6 @@ use semio_s_artifact_layout_layout_editor_commands::canvas_pointer_down;
 use semio_s_artifact_layout_layout_editor_commands::canvas_pointer_move;
 use semio_s_artifact_layout_layout_editor_commands::canvas_pointer_up;
 use semio_s_artifact_layout_layout_editor_commands::delete_selection;
-use semio_s_artifact_layout_layout_editor_commands::engagement_input;
-use semio_s_artifact_layout_layout_editor_commands::engagement_submit;
 use semio_s_artifact_layout_layout_editor_commands::export_package;
 use semio_s_artifact_layout_layout_editor_commands::export_pdf;
 use semio_s_artifact_layout_layout_editor_commands::{export_step, export_idml};

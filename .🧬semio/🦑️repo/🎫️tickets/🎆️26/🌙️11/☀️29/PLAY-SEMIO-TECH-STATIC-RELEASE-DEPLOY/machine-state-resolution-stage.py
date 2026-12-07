@@ -304,6 +304,51 @@ WARDEN_OLD_B = 'createRealDiskWatermarkV1({workspace:fileURLToPath(import.meta.u
 WARDEN_NEW_B = 'createRealDiskWatermarkV1({workspace,wardenDirectory'
 
 
+WORKSPACE_RS = REPO + "🏠️workspace/🦀️.rs"
+CLI_MAIN = REPO + "⌨️cli/🚪️entrypoint/🦀️.rs"
+FIND_OLD = """/// 🧭️ Selects the nearest workspace or Git checkout, falling back to the canonical starting directory.
+pub fn find_repo_root(start_dir: &Path) -> PathBuf {
+    let dir = match fs::canonicalize(start_dir) {
+        Ok(resolved) => strip_verbatim(&resolved),
+        Err(_) => start_dir.to_path_buf(),
+    };
+    if let Some(found) = ascend(&dir, |candidate| { let marker = candidate.join(".git"); marker.is_dir() || marker.is_file() || is_workspace_root(candidate) }) {
+        return found;
+    }
+    dir
+}"""
+FIND_NEW = """/// 🚟️ Finds the nearest workspace or Git checkout at or above the canonical starting directory, `None` when there is none.
+pub fn discover_repo_root(start_dir: &Path) -> Option<PathBuf> {
+    ascend(&canonical_start(start_dir), |candidate| { let marker = candidate.join(".git"); marker.is_dir() || marker.is_file() || is_workspace_root(candidate) })
+}
+
+fn canonical_start(start_dir: &Path) -> PathBuf {
+    fs::canonicalize(start_dir).map_or_else(|_| start_dir.to_path_buf(), |resolved| strip_verbatim(&resolved))
+}
+
+/// 🧭️ Selects the nearest workspace or Git checkout, falling back to the canonical starting directory.
+pub fn find_repo_root(start_dir: &Path) -> PathBuf {
+    discover_repo_root(start_dir).unwrap_or_else(|| canonical_start(start_dir))
+}"""
+EXPORT_OLD = """pub(super) fn selected_repository() -> Option<&'static std::path::Path> {"""
+EXPORT_NEW = """/// 🚁️ Exports the machine state of the checkout around `start` when no repository was selected, so a native handler and every child resolve the same state root; outside any checkout nothing is exported.
+pub fn export_discovered_machine_state(start: &std::path::Path) {
+    if let Some(root) = semio_framework_repo_workspace::discover_repo_root(start) { super::machine_state::export(&root); }
+}
+
+pub(super) fn selected_repository() -> Option<&'static std::path::Path> {"""
+MAIN_OLD = """    if let Some(root) = &root {
+        entrypoint::bind_repository(root);
+        std::env::set_var("SEMIO_WORKSPACE_ROOT", root);
+    }"""
+MAIN_NEW = """    if let Some(root) = &root {
+        entrypoint::bind_repository(root);
+        std::env::set_var("SEMIO_WORKSPACE_ROOT", root);
+    } else if let Ok(cwd) = std::env::current_dir() {
+        entrypoint::export_discovered_machine_state(&cwd);
+    }"""
+
+
 def edits():
     return {
         TS: [
@@ -337,7 +382,10 @@ def edits():
         ],
         CLI + "🚪️entrypoint/🦀️.rs": [
             ('    SELECTED_REPOSITORY.set(path.to_path_buf()).expect("one public repository selector");', '    SELECTED_REPOSITORY.set(path.to_path_buf()).expect("one public repository selector");\n    super::machine_state::export(path);'),
+            (EXPORT_OLD, EXPORT_NEW),
         ],
+        WORKSPACE_RS: [(FIND_OLD, FIND_NEW)],
+        CLI_MAIN: [(MAIN_OLD, MAIN_NEW)],
         DAEMON_LIFECYCLE: [
             ("pub fn serve(root: &Path, running: &AtomicBool) -> std::io::Result<()> {\n", "pub fn serve(root: &Path, running: &AtomicBool) -> std::io::Result<()> {\n    super::machine_state::export(root);\n"),
         ],
@@ -444,7 +492,7 @@ def verify(out, read, stage_tree):
             for line in text.splitlines():
                 if line.startswith(marker) or line.lstrip().startswith(marker):
                     word = line.lstrip()[len(marker):].split(" ")[0]
-                    if word.startswith(("🚝", "🚈", "🚎", "🚊", "🚋")):
+                    if word.startswith(("🚝", "🚈", "🚎", "🚊", "🚋", "🚟", "🚁")):
                         emojis.setdefault(word, set()).add(rel)
     for word, files in emojis.items():
         assert len(files) == 1, (word, files)

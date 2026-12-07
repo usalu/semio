@@ -1,0 +1,9 @@
+{
+  "languages": ["en", "de"],
+  "command": "tool:watch-fixture/captured-run",
+  "exit": 130,
+  "state": "exited",
+  "bodyOrder": ["app-other", "app"],
+  "logFacts": ["real child ready for cancellation", "body stdout app:probe"],
+  "localTool": {"bodyOrder": ["tools"], "logFacts": ["real child ready for cancellation", "body stdout tools:probe"]}
+}

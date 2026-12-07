@@ -37,3 +37,7 @@ The four focused request, Host ordering, scheduler preflight and retained public
 ## Retained release run
 
 The managed release is running from checkout snapshot `7d060932e555aabd126f6dc1a93936dc5e15cd854777bbe6b4595b1fa0a9b5b8`. The sealed canonical inventory SHA-256 was independently verified. The five-root descriptor preflight passed. The owner uses a 2,560 MB initial reservation and normal dynamic compiler admission. Its exact continuation waits for the final native listener before validating the retained catalog and provisioning authenticated user fixtures.
+
+## Obsolete cut retirement
+
+The earlier 7d060932e555 owner ended at its six-hour preparation limit. Its exact-cut retry later refused before compilation because the scheduler manifest lacks the required admission marker. The succeeding attempt uses CF, whose scheduler declares the current protocol. With free host space under its soft limit, both retired owners and their watcher had settled, and the managed generation collector independently found the old cut unheld under its exclusive lease. The inventory body SHA-256 matched the full 7d digest before the collector retired its 174,901-file generation. Observed free space rose from 22,892,580,864 to 24,314,073,088 bytes during that operation while builds were active. The newer CF and the verified EAE standalone generations remained in place.

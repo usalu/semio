@@ -1,0 +1,29 @@
+{
+  "lineLimit": {
+    "key": "process.source.generated-boundary-exceeded",
+    "values": {
+      "crate": "selected",
+      "path": "out/generated.rs",
+      "files": 2,
+      "maxFiles": 2,
+      "bytes": 45,
+      "maxBytes": 1024,
+      "lines": 3,
+      "maxLines": 1
+    }
+  },
+  "inputLimits": [
+    {
+      "maxFiles": 1,
+      "maxBytes": 1024
+    },
+    {
+      "maxFiles": 2,
+      "maxBytes": 44
+    }
+  ],
+  "messages": {
+    "en": "Crate selected exceeds its source limit after counting out/generated.rs (3/1 active lines, 2/2 files, 45/1024 bytes)",
+    "de": "Crate selected überschreitet nach dem Einlesen von out/generated.rs die Quelltextgrenze (3/1 aktive Zeilen, 2/2 Dateien, 45/1024 Bytes)"
+  }
+}

@@ -78,6 +78,20 @@
       "starts": 0
     }
   ],
+  "timelines": [
+    {"name":"warm compilation","events":[[8,"artifact"],[20,"finish"]],"settle":49,"started":true,"error":null},
+    {"name":"idle preparation","events":[[101,"finish"]],"settle":102,"started":false,"error":"Cargo test preparation deadline exhausted"},
+    {"name":"renewed preparation","events":[[90,"artifact"],[180,"artifact"],[240,"finish"]],"settle":289,"started":true,"error":null},
+    {"name":"preparation ceiling","events":[[90,"artifact"],[180,"artifact"],[270,"artifact"],[360,"artifact"],[400,"finish"]],"settle":401,"started":false,"error":"Cargo test preparation deadline exhausted"},
+    {"name":"execution deadline","events":[[15,"finish"],[64,"artifact"]],"settle":65,"started":true,"error":"Cargo test execution deadline exhausted"},
+    {"name":"failed compilation may retry","events":[[10,"failed"],[20,"artifact"],[70,"failed"],[80,"finish"]],"settle":100,"started":true,"error":null},
+    {"name":"unsuccessful build","events":[[20,"failed"]],"settle":60,"started":false,"error":"Cargo build-finished event was not successful"},
+    {"name":"missing successful build","events":[[10,"artifact"]],"settle":30,"started":false,"error":"Cargo build-finished event missing"},
+    {"name":"duplicate boundary","events":[[15,"finish"],[16,"finish"]],"settle":20,"started":true,"error":"Duplicate Cargo build-finished event"},
+    {"name":"invalid success","events":[[15,"invalid"]],"settle":20,"started":false,"error":"Invalid Cargo build-finished event"},
+    {"name":"unterminated tail","events":[[15,"partial"]],"settle":20,"started":false,"error":"Cargo build-finished event missing"},
+    {"name":"bounded line recovers","events":[[15,"oversized"],[16,"finish"]],"settle":20,"started":true,"error":null}
+  ],
   "retryCases": [
     {
       "name": "failed compilation unwinds",

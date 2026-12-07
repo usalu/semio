@@ -21,6 +21,9 @@ probe=generated/"linux-guest/probe-2e781-758292f4eb72"
 def sha(path):
     with path.open("rb") as stream:return hashlib.file_digest(stream,"sha256").hexdigest()
 probe_sha="758292f4eb728b97c110f429f0c4bce2249f2fd47a1ef37014326c822b2179ad"
+if "--install" in sys.argv[3:]:
+    probe=generated/"linux-guest/probe-oci-release-3295"
+    probe_sha="9e3741b5a99cb5b3b85989662b16cc699312c810aaf0b373c1bc839ab8660e3d"
 assert not binary.is_symlink() and sha(binary)==subject["sha256"] and sha(probe)==probe_sha
 plan=json.loads(os.environ["SEMIO_HOST_CAPACITY_PLAN"])
 assert plan["id"]==os.environ["SEMIO_HOST_CAPACITY_GRANT"] and plan["memoryMegabytes"]>=3584

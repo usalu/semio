@@ -36,6 +36,14 @@ pub fn run_inherited_scope<T>(root:&Path,prepared:&Prepared,gate:&GatePolicy,gra
     borrowed.run_scope(&policy,&observe_ancestor,stop,body).map_err(InheritedError::Execution)
 }
 
+/// 🔍️ Keeps an explicitly carried ancestor grant alive for an observation that creates no new work booking.
+pub fn with_inherited_observation<T>(root:&Path,gate:&GatePolicy,grant_id:&str,carried_plan:&str,
+    stop:&(dyn Fn()->Option<Stop>+Sync),body:impl FnOnce(&CommandScope<'_>)->T,
+)->Result<ScopedOutcome<T>,InheritedError>{
+    let (parent,policy)=borrow(root,gate,grant_id,Some(carried_plan),BorrowPurpose::Policy{parallel:false},stop)?;
+    parent.run_scope(&policy,&observe_ancestor,stop,body).map_err(InheritedError::Execution)
+}
+
 pub(super) fn with_growth_parent<T>(root: &Path, gate: &GatePolicy, grant_id: &str,
     plan: Option<&str>, stop: &(dyn Fn() -> Option<Stop> + Sync),
     body: impl FnOnce(&BorrowedAdmission, &CommandScope<'_>) -> T,

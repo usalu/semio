@@ -84,6 +84,7 @@ fn run_guest_job(workspace: &Arc<HeadlessWorkspace>, actions: &ActionAdapter, ca
     };
     let result = run.payload.as_deref().and_then(inference_run_result_value).unwrap_or(serde_json::Value::Null);
     let Some(action) = service.commit_action.as_deref() else {
+        retain_inference_result(document_id, service.service_id(), serde_json::json!({ "jobId": job_id, "status": "SUCCEEDED", "complete": true, "artifactId": document_id, "artifactKind": service.declared.artifact_kind, "inferenceSchema": service.service_id(), "pluginId": service.plugin_id(), "payload": result }));
         jobs.succeed(job_id, result);
         return;
     };

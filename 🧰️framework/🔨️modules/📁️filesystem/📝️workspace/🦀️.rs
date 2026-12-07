@@ -8,6 +8,15 @@ mod posix_open;
 #[path = "📖️read/🦀️.rs"]
 mod anchored_read;
 
+#[path = "../🧾️observation/📜️changes/coverage.rs"]
+pub mod journal_coverage;
+
+#[cfg(any(unix, windows))]
+#[path = "🗂️inventory/🦀️.rs"]
+mod scoped_inventory;
+#[cfg(any(unix, windows))]
+pub use scoped_inventory::{ScopedInventory, ScopedInventoryEntry};
+
 #[path = "📦️artifacts/🦀️.rs"]
 mod artifacts;
 
@@ -260,20 +269,28 @@ impl Workspace {
     /// 📋️ Lists one bounded physical directory with cancellable progress.
     pub fn list(&self, path: &str, cancel: &AtomicBool, progress: &mut dyn FnMut(Progress)) -> Result<Vec<Entry>, Error> {
         checkpoint(cancel, path)?;
-        self.physical(path, true)?;
+        let directory = if path.is_empty() { self.clone() } else {
+            let root = self.physical(path, true)?;
+            let anchor = native::open_in(&self.root, &self.anchor, path).map_err(|failure| io(path,failure))?;
+            Self { root, anchor: Arc::new(anchor) }
+        };
+        let cancelled = || cancel.load(Ordering::Acquire);
         let mut rows = Vec::new();
-        let names = self.physical_names(path, &|| cancel.load(Ordering::Acquire))?;
+        let names = directory.physical_names("", &cancelled)?;
         for name in names {
             checkpoint(cancel, path)?;
             if name == STATE { continue; }
             if rows.len() == MAXIMUM_DIRECTORY_ENTRIES { return Err(error(ErrorKind::TooManyEntries, path, "Directory exceeds 4096 entries")); }
             let child = if path.is_empty() { name.clone() } else { format!("{path}/{name}") };
-            let facts=match native::open_in(&self.root,&self.anchor,&child).and_then(|f|f.metadata()){Ok(facts)=>facts,Err(_)=>continue};
+            let facts=match native::open_in(&directory.root,&directory.anchor,&name).and_then(|f|f.metadata()){Ok(facts)=>facts,Err(_)=>continue};
             if facts.file_type().is_symlink() || native::reparse(&facts) { continue; }
             if !facts.is_file() && !facts.is_dir() { continue; }
             validate_relative(&child)?; bounded(&self.root.join(&child))?;
             rows.push(Entry { path: child, name, directory: facts.is_dir() });
             tick(progress, Stage::Listing, rows.len() as u64, None);
+        }
+        if !path.is_empty() && self.entry_facts(path,&cancelled)?.map(|facts| facts.physical_identity()) != Some(directory.root_identity()?) {
+            return Err(error(ErrorKind::Conflict,path,"Directory replaced during listing"));
         }
         rows.sort_by(|a,b| b.directory.cmp(&a.directory).then(a.name.as_bytes().cmp(b.name.as_bytes())));
         checkpoint(cancel, path)?; tick(progress, Stage::Complete, rows.len() as u64, Some(rows.len() as u64));

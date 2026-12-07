@@ -1,13 +1,11 @@
 #!/usr/bin/env repo
 import { receiveScriptProcessInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { resolveTestLevel } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
-import { readFileSync } from "node:fs";
 import { runCargo } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { runAdmittedCargoPackageTestsV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
-import { mutationSchemaDocumentIndexProjection } from "../../🗂️schema-index/🟦️.ts";
 import { BundleScript, ScriptRouter } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runScriptMain } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
-import { GenerateScript, PreviewGeneratedScript, CheckGeneratedScript, GenerateSchemaIndexScript, PreviewSchemaIndexScript, ColdReferenceTestScript, SCHEMA_INDEX_PATH } from "../../🧪️tests/🔬️rust-package-commands/🟦️.ts";
+import { GenerateScript, PreviewGeneratedScript, CheckGeneratedScript, GenerateSchemaIndexScript, PreviewSchemaIndexScript, ColdReferenceTestScript, staleSchemaIndexShardsV1 } from "../../🧪️tests/🔬️rust-package-commands/🟦️.ts";
 import { isMainModuleV1 } from "../../../../../../../🔨️modules/⚙️runtime/🏁️main/🟦️.ts";
 
 
@@ -32,10 +30,11 @@ class SourceAuthorityTestScript extends BundleScript {
   async run(): Promise<void> { await import("../../🧪️tests/🛂️mutation-source-authority/🟦️.ts"); }
 }
 
-/** ✅️ Fails when the committed schema document index is not the index of the current schemas. */
+/** ✅️ Fails per shard: names every shard that is missing, outdated or owned by no root. */
 class CheckSchemaIndexScript extends BundleScript {
   async run(): Promise<void> {
-    if (readFileSync(SCHEMA_INDEX_PATH, "utf8") !== mutationSchemaDocumentIndexProjection(this.repoRoot)) throw new Error("schema document index is stale; run repo run @semio-tech/dsl-derive-rs:generate-schema-index");
+    const stale = staleSchemaIndexShardsV1(this.repoRoot);
+    if (stale.length > 0) throw new Error(`schema document index shards are stale: ${stale.join(", ")}; run repo run @semio-tech/dsl-derive-rs:generate-schema-index`);
     console.log("schema-document-index: fresh");
   }
 }

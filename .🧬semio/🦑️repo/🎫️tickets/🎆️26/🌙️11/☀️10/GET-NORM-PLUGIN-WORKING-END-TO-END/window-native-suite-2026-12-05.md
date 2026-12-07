@@ -85,3 +85,13 @@ Every quote in the preview fixtures is capped at 4,096 B of copy and capacity, s
 
 - 48 B unreceipted allocation: `effected` call sites in `typed-pack-load/native` (lines 381, 432, 443, 444) all discard the `RetainedCloneProgress` they produce; the same `effected_posted` treatment applies once the diagnostic stage shows which one.
 - Pack-load replay stall and epoch closure stall: read the `diagnostic_stage` / per-partition prints in the run log.
+
+### Measured sizes (layout audit, `semio-os-store-replay-post`, 2026-12-06)
+
+PostCustody 13,648 = OriginalPostRead 2,928 + authority 96 + frame 5,904 + outcome 3,584 + RetainedCloneClose 624 + PostDrive 432 + pending/flags. OriginalReceivingPrimary 3,008; frame without primary 2,896; outcome without primary 576; ValueError 80; OriginalRetirementFailure 400; NativeDecodeAllocationOutcome 384; NativeDecodeAllocationProgress 648; OriginalEffectAction 592.
+
+Consequences: pre-born boxed primary (3,008 B, one quote) brings the frame to 2,904 and the outcome to 584 inline. PostCustody then needs `read` (2,928), `frame` (2,904) and `outcome` (584) as separately born boxes, leaving about 1.3 KB inline. The producer (27,248) minus custody (13,648) is still 13,600: factory pair 3,104, edit 1,584, RetainedCloneClose 624, projection 440 plus HoldCustody/SourceHold (not measured, pub(crate)) and the remaining small owners; each of the large ones needs its own box, all born by paid staged steps.
+
+### Round 3 results (window2 suite, 11/16)
+
+Command admit test now passes (effected_posted conversions confirmed). Remaining: producer layout and epoch pair (structural), semantic preview (typed_close quote copy 5,016 / capacity 3,776 / depth 5, owner unidentified), pack-load replay (stalls at the pair demand gate), epoch defer (zero demand on the partition address). Diagnostics for the last three are in the next suite run.

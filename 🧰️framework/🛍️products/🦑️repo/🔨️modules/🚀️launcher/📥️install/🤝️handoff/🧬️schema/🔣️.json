@@ -21,6 +21,8 @@
         "marker": { "enum": ["direct", "valid", "malformed", "stale", "wrong-root", "duplicate", "duplicate-field", "misplaced"] },
         "selector": { "enum": ["none", "separate", "inline", "relative", "nested", "wrong", "twice", "environment", "cwd"] },
         "registry": { "enum": ["original", "changed", "malformed", "changed-with-new-proof", "missing", "symlink"] },
+        "runtimeCopies": { "const": 1 },
+        "reentry": { "enum": ["bootstrap", "caller"] },
         "route": { "enum": ["script"] },
         "exit": { "enum": [0, 2] }
       }

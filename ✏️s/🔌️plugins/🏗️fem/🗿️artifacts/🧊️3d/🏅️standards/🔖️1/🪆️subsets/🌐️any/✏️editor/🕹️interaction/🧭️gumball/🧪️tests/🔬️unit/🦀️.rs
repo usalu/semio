@@ -214,6 +214,25 @@ fn the_selection_record_arms_the_gumball_only_with_the_transform_utility() {
     assert!(!fem3d_gumball_active(&doc, &selected, true, &off));
 }
 
+/// 🎚️ LAW: every Transform option reaches the host's `gumballConfig` under its own key and only that key: toggling one handle family off leaves the other four on, so the host draws and picks exactly the families the options rail leaves checked (rotate rings, per-axis scale cubes and the uniform scale cube included), and the host-only `scalePlanes` family stays off.
+#[test]
+fn each_transform_option_reaches_the_host_gumball_config_under_its_own_key() {
+    let doc = demo();
+    let selected = Fem3dInteractionSnapshot::selecting(targets(&[("node", "n20_l1")]));
+    let families = [("move", "moveAxes"), ("movePlanes", "movePlanes"), ("rotate", "rotate"), ("scaleAxes", "scaleAxes"), ("scaleUniform", "scaleUniform")];
+    for (flag, key) in families {
+        let mut config = Fem3dGumballConfig::default();
+        config.set_flag(flag, Some(false)).expect("the option is a gumball flag");
+        let record: semio_framework_pack_json::Value = semio_framework_pack_json::parse(&fem3d_selection_json(&doc, &selected, true, &config), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the selection record parses");
+        let sent = record.get("gumballConfig").expect("the armed gumball ships its config");
+        for (_, other) in families {
+            assert_eq!(sent.get(other).and_then(semio_framework_pack_json::Value::as_bool), Some(other != key), "toggling {flag} off sets only {key} to false, not {other}");
+        }
+        assert_eq!(sent.get("scalePlanes").and_then(semio_framework_pack_json::Value::as_bool), Some(false), "the plane scale family is never offered");
+        assert_eq!(record.get("gumballActive").and_then(semio_framework_pack_json::Value::as_bool), Some(true), "one family off keeps the gumball armed");
+    }
+}
+
 /// ⏪️ LAW: a gumball move edited in history replays its downstream: the preview base is the state right before the
 /// move, and the Report replay re-applies the downstream relative scaling and turn onto the edited move — exactly the
 /// fresh fold of the edited log; overwrite commits it.

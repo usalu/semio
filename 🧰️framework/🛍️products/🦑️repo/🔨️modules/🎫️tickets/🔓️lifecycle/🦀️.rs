@@ -250,20 +250,68 @@ impl<'a, S: TicketStore, T: IssueTracker, C: Clock, E: EventSink> TicketService<
         let mut tickets = Vec::new();
         if !permit() { return None; }
         let stopped = self.visit_ticket_days(year, month, day, false, |y, m, d, path| {
-            if !permit() { return Some(()); }
-            let mut visit = |id: &TicketId, decoded: Option<Ticket>| {
-                if matches(&id.slug) {
-                    if let Some(ticket) = decoded.or_else(|| self.read(id).ok()) { tickets.push(ticket); }
-                }
-                true
-            };
             let root = TicketId::new(y, m, d, "");
-            if drafts::existing_ancestry(self.store, path).is_ok()
-                && !self.visit_visible(&root, "", None, &mut || permit(), &mut visit) { return Some(()); }
-
+            let Some(mut rows) = self.read_visible_day(&root, path, &matches, &permit) else { return Some(()); };
+            tickets.append(&mut rows);
             None
         });
         (stopped.is_none() && permit()).then_some(tickets)
+    }
+
+    fn read_visible_day(&self, root: &TicketId, path: &str, matches: &impl Fn(&str) -> bool, permit: &impl Fn() -> bool) -> Option<Vec<Ticket>> {
+        if !permit() { return None; }
+        let mut tickets = Vec::new();
+        if drafts::existing_ancestry(self.store, path).is_err() { return Some(tickets); }
+        let complete = self.visit_visible(root, "", None, &mut || permit(), &mut |id, decoded| {
+            if matches(&id.slug) {
+                if let Some(ticket) = decoded.or_else(|| self.read(id).ok()) { tickets.push(ticket); }
+            }
+            true
+        });
+        complete.then_some(tickets)
+    }
+
+    /// 🧺️ Reads independent dated ticket directories in parallel and returns the ordinary listing order.
+    pub fn list_whole_while(&self, permit: impl Fn() -> bool + Sync) -> Option<Vec<Ticket>>
+    where S: Sync, T: Sync, C: Sync, E: Sync {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::thread;
+
+        if !permit() { return None; }
+        let serial = || self.list_matching_while(None, None, None, |_| true, &permit);
+        let workers = thread::available_parallelism().map_or(1, usize::from).min(4);
+        if workers < 2 { return serial(); }
+
+        let mut days = Vec::new();
+        let stopped = self.visit_ticket_days(None, None, None, false, |y, m, d, path| {
+            if !permit() { return Some(()); }
+            days.push((TicketId::new(y, m, d, ""), path.to_owned()));
+            None
+        });
+        if stopped.is_some() { return None; }
+        if days.len() < 2 { return serial(); }
+
+        let cursor = AtomicUsize::new(0);
+        let mut batches = thread::scope(|scope| {
+            let tasks: Vec<_> = (0..workers.min(days.len())).filter_map(|_| {
+                thread::Builder::new().spawn_scoped(scope, || {
+                    let mut done = Vec::new();
+                    loop {
+                        let index = cursor.fetch_add(1, Ordering::Relaxed);
+                        let Some((id, path)) = days.get(index) else { break; };
+                        done.push((index, self.read_visible_day(id, path, &|_| true, &permit)?));
+                    }
+                    Some(done)
+                }).ok()
+            }).collect();
+            let mut completed = Vec::new();
+            for task in tasks { completed.extend(task.join().expect("ticket day reader panicked")?); }
+            Some(completed)
+        })?;
+        if batches.is_empty() { return serial(); }
+        if !permit() { return None; }
+        batches.sort_unstable_by_key(|(index, _)| *index);
+        Some(batches.into_iter().flat_map(|(_, rows)| rows).collect())
     }
 
     /// 🏷️ Finds the first listed document with an exact slug in chronological listing order.
@@ -825,6 +873,11 @@ pub trait TrackedFiles {
 /// 🌿️ The read-only `git ls-files` implementation of [`TrackedFiles`], which cannot climb above the root.
 pub struct GitTrackedFiles;
 
+pub(super) fn tracked_paths(output: &[u8]) -> Result<BTreeSet<String>, String> {
+    let paths = std::str::from_utf8(output).map_err(|error| format!("non-UTF-8 path in git index: {error}"))?;
+    Ok(paths.split('\0').filter(|entry| !entry.is_empty()).map(str::to_owned).collect())
+}
+
 impl TrackedFiles for GitTrackedFiles {
     fn tracked(&self, root: &std::path::Path, folder: &str) -> Result<BTreeSet<String>, String> {
         let ceiling = root.parent().map(std::path::Path::to_path_buf).unwrap_or_default();
@@ -840,7 +893,7 @@ impl TrackedFiles for GitTrackedFiles {
         if !output.status.success() {
             return Err(format!("git ls-files in {} exited with {}", root.display(), output.status));
         }
-        Ok(String::from_utf8_lossy(&output.stdout).split('\0').filter(|entry| !entry.is_empty()).map(str::to_string).collect())
+        tracked_paths(&output.stdout)
     }
 }
 
@@ -896,9 +949,10 @@ fn walk_generated(root: &std::path::Path) -> Result<(Vec<std::path::PathBuf>, Ve
 }
 
 /// 🧭️ A slash-separated path of `path` below `base`, or the whole path where it lies elsewhere.
-fn slash_relative(base: &std::path::Path, path: &std::path::Path) -> String {
-    let relative = path.strip_prefix(base).unwrap_or(path);
-    relative.components().map(|component| component.as_os_str().to_string_lossy().into_owned()).collect::<Vec<_>>().join("/")
+pub(super) fn slash_relative(base: &std::path::Path, path: &std::path::Path) -> Result<String, String> {
+    let relative = path.strip_prefix(base).map_err(|_| format!("path outside {}", base.display()))?;
+    let parts = relative.components().map(|component| component.as_os_str().to_str().ok_or("non-UTF-8 purge path"));
+    Ok(parts.collect::<Result<Vec<_>, _>>()?.join("/"))
 }
 
 /// 🔓️ Whether the ticket document says exactly status closed.
@@ -909,7 +963,7 @@ fn ticket_manifest_is_closed(ticket_dir: &std::path::Path) -> bool {
 
 /// 🧮️ What to remove below one generated folder, or why the ticket is left whole.
 fn plan_generated_output(options: &PurgeOptions<'_>, generated: &std::path::Path) -> Result<Result<(Vec<PurgeRemoval>, GeneratedSnapshot), &'static str>, String> {
-    let Ok(tracked) = options.tracked.tracked(&options.root, &slash_relative(&options.root, generated)) else { return Ok(Err("tracked-unknown")) };
+    let Ok(tracked) = options.tracked.tracked(&options.root, &slash_relative(&options.root, generated)?) else { return Ok(Err("tracked-unknown")) };
     let (mut directories, files, snapshot) = walk_generated(generated)?;
     if snapshot.newest.is_some_and(|newest| options.now.duration_since(newest).map_or(true, |age| age < LIVE_WRITER_WINDOW)) {
         return Ok(Err("live-writer"));
@@ -919,7 +973,7 @@ fn plan_generated_output(options: &PurgeOptions<'_>, generated: &std::path::Path
     let mut tracked_below: BTreeSet<std::path::PathBuf> = BTreeSet::new();
     let mut tracked_file: BTreeSet<std::path::PathBuf> = BTreeSet::new();
     for (path, size) in &files {
-        let is_tracked = tracked.contains(&slash_relative(&options.root, path));
+        let is_tracked = tracked.contains(&slash_relative(&options.root, path)?);
         if is_tracked {
             tracked_file.insert(path.clone());
         }
@@ -944,7 +998,7 @@ fn plan_generated_output(options: &PurgeOptions<'_>, generated: &std::path::Path
         }
         let bytes = bytes_below.get(&directory).copied().unwrap_or_default();
         if everything || bytes > OVERSIZED_FOLDER_BYTES {
-            removals.push(PurgeRemoval { path: slash_relative(&options.tickets_dir, &directory), kind: "directory".to_string(), bytes });
+            removals.push(PurgeRemoval { path: slash_relative(&options.tickets_dir, &directory)?, kind: "directory".to_string(), bytes });
             removed.push(directory);
         }
     }
@@ -953,7 +1007,7 @@ fn plan_generated_output(options: &PurgeOptions<'_>, generated: &std::path::Path
             continue;
         }
         if everything || size > OVERSIZED_FILE_BYTES {
-            removals.push(PurgeRemoval { path: slash_relative(&options.tickets_dir, &path), kind: "file".to_string(), bytes: size });
+            removals.push(PurgeRemoval { path: slash_relative(&options.tickets_dir, &path)?, kind: "file".to_string(), bytes: size });
         }
     }
     Ok(Ok((removals, snapshot)))
@@ -974,7 +1028,13 @@ pub fn purge_ticket_generated_output(options: &PurgeOptions<'_>, ticket_dirs: &[
     for ticket_dir in ticket_dirs {
         let name = ticket_dir.file_name().map(std::ffi::OsStr::to_os_string).unwrap_or_default();
         let ticket_dir = resolved(ticket_dir.parent().unwrap_or_else(|| std::path::Path::new("."))).join(name);
-        let ticket = slash_relative(&options.tickets_dir, &ticket_dir);
+        let ticket = match slash_relative(&options.tickets_dir, &ticket_dir) {
+            Ok(ticket) => ticket,
+            Err(error) => {
+                failures.push(error);
+                continue;
+            }
+        };
         let mut skip = |reason: &str| plan.skips.push(PurgeSkip { ticket: ticket.clone(), reason: reason.to_string() });
         if !std::fs::symlink_metadata(&ticket_dir).is_ok_and(|metadata| metadata.is_dir()) {
             skip("not-directory");

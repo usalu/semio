@@ -1,0 +1,9 @@
+{
+  "schema": "semio.qualification-source-lifetime/v1",
+  "contents": "immutable terminal fixture",
+  "cases": [
+    { "mode": "unheld", "exit": 17, "during": 1, "after": 0 },
+    { "mode": "held", "exit": 0, "during": 0, "after": 1 },
+    { "mode": "held", "exit": 19, "during": 0, "after": 1 }
+  ]
+}

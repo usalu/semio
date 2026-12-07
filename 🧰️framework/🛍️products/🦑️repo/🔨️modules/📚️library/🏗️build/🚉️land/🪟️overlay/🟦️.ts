@@ -1,3 +1,4 @@
+import generatedDependencySchema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {spawn} from "node:child_process";
 import {constants,copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,statSync,symlinkSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {cp,rm} from "node:fs/promises";
@@ -125,6 +126,7 @@ export function landBindDependenciesV1(root:string,overlay:string,limits:LandPol
  mkdirSync(target,{recursive:true});
  for(const entry of readdirSync(source,{withFileTypes:true})){
   const from=join(source,entry.name),to=join(target,entry.name);
+  if(entry.name===generatedDependencySchema.definitions.GeneratedDependencyCache.const){if(lstatSync(to,{throwIfNoEntry:false})?.isSymbolicLink())unlinkSync(to);continue;}
   if(entry.name.startsWith("@")&&statSync(from,{throwIfNoEntry:false})?.isDirectory()){
    if(lstatSync(to,{throwIfNoEntry:false})?.isSymbolicLink())unlinkSync(to);
    mkdirSync(to,{recursive:true});

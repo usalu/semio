@@ -1,3 +1,4 @@
+import {spawnSync} from "node:child_process";
 import {existsSync,readFileSync,realpathSync,statSync} from "node:fs";
 import {dirname,isAbsolute,posix as unix,relative,resolve,sep} from "node:path";
 import {testOwnerProjectName,discoverExactTestCase} from "../../../🧪️test/🧭️case-discovery/🟦️.ts";
@@ -10,7 +11,7 @@ import {cargoWorkspaceForManifest,cargoWorkspaceMembers} from "../../🗂️work
 import {isRepoErrorV1,type RepoErrorV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {refuseTestFileV1,testFileTextV1,type TestFileLanguageV1} from "./📖️texts/🟦️.ts";
 import type {TestFileVitestOwnerV1} from "./🧪️vitest/🟦️.ts";
-import {testFileCodeV1,testFileCargoSelectionV1,testFileCargoTargetManifestsV1,testFileDeclarationProblemsV1,testFileDeclaredByPathV1,testFileDeclaredOrRefuseV1,testFileFactsV1,testFileGoSelectionV1,type TestFileCargoIndexV1,type TestFileEnvironmentV1,type TestFileRunnerIdV1,type TestFileSelectionV1} from "./🧭️runner/🟦️.ts";
+import {testFileCodeV1,testFileCargoSelectionV1,testFileCargoTargetManifestsV1,testFileDeclarationProblemsV1,testFileDeclaredByPathV1,testFileDeclaredOrRefuseV1,testFileFactsV1,testFileGoSelectionV1,type TestFileCargoIndexV1,type TestFileCargoSelectionV1,type TestFileEnvironmentV1,type TestFileRunnerIdV1,type TestFileSelectionV1} from "./🧭️runner/🟦️.ts";
 
 /** 📐️ The closed policy of `repo test-file`: the suite tables it routes through, what it strips from and scrubs out of the environment, and its limits.
  * @see ./🧬️schema/🔣️.json */
@@ -188,6 +189,37 @@ export function testFileSuiteMembershipV1(file:string,tables:ReadonlyMap<string,
  return !table.helpers.includes(module)&&table.suites.some(suite=>expandProcessTestSuiteV1(suite,[module],table).includes(module));
 }
 
+/** 🦀️ Whether the extension of `file` belongs to a native runner (Cargo, Go): such a file is never a Bun suite module, whichever test table tree holds it. */
+export function testFileNativeExtensionV1(file:string,rules:Pick<TestFilePolicyV1,"runners">):boolean{return rules.runners.some(runner=>(runner.id==="cargo-test"||runner.id==="go-test")&&runner.extensions.some(extension=>file.endsWith(extension)));}
+
+/** 🧩️ The crates whose sources include `file` through `#[path = "…"]` (their nearest manifest names the crate), found with `git grep` on the last two path segments; empty when the checkout is no git work tree or nothing includes it. @see https://git-scm.com/docs/git-grep */
+export function testFileIncludingCratesV1(root:string,file:string):readonly string[]{
+ const base=process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT??root,read=(path:string):string|null=>{try{return readFileSync(resolve(base,path),"utf8");}catch{return null;}};
+ const tail=file.split("/").slice(-2).join("/"),found=spawnSync("git",["-C",base,"grep","-l","-F","-e",tail,"--","*.rs"],{encoding:"utf8",timeout:30000});
+ if(found.status!==0||typeof found.stdout!=="string")return [];
+ const crates=new Set<string>();
+ for(const includer of found.stdout.split("\n").filter(line=>line!==""&&line!==file)){
+  for(let directory=unix.dirname(includer);;directory=unix.dirname(directory)){
+   const text=read(unix.join(directory,"Cargo.toml")),name=text===null?null:/^\s*name\s*=\s*"([^"]+)"/mu.exec(text.slice(Math.max(0,text.indexOf("[package]"))))?.[1];
+   if(name){crates.add(name);break;}
+   if(directory==="."||directory==="/")break;
+  }
+ }
+ return [...crates].sort();
+}
+
+/** 🦀️ `testFileCargoSelectionV1`, but a Rust file no crate directory owns that other crates include as a `#[path]` module is refused (exit 2) naming those crates, never run as anything else. */
+export function testFileCargoOrIncludedV1(root:string,file:string,read:(path:string)=>string|null,rules:Pick<TestFilePolicyV1,"native">,siblings?:(manifest:string,domain:string,file:string)=>readonly string[]):TestFileCargoSelectionV1{
+ try{return testFileCargoSelectionV1(file,read,rules,siblings);}
+ catch(error){
+  const key=isRepoErrorV1(error)?error.key:"";
+  if(!key.endsWith("runner.cargo-manifest")&&!key.endsWith("runner.cargo-target"))throw error;
+  const crates=testFileIncludingCratesV1(root,file);
+  if(crates.length===0)throw error;
+  throw refuseTestFileV1("invalid","runner.cargo-included",{file,crates:crates.join(", ")});
+ }
+}
+
 /** 🧭️ Routes each file to the suite that owns it in the table whose root holds it, exactly as the suite runner's own routing does (explicit file first, else the deepest tree, name-filtered suites besides); a declared helper (child program) is refused as no test; a file no suite owns but a Vitest config its project declares includes runs through that config and its environment (`vitest` holds those owners, read by `readTestFileVitestOwnersV1`); any other file runs the plain route. A suite declared for other hosts is routed and reported as not running here. */
 export function routeTestFilesV1(root:string,files:readonly string[],tables:ReadonlyMap<string,ProcessTestTableV1>,rules:TestFilePolicyV1=toolPolicy,platform:string=process.platform,read:(file:string)=>string=file=>readFileSync(resolve(root,file),"utf8"),vitest:ReadonlyMap<string,TestFileVitestOwnerV1>=new Map()):readonly TestFileRouteV1[]{
  const routes:TestFileRouteV1[]=[],source=(path:string):string|null=>{try{return read(relative(root,path).split(sep).join("/"));}catch{return null;}};
@@ -214,7 +246,7 @@ export function routeTestFilesV1(root:string,files:readonly string[],tables:Read
   }
   const owner=rules.tables.find(row=>file.startsWith(row.root+"/")),table=owner===undefined?undefined:tables.get(owner.id),module=owner===undefined?"":file.slice(owner.root.length+1);
   if(owner!==undefined&&table?.helpers.includes(module))throw refuseTestFileV1("invalid","file.helper",{file,table:owner.id});
-  const suites:readonly ProcessTestSuiteV1[]=table===undefined?[]:table.suites.filter(suite=>expandProcessTestSuiteV1(suite,[module],table).includes(module));
+  const suites:readonly ProcessTestSuiteV1[]=table===undefined||testFileNativeExtensionV1(file,rules)?[]:table.suites.filter(suite=>expandProcessTestSuiteV1(suite,[module],table).includes(module));
   const configured=vitest.get(file),text=(()=>{try{return read(file);}catch{return "";}})();
   if(!suites.length){
    const facts=testFileFactsV1(text,configured===undefined?"nobody":"config",configured?.environment,rules);
@@ -228,7 +260,7 @@ export function routeTestFilesV1(root:string,files:readonly string[],tables:Read
    }
    else if(declared.runner==="cargo-test"||declared.runner==="go-test"){
     if(declared.runner==="cargo-test"&&rules.native.cargo.uncompiled.includes(file))throw refuseTestFileV1("invalid","runner.cargo-uncompiled",{file});
-    const selection=declared.runner==="cargo-test"?testFileCargoSelectionV1(file,path=>{try{return read(path);}catch{return null;}},rules,siblings):testFileGoSelectionV1(file,path=>{try{return read(path);}catch{return null;}},rules);
+    const selection=declared.runner==="cargo-test"?testFileCargoOrIncludedV1(root,file,path=>{try{return read(path);}catch{return null;}},rules,siblings):testFileGoSelectionV1(file,path=>{try{return read(path);}catch{return null;}},rules);
     routes.push(Object.freeze({...base,mode:declared.runner==="cargo-test"?"cargo":"go",suite:declared.runner,budgetMs:rules.native.budgetMs,...(declared.runner==="cargo-test"?{preparationMs:rules.native.cargo.maximumFundedMs}:{}),python:false,selection}));
    }
    else routes.push(Object.freeze({...base,mode:"plain",suite:rules.plain.id,budgetMs:rules.plain.budgetMs,python:testFileWantsPythonV1(text,rules)}));

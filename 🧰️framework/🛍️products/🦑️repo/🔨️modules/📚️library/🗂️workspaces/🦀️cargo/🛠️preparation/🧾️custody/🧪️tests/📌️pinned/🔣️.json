@@ -1,0 +1,12 @@
+{
+  "assertion": [
+    { "name": "unpinned source edit is refused as an implementation edit", "pinned": false, "stage": "source", "refused": true },
+    { "name": "pinned source edit lets the run finish", "pinned": true, "stage": "source", "refused": false },
+    { "name": "pinned input edit is still refused", "pinned": true, "stage": "input", "refused": true },
+    { "name": "unpinned input edit is refused", "pinned": false, "stage": "input", "refused": true }
+  ],
+  "childWire": [
+    { "name": "pinned parent retries the preparation in place", "parentPinned": true, "outcome": "edit" },
+    { "name": "unpinned parent restarts with the current implementation", "parentPinned": false, "outcome": "stale" }
+  ]
+}

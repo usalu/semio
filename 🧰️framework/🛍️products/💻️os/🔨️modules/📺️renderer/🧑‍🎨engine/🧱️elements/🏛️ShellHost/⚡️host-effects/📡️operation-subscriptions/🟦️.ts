@@ -39,7 +39,7 @@ import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/
  * session already routes to `refreshSpawnedUi`, so the completion pass needs no spawned-specific
  * branch of its own — only an owner.
  */
-export function useOperationCompletionSubscriptions({ session, loadedPluginsRef, settleOperation, applyHistoryPatch, captureProgramEffectOwner, applyLeftoverInteractionView, dropForRetiredInstance, isCurrentEffectOwner, hostMode, spawnedAppsRef, spawnedRosterKey, showTransientNoticeRef, uiTerminologyRef, contributorInstancesRef, contributorRosterKey, applyHostEffects }: Pick<ShellCoreAfterSpawnedSession, "session" | "loadedPluginsRef" | "settleOperation" | "applyHistoryPatch" | "captureProgramEffectOwner" | "applyLeftoverInteractionView" | "dropForRetiredInstance" | "isCurrentEffectOwner" | "hostMode" | "spawnedAppsRef" | "spawnedRosterKey" | "showTransientNoticeRef" | "contributorInstancesRef" | "uiTerminologyRef"> & {
+export function useOperationCompletionSubscriptions({ session, loadedPluginsRef, settleOperation, applyHistoryPatch, captureProgramEffectOwner, applyLeftoverInteractionView, dropForRetiredInstance, isCurrentEffectOwner, hostMode, spawnedAppsRef, spawnedRosterKey, spawnedWorkspacesRef, showTransientNoticeRef, uiTerminologyRef, contributorInstancesRef, contributorRosterKey, applyHostEffects }: Pick<ShellCoreAfterSpawnedSession, "session" | "loadedPluginsRef" | "settleOperation" | "applyHistoryPatch" | "captureProgramEffectOwner" | "applyLeftoverInteractionView" | "dropForRetiredInstance" | "isCurrentEffectOwner" | "hostMode" | "spawnedAppsRef" | "spawnedRosterKey" | "spawnedWorkspacesRef" | "showTransientNoticeRef" | "contributorInstancesRef" | "uiTerminologyRef"> & {
   readonly contributorRosterKey: string;
   readonly applyHostEffects: (effects: readonly Effect[], baseSession: ActiveSession, uiScope: UiDirtyScope | undefined, effectOwner: ReturnType<ShellCoreAfterSpawnedSession["captureEffectOwner"]>) => Promise<void>;
 }) {
@@ -69,13 +69,17 @@ export function useOperationCompletionSubscriptions({ session, loadedPluginsRef,
       const entry = loadedPluginsRef.current.find((candidate) => candidate.handle.pluginId === spawned.pluginId);
       const app = entry?.manifest.apps.find((candidate) => candidate.id === spawned.appId);
       if (!entry || !app) continue;
-      const target: ActiveSession = { pluginId: spawned.pluginId, instanceId: spawned.instanceId, app, viewState: spawnedProgramViewStateV1(session.viewState, app) };
+      const liveTarget = (): ActiveSession | null => {
+        const workspace = spawnedWorkspacesRef.current.read(spawned);
+        return workspace ? { pluginId: spawned.pluginId, instanceId: spawned.instanceId, app, viewState: spawnedProgramViewStateV1(session.viewState, app, workspace.activeModeId) } : null;
+      };
       try {
         const dispose = entry.handle.subscribeOperationCompletions(spawned.instanceId, (completion) => {
           settleOperation(completion);
           applyHistoryPatch(completion.historyPatch, false, { pluginId: spawned.pluginId, instanceId: spawned.instanceId });
           const refresh = typedOperationCompletionRefreshV1(completion);
-          if (refresh === null) return;
+          const target = liveTarget();
+          if (refresh === null || !target) return;
           void applyHostEffects(completion.requestedEffects, target, refresh, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("spawned typed-operation completion effects failed"));
         });
         if (typeof dispose === "function") disposers.push(dispose);
@@ -156,7 +160,7 @@ export function useOperationCompletionSubscriptions({ session, loadedPluginsRef,
  * `subscribeSpawnedJobProgress`), which is the last of the six session-only decision sites S5
  * started on.
  */
-export function useOperationProgressSubscriptions({ session, loadedPluginsRef, applyHistoryPatch, captureProgramEffectOwner, dropForRetiredInstance, hostMode, spawnedAppsRef, spawnedRosterKey, contributorInstancesRef, contributorRosterKey, isCurrentEffectOwner, applyHostEffects }: Pick<ShellCoreAfterSpawnedSession, "session" | "loadedPluginsRef" | "applyHistoryPatch" | "captureProgramEffectOwner" | "dropForRetiredInstance" | "hostMode" | "spawnedAppsRef" | "spawnedRosterKey" | "contributorInstancesRef" | "isCurrentEffectOwner"> & {
+export function useOperationProgressSubscriptions({ session, loadedPluginsRef, applyHistoryPatch, captureProgramEffectOwner, dropForRetiredInstance, hostMode, spawnedAppsRef, spawnedRosterKey, spawnedWorkspacesRef, contributorInstancesRef, contributorRosterKey, isCurrentEffectOwner, applyHostEffects }: Pick<ShellCoreAfterSpawnedSession, "session" | "loadedPluginsRef" | "applyHistoryPatch" | "captureProgramEffectOwner" | "dropForRetiredInstance" | "hostMode" | "spawnedAppsRef" | "spawnedRosterKey" | "spawnedWorkspacesRef" | "contributorInstancesRef" | "isCurrentEffectOwner"> & {
   readonly contributorRosterKey: string;
   readonly applyHostEffects: (effects: readonly Effect[], baseSession: ActiveSession, uiScope: UiDirtyScope | undefined, effectOwner: ReturnType<ShellCoreAfterSpawnedSession["captureEffectOwner"]>) => Promise<void>;
 }) {
@@ -198,18 +202,26 @@ export function useOperationProgressSubscriptions({ session, loadedPluginsRef, a
       const entry = loadedPluginsRef.current.find((candidate) => candidate.handle.pluginId === spawned.pluginId);
       const app = entry?.manifest.apps.find((candidate) => candidate.id === spawned.appId);
       if (!entry || !app) continue;
-      const target: ActiveSession = { pluginId: spawned.pluginId, instanceId: spawned.instanceId, app, viewState: spawnedProgramViewStateV1(session.viewState, app) };
+      const liveTarget = (): ActiveSession | null => {
+        const workspace = spawnedWorkspacesRef.current.read(spawned);
+        return workspace ? { pluginId: spawned.pluginId, instanceId: spawned.instanceId, app, viewState: spawnedProgramViewStateV1(session.viewState, app, workspace.activeModeId) } : null;
+      };
       try {
         const unsubscribeOperations = entry.handle.subscribeOperationProgress(spawned.instanceId, (progress: OperationProgressV1) => {
           const { scope, historyPatch } = operationProgressPartsV1(progress);
           applyHistoryPatch(historyPatch, false, { pluginId: spawned.pluginId, instanceId: spawned.instanceId });
-          if (scope.kind === "none") return;
+          const target = liveTarget();
+          if (scope.kind === "none" || !target) return;
           void applyHostEffects([], target, scope, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("spawned typed-operation progress refresh failed"));
         });
         const unsubscribeJobs = entry.handle.subscribeSpawnedJobProgress?.(spawned.instanceId, () => {
+          const target = liveTarget();
+          if (!target) return;
           void applyHostEffects([], target, { kind: "full" }, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("spawned job progress refresh failed"));
         });
         const unsubscribeEffects = entry.handle.subscribeUnsolicitedHostEffects?.(spawned.instanceId, effects => {
+          const target = liveTarget();
+          if (!target) return false;
           const owner = captureProgramEffectOwner(target);
           if (!isCurrentEffectOwner(owner)) return false;
           void applyHostEffects(effects, target, { kind: "none" }, owner).catch(logUnlessRetiredV1("spawned unsolicited host effects failed"));

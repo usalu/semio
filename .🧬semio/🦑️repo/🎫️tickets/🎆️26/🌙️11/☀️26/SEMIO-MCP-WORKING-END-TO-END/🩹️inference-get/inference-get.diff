@@ -1,0 +1,123 @@
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/💡️inference/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/💡️inference/🦀️.rs
+@@ -2,7 +2,7 @@
+ 
+ use semio_os_kernel::os_directory::DocumentScope;
+ use std::sync::Arc;
+-use crate::jobs::{GuestInferenceJob, InferenceService, capability_argument_ids, commit_capability, guest_job, guest_page, guest_proposal, hub_events_page, hub_receipt_page, retain_guest_job, select_inference_service, update_guest_job};
++use crate::jobs::{GuestInferenceJob, InferenceService, capability_argument_ids, commit_capability, guest_job, guest_page, guest_proposal, hub_events_page, hub_receipt_page, retain_guest_job, retain_inference_result, retained_inference_result, select_inference_service, update_guest_job};
+ use semio_os_mcp_capabilities::capability_declarations::{inference_approve_capability, inference_cancel_capability, inference_events_capability, inference_get_capability, inference_list_capability, inference_run_capability, inference_submit_capability};
+ use semio_os_mcp_catalog::capability_tools::tool_from_capability;
+ use semio_os_mcp_catalog::catalog::{CapabilityDefinition, Catalog};
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/💡️inference/💼️jobs/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/💡️inference/💼️jobs/🦀️.rs
+@@ -134,6 +134,21 @@
+     guest_jobs().lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(job_id).cloned()
+ }
+ 
++fn retained_inference_results() -> &'static Mutex<HashMap<(String, String), serde_json::Value>> {
++    static RESULTS: OnceLock<Mutex<HashMap<(String, String), serde_json::Value>>> = OnceLock::new();
++    RESULTS.get_or_init(|| Mutex::new(HashMap::new()))
++}
++
++/// 🗃️ Keeps the latest succeeded result of one inference on one artifact, shaped like the `inference_run` output, for `inference_get`.
++pub fn retain_inference_result(artifact_id: &str, inference_schema: &str, result: serde_json::Value) {
++    retained_inference_results().lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert((artifact_id.to_string(), inference_schema.to_string()), result);
++}
++
++/// 📖️ The retained result `inference_get` answers, if the inference ever succeeded on the artifact.
++pub fn retained_inference_result(artifact_id: &str, inference_schema: &str) -> Option<serde_json::Value> {
++    retained_inference_results().lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(&(artifact_id.to_string(), inference_schema.to_string())).cloned()
++}
++
+ pub fn update_guest_job(job_id: &str, update: impl FnOnce(&mut GuestInferenceJob)) {
+     if let Some(job) = guest_jobs().lock().unwrap_or_else(std::sync::PoisonError::into_inner).get_mut(job_id) {
+         update(job);
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/💡️inference/🏃️run-handler/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/💡️inference/🏃️run-handler/🦀️.rs
+@@ -168,6 +168,9 @@
+         Ok(Some(run)) => {
+             let structured = merge_inference_run_fields(base, serde_json::json!({ "status": "SUCCEEDED", "complete": true, "payload": run.payload.as_deref().and_then(inference_run_result_value), "payloadBytes": run.payload.as_ref().map_or(0,Vec::len) }));
+             jobs.succeed(&job_id, structured.clone());
++            if let Some(artifact_id) = requested_artifact {
++                retain_inference_result(artifact_id, &item.inference_schema, structured.clone());
++            }
+             CallToolResult::ok(vec![ContentBlock::Text { text: format!("`{}` produced {} byte(s) (complete: true)", run.inference_schema, run.payload.as_ref().map_or(0,Vec::len)) }], Some(structured))
+         }
+         Err(error) => {
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/💡️inference/📤️submit-and-guest-jobs/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/💡️inference/📤️submit-and-guest-jobs/🦀️.rs
+@@ -84,6 +84,7 @@
+     };
+     let result = run.payload.as_deref().and_then(inference_run_result_value).unwrap_or(serde_json::Value::Null);
+     let Some(action) = service.commit_action.as_deref() else {
++        retain_inference_result(document_id, service.service_id(), serde_json::json!({ "jobId": job_id, "status": "SUCCEEDED", "complete": true, "artifactId": document_id, "artifactKind": service.declared.artifact_kind, "inferenceSchema": service.service_id(), "pluginId": service.plugin_id(), "payload": result }));
+         jobs.succeed(job_id, result);
+         return;
+     };
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/💡️inference/🪝️execution-and-job-seams/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/💡️inference/🪝️execution-and-job-seams/🦀️.rs
+@@ -45,6 +45,19 @@
+     .retryable()
+ }
+ 
++/// 🕳️ A declared inference nobody ran on this artifact yet: nothing is retained, so a READ names the run that fills it.
++pub(crate) fn inference_not_run_error(item: &DeclaredInference, artifact_id: &str) -> GatewayError {
++    GatewayError::new(GatewayErrorCode::NotFound, format!("`{}/{}` has no retained result for {artifact_id}", item.artifact_kind, item.inference_schema)).with_details(serde_json::json!({
++        "artifactId": artifact_id,
++        "inferenceSchema": item.inference_schema,
++        "runWith": ["inference_run", "inference_submit"],
++        "remedy": {
++            "en": "Run the inference first with inference_run or inference_submit, then read its result.",
++            "de": "Führe die Inferenz zuerst mit inference_run oder inference_submit aus und lies dann ihr Ergebnis.",
++        },
++    }))
++}
++
+ pub(super) fn no_such_service_error(schema: &str, inference_schema: &str) -> GatewayError {
+     GatewayError::new(GatewayErrorCode::NotFound, format!("no inference service `{inference_schema}` is declared for artifact kind `{schema}`")).with_details(serde_json::json!({ "artifactKind": schema, "inferenceSchema": inference_schema }))
+ }
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/💡️inference/🛠️tools-and-resources/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/💡️inference/🛠️tools-and-resources/🦀️.rs
+@@ -71,11 +71,14 @@
+             Err(error) => CallToolResult::tool_error(&error),
+         };
+     }
++    if let Some(result) = retained_inference_result(artifact_id, inference_schema) {
++        return CallToolResult::ok(vec![ContentBlock::Text { text: format!("retained result of `{inference_schema}` on {artifact_id}") }], Some(result));
++    }
+     match declared_inferences_for_artifact(workspace, artifact_id) {
+         Err(error) => CallToolResult::tool_error(&error),
+         Ok((schema, declared)) => match lookup_inference(&declared, inference_schema) {
+             InferenceLookup::NoSuchService => CallToolResult::tool_error(&no_such_service_error(&schema, inference_schema)),
+-            InferenceLookup::Execute(item) => CallToolResult::tool_error(&execution_not_wired_error(&item)),
++            InferenceLookup::Execute(item) => CallToolResult::tool_error(&inference_not_run_error(&item, artifact_id)),
+         },
+     }
+ }
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/💡️inference/🧪️tests/🔬️quick/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/💡️inference/🧪️tests/🔬️quick/🦀️.rs
+@@ -430,6 +430,23 @@
+     assert!(channel.frame_log().is_empty());
+ }
+ 
++/// 📖️ `inference_get` answers the result `inference_run` retained, in the run's own output shape, and names the missing run before any run happened.
++#[tokio::test]
++async fn inference_get_reads_the_retained_run_result() {
++    let (mut registry, _channel, workspace) = inference_run_harness(neutral_only_catalog());
++    workspace.ensure_probe_artifact("probe-retained", serde_json::json!({ "n": 1 }).into()).await.expect("seed");
++    register_inference_tools(&mut registry, Some(workspace));
++    let read = || registry.call("inference_get", serde_json::json!({ "artifactId": "probe-retained", "inferenceSchema": "test.neutral.wfc3d.solve" })).expect("registered tool");
++    assert_eq!(read().structured_content.expect("structured error payload")["code"], "NOT_FOUND");
++    let run = call_inference_run(&registry, serde_json::json!({ "documentGeneration":3,"retainedPolicy":{"maximumItems":1,"maximumCopyBytes":3,"maximumCapacityBytes":524288,"maximumReleaseBytes":1048576,"maximumDepth":128},"revision":7,"workUnits":11,"maximumElapsedMilliseconds":13, "artifactKind": "test.neutral.wfc3d", "artifactId": "probe-retained", "inferenceSchema": "test.neutral.wfc3d.solve", "cancellationId":"retained wfc cancellation","payload": { "seed": 7 } }));
++    assert!(!run.is_error, "{run:?}");
++    let read = read();
++    assert!(!read.is_error, "{read:?}");
++    let structured = read.structured_content.expect("structured result");
++    assert_eq!(structured, run.structured_content.expect("run result"));
++    assert_eq!(structured["payload"], serde_json::json!({ "seed": 7 }));
++}
++
+ //#endregion 🧪️Execution
+ 
+ //#region 🧪️PayloadContract

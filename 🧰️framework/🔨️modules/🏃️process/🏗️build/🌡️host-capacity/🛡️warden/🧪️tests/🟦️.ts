@@ -189,6 +189,23 @@ test("a signal plan reaches the tree parent first, leaves out the warden itself,
  expect(planWardenSignalsV1(rows,{pid:999,scope:"tree"})).toEqual([]);
 });
 
+test("a suspension spares the root a job-control shell waits for and stops what it started",()=>{
+ const row=(pid:number,parent:number,command:string):HostWardenRowV1=>({pid,parent,group:pid,memoryKilobytes:1,stopped:false,elapsedSeconds:1,start:"s",command});
+ const rows=[row(1,0,"init"),row(10,1,"top"),row(11,10,"a"),row(12,11,"b")];
+ expect(planWardenSignalsV1(rows,{pid:10,scope:"tree",spareRoot:true})).toEqual([11,12]);
+ expect(planWardenSignalsV1(rows,{pid:12,scope:"tree",spareRoot:true})).toEqual([12]);
+ expect(planWardenSignalsV1(rows,{pid:10,scope:"tree"})).toEqual([10,11,12]);
+});
+
+test.skipIf(process.platform==="win32")("a stop is observable on exactly the process it is sent to and a continue undoes it, so a stopped descendant leaves its root running",async()=>{
+ const run=async(target:"root"|"child"):Promise<string>=>{
+  const script=`sh -c 'sleep 3; true' & J=$!; sleep 0.3; C=$(pgrep -P $J); T=${target==="root"?"$J":"$C"}; kill -STOP $T; sleep 0.3; echo "$(ps -o stat= -p $J | cut -c1)$(ps -o stat= -p $C | cut -c1)"; kill -CONT $T; sleep 0.3; echo "$(ps -o stat= -p $J | cut -c1)$(ps -o stat= -p $C | cut -c1)"; kill $J $C 2>/dev/null; wait 2>/dev/null`;
+  const done=Bun.spawnSync(["sh","-c",script]);return decoder.decode(done.stdout).trim().split("\n").map(line=>[...line].map(c=>c==="T"?"T":"-").join("")).join(",");
+ };
+ expect(await run("root")).toBe("T-,--");
+ expect(await run("child")).toBe("-T,--");
+},MOUNTED_BUDGET_MS);
+
 test("the linker of a compile unit belongs to its compiler: the macOS driver and ld below a pinned rustc add to its megabytes, are no subjects and are reached by its tree signal, the unit ceiling is the final one of a test executable",()=>{
  const row=(pid:number,parent:number,memoryKilobytes:number,command:string):HostWardenRowV1=>({pid,parent,group:pid,memoryKilobytes,stopped:false,elapsedSeconds:60,start:"s"+pid,command});
  const rows=[row(1,0,1024,"/sbin/launchd"),row(70,1,40960,"/w/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun /w/x/script.ts rustc --crate-name curation_unit --test"),row(71,70,1048576,"rustc --crate-name curation_unit --edition=2021 --emit=dep-info,link --test -C debuginfo=line-tables-only"),row(72,71,8192,"cc -arch arm64 -m64 /t/curation_unit.rcgu.o -o /t/deps/curation_unit-5447f24b5ffef750 -Wl,-dead_strip"),row(73,72,4928000,"/Library/Developer/CommandLineTools/usr/bin/ld -demangle -arch arm64 -dead_strip -o /t/deps/curation_unit-5447f24b5ffef750")];
@@ -982,7 +999,7 @@ test("MOUNTED: a real unit over its ceiling is killed with its tree at a critica
  const tag="unit",child=spawnProbe(`${hog(tag,40)}/* --crate-name warden_probe --crate-type lib --target wasm32-wasip2 */`);children.push(child);
  await Bun.sleep(400);
  const tables:HostWardenTablesV1={roots:[`warden-test-${token}`],never:[],kinds:[{name:"unit",rank:20,pattern:`warden-test-${token}-${tag}`,actions:["suspend","cancel"],signal:"SIGKILL",scope:"tree",capMegabytes:10240,capCritical:true,ceiling:"unit"}]};
- const ceilings={workerClass:"tiny",enforcement:"report" as const,classes:{tiny:{hostMegabytes:4096,libraryMegabytes:20,finalMegabytes:30,finalBackend:"serial"}},carving:[],finalLinks:[],families:[]};
+ const ceilings={workerClass:"tiny",enforcement:"report" as const,classes:{tiny:{hostMegabytes:4096,osReserveMegabytes:1024,libraryMegabytes:20,finalMegabytes:30,graphPlanMegabytes:20,postLinkMegabytes:10,finalBackend:"serial",reasoning:"a test class that fits any host"}},carving:[],finalLinks:[],families:[]};
  const base=fresh(),directory=join(base,"warden"),written:string[]=[],begun=Date.now();
  const ports:HostWardenPortsV1={directory,now:Date.now,write:line=>written.push(line),mode:()=>"enforce",sample:async()=>host(300),table:realTable,signal:(pid,name)=>{if(!children.some(entry=>entry.pid===pid))throw Error(`the test refuses to signal pid ${pid}`);process.kill(pid,name);},sleep:async()=>{await Bun.sleep(60);}};
  const result=await runHostWardenLoopV1({ports,policy:quickPolicy,tables,ceilings,within:process.pid,maxTicks:4,code:"mounted",platform:process.platform});

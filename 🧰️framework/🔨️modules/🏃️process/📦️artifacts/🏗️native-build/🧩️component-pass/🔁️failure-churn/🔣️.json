@@ -1,6 +1,7 @@
 {
   "retrySuffixes": ["-retry", "-retry-2", "-retry-3"],
   "maximumChecks": 512,
+  "maximumLockRefreshes": 3,
   "maximumReadBytes": 262144,
   "maximumProbeMilliseconds": 10000,
   "readChunkBytes": 65536,

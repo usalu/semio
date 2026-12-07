@@ -1,0 +1,106 @@
+{
+  "inputs": [
+    {
+      "id": "unverified",
+      "path": "same/image.png",
+      "hash": "",
+      "state": "ready"
+    },
+    {
+      "id": "declared",
+      "path": "same/image.png",
+      "hash": "sha256:c5078c5d5e4edb0569738e4b41bb365af4d1deb1b44760dd2c3d5c995477156f",
+      "state": "ready"
+    },
+    {
+      "id": "missing",
+      "path": "lost/image.png",
+      "hash": "",
+      "state": "missing"
+    }
+  ],
+  "expected": [
+    {
+      "id": "unverified",
+      "path": "same/image.png",
+      "hash": null,
+      "state": "ready",
+      "missing": false,
+      "member": null
+    },
+    {
+      "id": "declared",
+      "path": "same/image.png",
+      "hash": "sha256:c5078c5d5e4edb0569738e4b41bb365af4d1deb1b44760dd2c3d5c995477156f",
+      "state": "ready",
+      "missing": false,
+      "member": null
+    },
+    {
+      "id": "missing",
+      "path": "lost/image.png",
+      "hash": null,
+      "state": "missing",
+      "missing": true,
+      "member": null
+    }
+  ],
+  "payload": [
+    0,
+    1,
+    2,
+    252,
+    255
+  ],
+  "digest": "c5078c5d5e4edb0569738e4b41bb365af4d1deb1b44760dd2c3d5c995477156f",
+  "archived": [
+    {
+      "id": "unverified",
+      "path": "same/image.png",
+      "hash": "sha256:c5078c5d5e4edb0569738e4b41bb365af4d1deb1b44760dd2c3d5c995477156f",
+      "state": "ready",
+      "missing": false,
+      "member": "assets/c5078c5d5e4edb0569738e4b41bb365af4d1deb1b44760dd2c3d5c995477156f"
+    },
+    {
+      "id": "declared",
+      "path": "same/image.png",
+      "hash": "sha256:c5078c5d5e4edb0569738e4b41bb365af4d1deb1b44760dd2c3d5c995477156f",
+      "state": "ready",
+      "missing": false,
+      "member": "assets/c5078c5d5e4edb0569738e4b41bb365af4d1deb1b44760dd2c3d5c995477156f"
+    },
+    {
+      "id": "missing",
+      "path": "lost/image.png",
+      "hash": null,
+      "state": "missing",
+      "missing": true,
+      "member": null
+    }
+  ],
+  "nativeSourceCases": [
+    {
+      "index": 0,
+      "reference": "tile!s.stdio.png@v1/*",
+      "blockedWithoutMember": true
+    },
+    {
+      "index": 2,
+      "reference": "lost!s.stdio.png@v1/*",
+      "blockedWithoutMember": false
+    },
+    {
+      "index": 0,
+      "reference": "",
+      "hash": "blake3:ea8f163db38682925e4491c5e58d4bb3506ef8c14eb78a86e908c5624a67200f",
+      "blockedWithoutMember": true
+    },
+    {
+      "index": 2,
+      "reference": "",
+      "hash": "blake3:ea8f163db38682925e4491c5e58d4bb3506ef8c14eb78a86e908c5624a67200f",
+      "blockedWithoutMember": false
+    }
+  ]
+}

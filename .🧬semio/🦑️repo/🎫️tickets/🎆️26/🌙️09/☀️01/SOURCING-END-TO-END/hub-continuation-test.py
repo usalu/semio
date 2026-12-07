@@ -2,6 +2,8 @@
 import copy
 import importlib.util
 import json
+import sqlite3
+import tempfile
 from pathlib import Path
 import unittest
 from unittest.mock import Mock, patch
@@ -50,6 +52,33 @@ class ContinuationTest(unittest.TestCase):
         self.assertTrue(module.stable_prefix(b"owned", b"owned appended"))
         self.assertFalse(module.stable_prefix(b"owned", b"owNed appended"))
         self.assertFalse(module.stable_prefix(b"owned", b"own"))
+
+    def test_readiness_marker_requires_line_start(self):
+        marker = module.MARKER
+        data = (b"", marker, marker + b" ", b"prefix" + marker, b"line\n" + marker, b"line\r" + marker, b"line\r\n" + marker)
+        with sqlite3.connect(":memory:") as oracle:
+            for body in data:
+                with self.subTest(body=body):
+                    (expected,) = oracle.execute(
+                        "select substr(:body,1,length(:marker))=:marker or instr(:body,:lf)>0 or instr(:body,:cr)>0",
+                        {"body": body, "marker": marker, "lf": b"\n" + marker, "cr": b"\r" + marker},
+                    ).fetchone()
+                    self.assertEqual(module.has_ready_marker(body), bool(expected))
+                    self.assertEqual(module.has_ready_marker(body), any(line.startswith(marker) for line in body.splitlines()))
+
+    def test_custody_reads_existing_prefix_and_refuses_oversized_log(self):
+        with tempfile.TemporaryDirectory(dir=module.GENERATED) as fixture:
+            log = Path(fixture) / "owner.log"
+            log.write_bytes(b"owned")
+            identity, prefix = module.read_log(log)
+            log.write_bytes(b"owned appended")
+            self.assertEqual(module.read_log(log, len(prefix)), (identity, prefix))
+            log.write_bytes(b"edited")
+            self.assertFalse(module.stable_prefix(prefix, module.read_log(log, len(prefix))[1]))
+            with log.open("ab") as stream:
+                stream.truncate(module.MAXIMUM_LOG_BYTES + 1)
+            with self.assertRaises(ValueError):
+                module.read_log(log, len(prefix))
 
     def test_verdict_cases(self):
         generation = "a" * 64

@@ -1,0 +1,20 @@
+[
+  {
+    "outcome": "guest-applied",
+    "mutationCount": 0,
+    "action": "setActivePage",
+    "scope": "full"
+  },
+  {
+    "outcome": "rejected",
+    "mutationCount": 0,
+    "action": "setActivePage",
+    "scope": "none"
+  },
+  {
+    "outcome": "guest-applied",
+    "mutationCount": 0,
+    "action": "worldPointerDown",
+    "scope": "none"
+  }
+]

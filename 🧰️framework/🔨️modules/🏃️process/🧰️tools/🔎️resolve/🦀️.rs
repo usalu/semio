@@ -65,16 +65,14 @@ struct Attempts<'a>(Option<&'a mut Vec<String>>);
 
 impl Attempts<'_> {
     fn record(&mut self, render: impl FnOnce() -> String) {
-        let value = render();
-        if let Some(output) = self.0.as_mut() { output.push(value); }
+        if let Some(output) = self.0.as_mut() { output.push(render()); }
     }
 }
 
-/// 🧭 Reports the command, matching locator, attempted names and captured pin.
+/// 🧭 Reports the selected command, matching locator and captured pin.
 pub struct Resolution {
     pub command: Option<Command>,
     pub source: String,
-    pub tried: Vec<String>,
     pub pin: Value,
 }
 
@@ -95,7 +93,14 @@ impl<'a> Resolver<'a> {
 
     /// 🚪 Resolves a primary, declared alias, or genuine sibling executable.
     pub fn command(&self, entry: &Value, requested: Option<&str>) -> Resolution {
-        self.resolve_command(entry, 0, requested)
+        self.resolve_command(entry, 0, requested, &mut Attempts(None))
+    }
+
+    /// 🔍 Resolves the command and records each top-level location in attempted order.
+    pub fn inspect(&self, entry: &Value, requested: Option<&str>) -> (Resolution, Vec<String>) {
+        let mut tried = Vec::new();
+        let result = self.resolve_command(entry, 0, requested, &mut Attempts(Some(&mut tried)));
+        (result, tried)
     }
 
     fn home(&self) -> PathBuf {
@@ -174,24 +179,27 @@ impl<'a> Resolver<'a> {
     fn via(&self, name: &str, depth: usize) -> Option<Command> {
         if depth > 4 { return None; }
         let entry = array(&self.registry["tools"]).iter().find(|entry| entry["id"] == name)?;
-        self.resolve_command(entry, depth + 1, None).command
+        self.resolve_command(entry, depth + 1, None, &mut Attempts(None)).command
     }
 
-    fn locate(&self, entry: &Value, rule: &Value, pin: &Value, tried: &mut Vec<String>, depth: usize, secondary: Option<&str>) -> Option<Command> {
+    fn locate(&self, entry: &Value, rule: &Value, pin: &Value, tried: &mut Attempts<'_>, depth: usize, secondary: Option<&str>) -> Option<Command> {
         let id = text(&entry["id"]);
         let primary = text(&entry["commands"][0]);
         match text(&rule["kind"]) {
             "environment" => {
                 let name = text(&rule["name"]);
-                tried.push(name.into());
+                tried.record(|| name.into());
                 let path = (self.host.variable)(name).or_else(|| (self.host.variable)(&format!("SEMIO_TOOL_{}", id.to_ascii_uppercase().replace('-', "_"))))?;
                 (!path.is_empty() && Path::new(&path).exists()).then_some(Command { path, ..Command::default() })
             }
             "runtime" => {
-                tried.push("runtime".into());
+                tried.record(|| "runtime".into());
                 let runtime = self.host.runtime?;
                 let filename = runtime.file_name()?.to_str()?;
-                let name = filename.strip_suffix(".exe").unwrap_or(filename);
+                let name = match filename.rsplit_once('.') {
+                    Some((stem, extension)) if extension.eq_ignore_ascii_case("exe") => stem,
+                    _ => filename,
+                };
                 array(&entry["commands"]).iter().any(|command| command == name).then(|| Command::new(runtime))
             }
             "provisioned" => {
@@ -210,37 +218,42 @@ impl<'a> Resolver<'a> {
                 };
                 let (directory, needs_digest) = self.provisioned_layout(rule, text(&pin["version"]), digest, &host);
                 let path = directory.join(executable);
-                tried.push(path_text(&path));
+                tried.record(|| path_text(&path));
                 (!needs_digest || digest.is_some()).then(|| self.with_suffix(&path)).flatten()
             }
             "managed-python" => {
                 let path = self.python(text(&rule["interpreter"]))?;
-                tried.push(path_text(&path));
+                tried.record(|| path_text(&path));
                 path.exists().then(|| Command::new(&path))
             }
             "package-script" | "script" => {
                 let direct = rule["kind"] == "script";
                 let script = direct.then(|| self.root.join(text(&rule["path"])));
-                let packages = (!direct).then(|| self.package_roots().map(|root| root.join(text(&rule["package"])).join(text(&rule["script"]))));
-                let via = std::cell::OnceCell::new();
+                let packages = (!direct).then(|| {
+                    let member = Path::new(text(&rule["package"])).join(text(&rule["script"]));
+                    self.package_roots().map(move |mut root| { root.push(&member); root })
+                });
+                let mut via_unavailable = false;
                 for path in script.into_iter().chain(packages.into_iter().flatten()) {
-                    tried.push(path_text(&path));
-                    if !path.exists() { continue; }
-                    if let Some(command) = via.get_or_init(|| self.via(text(&rule["via"]), depth)) {
-                        let mut found = Command { path: command.path.clone(), prefix: command.prefix.clone(), suffix: Vec::new() };
-                        found.prefix.push(path_text(&path));
-                        found.prefix.extend(array(&rule["prefix"]).iter().map(|value| text(value).to_owned()));
-                        return Some(found);
+                    tried.record(|| path_text(&path));
+                    if !path.exists() || via_unavailable { continue; }
+                    if let Some(mut command) = self.via(text(&rule["via"]), depth) {
+                        command.suffix.clear();
+                        command.prefix.push(path_text(&path));
+                        command.prefix.extend(array(&rule["prefix"]).iter().map(|value| text(value).to_owned()));
+                        return Some(command);
                     }
+                    if tried.0.is_none() { break; }
+                    via_unavailable = true;
                 }
                 None
             }
             "native-compiler" => {
-                tried.push("installed native compiler SDK".into());
+                tried.record(|| "installed native compiler SDK".into());
                 self.native_compiler()
             }
             "path" => {
-                tried.push(format!("PATH {primary}"));
+                tried.record(|| format!("PATH {primary}"));
                 let directories = self.path_entries().into_iter().chain(array(&rule["directories"]).iter().map(|path| match text(path) {
                     "~" => self.home(),
                     path => path.strip_prefix("~/").map_or_else(|| PathBuf::from(path), |tail| self.home().join(tail)),
@@ -270,11 +283,11 @@ impl<'a> Resolver<'a> {
         Some(self.provisioned_layout(rule, version, Some(distribution), &host).0)
     }
 
-    fn resolve_command(&self, entry: &Value, depth: usize, requested: Option<&str>) -> Resolution {
+    fn resolve_command(&self, entry: &Value, depth: usize, requested: Option<&str>, tried: &mut Attempts<'_>) -> Resolution {
         let pin = pin::read(&entry["pin"], &mut self.pins.borrow_mut());
-        let mut result = Resolution { command: None, source: "missing".into(), tried: Vec::new(), pin };
+        let mut result = Resolution { command: None, source: "missing".into(), pin };
         if !array(&entry["platforms"]).iter().any(|platform| platform == self.host.platform) {
-            result.tried.push(format!("platform {}", self.host.platform));
+            tried.record(|| format!("platform {}", self.host.platform));
             return result;
         }
         let secondary = requested.filter(|name| entry["commands"][0] != *name);
@@ -282,7 +295,7 @@ impl<'a> Resolver<'a> {
         let secondary = secondary.filter(|_| invocation.is_none());
         for rule in array(&entry["locate"]) {
             if secondary.is_some() && rule["kind"] != "path" && rule["kind"] != "provisioned" { continue; }
-            if let Some(mut command) = self.locate(entry, rule, &result.pin, &mut result.tried, depth, secondary) {
+            if let Some(mut command) = self.locate(entry, rule, &result.pin, tried, depth, secondary) {
                 if let Some(alias) = invocation {
                     command.prefix.extend(array(&alias["prefix"]).iter().map(|value| text(value).to_owned()));
                 }
@@ -325,61 +338,5 @@ fn provisioned_segment(segment: &str, digest: Option<&Value>, version: &str, hos
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn attempted_locations_are_formatted_only_for_a_detailed_report() {
-        let fixture = document(include_str!("../🧪️tests/🔎️resolve/package-roots.json"));
-        let mut visited = 0;
-        for pair in array(&fixture["expected"]) {
-            Attempts(None).record(|| { visited += 1; text(pair).to_owned() });
-        }
-        assert_eq!(visited, 0);
-        let mut report = Vec::new();
-        for pair in array(&fixture["expected"]) {
-            Attempts(Some(&mut report)).record(|| { visited += 1; text(pair).to_owned() });
-        }
-        assert_eq!(visited, report.len());
-        assert_eq!(json!(report), fixture["expected"]);
-    }
-
-    #[test]
-    fn managed_wasm_paths_match_the_shared_resolver_vectors() {
-        let registry = crate::authored();
-        let fixture = document(include_str!("../🧪️tests/🔎️resolve/wasm-tools.json"));
-        let digest = json!({"sha256":"a".repeat(64), "extras":{}});
-        for row in array(&fixture) {
-            let entry = array(&registry["tools"]).iter().find(|entry| entry["id"] == row["tool"]).unwrap();
-            let rule = array(&entry["locate"]).iter().find(|rule| rule["kind"] == "provisioned").unwrap();
-            let platform = text(&row["platform"]);
-            let host = format!("{platform}-arm64");
-            let partition = text(&registry["partitions"][text(&rule["partition"])]).to_owned();
-            let directories = array(&rule["segments"]).iter().map(|segment| provisioned_segment(text(segment), Some(&digest), "130", &host));
-            let executable = format!("{}{}", text(&rule["executable"]), if platform == "win32" { ".exe" } else { "" });
-            let result = std::iter::once(partition).chain(directories).chain([executable]).collect::<Vec<_>>().join("/");
-            assert_eq!(result, text(&row["path"]), "{row}");
-        }
-    }
-
-    #[test]
-    fn managed_cpp_paths_match_the_shared_resolver_vectors() {
-        let registry = crate::authored();
-        let fixture = document(include_str!("../🧪️tests/🔎️resolve/cpp-tools.json"));
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(7).unwrap();
-        for row in array(&fixture) {
-            let entry = array(&registry["tools"]).iter().find(|entry| entry["id"] == row["tool"]).unwrap();
-            let rule = array(&entry["locate"]).iter().find(|rule| rule["kind"] == "provisioned").unwrap();
-            let host = Host { platform: text(&row["platform"]), architecture: text(&row["arch"]), runtime: None, variable: &|_| None };
-            let resolver = Resolver::new(root, registry, host, |workspace, part, _| workspace.join(part));
-            let pins = pin::read(&entry["pin"], &mut resolver.pins.borrow_mut());
-            let command = text(&row["command"]);
-            let secondary = (entry["commands"][0] != command).then_some(command);
-            let mut tried = Vec::new();
-            resolver.locate(entry, rule, &pins, &mut tried, 0, secondary);
-            let expected = text(&row["path"]).trim_end_matches(".exe");
-            assert_eq!(tried, [path_text(&root.join(expected))], "{row}");
-        }
-    }
-}
+#[path = "../🧪️tests/🔎️resolve/🦀️.rs"]
+mod tests;

@@ -1,0 +1,7 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/s/energy/simulation/site/weather/schema.json": "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/📍️site/🧬️schema/🔣️.json"
+  }
+}

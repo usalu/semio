@@ -81,8 +81,8 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
     rehydratedLocalDocumentsRef, segmentedDownloadAbortRef, openDocumentSessionsRef, loadDocumentPair,
     captureDialogOrigin, captureEffectOwner, isCurrentEffectOwner, captureProgramEffectOwner, makeOwnedDialog,
     spaceDirectoryHistoriesRef, adoptSharedSpaceAccess, loadedPluginsRef, ensureBackboneWorker, writeLocalDocumentRef,
-    recordLocalCatalogRef, navigateShellUri, spawnedAppsRef, spawnedRosterKey, activeToolIdRef, writeUtilityRegister,
-    clearAllWindowUtilities, writeToolRegister, activeWindowIdRef, shellStateRef, resolvedTargetViewState,
+    recordLocalCatalogRef, navigateShellUri, spawnedAppsRef, spawnedRosterKey, writeUtilityRegister,
+    writeToolRegister, activeWindowIdRef, shellStateRef, resolvedTargetViewState,
     applyHostEffectsRef, refreshUi, refreshSpawnedUi, ensureSpawnedPlugin, requestServiceOperation, hostPorts
   } = core;
   const applyHostEffects = useCallback(
@@ -113,11 +113,11 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           continue;
         }
         if ("setActiveUtility" in effect) {
-          nextViewState = applySetActiveUtilityEffect({ writeUtilityRegister, activeToolIdRef, writeToolRegister, activeWindowIdRef, effect, nextViewState });
+          nextViewState = applySetActiveUtilityEffect({ writeUtilityRegister, activeWindowIdRef, effect, nextViewState });
           continue;
         }
         if ("setActiveTool" in effect) {
-          nextViewState = applySetActiveToolEffect({ writeToolRegister, clearAllWindowUtilities, effect, nextViewState });
+          nextViewState = applySetActiveToolEffect({ writeToolRegister, effect, nextViewState });
           continue;
         }
         if ("openDialog" in effect) {
@@ -228,16 +228,16 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
         await refreshUi(nextSession, refreshScope, undefined, windowViewInputChanged || leftoverReplaceRefreshBodiesV1(), windowViewInputChanged || hostEffectsRewriteGuestRenderInputsV1(effects) || nextViewState !== baseSession.viewState);
       }
     },
-    [applyHistoryPatch, applyLeftoverInteractionView, catalog,captureDialogOrigin, captureEffectOwner, dropForSealedInstance, isCurrentEffectOwner, loadDocumentPair, makeOwnedDialog, refreshHistorySnapshot, clearAllWindowUtilities, ensureSpawnedPlugin, loadedPlugins, navigateShellUri, refreshSpawnedUi, refreshUi, requestServiceOperation, resolvedTargetViewState, session, writeUtilityRegister, writeToolRegister, spacePrograms, hostMode, hostPorts?.documentAccess],
+    [applyHistoryPatch, applyLeftoverInteractionView, catalog,captureDialogOrigin, captureEffectOwner, dropForSealedInstance, isCurrentEffectOwner, loadDocumentPair, makeOwnedDialog, refreshHistorySnapshot, ensureSpawnedPlugin, loadedPlugins, navigateShellUri, refreshSpawnedUi, refreshUi, requestServiceOperation, resolvedTargetViewState, session, writeUtilityRegister, writeToolRegister, spacePrograms, hostMode, hostPorts?.documentAccess],
   );
   core.applyHostEffects = applyHostEffects;
   applyHostEffectsRef.current = applyHostEffects;
 
   const contributorInstancesRef = core.contributorInstancesRef;
   const contributorRosterKey = JSON.stringify([...contributorInstancesRef.current].map(([key, entry]) => [key, entry.pluginId, entry.instanceId, entry.ownerId]));
-  useOperationCompletionSubscriptions({ session, loadedPluginsRef, settleOperation, applyHistoryPatch, captureProgramEffectOwner, applyLeftoverInteractionView, dropForRetiredInstance, isCurrentEffectOwner, hostMode, spawnedAppsRef, spawnedRosterKey, contributorInstancesRef, contributorRosterKey, showTransientNoticeRef, uiTerminologyRef, applyHostEffects });
+  useOperationCompletionSubscriptions({ spawnedWorkspacesRef: core.spawnedWorkspacesRef, session, loadedPluginsRef, settleOperation, applyHistoryPatch, captureProgramEffectOwner, applyLeftoverInteractionView, dropForRetiredInstance, isCurrentEffectOwner, hostMode, spawnedAppsRef, spawnedRosterKey, contributorInstancesRef, contributorRosterKey, showTransientNoticeRef, uiTerminologyRef, applyHostEffects });
 
-  useOperationProgressSubscriptions({ session, loadedPluginsRef, applyHistoryPatch, captureProgramEffectOwner, dropForRetiredInstance, isCurrentEffectOwner, hostMode, spawnedAppsRef, spawnedRosterKey, contributorInstancesRef, contributorRosterKey, applyHostEffects });
+  useOperationProgressSubscriptions({ spawnedWorkspacesRef: core.spawnedWorkspacesRef, session, loadedPluginsRef, applyHistoryPatch, captureProgramEffectOwner, dropForRetiredInstance, isCurrentEffectOwner, hostMode, spawnedAppsRef, spawnedRosterKey, contributorInstancesRef, contributorRosterKey, applyHostEffects });
 
   return {};
 }

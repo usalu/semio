@@ -1,0 +1,201 @@
+{
+  "schema": "layout.clipboard.v1",
+  "sourceFrames": [
+    "frame-image-1",
+    "frame-1"
+  ],
+  "pastePage": "page-1",
+  "pasteAnchor": "original",
+  "expectedTypes": [
+    "image",
+    "rect"
+  ],
+  "expectedLink": "assets/missing.png",
+  "expectedCount": 2,
+  "maxItems": 1024,
+  "geometry": [
+    {
+      "origin": [
+        10,
+        20
+      ],
+      "size": [
+        30,
+        40
+      ],
+      "position": [
+        100,
+        200
+      ],
+      "anchor": "topLeft",
+      "expected": [
+        100,
+        200
+      ]
+    },
+    {
+      "origin": [
+        10,
+        20
+      ],
+      "size": [
+        30,
+        40
+      ],
+      "position": [
+        100,
+        200
+      ],
+      "anchor": "middle",
+      "expected": [
+        85,
+        180
+      ]
+    },
+    {
+      "origin": [
+        10,
+        20
+      ],
+      "size": [
+        30,
+        40
+      ],
+      "position": null,
+      "anchor": "original",
+      "expected": [
+        10,
+        20
+      ]
+    }
+  ],
+  "cutSelection": [
+    {
+      "id": "frame-image-1",
+      "locked": false
+    },
+    {
+      "id": "frame-1",
+      "locked": true
+    }
+  ],
+  "expectedCutIds": [
+    "frame-image-1"
+  ],
+  "emptyPageLayer": {
+    "id": "layer-1",
+    "name": "Layer"
+  },
+  "scanFuel": 1,
+  "expectedSelectionOrder": [
+    1,
+    0
+  ],
+  "expectedStoryRefs": [
+    "story-1"
+  ],
+  "expectedImageRefs": [
+    "link-missing"
+  ],
+  "paragraphRefs": [
+    "paragraph.body",
+    "paragraph.alt",
+    "paragraph.body"
+  ],
+  "expectedParagraphRefs": [
+    "paragraph.body",
+    "paragraph.alt"
+  ],
+  "pasteInputs": [
+    {
+      "schema": "wrong",
+      "class": "twoD",
+      "text": "{}",
+      "expected": "unreadable"
+    },
+    {
+      "schema": "layout.clipboard.v1",
+      "class": "text",
+      "text": "{}",
+      "expected": "incompatible"
+    },
+    {
+      "schema": "layout.clipboard.v1",
+      "class": "unknown",
+      "text": "{}",
+      "expected": "unreadable"
+    },
+    {
+      "schema": "layout.clipboard.v1",
+      "class": "twoD",
+      "text": "12345",
+      "expected": "overLimit"
+    },
+    {
+      "schema": "layout.clipboard.v1",
+      "class": "twoD",
+      "text": "{}",
+      "expected": "accepted"
+    },
+    {
+      "schema": "layout.clipboard.v1",
+      "class": "twoD",
+      "text": "λ💠",
+      "expected": "overLimit"
+    }
+  ],
+  "deletedPageWindow": {
+    "configured": "page-1",
+    "fallback": "page-2",
+    "kinds": [
+      "layout-blueprint",
+      "layout-preview"
+    ]
+  },
+  "pasteIdentity": {
+    "document": "layout-a",
+    "rows": [
+      {
+        "seed": "clipboard:17",
+        "frames": [
+          "frame-0b7ca3d64afa1afe",
+          "frame-9ae5b1dc364117d3"
+        ],
+        "link": "link-0b7ca3d64afa1afe"
+      },
+      {
+        "seed": "clipboard:18",
+        "frames": [
+          "frame-9954ee2a1e7aac25",
+          "frame-42902db86a0bb71b"
+        ],
+        "link": "link-9954ee2a1e7aac25"
+      }
+    ]
+  },
+  "typedPacket": {
+    "schema": "layout.clipboard.v1",
+    "frames": [
+      {
+        "kind": "rect",
+        "id": "frame-1",
+        "layerId": "layer-1",
+        "bounds": {
+          "x": 10,
+          "y": 20,
+          "w": 30,
+          "h": 40,
+          "rotation": 0
+        },
+        "locked": null,
+        "visible": null,
+        "fill": null,
+        "stroke": null
+      }
+    ],
+    "stories": [],
+    "links": [],
+    "paragraphStyles": [],
+    "characterStyles": []
+  }
+}

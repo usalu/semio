@@ -1,0 +1,15 @@
+import {releaseSnapshotLockScopeV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/checkout.ts";
+import {scopedSnapshotLockRootsV1,snapshotLockRootsV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔒️lock-settle/🟦️.ts";
+import {readFileSync} from "node:fs";
+import {spawnSync} from "node:child_process";
+import {join,relative} from "node:path";
+import assert from "node:assert/strict";
+const [stage,manifest]=process.argv.slice(2);
+const files=readFileSync(join(stage,".snapshot.rows"),"utf8").split("\n").filter(row=>row.startsWith("f\t")).map(row=>row.split("\t")[1]!);
+const roots=snapshotLockRootsV1(files);
+const scoped=await scopedSnapshotLockRootsV1({...releaseSnapshotLockScopeV1(manifest!),stage:stage!,files,signal:new AbortController().signal});
+const oracle=spawnSync("cargo",["locate-project","--workspace","--message-format","plain","--manifest-path",manifest!],{cwd:stage,encoding:"utf8"});
+assert.equal(oracle.status,0,oracle.stderr);
+assert.equal(relative(stage!,oracle.stdout.trim()),"Cargo.toml");
+assert.deepEqual(scoped,[""]);assert(roots.length>1);
+console.log(JSON.stringify({capturedFiles:files.length,allLockRoots:roots.length,compilerLockRoots:scoped.length,compilerManifest:oracle.stdout.trim()}));

@@ -1,5 +1,5 @@
 import {createHash} from "node:crypto";
-import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
+import {createTestSandboxV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {startRemoteCacheServerV1,type RemoteCacheServerV1} from "../../../🌐️remote-cache/🖥️server/🟦️.ts";
@@ -91,27 +91,29 @@ export function attachClusterV1(urls:Readonly<{grpc:string;worker:string;cache:s
 
 /** 🚀️ Starts the harness; `workers` in-process workers are started with the given options. */
 export async function startClusterV1(options:Readonly<{workers?:number;bind?:string;advertise?:string;worker?:Partial<RemoteExecutionWorkerOptionsV1>;tokens?:RemoteExecutionTokensV1;scheduler?:Partial<RemoteExecutionServerOptionsV1["scheduler"]>;server?:Partial<RemoteExecutionServerOptionsV1>;root?:string}>={}):Promise<ClusterV1>{
- const directory=mkdtempSync(join(options.root??testScratchRootV1("rexec-inhouse"),"cluster-")),events:string[]=[],workerEvents:string[]=[],stoppers:(()=>Promise<void>)[]=[];
- mkdirSync(directory,{recursive:true});
+ const sandbox=options.root===undefined?createTestSandboxV1({route:"rexec-inhouse",disposeAtTestEnd:false}):undefined;
+ const directory=sandbox?.artifacts??mkdtempSync(join(options.root!,"cluster-")),events:string[]=[],workerEvents:string[]=[],stoppers:(()=>Promise<void>)[]=[];
+ const dispose=()=>{if(sandbox!==undefined)sandbox.dispose();else rmSync(directory,{recursive:true,force:true});};
  const token=options.tokens?.write??options.tokens?.read;
- const bind=options.bind??"127.0.0.1",cache=await startRemoteCacheServerV1({directory:join(directory,"cache"),host:bind,port:0,maximumBytes:1<<30,maximumEntryBytes:1<<28,maximumAgeDays:30,defaultInstance:"main",tokens:{read:options.tokens?.read,write:options.tokens?.write}});
+ const bind=options.bind??"127.0.0.1",cache=await startRemoteCacheServerV1({directory:join(directory,"cache"),host:bind,port:0,maximumBytes:1<<30,maximumEntryBytes:1<<28,maximumAgeDays:30,defaultInstance:"main",tokens:{read:options.tokens?.read,write:options.tokens?.write}}).catch(error=>{dispose();throw error;});
  const content=httpRemoteExecutionContentV1({endpoint:cache.url.replace("//0.0.0.0","//127.0.0.1"),token});
  const server=await startRemoteExecutionServerV1({host:bind,grpcPort:0,workerPort:0,content,cacheUrl:cache.url,advertise:options.advertise,tokens:options.tokens??{},maximumMessageBytes:1<<25,maximumBatchBytes:1<<22,
   scheduler:{unmatchedSeconds:4,lingerSeconds:1,leaseSeconds:6,maximumAttempts:3,defaultActionSeconds:60,maximumActionSeconds:600,maximumQueued:1000,heartbeatSeconds:1,pollSeconds:2,loadExpireSeconds:15,refusalCooldownSeconds:2,sweepMilliseconds:250,...options.scheduler},
-  onEvent:event=>{events.push(`${event.stage} ${event.detail}`);},...options.server});
+  onEvent:event=>{events.push(`${event.stage} ${event.detail}`);},...options.server}).catch(async error=>{await cache.stop().catch(()=>{});dispose();throw error;});
  const client=connectGrpcV1(server.grpcUrl),metadata:Record<string,string>=token?{authorization:`Bearer ${token}`}:{};
  const {upload,action,execute}=clientHelpersV1(client,metadata);
+ let closing:Promise<void>|undefined;
  const harness:ClusterV1={
   directory,cache,server,client,content,events,workerEvents,upload,action,execute,
   startWorker:(extra={})=>{
    const abort=new AbortController(),name=extra.name??`worker-${stoppers.length+1}`,done=runRemoteExecutionWorkerV1({scheduler:server.workerUrl,token:options.tokens?.worker,cacheToken:token,concurrency:2,directory:join(directory,"worker-"+name),sandbox:"auto",actions:"any",unconfinedForTests:true,materialize:"clone",maximumBlobBytes:1<<30,inlineOutputBytes:4096,signal:abort.signal,name,onEvent:(event:RemoteExecutionWorkerEventV1)=>{workerEvents.push(`${name} ${event.stage} ${event.detail}`);},...options.worker,...extra});
    const stop=async()=>{abort.abort();await done;};stoppers.push(stop);return {stop,done};
   },
-  stop:async()=>{
+  stop:()=>closing??=(async()=>{
    for(const stop of stoppers)await stop().catch(()=>{});
    client.close();await server.stop().catch(()=>{});await cache.stop().catch(()=>{});
-   rmSync(directory,{recursive:true,force:true});
-  },
+   dispose();
+  })(),
  };
  for(let index=0;index<(options.workers??0);index++)harness.startWorker({name:`worker-${index+1}`});
  return harness;

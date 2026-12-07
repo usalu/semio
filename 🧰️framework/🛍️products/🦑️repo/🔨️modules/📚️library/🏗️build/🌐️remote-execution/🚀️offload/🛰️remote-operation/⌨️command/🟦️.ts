@@ -13,6 +13,7 @@ import {openRemoteRunningV1,remoteRunningDirectoryV1} from "../📋️registry/�
 import nativeArguments from "./🧬️native-arguments.json" with {type:"json"};
 import remoteSchema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {observeProcessLinesV1} from "../../../../../../../../../🔨️modules/🏃️process/📥️capture/📄️lines/🟦️.ts";
+import type {TestFileResultV1} from "../../../../🔬️test-file/🟦️.ts";
 
 /** 🧷️ The parsed form of `repo fleet run`: the operation id, the target, the typed arguments and the budget overrides. */
 export type RemoteRunArgumentsV1=Readonly<{id:string;target:RemoteTargetV1;platform?:CheckoutExecutionPlatformV1;arguments:Readonly<Record<string,RemoteArgumentValueV1>>;seconds?:number;memoryMegabytes?:number}>;
@@ -78,7 +79,7 @@ export async function runFleetRunCliV1(root:string,args:readonly string[],enviro
  try{parsed=await nativeDashboardArgumentsV1(args,environment,controller.signal)??remoteRunArgumentsV1(args);}
  finally{own.signal?.removeEventListener("abort",interrupt);process.off("SIGINT",interrupt);process.off("SIGTERM",interrupt);}
  const row=remoteOperationTableV1().get(parsed.id)!;
- const wire=environment.SEMIO_FLEET_RUN_WIRE==="1",progressLine=wire?(own.progress??(line=>process.stderr.write(line+"\n"))):write;
+ const wire=environment.SEMIO_FLEET_RUN_WIRE==="1",diagnosticLine=own.progress??((line:string)=>process.stderr.write(line+"\n")),progressLine=wire?diagnosticLine:write;
  const sourceRequest=environment.SEMIO_FLEET_NATIVE_SOURCE;
  let nativeSource:RemoteNativeSourceRequestV1|undefined;
  if(sourceRequest!==undefined){
@@ -97,7 +98,8 @@ export async function runFleetRunCliV1(root:string,args:readonly string[],enviro
  let memoRoot:string|undefined;
  try{
   const adopt=row.spec.adopts===undefined?undefined:await createRemoteAdoptPortV1(root,environment),ports:RemoteOperationPortsV1={...own.ports,...own.ports?.adopt===undefined&&adopt!==undefined?{adopt}:{}};
-  const outcome=await runRemoteOperationV1({root,memoRoot:memoRoot=mkdtempSync(join(own.scratch??tmpdir(),"semio-remote-run-")),environment,id:parsed.id,arguments:parsed.arguments,target:parsed.target,...nativeSource===undefined?{}:{nativeSource},...parsed.platform===undefined?{}:{platform:parsed.platform},budget:{seconds:parsed.seconds??row.spec.seconds,memoryMegabytes:parsed.memoryMegabytes??row.spec.memoryMegabytes},language,signal:controller.signal,ports,
+  const arguments_=parsed.id==="test-file"&&!wire?{...parsed.arguments,json:true}:parsed.arguments;
+  const outcome=await runRemoteOperationV1({root,memoRoot:memoRoot=mkdtempSync(join(own.scratch??tmpdir(),"semio-remote-run-")),environment,id:parsed.id,arguments:arguments_,target:parsed.target,...nativeSource===undefined?{}:{nativeSource},...parsed.platform===undefined?{}:{platform:parsed.platform},budget:{seconds:parsed.seconds??row.spec.seconds,memoryMegabytes:parsed.memoryMegabytes??row.spec.memoryMegabytes},language,signal:controller.signal,ports,
    onDeclined:(worker,category,detail)=>{
     const name=/^[a-zA-Z0-9._-]{1,64}$/u.test(worker)?worker:"worker";
     const reason=detail&&(offloadSchema.definitions.Reason.enum as readonly string[]).includes(detail.reason)?`${language==="de"?(detail.phase==="upload"?"Upload":"Ausführung"):detail.phase}: ${detail.reason}`:undefined;
@@ -105,16 +107,18 @@ export async function runFleetRunCliV1(root:string,args:readonly string[],enviro
     const schedulerMatch=detail?.text?.match(new RegExp(remoteSchema.definitions.SafeSchedulerRefusal.pattern,"u"));
     const scheduler=schedulerMatch?.[1]===name?schedulerMatch[0]:undefined;
     const fields=[reason,fault,scheduler].filter(Boolean).join(", ");
-    const message=category==="upload-timeout"?remoteOperationTextV1(language,"line.upload-timeout",{}):`${language==="de"?"abgelehnt":"declined"} (${category}${fields?`; ${fields}`:""})`;
-    (own.progress??(line=>process.stderr.write(line+"\n")))(`${name}: ${message}`);
+    const uploadStage=detail?.reason&&(offloadSchema.definitions.UploadStage.enum as readonly string[]).includes(detail.reason)?detail.reason:undefined;
+    const message=category==="upload-timeout"?remoteOperationTextV1(language,"line.upload-timeout",{})+(uploadStage===undefined?"":" "+remoteOperationTextV1(language,"line.upload-stage."+uploadStage,{})):`${language==="de"?"abgelehnt":"declined"} (${category}${fields?`; ${fields}`:""})`;
+    diagnosticLine(`${name}: ${message}`);
    },
+   onInfrastructureFailure:phase=>diagnosticLine(remoteOperationTextV1(language,phase==="scheduler-preparation"?"line.scheduler-preparation":"line.infrastructure",{})),
    onAccepted:worker=>{registry.worker(worker);progressLine(remoteOperationTextV1(language,"line.accepted",{operation:parsed.id,worker}));},
    onLogUploadRefused:(notice,worker)=>progressLine(`${worker}: ${notice.trimEnd()}`),
    onProgress:(progress,worker)=>{registry.progress(progress);progressLine(remoteProgressLineV1(language,parsed.id,worker,progress));}});
   if(wire)write(JSON.stringify({version:1,operation:parsed.id,...outcome}));
   if(outcome.kind==="fault"){if(!wire)write(outcome.fault[language]);return outcome.fault.code==="failed"||outcome.fault.code==="result-identity"?1:2;}
   if(wire)return 0;
-  let verified=true;
+  let verified=true,summary:string|undefined;
   if(parsed.id==="test-file"){
    const {verifyFleetTestReceiptV1}=await import("../../../../🔬️test-file/🧾️fleet/🟦️.ts");
    verified=await verifyFleetTestReceiptV1(root,parsed.arguments.paths,outcome.result.result,environment,controller.signal);
@@ -122,10 +126,15 @@ export async function runFleetRunCliV1(root:string,args:readonly string[],enviro
     write(remoteFaultV1("cancelled",{operation:parsed.id})[language]);
     return 2;
    }
+   if(!verified)diagnosticLine(remoteOperationTextV1(language,"line.test-receipt-unverified",{worker:outcome.worker}));
+   else if(parsed.arguments.json!==true){
+    const {renderTestFileResultV1}=await import("../../../../🔬️test-file/🟦️.ts");
+    summary=renderTestFileResultV1(outcome.result.result as TestFileResultV1,language);
+   }
   }
   if(verified)write(remoteOperationTextV1(language,"line.done",{operation:parsed.id,worker:outcome.worker,seconds:outcome.seconds}));
   if(outcome.adopted!==undefined)write(remoteOperationTextV1(language,"line.adopted",{generation:outcome.adopted.generation,owners:outcome.result.adoption?.owners??0,worker:outcome.worker,digest:outcome.adopted.digest.slice(0,12)}));
-  if(outcome.result.result!==undefined)write(JSON.stringify(outcome.result.result));else if(outcome.result.tail.stdout!=="")write(outcome.result.tail.stdout);
+  if(summary!==undefined)write(summary);else if(outcome.result.result!==undefined)write(JSON.stringify(outcome.result.result));else if(outcome.result.tail.stdout!=="")write(outcome.result.tail.stdout);
   return verified?0:1;
  }finally{registry.end();own.signal?.removeEventListener("abort",interrupt);process.off("SIGINT",interrupt);process.off("SIGTERM",interrupt);if(memoRoot!==undefined)try{rmSync(memoRoot,{recursive:true,force:true});}catch{}}
 }

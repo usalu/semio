@@ -71,6 +71,10 @@
           "en": "cascaded: {owners}",
           "de": "kaskadiert: {owners}"
         },
+        "churned": {
+          "en": "An input changed since the read began, so the failure is churn and not a defect (exit 75); read again.",
+          "de": "Eine Eingabe änderte sich seit Beginn des Lesens, der Fehler ist also Änderungslärm und kein Defekt (Exit 75); erneut lesen."
+        },
         "unobserved": {
           "en": "no observed path",
           "de": "keinem beobachteten Pfad"

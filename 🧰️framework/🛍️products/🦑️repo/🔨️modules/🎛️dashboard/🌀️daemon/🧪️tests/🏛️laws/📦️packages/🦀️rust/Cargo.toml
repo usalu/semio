@@ -1,0 +1,30 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-dashboard-daemon-laws"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "repo dashboard daemon laws: the wire, the supervisor and the control surface driven through real frames, processes, sockets and views"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-dashboard-daemon-laws"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dev-dependencies]
+dashboard_core = { path = "../../../../../🧱️invocation-catalog/📦️packages/🦀️rust", features = ["testkit"], package = "semio-framework-repo-dashboard-core" }
+dashboard_daemon = { path = "../../../../📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-daemon" }
+dashboard_fleet = { path = "../../../../../📊️fleet/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-fleet" }
+dashboard_launch = { path = "../../../../../🧾️launch/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-launch" }
+dashboard_wire = { path = "../../../../🧵️wire/📦️packages/🦀️rust", package = "semio-framework-repo-dashboard-wire" }
+serde_json = { workspace = true }

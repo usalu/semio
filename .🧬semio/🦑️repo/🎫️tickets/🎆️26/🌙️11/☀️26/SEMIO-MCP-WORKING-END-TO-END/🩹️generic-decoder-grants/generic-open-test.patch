@@ -1,0 +1,58 @@
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/🧪️tests/📏️decode-turns/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/🧪️tests/📏️decode-turns/🦀️.rs
+@@ -153,3 +153,25 @@
+     }).unwrap().join();
+     if let Err(failure)=checked{std::panic::resume_unwind(failure)}
+ }
++
++/// 🧬️ Every grant count decodes through the generic JSON route only, under every grant profile, and equals the wire's own JSON.
++#[test]
++fn generic_open_decodes_every_grant_count_under_every_profile() {
++    std::thread::Builder::new().stack_size(64*1024*1024).spawn(|| {
++        let rows: serde_json::Value = serde_json::from_str(include_str!("../generic-open.json")).unwrap();
++        let profile: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
++        for setting in profile["grants"].as_array().unwrap() {
++            let grant = grant_of(setting);
++            for row in rows.as_array().unwrap() {
++                let name = format!("{} under {}", row["name"].as_str().unwrap(), setting["name"].as_str().unwrap());
++                let wire = row["wire"].as_str().unwrap();
++                let (tally, _, event, closed) = measure(format!(" {wire}").as_bytes(), grant);
++                let expected: serde_json::Value = serde_json::from_str(wire).unwrap();
++                assert_eq!(event, expected, "{name}");
++                assert_eq!(event["Poll"]["events"][0]["instanceOpen"]["capabilities"].as_array().unwrap().len() as u64, row["grants"].as_u64().unwrap(), "{name}");
++                let total = tally.receipt.checked_add(closed).unwrap();
++                assert_eq!(total.retained_capacity_bytes, total.released_bytes, "{name}");
++            }
++        }
++    }).unwrap().join().unwrap();
++}
+--- /dev/null
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/📥️input/🧪️tests/generic-open.json
+@@ -0,0 +1,27 @@
++[
++  {
++    "name": "one grant",
++    "grants": 1,
++    "wire": "{\"Poll\":{\"events\":[{\"instanceOpen\":{\"request\":{\"activationGeneration\":\"1\",\"instanceId\":0,\"requestSequence\":1},\"purpose\":\"ordinary\",\"appId\":\"s.note.note@1/*#editor\",\"actor\":\"editor\",\"config\":[],\"assets\":[],\"capabilities\":[{\"token\":\"0\",\"id\":\"artifacts.write\",\"scope\":\"plugin\"}],\"quotas\":{}}}],\"command_page\":null,\"cold_pair_page\":null,\"limits\":[32,64,128,256,8,1024,512,8192,4,64,16]}}"
++  },
++  {
++    "name": "two grants",
++    "grants": 2,
++    "wire": "{\"Poll\":{\"events\":[{\"instanceOpen\":{\"request\":{\"activationGeneration\":\"1\",\"instanceId\":0,\"requestSequence\":1},\"purpose\":\"ordinary\",\"appId\":\"s.note.note@1/*#editor\",\"actor\":\"editor\",\"config\":[],\"assets\":[],\"capabilities\":[{\"token\":\"0\",\"id\":\"artifacts.write\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"shell.navigate\",\"scope\":\"plugin\"}],\"quotas\":{}}}],\"command_page\":null,\"cold_pair_page\":null,\"limits\":[32,64,128,256,8,1024,512,8192,4,64,16]}}"
++  },
++  {
++    "name": "three grants",
++    "grants": 3,
++    "wire": "{\"Poll\":{\"events\":[{\"instanceOpen\":{\"request\":{\"activationGeneration\":\"1\",\"instanceId\":0,\"requestSequence\":1},\"purpose\":\"ordinary\",\"appId\":\"s.note.note@1/*#editor\",\"actor\":\"editor\",\"config\":[],\"assets\":[],\"capabilities\":[{\"token\":\"0\",\"id\":\"artifacts.write\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"shell.navigate\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"ui.window\",\"scope\":\"plugin\"}],\"quotas\":{}}}],\"command_page\":null,\"cold_pair_page\":null,\"limits\":[32,64,128,256,8,1024,512,8192,4,64,16]}}"
++  },
++  {
++    "name": "eight grants",
++    "grants": 8,
++    "wire": "{\"Poll\":{\"events\":[{\"instanceOpen\":{\"request\":{\"activationGeneration\":\"1\",\"instanceId\":0,\"requestSequence\":1},\"purpose\":\"ordinary\",\"appId\":\"s.note.note@1/*#editor\",\"actor\":\"editor\",\"config\":[],\"assets\":[],\"capabilities\":[{\"token\":\"0\",\"id\":\"artifacts.write\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"shell.navigate\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"ui.window\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.3\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.4\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.5\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.6\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.7\",\"scope\":\"plugin\"}],\"quotas\":{}}}],\"command_page\":null,\"cold_pair_page\":null,\"limits\":[32,64,128,256,8,1024,512,8192,4,64,16]}}"
++  },
++  {
++    "name": "nine grants",
++    "grants": 9,
++    "wire": "{\"Poll\":{\"events\":[{\"instanceOpen\":{\"request\":{\"activationGeneration\":\"1\",\"instanceId\":0,\"requestSequence\":1},\"purpose\":\"ordinary\",\"appId\":\"s.note.note@1/*#editor\",\"actor\":\"editor\",\"config\":[],\"assets\":[],\"capabilities\":[{\"token\":\"0\",\"id\":\"artifacts.write\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"shell.navigate\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"ui.window\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.3\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.4\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.5\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.6\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.7\",\"scope\":\"plugin\"},{\"token\":\"0\",\"id\":\"cap.8\",\"scope\":\"plugin\"}],\"quotas\":{}}}],\"command_page\":null,\"cold_pair_page\":null,\"limits\":[32,64,128,256,8,1024,512,8192,4,64,16]}}"
++  }
++]

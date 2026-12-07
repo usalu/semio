@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","required":["mode","candidate","serving","result"],"properties":{"mode":{"const":"modern"},"candidate":{"const":"missing"},"serving":{"type":"string"},"result":{"type":"string"}},"additionalProperties":false}

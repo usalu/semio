@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import signal
 import subprocess
 import sys
@@ -13,7 +14,6 @@ import uuid
 HERE = Path(__file__).resolve().parent
 ROOT = Path.cwd().resolve()
 GENERATED = HERE / "🗑️generated"
-PREFIX = GENERATED / "sourcing-dev-current-broker"
 LEASE_PATH = ROOT / ".cache/b/p/m/browser/prototype/instances/48764fda7a1480f4/sourcing/🔣️lease.json"
 spec = importlib.util.spec_from_file_location("decision", HERE / "controlled-handoff.py")
 decision = importlib.util.module_from_spec(spec)
@@ -50,7 +50,10 @@ def orchestration(port, timeout=7200, drain_timeout=60):
 
 
 class SystemPort:
-    def __init__(self): self.next_progress = time.monotonic() + 60
+    def __init__(self, prefix=None):
+        self.next_progress = time.monotonic() + 60
+        self.prefix = prefix
+        self.preparation_binding = None
     def now(self): return time.monotonic()
     def wait(self, seconds):
         time.sleep(seconds)
@@ -80,18 +83,34 @@ class SystemPort:
         return {int(line) for line in lines}
 
     def preparation(self):
-        if PREFIX.with_suffix(".pid").read_text() != "79552\n": return "refused"
-        exit_path = PREFIX.with_suffix(".exit")
+        if self.prefix is None: return "refused"
+        paths = {suffix: self.prefix.with_suffix(suffix) for suffix in (".pid", ".root.pid", ".launch.json", ".exit", ".log")}
+        if any(path.is_symlink() for path in paths.values()): return "refused"
+        try:
+            receipt = json.loads(paths[".launch.json"].read_text())
+            if not isinstance(receipt, dict) or set(receipt) != {"supervisor", "root"} or not all(type(v) is int and v > 1 for v in receipt.values()): return "refused"
+            supervisor, root = receipt["supervisor"], receipt["root"]
+            if supervisor == root or {supervisor, root} & {81747, 63030}: return "refused"
+            if paths[".pid"].read_text() != f"{supervisor}\n" or paths[".root.pid"].read_text() != f"{root}\n": return "refused"
+        except (OSError, ValueError): return "refused"
+        if self.preparation_binding is not None and (supervisor, root) != self.preparation_binding[:2]: return "refused"
+        exit_path = paths[".exit"]
         if exit_path.exists():
-            if exit_path.read_text() != "0\n": return "refused"
-            with PREFIX.with_suffix(".log").open() as log:
+            if self.preparation_binding is None or exit_path.read_text() != "0\n": return "refused"
+            with paths[".log"].open() as log:
                 markers = [line.rstrip("\n") for line in log if "is already served for agent" in line]
             return "reused" if markers == [decision.MARKER] else "refused"
-        rows = self.processes([79552, 79553])
-        supervisor, root = rows.get(79552), rows.get(79553)
-        if not supervisor or not root: return "refused"
-        if supervisor["birth"] != "Sun Dec 6 02:46:41 2026" or root["birth"] != "Sun Dec 6 02:46:41 2026" or root["parent"] != 79552: return "refused"
-        if "serve-sourcing-current-broker.py" not in supervisor["command"] or not all(s in root["command"] for s in ("📜️script.ts", "sourcing", "prototype")): return "refused"
+        rows = self.processes([supervisor, root])
+        sup, child = rows.get(supervisor), rows.get(root)
+        if not sup or not child or child["parent"] != supervisor: return "refused"
+        try: sup_args, root_args = shlex.split(sup["command"]), shlex.split(child["command"])
+        except ValueError: return "refused"
+        if not any(arg.endswith("/serve-sourcing-current-broker.py") for arg in sup_args) or str(self.prefix) not in sup_args: return "refused"
+        if not any(arg.endswith("/📜️script.ts") or arg == "📜️script.ts" for arg in root_args): return "refused"
+        if not any(root_args[i:i+5] == ["dev", "playground", "sourcing", "react", "prototype"] for i in range(len(root_args))): return "refused"
+        binding = (supervisor, root, sup["birth"], child["birth"])
+        if self.preparation_binding is not None and self.preparation_binding != binding: return "refused"
+        self.preparation_binding = binding
         return "running"
 
     def identities(self):
@@ -145,14 +164,16 @@ class SystemPort:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] != ["--run"]: raise SystemExit("Explicit --run required")
+    if len(sys.argv) != 3 or sys.argv[1] != "--run": raise SystemExit("Explicit --run and preparation prefix required")
     if sys.platform != "darwin" or ROOT not in HERE.parents or not (ROOT / "📜️script.ts").is_file(): raise SystemExit("Expected macOS workspace root required")
+    prefix = Path(sys.argv[2]).absolute()
+    if prefix.parent.resolve() != GENERATED.resolve() or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", prefix.name): raise SystemExit("Direct generated preparation prefix required")
     try:
         lock = GENERATED / "sourcing-handoff.lock"
         with lock.open("x") as owner:
             try:
                 owner.write(f"{os.getpid()}\n"); owner.flush()
-                result = orchestration(SystemPort())
+                result = orchestration(SystemPort(prefix))
             finally:
                 lock.unlink()
         print(result, flush=True)

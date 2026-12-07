@@ -12,8 +12,8 @@ import { runtimeTestApiV1 } from "../../../../../📦️packages/🟦️typescri
 /** 🏖️ Names the guard mode a sandbox hands to its children. */
 export type TestGuardModeV1 = "off" | "report" | "enforce";
 
-/** 🆕️ Describes how one sandbox is created. */
-export type TestSandboxOptionsV1 = Readonly<{ route: string; parent?: string; checkout?: string; guard?: TestGuardModeV1; heartbeat?: boolean; reclaim?: boolean; session?: Readonly<{ id: string; worktree: string; resources: Readonly<{ tests: Readonly<{ root: string }> }> }> }>;
+/** 🆕️ Describes how one sandbox is created. Owners that drain asynchronous work before removing the sandbox can disable test-end disposal and call `dispose` themselves. */
+export type TestSandboxOptionsV1 = Readonly<{ route: string; parent?: string; checkout?: string; guard?: TestGuardModeV1; heartbeat?: boolean; reclaim?: boolean; disposeAtTestEnd?:boolean; session?: Readonly<{ id: string; worktree: string; resources: Readonly<{ tests: Readonly<{ root: string }> }> }> }>;
 
 /** ▶️ One per-run test environment: a private temp root, artifact, image and cache directories, a port lease set and the environment children inherit. */
 export type TestSandboxV1 = Readonly<{
@@ -84,7 +84,7 @@ export function createTestSandboxV1(options: TestSandboxOptionsV1, declared: Tes
     },
   });
   live.set(id, sandbox);
-  atTestEnd(() => sandbox.dispose());
+  if (options.disposeAtTestEnd!==false) atTestEnd(() => sandbox.dispose());
   if (!exitHook) { exitHook = true; process.on("exit", disposeAll); for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.once(signal, () => { disposeAll(); process.kill(process.pid, signal); }); }
   return sandbox;
 }

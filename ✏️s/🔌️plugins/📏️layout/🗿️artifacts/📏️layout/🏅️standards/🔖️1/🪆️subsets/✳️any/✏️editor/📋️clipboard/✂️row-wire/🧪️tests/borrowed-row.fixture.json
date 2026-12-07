@@ -1,0 +1,10 @@
+{
+  "rows": [
+    "unselected",
+    "Pinned row: \"copy\"\nε🚀",
+    "different row"
+  ],
+  "index": 1,
+  "copyPage": 7,
+  "expected": "\"Pinned row: \\\"copy\\\"\\nε🚀\""
+}

@@ -24,6 +24,7 @@
         "run-many",
         "affected",
         "test-file",
+        "test-rust",
         "typecheck",
         "land",
         "stage",
@@ -126,6 +127,16 @@
               "type": "string"
             }
           },
+          "workspaceHelp": {"type": "string", "minLength": 1},
+          "workspacePrefix": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["width", "language"],
+            "properties": {
+              "width": {"type": "integer", "minimum": 1},
+              "language": {"enum": ["en", "de"]}
+            }
+          },
           "native": {
             "type": "object",
             "additionalProperties": false,
@@ -139,6 +150,7 @@
                   "build",
                   "dashboard",
                   "mcp",
+                  "script",
                   "workspace"
                 ]
               },

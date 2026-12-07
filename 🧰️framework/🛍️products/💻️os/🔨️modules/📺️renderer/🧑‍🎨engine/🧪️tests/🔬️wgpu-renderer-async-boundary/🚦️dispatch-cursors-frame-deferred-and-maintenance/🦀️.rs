@@ -3,6 +3,38 @@
 use semio_renderer_wgpu_runtime_mailbox::FrameOriginalRecovery;
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
+fn presenter_drains_the_original_deferred_source_before_restoration() {
+    let runtime = native_reference_runtime();
+    let interaction = frame_maintenance_test_owner(122, 0).interaction.take().expect("interaction fixture");
+    let mut caller = crate::fixture_original_turn::FixtureTurnV1::new(ui_contract::UI_WORKER_RETIREMENT_POLICY);
+    let mut cursor = FrameDeferredCursor::new(FrameActionOwners::default(), false, false, false, false, 122, caller.alias());
+    for _ in 0..16 { if caller.turn_funded(64, |cx| cursor.admit_original(cx)).unwrap() { break; } }
+    assert!(cursor.original.is_some());
+    {
+        let mut owner = runtime.try_lock().unwrap();
+        owner.interaction = Some(interaction);
+        let checked_out = owner.check_out_interaction("presenter-source-law").unwrap();
+        let mut queue = runtime.0.completions.lock().unwrap();
+        assert!(queue.reserve_interaction());
+        queue.finish(returned_completion(122, RuntimeApply::ResumeFrameDeferred { interaction: Some(checked_out), cursor: Some(cursor) }));
+    }
+    let mut restored = false;
+    for _ in 0..64 {
+        if caller.turn_funded(64, |cx| runtime.restore_presenter_interaction_step(cx)).unwrap() == PresenterInteractionStep::Restored { restored = true; break; }
+    }
+    assert!(restored);
+    let mut completion = runtime.0.completions.lock().unwrap().take_at(0).expect("deferred cursor stays queued");
+    let RuntimeApply::ResumeFrameDeferred { interaction, cursor } = &mut completion.apply else { panic!("deferred continuation") };
+    assert!(interaction.is_none());
+    let mut cursor = cursor.take().unwrap();
+    assert!(cursor.original.is_none(), "original caller is settled before early restoration");
+    cursor.begin_close();
+    while !caller.turn_funded(64, |cx| cursor.close_step(cx)).unwrap() {}
+    caller.finish();
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
 fn presenter_restores_only_the_checked_out_interaction_and_retains_its_deferred_cursor() {
     let runtime = native_reference_runtime();
     let interaction = frame_maintenance_test_owner(121, 0).interaction.take().expect("interaction fixture");
@@ -455,4 +487,128 @@ fn capacity_refusals_and_maintenance_deadlines_never_publish_a_surface_closing_f
     assert!(!deadlines.contains("frame maintenance deadline expired"));
     let classifier = semio_renderer_wgpu_test_support::repo_text("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🛎️frame-actions/🦀️.rs");
     assert!(!classifier.contains("frame maintenance deadline expired"));
+}
+
+#[test]
+fn deferred_original_source_is_scoped_to_each_returned_work() {
+    let mut caller = crate::fixture_original_turn::FixtureTurnV1::new(ui_contract::UI_WORKER_RETIREMENT_POLICY);
+    let mut cursor = FrameDeferredCursor::new(FrameActionOwners::default(), true, false, false, false, 1, caller.alias());
+    for _ in 0..16 { if caller.turn_funded(64, |cx| cursor.admit_original(cx)).unwrap() { break; } }
+    assert!(cursor.original.is_some());
+    caller.turn(|cx| cursor.validate_original(cx)).unwrap();
+    while !caller.turn_funded(64, |cx| cursor.close_original_step(cx)).unwrap() {}
+    assert!(cursor.original.is_none());
+    for _ in 0..16 { if caller.turn_funded(64, |cx| cursor.admit_original(cx)).unwrap() { break; } }
+    assert!(cursor.original.is_some());
+    cursor.begin_close();
+    while !caller.turn_funded(64, |cx| cursor.close_step(cx)).unwrap() {}
+    assert!(cursor.terminal_is_empty());
+    caller.finish();
+}
+
+#[test]
+fn deferred_original_source_rejects_foreign_caller_and_closes_on_cancellation() {
+    let mut caller = crate::fixture_original_turn::FixtureTurnV1::new(ui_contract::UI_WORKER_RETIREMENT_POLICY);
+    let mut cursor = FrameDeferredCursor::new(FrameActionOwners::default(), true, false, false, false, 1, caller.alias());
+    for _ in 0..16 { if caller.turn_funded(64, |cx| cursor.admit_original(cx)).unwrap() { break; } }
+    assert!(cursor.original.is_some());
+    let mut foreign = crate::fixture_original_turn::FixtureTurnV1::with_identity(ui_contract::UI_WORKER_RETIREMENT_POLICY, semio_framework_job::OperationId(42), semio_framework_job::Generation(7));
+    assert!(foreign.turn(|cx| cursor.validate_original(cx)).is_err());
+    assert!(cursor.original.is_some());
+    foreign.finish();
+    cursor.begin_close();
+    while !caller.turn_funded(64, |cx| cursor.close_step(cx)).unwrap() {}
+    assert!(cursor.terminal_is_empty());
+    caller.finish();
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn workspace_clipboard_publishes_exactly_once_on_the_original_dispatch() {
+    let mut interaction = frame_maintenance_test_owner(123, 0).interaction.take().expect("interaction fixture");
+    let mut caller = crate::fixture_original_turn::FixtureTurnV1::new(ui_contract::UI_WORKER_RETIREMENT_POLICY);
+    let mut foreign = crate::fixture_original_turn::FixtureTurnV1::with_identity(
+        ui_contract::UI_WORKER_RETIREMENT_POLICY,
+        semio_framework_job::OperationId(42),
+        semio_framework_job::Generation(7),
+    );
+    let clipboard = &mut interaction.shell.docs.native_clipboard;
+    let source = caller.turn_funded(64, |cx| {
+        let source = semio_ui_wgpu_input::ClipboardIntentSource {
+            operation: cx.operation(),
+            generation: cx.generation(),
+            epoch: cx.original_source_epoch().unwrap(),
+        };
+        assert!(clipboard.bind(source, cx).unwrap());
+        source
+    });
+    clipboard.wrote(true);
+    let text = "é🧩日本語";
+    assert!(foreign.turn(|cx| clipboard.advance(Some(text), Some(source), true, cx, |_| panic!("foreign publication"))).is_err());
+    let mut published = None;
+    for _ in 0..16 {
+        let pending = caller.turn_funded(64, |cx| clipboard.advance(Some(text), Some(source), true, cx, |text| {
+            assert!(published.replace(text).is_none());
+        })).unwrap();
+        if !pending { break; }
+    }
+    assert_eq!(published.as_deref(), Some(text));
+    assert!(!clipboard.pending());
+
+    let source = caller.turn_funded(64, |cx| {
+        let source = semio_ui_wgpu_input::ClipboardIntentSource {
+            operation: cx.operation(),
+            generation: cx.generation(),
+            epoch: cx.original_source_epoch().unwrap(),
+        };
+        assert!(clipboard.bind(source, cx).unwrap());
+        source
+    });
+    clipboard.wrote(true);
+    assert!(caller.turn_funded(64, |cx| clipboard.advance(Some(text), Some(source), true, cx, |_| panic!("partial publication"))).unwrap());
+    assert!(caller.turn_funded(64, |cx| clipboard.close(cx)).unwrap());
+    assert!(!clipboard.pending());
+    foreign.finish();
+    caller.finish();
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn cancelled_workspace_paste_returns_the_borrowed_command_owner() {
+    use semio_framework::manifest::{CommandAddress, CommandInvocation, CommandOwnerAddress};
+    use semio_framework_value::DslValue;
+    use semio_renderer_wgpu_shell_pointer::WorkspacePasteRequest;
+    use semio_renderer_wgpu_ui_engine::retained_document_consumer::UiSurfaceToken;
+
+    let interaction = frame_maintenance_test_owner(124, 0).interaction.take().expect("interaction fixture");
+    let mut caller = crate::fixture_original_turn::FixtureTurnV1::new(ui_contract::UI_WORKER_RETIREMENT_POLICY);
+    let cursor = FrameDeferredCursor::new(FrameActionOwners::default(), false, false, false, false, 124, caller.alias());
+    let mut owner = semio_renderer_wgpu_runtime_mailbox::FrameDeferredExecutionOwner::new(interaction, cursor, FrameDeferredWork::WorkspacePaste);
+    let window = String::from("blueprint-2");
+    let identity = window.as_ptr();
+    let invocation = CommandInvocation {
+        address: CommandAddress {
+            owner: CommandOwnerAddress::App { plugin_id: "layout".into(), app_id: "editor".into() },
+            command_id: "paste".into(),
+        },
+        arguments: [("windowId".into(), DslValue::String(window))].into(),
+    };
+    owner.workspace_paste_resume = Some(WorkspacePasteRequest::capture(invocation, semio_framework::ViewModel::default(), 8, UiSurfaceToken::new(1, 4)).unwrap());
+    assert!(owner.interaction.as_ref().unwrap().shell.docs.workspace_paste.is_none());
+    owner.cancel_current();
+    let (mut interaction, mut cursor) = owner.take_pair().expect("abandoned paste hands back the interaction");
+    let mut request = interaction.shell.docs.workspace_paste.take().expect("original request returned for cancellation");
+    assert_eq!(request.window_id().as_ptr(), identity);
+    assert!(!request.started());
+    let mut retired = false;
+    for _ in 0..512 {
+        if caller.turn_funded(64, |cx| request.close(&mut interaction.input, cx)).unwrap() {
+            retired = true;
+            break;
+        }
+    }
+    assert!(retired);
+    cursor.begin_close();
+    while !caller.turn_funded(64, |cx| cursor.close_step(cx)).unwrap() {}
+    caller.finish();
 }

@@ -25,6 +25,5 @@ type LayoutTransformToolState {
 
 type LayoutWindowTransient {
   dropPreview: LayoutDropPreview!
-  engagementInput: String!
   transformTool: LayoutTransformToolState
 }

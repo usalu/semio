@@ -33,7 +33,7 @@ impl LedgerTransaction {
     ) -> io::Result<()> {
         self.visit_rows(&LAYOUT.grants, cancelled, |name| {
             let id = name.strip_suffix(".json").ok_or_else(invalid)?;
-            visit(id, self.read_grant(id)?.ok_or_else(invalid)?)
+            visit(id, self.read_grant(id)?.ok_or(io::ErrorKind::WouldBlock)?)
         })
     }
 
@@ -48,12 +48,17 @@ impl LedgerTransaction {
         let mut waiters = BTreeMap::new();
         let mut ids = HashSet::new();
         self.visit_rows(&LAYOUT.queue, cancelled, |name| {
-            let waiter = self.read_row(&LAYOUT.queue, name)?.ok_or_else(invalid)?;
+            let waiter = self.read_row(&LAYOUT.queue, name)?.ok_or(io::ErrorKind::WouldBlock)?;
             if rows::waiter_name(&waiter)? != name { return Err(invalid()); }
             let request = &waiter["request"];
             let id = request["id"].as_str().ok_or_else(invalid)?;
-            if !ids.insert(id.to_owned()) { return Err(invalid()); }
-            if let Some(grant) = grants.get(id) {
+            if !ids.insert((id.to_owned(), waiter["upgrade"] == true)) { return Err(invalid()); }
+            if waiter["upgrade"] == true {
+                if let Some(grant) = grants.get(id) {
+                    if rows::process(grant)? != rows::process(&waiter)? { return Err(invalid()); }
+                    waiters.insert(name.to_owned(), waiter);
+                }
+            } else if let Some(grant) = grants.get(id) {
                 if !rows::matches_waiter(grant, &waiter)? { return Err(invalid()); }
             } else {
                 waiters.insert(name.to_owned(), waiter);

@@ -64,28 +64,50 @@ export async function findCrashReportV1(pid:number,options:Readonly<{directory?:
 }
 
 
-/** 📝️ Where the requests to stop a service are noted before the signal is sent, so the death of the stopped process can name who asked. */
-export function stopRequestDirectoryV1(base:string=tmpdir(),uid:number|undefined=process.getuid?.()):string{return join(base,"semio-repo",String(uid??"user"),"stop-requests");}
+/** 📝️ Where every signal a repo tool sends is noted before it is sent (the stop requests of services and the kill records of process trees), so the death of the target can name who sent it. */
+export function stopRequestDirectoryV1(base:string=tmpdir(),uid:number|undefined=process.getuid?.()):string{return join(base,"semio-repo",String(uid??"user"),policy.killRecordDirectory);}
 
-/** 📝️ Notes that this process is about to stop services (`reason`, for example `repo service host stop`), with its pid, parent and command line; best effort, old notes are removed. */
-export function recordStopRequestV1(reason:string,directory:string=stopRequestDirectoryV1(),now:number=Date.now()):void{
+/** 🧾️ One signal sent by this repo's tooling: when, by which pid (and its parent and command), why, and to whom (`target`: a pid, or minus the pid of a process group; absent for a service stop). The key order is the one of the fixture every implementation (Rust, TypeScript, Python oracle) writes byte for byte.
+ * @see ./🧪️tests/🧫️kill-record/🔣️.json */
+export type KillRecordV1=Readonly<{version:1;at:number;pid:number;ppid:number;command:string;reason:string;target?:number;signal?:string}>;
+
+/** 🧾️ The line of one record: JSON with the key order of the type, no spaces. */
+export function killRecordLineV1(row:KillRecordV1):string{return JSON.stringify({version:1,at:row.at,pid:row.pid,ppid:row.ppid,command:row.command,reason:row.reason,target:row.target,signal:row.signal});}
+
+/** 🏷️ The kind of a free-text reason (`cancellation`, `deadline`, `timeout`, `interrupt`, `warden-cancel`, `lease-revoke`, `parent-exit`), `other` when none of the declared patterns fits. */
+export function killReasonKindV1(reason:string):string{return policy.reasonKinds.find(([pattern])=>new RegExp(pattern,"u").test(reason))?.[1]??"other";}
+
+/** 📝️ Notes that this process is about to send `signal` to `target` for `reason`, or (without target) to stop services; best effort, old notes are removed. Returns the record written. */
+export function recordKillV1(input:Readonly<{reason:string;target?:number;signal?:string}>,directory:string=stopRequestDirectoryV1(),now:number=Date.now()):KillRecordV1|undefined{
  try{
   mkdirSync(directory,{recursive:true,mode:0o700});
   for(const name of readdirSync(directory)){const at=Number(name.split("-")[0]);if(Number.isFinite(at)&&now-at>policy.stopRequestWindowMilliseconds*10)rmSync(join(directory,name),{force:true});}
-  writeFileSync(join(directory,now+"-"+process.pid+".json"),JSON.stringify({version:1,at:now,pid:process.pid,ppid:process.ppid,reason,command:process.argv.join(" ").slice(0,300)}));
- }catch{}
+  const row:KillRecordV1={version:1,at:now,pid:process.pid,ppid:process.ppid,command:process.argv.join(" ").slice(0,300),reason:input.reason,...input.target===undefined?{}:{target:input.target},...input.signal===undefined?{}:{signal:input.signal}};
+  writeFileSync(join(directory,now+"-"+process.pid+"-"+(killSequence++)+".json"),killRecordLineV1(row));
+  return row;
+ }catch{return undefined;}
+}
+let killSequence=0;
+
+/** 📝️ Notes that this process is about to stop services (`reason`, for example `repo service host stop`). */
+export function recordStopRequestV1(reason:string,directory:string=stopRequestDirectoryV1(),now:number=Date.now()):void{recordKillV1({reason},directory,now);}
+
+const readKillRecords=(directory:string,from:number,to:number):KillRecordV1[]=>readdirSync(directory).flatMap(name=>{try{const row=JSON.parse(readFileSync(join(directory,name),"utf8")) as KillRecordV1;return row.at>=from&&row.at<=to?[row]:[];}catch{return [];}}).sort((left,right)=>right.at-left.at);
+const describeKill=(row:KillRecordV1,now:number):string=>`${row.reason} [${killReasonKindV1(row.reason)}${row.signal===undefined?"":", "+row.signal}] (pid ${row.pid}, ${row.command.slice(0,80)}, ${Math.round((now-row.at)/1000)} s earlier)`;
+
+/** 🔎️ The newest request to stop services (a record without target) noted within the window before `now`, as one sentence fragment naming the reason, pid and time; undefined when none. */
+export function stopRequestSenderV1(directory:string=stopRequestDirectoryV1(),now:number=Date.now()):string|undefined{
+ try{const row=readKillRecords(directory,now-policy.stopRequestWindowMilliseconds,now).find(found=>found.target===undefined);return row===undefined?undefined:describeKill(row,now);}catch{return undefined;}
 }
 
-/** 🔎️ The newest request to stop services noted within the window before `now` (a death that follows a `repo service host stop` was asked for by it), as one sentence fragment naming the reason, pid and time; undefined when none. */
-export function stopRequestSenderV1(directory:string=stopRequestDirectoryV1(),now:number=Date.now()):string|undefined{
- try{
-  let newest:{at:number;pid:number;reason:string}|undefined;
-  for(const name of readdirSync(directory)){
-   const row=JSON.parse(readFileSync(join(directory,name),"utf8")) as {at:number;pid:number;reason:string};
-   if(now-row.at>=0&&now-row.at<=policy.stopRequestWindowMilliseconds&&(newest===undefined||row.at>newest.at))newest=row;
-  }
-  return newest===undefined?undefined:newest.reason+" (pid "+newest.pid+", "+Math.round((now-newest.at)/1000)+" s earlier)";
- }catch{return undefined;}
+/** 🔎️ The newest kill record within the window before `now` that targets `pid` or its process group (`-pid`): who sent which signal and why, so the death note of exactly this pid names its sender; undefined when no record names it. */
+export function killSenderV1(pid:number,directory:string=stopRequestDirectoryV1(),now:number=Date.now()):string|undefined{
+ try{const row=readKillRecords(directory,now-policy.stopRequestWindowMilliseconds,now).find(found=>found.target===pid||found.target===-pid);return row===undefined?undefined:describeKill(row,now);}catch{return undefined;}
+}
+
+/** 🕵️ Every kill record (with a target) written between `from` and `to`, newest first and at most `killRecordSenderLimit`, as sentences: the candidates for a death whose victim pid is unknown, such as a build script below a killed cargo group. */
+export function killSendersBetweenV1(from:number,to:number=Date.now(),directory:string=stopRequestDirectoryV1()):readonly string[]{
+ try{return readKillRecords(directory,from,to).filter(row=>row.target!==undefined).slice(0,policy.killRecordSenderLimit).map(row=>describeKill(row,to)+" -> "+row.target);}catch{return [];}
 }
 
 /** 🛡️ The newest alarm of the host memory warden (`warden/alarms.jsonl` of the host capacity directory) that cancelled or suspended exactly `pid` within the window before `now`, so a death by SIGKILL or SIGSTOP names the warden, the alarm id, the reason and the trigger instead of an unattributed signal; undefined when no alarm names the pid or the log is unreadable.

@@ -26,6 +26,26 @@ use semio_ui_locale::LocalizedLabel;
 use semio_s_artifact_stdio_zip::opc::OpcRelationship;
 use semio_s_artifact_stdio_contract::editing::{edited_subtree, EditRules, SnapshotEditError, SnapshotEditEvent};
 
+/// 🪪️ Gives each authored worksheet an operation-scoped relationship identity carried by its mutation.
+pub fn finalize_sheet_identities(mut emit: semio_plugin::Emit<XlsxMutation>, snapshot: &XlsxSnapshot, operation: &semio_plugin::AppOperationContext) -> Result<semio_plugin::Emit<XlsxMutation>, semio_plugin::Fault> {
+    let mut ids = Vec::new();
+    for (ordinal, mutation) in emit.artifact_mutations.iter_mut().enumerate() {
+        let XlsxMutation::InsertSheet(insert) = mutation else { continue };
+        let slot = insert.slot.as_mut().ok_or_else(|| semio_plugin::Fault::from("worksheet insertion has no minted slot"))?;
+        let id = operation.entity_id("rId", &format!("worksheet-{ordinal}"))?;
+        let workbook = snapshot.workbook_part_path().ok_or_else(|| semio_plugin::Fault::from("workbook relationship is missing"))?;
+        if snapshot.opc.relationships_for(&workbook).iter().any(|relationship| relationship.id == id) || ids.contains(&id) {
+            return Err(semio_plugin::Fault::from("worksheet relationship identity is already in use"));
+        }
+        let old = &slot.relationship.id;
+        let attribute = slot.attrs.iter_mut().find(|attribute| attribute.name.rsplit_once(':').is_some_and(|(_, local)| local == "id") && &attribute.value == old).ok_or_else(|| semio_plugin::Fault::from("worksheet relationship attribute is missing"))?;
+        attribute.value = id.clone();
+        slot.relationship.id = id.clone();
+        ids.push(id);
+    }
+    Ok(emit)
+}
+
 /// 📚 No document field has a kind of its own: parts and nodes are resolved by [`special`].
 pub const EDIT_RULES: EditRules = EditRules { entities: &[], inserts: &[], removes: &[] };
 
@@ -64,7 +84,7 @@ pub fn xlsx_edit_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
             (PART_UNMOVABLE, "This part has a fixed structure; its entries cannot be moved.", "Dieser Teil hat eine feste Struktur; seine Einträge können nicht verschoben werden."),
             (KEY_UNRENAMABLE, "The names inside a workbook are fixed by the file format. To rename a worksheet, change its name value.", "Die Namen innerhalb einer Arbeitsmappe legt das Dateiformat fest. Um ein Arbeitsblatt umzubenennen, ändere seinen Namenswert."),
         ];
-        semio_s_artifact_stdio_contract::editing::snapshot_edit_fault_notices().iter().cloned().chain(own.into_iter().map(|(code, en, de)| (code, LocalizedLabel::native(en, de)))).collect()
+        semio_s_artifact_stdio_contract::editing::snapshot_edit_fault_notices().iter().cloned().chain(own.into_iter().chain(super::workbook_commands::FAULT_NOTICES).map(|(code, en, de)| (code, LocalizedLabel::native(en, de)))).collect()
     });
     NOTICES.as_slice()
 }

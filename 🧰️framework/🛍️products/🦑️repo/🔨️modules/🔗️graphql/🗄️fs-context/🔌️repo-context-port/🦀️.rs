@@ -36,10 +36,16 @@ impl RepoContext for FsRepoContext {
 
     fn tree_paths(&self, scope: &str, include_files: bool) -> (Vec<Folder>, Vec<File>) {
         let (mut folders, mut files) = (Vec::new(), Vec::new());
-        self.codebase.visit_tree_paths(scope, include_files, &mut || self.may_read(), &mut |path, directory| {
+        let mut check = || self.may_read();
+        let mut visit = |path: &str, directory| {
             if directory { folders.push(self.listed_folder(path)); } else { files.push(self.listed_file(path)); }
             true
-        });
+        };
+        if scope.is_empty() {
+            self.codebase.visit_whole_tree_paths(include_files, &mut check, &mut visit);
+        } else {
+            self.codebase.visit_tree_paths(scope, include_files, &mut check, &mut visit);
+        }
         folders.sort_unstable_by(|a, b| a.path.cmp(&b.path));
         files.sort_unstable_by(|a, b| a.path.cmp(&b.path));
         (folders, files)
@@ -87,6 +93,10 @@ impl RepoContext for FsRepoContext {
     }
 
     fn tickets(&self, year: Option<i64>, month: Option<i64>, day: Option<i64>, status: Option<TicketStatus>) -> Result<Vec<Ticket>, ContextError> {
+        if year.is_none() && month.is_none() && day.is_none() && status.is_none() {
+            return self.with_ticket_reads(|service| service.list_whole_while(|| self.may_read()))
+                .ok_or_else(|| ContextError::new("request cancelled"));
+        }
         self.tickets_matching(year, month, day, status, &|_| true)
     }
 

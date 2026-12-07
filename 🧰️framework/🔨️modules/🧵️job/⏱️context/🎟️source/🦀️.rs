@@ -15,7 +15,7 @@ fn borrow_source_clock(clock:&SourceClockOwner)->Result<SourceClockLoan<'_>,Valu
 pub use semio_framework_job_failure::OriginalSourceCloseFailure;
 static ORIGINAL_RETURN_BIRTH:std::sync::atomic::AtomicU32=std::sync::atomic::AtomicU32::new(1);
 #[doc(hidden)]
-pub struct SourceRoots{turns:OriginalSourceTurnIssuer,authority:JobPayloadAuthority,cancel:CancelToken,returns:OriginalReturnSource,native:native::NativeSources,clock:SourceClockOwner}
+pub struct SourceRoots{turns:OriginalSourceTurnIssuer,authority:JobPayloadAuthority,cancel:CancelToken,returns:OriginalReturnSource,native:native::NativeSources,clock:SourceClockOwner,logical_clock:Option<fn()->Option<u64>>}
 impl SourceRoots{fn issuer()->SharedIssuer<Self>{let mut issuer=SharedIssuer::owned();issuer.transfer_copy_bytes=|_|0;issuer}}
 pub struct SourceRetirement{authority:JobPayloadAuthority,cancel:CancelTokenRetirement,returns:OriginalReturnSource,clock:SourceClockOwner}
 impl SourceRetirement{
@@ -71,7 +71,7 @@ impl OriginalCallerSourceParent{
  pub fn validate_borrowed_context(&self,cx:&StepContext<'_>)->Result<(),ValueError>{let original=self.original.as_ref().ok_or_else(||refused("original source parent has entered physical retirement"))?;if !matches_roots(original.get(),cx){return Err(refused("owned original reply requires its genuine source receiver"))}Ok(())}
  /// 🕰️ Installs the system host clock into this Source's resident clock.
  pub fn admit_system_clock(&self,cx:&StepContext<'_>,host:&mut Option<semio_framework_job_clock::OriginalClockAuthority<semio_framework_job_clock::OriginalHostClock<semio_framework_job_clock::OriginalSystemClock>>>,effect:&mut semio_framework_value_control_contract::RetainedAllocationEffect<'_>)->RetainedWorkOutcome<Option<RetainedCloneProgress>,ValueError>{
-  let fail=|error|RetainedWorkOutcome{result:Err(error),work:0};if host.is_none(){let Some(original)=self.original.as_ref()else{return fail(refused("original Source clock entered retirement"))};*host=Some(semio_framework_job_clock::OriginalClockAuthority::new(semio_framework_job_clock::OriginalHostClock::new(&original.get().turns,semio_framework_job_clock::OriginalSystemClock::new(&original.get().turns))))}
+  let fail=|error|RetainedWorkOutcome{result:Err(error),work:0};if host.is_none(){let Some(original)=self.original.as_ref()else{return fail(refused("original Source clock entered retirement"))};let roots=original.get();let system=match roots.logical_clock{Some(now)=>semio_framework_job_clock::OriginalSystemClock::logical(&roots.turns,now),None=>semio_framework_job_clock::OriginalSystemClock::new(&roots.turns)};*host=Some(semio_framework_job_clock::OriginalClockAuthority::new(semio_framework_job_clock::OriginalHostClock::new(&roots.turns,system)))}
   let context=match self.recorded_clock_context(cx){Ok(context)=>context,Err(error)=>return fail(error)};let mut clock=match self.source_clock(){Ok(clock)=>clock,Err(error)=>return fail(error)};clock.admit(&context,host,effect)
  }
  fn source_clock(&self)->Result<SourceClockLoan<'_>,ValueError>{let original=self.original.as_ref().ok_or_else(||refused("original Source clock entered retirement"))?;borrow_source_clock(&original.get().clock)}
@@ -167,7 +167,7 @@ impl OriginalCallerSourceParent{
   retiring.close_source(effect).map(|step|RetainedCloneStep::Progress(step.progress()))
  }
 }
-impl Drop for OriginalCallerSourceParent{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original source parent reached Drop before paid child return and physical roots closure")}}
+impl Drop for OriginalCallerSourceParent{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"original source parent reached Drop before paid child return and physical roots closure")}}
 
 pub struct OriginalCallerSourceLoan{source_identity:usize,original:ManuallyDrop<Option<SealedShared<SourceRoots>>>,closing:bool,clock_authority:Option<(u64,fn()->Option<u64>,u64)>}
 impl OriginalCallerSourceLoan{
@@ -201,7 +201,7 @@ impl OriginalCallerSourceLoan{
   })
  }
 }
-impl Drop for OriginalCallerSourceLoan{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original static source loan reached Drop before paid borrowed-parent return")}}
+impl Drop for OriginalCallerSourceLoan{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"original static source loan reached Drop before paid borrowed-parent return")}}
 fn matches_roots(roots:&SourceRoots,cx:&StepContext<'_>)->bool{if cx.original_source_turn().map_or(true,|turn|roots.turns.validate(turn).is_err()){return false}roots.authority.original().is_some_and(|ledger|Arc::ptr_eq(ledger,&cx.payload_ledger)&&ledger.operation==cx.operation()&&ledger.generation==cx.generation())&&roots.cancel.is_same_node(cx.original_cancel_token())}
 #[doc(hidden)]
 pub fn cancel_refusal(error:CancelTokenRetirementError)->ValueError{match error{CancelTokenRetirementError::Refused(error)=>error,CancelTokenRetirementError::Blocked(blocked)=>ValueError::literal(ValueRefusalKind::UnsupportedOwner,match blocked{semio_framework_async::CancelTokenRetirementBlocked::SharedAlias=>"original cancellation node retains a shared alias",semio_framework_async::CancelTokenRetirementBlocked::WeakAlias=>"original cancellation node retains a weak alias",semio_framework_async::CancelTokenRetirementBlocked::RegisteredWaiter=>"original cancellation node retains a registered wake owner",semio_framework_async::CancelTokenRetirementBlocked::WaiterContention=>"original cancellation waiter guard is occupied"})}}
@@ -263,7 +263,10 @@ impl OriginalCallerSourceLoan{
 impl SourceRoots{
  /// 🏗️ Assembles fresh Source roots from the caller-owned payload and cancellation owners, taking them only once the birth identity exists.
  #[doc(hidden)]
- pub fn assemble(authority:&mut Option<JobPayloadAuthority>,cancel:&mut Option<CancelToken>)->Result<Self,ValueError>{let birth=ORIGINAL_RETURN_BIRTH.try_update(std::sync::atomic::Ordering::Relaxed,std::sync::atomic::Ordering::Relaxed,|value|value.checked_add(1)).map(u64::from).map_err(|_|refused("Source birth identity exhausted"))?;let turns=OriginalSourceTurnIssuer::new();let returns=OriginalReturnSource::empty(birth);let native=native::NativeSources::new();let clock=SourceClockOwner::new(semio_framework_job_clock::OriginalSourceClock::new());let authority=authority.take().expect("original payload slot checked");let cancel=cancel.take().expect("original cancellation slot checked");Ok(Self{turns,authority,cancel,returns,native,clock})}
+ pub fn assemble(authority:&mut Option<JobPayloadAuthority>,cancel:&mut Option<CancelToken>)->Result<Self,ValueError>{let birth=ORIGINAL_RETURN_BIRTH.try_update(std::sync::atomic::Ordering::Relaxed,std::sync::atomic::Ordering::Relaxed,|value|value.checked_add(1)).map(u64::from).map_err(|_|refused("Source birth identity exhausted"))?;let turns=OriginalSourceTurnIssuer::new();let returns=OriginalReturnSource::empty(birth);let native=native::NativeSources::new();let clock=SourceClockOwner::new(semio_framework_job_clock::OriginalSourceClock::new());let authority=authority.take().expect("original payload slot checked");let cancel=cancel.take().expect("original cancellation slot checked");Ok(Self{turns,authority,cancel,returns,native,clock,logical_clock:None})}
+ /// 🧮️ Selects the logical tick source the Source clock of these unsealed roots counts; none keeps the operating system clock.
+ #[doc(hidden)]
+ pub fn with_logical_clock(mut self,now:Option<fn()->Option<u64>>)->Self{self.logical_clock=now;self}
  /// 📤️ Returns the original payload and cancellation owners.
  #[doc(hidden)]
  pub fn into_inputs(self)->(JobPayloadAuthority,CancelToken){let Self{authority,cancel,..}=self;(authority,cancel)}

@@ -10,6 +10,19 @@ pub(super) enum FailureStep {
  Seal, ClearCall, FinishSeal, Deliver, Accept, Confirm, CloseFetch, CloseHome, Resume,
 }
 
+/// 🧭️ An Input-phase guest refusal crosses the failure service once, then settles into the ordinary Input retirement.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub(super) enum InputRefusal{Open,Crossing,Crossed}
+
+impl InputRefusal{
+ pub(super) fn after_start(self)->Self{match self{Self::Open=>Self::Crossing,other=>other}}
+ pub(super) fn after_resume(self)->Self{match self{Self::Crossing=>Self::Crossed,other=>other}}
+ pub(super) fn settled(self,fault_sealed:bool)->bool{self==Self::Crossed&&fault_sealed}
+}
+
+/// 🚪️ The phases whose actual guest failure reference must cross the failure service before cleanup.
+pub(super) fn crosses_failure_service(phase:Phase)->bool{matches!(phase,Phase::ReleaseHeader|Phase::CloseOutput|Phase::Input)}
+
 impl<T:NativeReceive<DslValue>+RetireOwned+Send+Sync+'static,R:GuestPollFailureReceiving> GuestPollSession<T,R>{
  fn failure_native(&mut self,execution:bool,mut run:impl FnMut(&GuestRuntimes,&mut GuestInstance,&mut GuestPoll<T,R>,&mut StepContext<'_>)->Result<(),OriginalTurnFailure>)->Result<(),GuestRelayAdmissionFailure>{
   let producer=self.producer.as_mut().ok_or_else(||invalid("failure service lost its actual native producer"))?;
@@ -236,6 +249,7 @@ impl<T:NativeReceive<DslValue>+RetireOwned+Send+Sync+'static,R:GuestPollFailureR
   if current==Resume{
    self.failure_step=None;
    self.fault_id=None;
+   self.input_refusal=self.input_refusal.after_resume();
    return Ok(true)
   }
   self.failure_step=Some(next);
@@ -388,5 +402,26 @@ impl<T:NativeReceive<DslValue>+RetireOwned+Send+Sync+'static,R:GuestPollFailureR
   cx.consume_retained(RetainedCloneProgress{retained_capacity_bytes:bytes.capacity(),..Default::default()})?;
   *out=Some(bytes);
   Ok(false)
+ }
+}
+
+#[cfg(test)]
+#[test]
+fn input_refusal_crosses_the_failure_service_then_settles(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("input-refusal.json")).unwrap();
+ let phase=|name:&str|match name{"Input"=>Phase::Input,"ReleaseHeader"=>Phase::ReleaseHeader,"CloseOutput"=>Phase::CloseOutput,"Poll"=>Phase::Poll,"Decode"=>Phase::Decode,"Fault"=>Phase::Fault,other=>panic!("unknown phase {other}")};
+ for row in law["phases"].as_array().unwrap(){
+  assert_eq!(crosses_failure_service(phase(row["phase"].as_str().unwrap())),row["crosses"].as_bool().unwrap(),"{row}");
+ }
+ let state=|name:&str|match name{"Open"=>InputRefusal::Open,"Crossing"=>InputRefusal::Crossing,"Crossed"=>InputRefusal::Crossed,other=>panic!("unknown state {other}")};
+ for run in law["runs"].as_array().unwrap(){
+  let mut current=InputRefusal::Open;
+  for step in run["steps"].as_array().unwrap(){
+   current=match step["event"].as_str().unwrap(){"start"=>current.after_start(),"resume"=>current.after_resume(),other=>panic!("unknown event {other}")};
+   assert_eq!(current,state(step["state"].as_str().unwrap()),"{} {step}",run["name"]);
+  }
+  for probe in run["settled"].as_array().unwrap(){
+   assert_eq!(current.settled(probe["faultSealed"].as_bool().unwrap()),probe["settled"].as_bool().unwrap(),"{} {probe}",run["name"]);
+  }
  }
 }

@@ -1,6 +1,6 @@
 //! 🏡 Projects the closed resident slice command from the paired repository.
 use super::{admission::graph_plan::Start, script_runtime, Path, Value};
-use crate::repo_cli::{machine_state, version};
+use crate::repo_cli::version;
 use std::process::Command;
 
 

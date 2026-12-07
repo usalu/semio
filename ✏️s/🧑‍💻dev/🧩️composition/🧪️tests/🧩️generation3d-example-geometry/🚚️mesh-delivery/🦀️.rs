@@ -50,8 +50,8 @@ fn editor_selection_ids(
     session: &semio_os_flow::FlowEvalSession,
     selected: &[String],
 ) -> Vec<String> {
-    let marks = semio_s_artifact_procedural_3d_mode_edit::windows::preview::PreviewInteractionMarks { source_revision: None, components: Default::default(), hovered: Default::default(), selected: selected.iter().cloned().collect() };
-    let payload = semio_s_artifact_procedural_3d_mode_edit::windows::preview::preview_payload(eval_json, host_snapshot, config, Some(session), &marks);
+    let marks = semio_s_artifact_procedural_3d_mode_edit::windows::preview::PreviewInteractionMarks { selected: selected.iter().cloned().collect(), ..Default::default() };
+    let payload = semio_s_artifact_procedural_3d_mode_edit::windows::preview::preview_payload(&semio_s_artifact_procedural_3d_preview_eval::PreviewEvaluation::from_json(eval_json), host_snapshot, config, Some(session), &marks);
     selection_json_ids(&semio_s_artifact_procedural_3d_mode_edit::windows::preview::preview_selection_json(config, "", &payload))
 }
 
@@ -63,8 +63,8 @@ fn viewer_selection_ids(
     session: &semio_os_flow::FlowEvalSession,
     selected: &[String],
 ) -> Vec<String> {
-    let marks = semio_s_artifact_procedural_3d_viewer_modes::view::windows::preview::Generation3dViewMarks { hovered: Default::default(), selected: selected.iter().cloned().collect() };
-    let payload = semio_s_artifact_procedural_3d_viewer_modes::view::windows::preview::preview_payload(eval_json, host_snapshot, config, Some(session), &marks);
+    let marks = semio_s_artifact_procedural_3d_viewer_modes::view::windows::preview::Generation3dViewMarks { selected: selected.iter().cloned().collect(), ..Default::default() };
+    let payload = semio_s_artifact_procedural_3d_viewer_modes::view::windows::preview::preview_payload(&semio_s_artifact_procedural_3d_preview_eval::PreviewEvaluation::from_json(eval_json), host_snapshot, config, Some(session), &marks);
     selection_json_ids(&semio_s_artifact_procedural_3d_viewer_modes::view::windows::preview::preview_selection_json(config, &payload))
 }
 
@@ -81,7 +81,7 @@ fn retire_eval_session(mut session: semio_os_flow::FlowEvalSession) {
     for _ in 0..1_000_000 {
         let copy = session.next_close_copy_byte_demand().expect("the evaluation session quotes its next close copy").max(65_536);
         let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: copy, maximum_capacity_bytes: session.next_close_capacity_byte_demand(copy).expect("the evaluation session quotes its next close capacity"), maximum_release_bytes: session.next_close_release_byte_demand().expect("the evaluation session quotes its next close release"), maximum_depth: session.next_close_depth_demand().expect("the evaluation session quotes its next close depth").max(1) };
-        match session.close_step(grant).expect("the evaluation session closes within its quoted grant") {
+        match session.close_step_cold(grant).expect("the evaluation session closes within its quoted grant") {
             semio_framework_job::InteractiveJobCloseStep::Pending { .. } => continue,
             semio_framework_job::InteractiveJobCloseStep::Complete { .. } => return,
             semio_framework_job::InteractiveJobCloseStep::Blocked => panic!("a positive close grant must never block the evaluation session"),
@@ -136,7 +136,7 @@ fn run_delivery(dsl: &str, fixture: &ExampleGeometryFixture, lod_mode: &str) -> 
     }
     resolve_preview_geometry(&eval_json, &host.host_snapshot, lod_mode, &mut session);
     let config = semio_s_artifact_procedural_3d_editor_config::Generation3dConfig { lod_mode: lod_mode.to_string(), ..Default::default() };
-    let payload = semio_s_artifact_procedural_3d_mode_edit::windows::preview::preview_payload(&eval_json, &host.host_snapshot, &config, Some(&session), &semio_s_artifact_procedural_3d_mode_edit::windows::preview::PreviewInteractionMarks::default());
+    let payload = semio_s_artifact_procedural_3d_mode_edit::windows::preview::preview_payload(&semio_s_artifact_procedural_3d_preview_eval::PreviewEvaluation::from_json(&eval_json), &host.host_snapshot, &config, Some(&session), &semio_s_artifact_procedural_3d_mode_edit::windows::preview::PreviewInteractionMarks::default());
     let payload_meshes: serde_json::Value = serde_json::from_str(&payload.meshes_json).expect("payload meshes json");
     let payload_instances: serde_json::Value = serde_json::from_str(&payload.instances_json).expect("payload instances json");
     let published = payload_meshes.as_array().cloned().unwrap_or_default();
@@ -147,7 +147,7 @@ fn run_delivery(dsl: &str, fixture: &ExampleGeometryFixture, lod_mode: &str) -> 
         *payload_mesh_roles.entry(entry.get("role").and_then(serde_json::Value::as_str).unwrap_or("(unstamped)").to_string()).or_default() += 1;
     }
     let view_config = semio_s_artifact_procedural_3d_viewer_config::Generation3dViewConfig { lod_mode: lod_mode.to_string(), ..Default::default() };
-    let view_payload = semio_s_artifact_procedural_3d_viewer_modes::view::windows::preview::preview_payload(&eval_json, &host.host_snapshot, &view_config, Some(&session), &Default::default());
+    let view_payload = semio_s_artifact_procedural_3d_viewer_modes::view::windows::preview::preview_payload(&semio_s_artifact_procedural_3d_preview_eval::PreviewEvaluation::from_json(&eval_json), &host.host_snapshot, &view_config, Some(&session), &Default::default());
     let topology_ids: Vec<String> = payload_instances.as_array().cloned().unwrap_or_default().iter().filter_map(|entry| entry.get("interactionId").and_then(serde_json::Value::as_str).map(str::to_string)).collect();
     let picked_id = format!("{}@{}", fixture.preview.node, fixture.preview.channel);
     let selection_picked_ids = editor_selection_ids(&eval_json, &host.host_snapshot, &config, &session, std::slice::from_ref(&picked_id));
@@ -155,8 +155,8 @@ fn run_delivery(dsl: &str, fixture: &ExampleGeometryFixture, lod_mode: &str) -> 
     let selection_cleared_ids = editor_selection_ids(&eval_json, &host.host_snapshot, &config, &session, &[]);
     let view_selection_picked_ids = viewer_selection_ids(&eval_json, &host.host_snapshot, &view_config, &session, std::slice::from_ref(&picked_id));
     let run = DeliveryRun {
-        payload_bounds: semio_s_artifact_procedural_3d_preview_eval::preview_payload_bounds(&payload.meshes_json),
-        view_payload_bounds: semio_s_artifact_procedural_3d_preview_eval::preview_payload_bounds(&view_payload.meshes_json),
+        payload_bounds: payload.bounds,
+        view_payload_bounds: view_payload.bounds,
         payload_meshes: published.len(),
         payload_instances: payload_instances.as_array().map(Vec::len).unwrap_or_default(),
         payload_edge_segments,

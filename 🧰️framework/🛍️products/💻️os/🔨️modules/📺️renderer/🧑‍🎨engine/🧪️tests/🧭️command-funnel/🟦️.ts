@@ -1,7 +1,9 @@
 /** 🧭️ The input funnel resolves a surface dispatch of a declared command to its command address once: a panel row reaches `handleCommand`, a window action stays on `handleAction`, and an undeclared id is still refused. */
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { SemioFaultError } from "@semio-tech/framework";
 import { createDocumentLoadGateV1 } from "../../🧱️elements/🏛️ShellHost/⏳️document-load-gate/🟦️.ts";
+import { captureClipboardWindowMount, reconcileClipboardWindowMounts } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 import { createInputLedgerV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { runShellInput } from "../../🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts";
 
@@ -29,6 +31,13 @@ function harness(role = "editor", naturalAsAction = false) {
   const levels: string[] = [];
   const loadGate = createDocumentLoadGateV1();
   const activeWindowIdRef: { current: string | null } = { current: null };
+  const mountedWindowIdsRef = { current: new Set(["main", "preview"]) };
+  let mounts = reconcileClipboardWindowMounts(new Map(), mountedWindowIdsRef.current);
+  const setMounted = (ids: string[]) => {
+    mountedWindowIdsRef.current = new Set(ids);
+    mounts = reconcileClipboardWindowMounts(mounts, mountedWindowIdsRef.current);
+  };
+  let ownerEpoch = 0;
   let completion: unknown = { operation: 0n, revision: 0n };
   const awaitOperationSettle = vi.fn(async () => completion);
   const documentTransfer = { exportMediaFile: vi.fn(async (_target: unknown, _current: unknown, _verb: string) => {}), saveNaturalFile: vi.fn(async () => {}), openNaturalFile: vi.fn(async () => {}), exportDocumentArchive: vi.fn(async () => {}), importDocumentArchive: vi.fn(async () => {}) };
@@ -37,25 +46,25 @@ function harness(role = "editor", naturalAsAction = false) {
     const entry = ledger.issue(input, { windowId: activeWindowIdRef.current, origin });
     const settle = (outcome: never) => { ledger.settle(outcome); return outcome; };
     const ports = withDefaults({
-      requested: input, entry, session, primaryPluginId: "p", hostMode: false, panel: null,
+      requested: input, entry, session, clipboardWindowIsCurrent: verb === "paste" ? captureClipboardWindowMount(() => mounts, entry.provenance.windowId) : undefined, primaryPluginId: "p", hostMode: false, panel: null,
       loadedPlugins: [{ handle, manifest: { pluginId: "p", apps: [app], commands: [] } }],
       clipboardFragmentRef: { current: null }, activeWindowIdRef, spawnedIdsRef: { current: [] }, extraWindowInstancesRef: { current: [] },
       tutorialPlayingRef: { current: false }, tutorialRecordingRef: { current: false }, tutorialDrivenRef: { current: { active: false } }, tutorialRecorderRef: { current: null },
       activeToolIdRef: { current: null }, activeUtilityByWindowIdRef: { current: {} }, identityRef: { current: null }, uiLocaleRef: { current: "en" }, uiTerminologyRef: { current: undefined },
       treeWindowSchedulerRef: { current: { viewStateFields: () => ({}) } }, sessionWorkRef: { current: { begin: () => () => {} } }, historyStore: { get: () => ({ entries: {} }) },
       uiLocale: "en", uiTerminology: undefined, hubIdentityGateRef: { current: undefined },
-      captureDialogOrigin: () => undefined, isCurrentDialogOrigin: () => true, captureEffectOwner: () => ({ session }), isCurrentEffectOwner: () => true,
+      captureDialogOrigin: () => undefined, isCurrentDialogOrigin: () => true, captureEffectOwner: () => ({ session, epoch: ownerEpoch }), isCurrentEffectOwner: (owner: { epoch: number }) => owner.epoch === ownerEpoch,
       directBrowserActorForSession: () => null, dropForSealedInstance: () => false, dropForRetiredInstance: () => false, completeIntroductionInteraction: () => {},
       applyHistoryPatch: () => {}, applyLeftoverInteractionView: () => {}, applyHostEffects: async () => {}, refreshHistorySnapshot: () => {}, observeLocalInteraction: () => {},
       awaitOperationSettle, refusalReasonForError: (error: unknown) => ({ reason: "dispatch-failed", detail: String(error) }),
       applied: () => settle({ kind: "applied", inputSeq: entry.provenance.inputSeq } as never),
       refuse: (reason: string, detail?: string, _notified?: boolean, diagnostic?: unknown, _draft?: unknown, level?: string) => { levels.push(level ?? "warning"); return settle({ kind: "refused", inputSeq: entry.provenance.inputSeq, reason, retryable: false, detail, diagnostic } as never); },
-      core: withDefaults({ contributorInstancesRef: { current: new Map() }, documentLoadGateRef: { current: loadGate }, showTransientNotice: (text: string) => notices.push(text), documentTransferRef: { current: documentTransfer }, shellStateRef: { current: { pluginRuntime: { session } } } }),
+      core: withDefaults({ mountedWindowIdsRef, contributorInstancesRef: { current: new Map() }, documentLoadGateRef: { current: loadGate }, showTransientNotice: (text: string) => notices.push(text), documentTransferRef: { current: documentTransfer }, shellStateRef: { current: { pluginRuntime: { session } } } }),
       propagateFailure: false, lifecycle: undefined, requiredOperationOwner: undefined, submittedOrigin: undefined, onAction: async () => { throw new Error("no follow-up"); },
     });
     return runShellInput(ports as never);
   };
-  return { send, handleCommand, handleAction, awaitOperationSettle, notices, documentTransfer, loadGate, levels, activeWindowIdRef, app, setCompletion: (value: unknown) => { completion = value; } };
+  return { send, handleCommand, handleAction, awaitOperationSettle, notices, documentTransfer, loadGate, levels, activeWindowIdRef, mountedWindowIdsRef, setMounted, app, replaceDocument: () => { ownerEpoch++; }, setCompletion: (value: unknown) => { completion = value; } };
 }
 
 describe("🧭️ input funnel command resolution", () => {
@@ -178,4 +187,41 @@ it("does not borrow a window view kind for a typed command with no declared kind
   expect(result).toMatchObject({ kind: "refused", detail: "interactive-job.cancelled" });
   expect(h.levels).toEqual(["warning"]);
   release();
+});
+
+const pasteOwnerCases: { change: "document" | "window" | "focus" | "reopen"; expected: "refused" | "applied" }[] =
+  JSON.parse(readFileSync(new URL("./clipboard-owner.json", import.meta.url), "utf8"));
+
+for (const row of pasteOwnerCases) it(`settles a delayed Paste after a ${row.change} change`, async () => {
+  const h = harness();
+  h.app.commands.push({ id: "paste", kind: "mutation", semantics: {} });
+  h.activeWindowIdRef.current = "main";
+  let releaseRead!: (value: string) => void;
+  let announceRead!: () => void;
+  const readStarted = new Promise<void>(resolve => { announceRead = resolve; });
+  const clipboardAnswer = new Promise<string>(resolve => { releaseRead = resolve; });
+  vi.stubGlobal("navigator", {
+    permissions: { query: async () => ({ state: "granted" }) },
+    clipboard: { readText: () => { announceRead(); return clipboardAnswer; } },
+  });
+  const pending = h.send("paste");
+  try {
+    await readStarted;
+    if (row.change === "document") h.replaceDocument();
+    if (row.change === "window" || row.change === "reopen") h.setMounted(["preview"]);
+    if (row.change === "reopen") h.setMounted(["preview", "main"]);
+    if (row.change === "focus") h.activeWindowIdRef.current = "preview";
+    releaseRead("original clipboard");
+    const result = await pending;
+    if (row.expected === "refused") {
+      expect(result).toMatchObject({ kind: "refused", reason: "owner-mismatch" });
+      expect(h.handleCommand).not.toHaveBeenCalled();
+    } else {
+      expect(result.kind).toBe("applied");
+      expect(h.handleCommand).toHaveBeenCalledOnce();
+    }
+  } finally {
+    releaseRead("original clipboard");
+    vi.unstubAllGlobals();
+  }
 });

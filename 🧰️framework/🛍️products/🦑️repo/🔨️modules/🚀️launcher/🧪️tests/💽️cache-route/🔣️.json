@@ -1,0 +1,114 @@
+[
+  {
+    "id": "shallow",
+    "args": [
+      "cache",
+      "status"
+    ],
+    "shallow": true
+  },
+  {
+    "id": "json",
+    "args": [
+      "cache",
+      "status",
+      "--json"
+    ],
+    "shallow": true
+  },
+  {
+    "id": "localized",
+    "args": [
+      "cache",
+      "status",
+      "--lang=en"
+    ],
+    "shallow": true
+  },
+  {
+    "id": "deep",
+    "args": [
+      "cache",
+      "status",
+      "--deep"
+    ],
+    "shallow": false
+  },
+  {
+    "id": "explicit-tool",
+    "args": [
+      "--tool=nx",
+      "cache",
+      "status"
+    ],
+    "shallow": false
+  },
+  {
+    "id": "tool-after",
+    "args": [
+      "cache",
+      "status",
+      "--tool=nx"
+    ],
+    "shallow": false
+  },
+  {
+    "id": "help",
+    "args": [
+      "cache",
+      "status",
+      "--help"
+    ],
+    "shallow": false
+  },
+  {
+    "id": "tasks",
+    "args": [
+      "cache",
+      "status",
+      "--tasks"
+    ],
+    "shallow": false
+  },
+  {
+    "id": "gc",
+    "args": [
+      "cache",
+      "gc"
+    ],
+    "shallow": false
+  },
+  {
+    "id": "verify",
+    "args": [
+      "cache",
+      "verify"
+    ],
+    "shallow": false
+  },
+  {
+    "id": "dedupe",
+    "args": [
+      "cache",
+      "dedupe"
+    ],
+    "shallow": false
+  },
+  {
+    "id": "cas",
+    "args": [
+      "cache",
+      "cas",
+      "status"
+    ],
+    "shallow": false
+  },
+  {
+    "id": "clear",
+    "args": [
+      "cache",
+      "clear"
+    ],
+    "shallow": false
+  }
+]

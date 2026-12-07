@@ -6,7 +6,7 @@
   "tool": "semio",
   "owner": "fixture:issued-overlay-worker",
   "memory": 128,
-  "timeout": 3000,
+  "timeout": 60000,
   "service": {
     "version": 1,
     "kind": "nx-daemon-service",

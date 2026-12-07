@@ -11,7 +11,7 @@ fn the_framework_notices_mirror_the_fixture_in_both_locales() {
     let fixture: serde_json::Value = serde_json::from_str(FIXTURE).expect("the framework notices fixture is JSON");
     let rows: Vec<(&str, &str, &str)> = fixture["notices"].as_array().expect("notices").iter().map(|row| (row["code"].as_str().expect("code"), row["en"].as_str().expect("en"), row["de"].as_str().expect("de"))).collect();
     assert_eq!(rows, FRAMEWORK_FAULT_NOTICE_LABELS.to_vec());
-    for (code, en, de) in FRAMEWORK_FAULT_NOTICE_LABELS {
+    for &(code, en, de) in FRAMEWORK_FAULT_NOTICE_LABELS {
         assert_eq!(framework_fault_notice(code), Some((en, de)), "{code}");
         assert_eq!(history_notice(code), None, "{code} is no history-lane notice");
         assert!(!en.is_empty() && !de.is_empty() && en != de, "{code} names both locales");
@@ -59,7 +59,7 @@ fn a_channel_mismatch_names_both_versions_in_both_locales() {
 /// 📋️ LAW: the clipboard refusals every editor and viewer raises (an empty copy selection, an empty paste) are framework-declared, so each resolves to a notice in both locales with no app table.
 #[test]
 fn the_clipboard_refusals_resolve_to_their_notices_in_both_locales_without_an_app_table() {
-    for code in ["clipboard.copy.empty-selection", "clipboard.paste.empty", "clipboard.paste.incompatible", "clipboard.paste.unreadable"] {
+    for code in ["clipboard.copy.empty-selection", "clipboard.copy.failed", "clipboard.paste.empty", "clipboard.paste.incompatible", "clipboard.paste.unreadable"] {
         let fault = Fault::new(FaultOrigin::App, code.to_string(), "refused");
         let (en, de) = framework_fault_notice(code).expect("the framework labels the clipboard refusal");
         for (locale, expected) in [(semio_ui_locale::Locale::En, en), (semio_ui_locale::Locale::De, de)] {

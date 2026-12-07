@@ -13,3 +13,23 @@ After reviewing the controlled handoff, invoke the continuation once from the re
 The continuation waits at most two hours for the launcher-descended serving lease and matching source, checks for a 200 response with a five-second request timeout, and creates the readiness receipt exclusively. It runs the startup checker exactly once with a 15-minute bound, followed by the strict suite runner with a two-hour bound. It rejects a launcher exit file even when the exit code is zero, PID reuse, ambiguous selected leases, lease or source drift and a reused old process. It records only the parsed browser receipt and fixed runner status, with suite output confined to the attempt. The observation checks run periodically and at phase boundaries; they cannot detect changes reversed between observations.
 
 The lease selection and process guard fixtures include the controlled same-owner restart, old PID, ambiguous candidates, ancestry loss, launcher exit and PID identity changes; the browser receipt fixture rejects missing JSON. The existing runner fixture verifies all six suites and strict bilingual verdict checks.
+
+## Guarded Handoff Watcher
+
+From the repository root, arm once with:
+
+```sh
+repo tools exec --light python -- -B '.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/SOURCING-END-TO-END/handoff-acceptance-watch.py' --run
+```
+
+The watcher must observe the live operational handoff process 50520 before it completes. It waits at most two hours for the handoff's single JSON record followed by the guarded `launched` marker. It refuses duplicate generated launch receipts, PID or receipt mismatch, a launcher exit file including zero, missing ancestry from root through supervisor to wrapper, and handoff evidence drift. It creates an exclusive persistent claim so a second watcher cannot duplicate acceptance; the claim is deliberately retained after failure. The selected acceptance attempt gets a unique generated `a-<hex>` directory. The continuation has up to four hours and twenty minutes, including its initial wait, startup and all six suites. The watcher writes no raw process output or credentials.
+
+Run the fixture with `repo tools exec --light python -- -B <ticket>/handoff-acceptance-watch-test.py`. Its fake process observations cover successful custody and refusals for malformed or duplicate evidence, wrong PID, absent ancestry and an exit receipt. Neither the fixture nor creating this watcher starts a browser or signals a process. Timeout cleanup can stop the direct repo process but does not independently prove every descendant was reaped; inspect before retrying.
+
+If acceptance fails after its attempt directory is created, `failure.json` records only the phase: `readiness`, `startup`, or `journeys`. The aggregate suite summary and per-suite diagnostics remain under that attempt.
+
+## Explicit retained generation
+
+Append `--source-cut=<full digest>` to the supervised acceptance command only for an officially launched retained Sourcing serve. Discovery, layout and the bilingual checker select the same cut-qualified product scope. The source verifier holds that managed generation, independently binds the physical command-ingress bytes to the held inventory, and requires the active Sourcing source manifest to carry the same value. All six boundaries check the same source cut, process, four recomputed artifacts and ingress. The final receipt includes `sourceCutDigest`. The unqualified live launch still compares against the live checkout.
+
+The source and binding fixtures cover malformed digests, absent, wrong and duplicate ingress rows, mixed scopes and mismatched cut baselines. Python independently checks the neutral cases. The scope inventory test compares same-owner live and cut leases to an independent SQLite query. The preserved bilingual checker keeps its original source digest and replaces only the two exact scope calls. [Retained browser source cut](retained-browser-source-cut.md)

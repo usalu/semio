@@ -1,0 +1,11 @@
+{
+  "worksheetXml": "<s:worksheet xmlns:s=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:f=\"urn:foreign\"><s:sheetData><s:row r=\"953\"><s:c r=\"A953\"/><f:c r=\"B953\"/><s:c t=\"s\"><s:v>0</s:v></s:c><s:c r=\"D953\"/><s:c r=\"B953\"><s:v>12</s:v></s:c></s:row><s:row><s:c r=\"C954\"/></s:row><s:row r=\"952\"><s:c r=\"B952\"/></s:row><s:row r=\"953\"><s:c r=\"C953\"/></s:row></s:sheetData></s:worksheet>",
+  "rows": [952, 954],
+  "columns": [1, 4],
+  "cells": [
+    { "row": 953, "column": 1, "path": [0, 0, 2] },
+    { "row": 953, "column": 2, "path": [0, 3, 0] },
+    { "row": 953, "column": 3, "path": [0, 0, 3] },
+    { "row": 954, "column": 2, "path": [0, 1, 0] }
+  ]
+}

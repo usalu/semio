@@ -28,8 +28,12 @@ export function rosterTaskIdsV1(selection,tasks){
 /** 📏 The resident size of a loaded graph, estimated from at most 64 evenly spread project records and doubled for the interned copy: serialising the whole graph for its size allocated a string as large as the graph (1.2 GB of JSON for 4748 projects) on every load. */
 export function estimatedGraphBytesV1(graph){
  const names=Object.keys(graph.projects??{});if(!names.length)return 0;
- const step=Math.max(1,Math.floor(names.length/64));let bytes=0,count=0;
- for(let at=0;at<names.length;at+=step){bytes+=Buffer.byteLength(JSON.stringify(graph.projects[names[at]]));count++;}
+ const count=Math.min(names.length,64);
+ let bytes=0;
+ for(let sample=0;sample<count;sample++){
+  const name=names[Math.floor(sample*names.length/count)];
+  bytes+=Buffer.byteLength(JSON.stringify(graph.projects[name]));
+ }
  return Math.round(bytes/count*names.length)*2;
 }
 
@@ -56,13 +60,25 @@ export function createGraphPlannerPortV1({loadGraph,loadSlice,identify,bytesOf=e
    },batch!==undefined):undefined,captured=shared?.value.captured,slice=shared?.value.slice,tasks=shared?shared.value.tasks:index.value.tasks,order=[],seen=new Set(),visiting=new Set();
    if(slice&&targets.includes(ALL_TARGETS_V1))targets=rosterTaskIdsV1(slice.graph.admission?.selection,tasks);
    for(const target of targets)if(!tasks.has(target))throw new UnknownTargetErrorV1(target);
-   const visit=id=>{
-    if(seen.has(id)||visiting.has(id))return;
+   const stack=[{id:undefined,dependencies:[...targets].sort().values()}];
+   let steps=0;
+   signal?.throwIfAborted();
+   while(stack.length){
+    if(signal&&++steps%4096===0){
+     await new Promise(resolve=>setImmediate(resolve));
+     signal.throwIfAborted();
+    }
+    const frame=stack[stack.length-1],next=frame.dependencies.next();
+    if(next.done){
+     stack.pop();
+     if(frame.id!==undefined){visiting.delete(frame.id);seen.add(frame.id);order.push(frame.id);}
+     continue;
+    }
+    const id=next.value;
+    if(seen.has(id)||visiting.has(id)||!tasks.has(id))continue;
     visiting.add(id);
-    for(const dependency of [...tasks.get(id).dependsOn].sort())if(tasks.has(dependency))visit(dependency);
-    visiting.delete(id);seen.add(id);order.push(id);
-   };
-   for(const target of [...targets].sort())visit(target);
+    stack.push({id,dependencies:[...tasks.get(id).dependsOn].sort().values()});
+   }
    signal?.throwIfAborted();
    const pinned=captured?{revision:captured.pinned.revision.id,manifest:captured.pinned.manifest.digest,pin:captured.pinned.pin}:pin?await pin({workspace,root,agent,targets,order,parent,dirty,cursor,signal}):undefined;
    revision=pinned?.revision??revision;

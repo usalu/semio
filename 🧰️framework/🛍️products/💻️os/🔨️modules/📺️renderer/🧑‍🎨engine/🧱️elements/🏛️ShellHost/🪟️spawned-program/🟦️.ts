@@ -238,6 +238,59 @@ export function spawnedLayoutRenameV1(spawnedId: string, windowKinds: readonly S
   const byGuestId = new Map(spawnedGuestWindowInstancesV1(windowKinds, declaredInstances).map((instance) => [instance.id, spawnedWindowInstanceIdV1(spawnedId, instance.id)] as const));
   return (windowId: string) => byGuestId.get(windowId);
 }
+/** 🧬️ A validated guest layout projects exactly its mounted leaves, in layout traversal order.
+ * @see ./🔣️layout-projection.schema.json */
+export type SpawnedLayoutProjectionV1 =
+  | { readonly ok: true; readonly windows: readonly SpawnedWindowInstanceV1[] }
+  | { readonly ok: false; readonly error: "invalid-kinds" | "unknown-kind" | "duplicate-window" | "invalid-active" };
+
+/** 🪟️ Projects a canonical-schema-validated layout, checking ownership-specific identity and focus. */
+export function projectSpawnedGuestLayoutV1(layout: WindowLayoutNode, windowKinds: readonly SpawnedWindowKindV1[]): SpawnedLayoutProjectionV1 {
+  const kinds = new Map<string, string>();
+  for (const kind of windowKinds) {
+    if (kinds.has(kind.id)) return { ok: false, error: "invalid-kinds" };
+    kinds.set(kind.id, kind.bodyKey);
+  }
+  const windows: SpawnedWindowInstanceV1[] = [];
+  const seen = new Set<string>();
+  const pending: WindowLayoutNode[] = [layout];
+  while (pending.length) {
+    const node = pending.pop()!;
+    if (node.kind === "window") {
+      const bodyKey = kinds.get(node.windowKindId);
+      if (bodyKey === undefined) return { ok: false, error: "unknown-kind" };
+      const id = windowIdOf(node);
+      if (seen.has(id)) return { ok: false, error: "duplicate-window" };
+      seen.add(id);
+      windows.push({ id, windowKindId: node.windowKindId, bodyKey });
+    } else {
+      if (node.kind === "stack" && node.activeWindowId !== undefined && !node.children.some(child => windowIdOf(child) === node.activeWindowId)) return { ok: false, error: "invalid-active" };
+      for (let index = node.children.length - 1; index >= 0; index--) pending.push(node.children[index]!);
+    }
+  }
+  return { ok: true, windows };
+}
+
+/** 🪟️ Namespaces every guest leaf and stack focus for one explicitly identified program. */
+export function spawnedGuestLayoutToShellV1(owner: string, layout: WindowLayoutNode, kinds: readonly SpawnedWindowKindV1[]): WindowLayoutNode | null {
+  const projected = projectSpawnedGuestLayoutV1(layout, kinds);
+  if (!owner || !projected.ok || projected.windows.some(window => window.id.includes(SPAWNED_WINDOW_SEPARATOR))) return null;
+  return renameLayoutWindowIdsV1(layout, id => spawnedWindowInstanceIdV1(owner, id));
+}
+
+/** 🪟️ Removes only the named owner's namespace and rejects mixed-owner layouts. */
+export function spawnedShellLayoutToGuestV1(owner: string, layout: WindowLayoutNode, kinds: readonly SpawnedWindowKindV1[]): WindowLayoutNode | null {
+  if (!owner || !projectSpawnedGuestLayoutV1(layout, kinds).ok) return null;
+  const prefix = `${owner}${SPAWNED_WINDOW_SEPARATOR}`;
+  let valid = true;
+  const guest = renameLayoutWindowIdsV1(layout, id => {
+    const stripped = id.slice(prefix.length);
+    if (!id.startsWith(prefix) || !stripped || stripped.includes(SPAWNED_WINDOW_SEPARATOR)) { valid = false; return undefined; }
+    return stripped;
+  });
+  return valid && projectSpawnedGuestLayoutV1(guest, kinds).ok ? guest : null;
+}
+
 //#endregion 🪟️SpawnedLayout
 
 //#region 🪟️FocusedProgram
@@ -279,9 +332,10 @@ export function focusedProgramKeyV1(focused: FocusedProgramV1 | null): string {
 export function spawnedProgramViewStateV1<T extends { activeModeId?: string; windowId?: string; activeWindowKindId?: string }>(
   viewState: T,
   app: { readonly id: string; readonly defaultModeId?: string; readonly modes?: readonly { readonly id: string }[] },
+  activeModeId?: string,
 ): T {
   const { windowId: _windowId, activeWindowKindId: _activeWindowKindId, ...rest } = viewState;
-  return { ...(rest as T), activeModeId: app.defaultModeId ?? app.modes?.[0]?.id ?? app.id };
+  return { ...(rest as T), activeModeId: activeModeId ?? app.defaultModeId ?? app.modes?.[0]?.id ?? app.id };
 }
 //#endregion 🪟️FocusedProgram
 
@@ -303,9 +357,11 @@ export function contributionsReceiverSessionV1<
     readonly app: { readonly id: string; readonly defaultModeId?: string; readonly modes?: readonly { readonly id: string }[] };
     readonly viewState: { activeModeId?: string; windowId?: string; activeWindowKindId?: string };
   },
->(receiver: S, live: S): S {
+>(receiver: S, live: S, workspace?: { readonly binding: { readonly pluginId: string; readonly appId: string; readonly instanceId: number }; readonly activeModeId: string }): S {
   if (receiver.pluginId === live.pluginId && receiver.instanceId === live.instanceId) return live;
-  return { ...receiver, viewState: spawnedProgramViewStateV1(live.viewState, receiver.app) };
+  const binding = workspace?.binding;
+  const mode = binding && binding.pluginId === receiver.pluginId && binding.appId === receiver.app.id && binding.instanceId === receiver.instanceId ? workspace.activeModeId : undefined;
+  return { ...receiver, viewState: spawnedProgramViewStateV1(live.viewState, receiver.app, mode) };
 }
 //#endregion 🧩️ContributionsReceiver
 

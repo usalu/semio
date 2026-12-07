@@ -1,7 +1,9 @@
 //! 🧰️ Read-only inventory of the authored tool registry and this workspace's tool installations.
 
 use super::version;
-use serde_json::{json, Value};
+use serde_json::Value;
+#[cfg(test)]
+use serde_json::json;
 #[cfg(test)]
 use std::fs;
 use std::io::{self, Write};
@@ -16,7 +18,7 @@ use semio_framework_tool_registry::{self as inventory_registry, pin};
 use inventory_registry::resolve::{Host, Resolver};
 
 fn partition(root: &Path, name: &str, env: version::Environment<'_>) -> PathBuf {
-    super::machine_state::path(root, [name], env)
+    machine_state::path(root, [name], env)
 }
 
 fn tool_resolver<'a>(root: &'a Path, registry: &'a Value, host: Host<'a>) -> Resolver<'a> {
@@ -131,12 +133,11 @@ fn inventory(root: &Path, args: &[String], env: version::Environment<'_>, output
     let path = version::runtime_location(root, &launcher["cache"], &runtime, &launcher["runtimes"][&runtime], env)
         .map_err(|error| version::observation_error(&launcher, language, &error))?;
     let resolver = tool_resolver(root, registry, Host::current(path.as_deref(), env));
-    let rows = array(&registry["tools"]).iter().map(|entry| (entry, resolver.command(entry, None)));
+    let entries = array(&registry["tools"]);
     if args.iter().take_while(|arg| *arg != "--").any(|arg| arg == "--json") {
-        let rows = rows.map(|(entry, row)| {
-            let (command, prefix, suffix) = row.command.map_or((None, Vec::new(), Vec::new()), |command| (Some(command.path), command.prefix, command.suffix));
-            json!({"id":entry["id"], "kind":entry["kind"], "summary":entry["summary"], "capabilities":entry["capabilities"], "adapter":entry["adapter"],
-                "allowedCallers":entry["allowedCallers"], "pin":row.pin, "source":row.source, "command":command, "prefix":prefix, "suffix":suffix, "tried":row.tried})
+        let rows = entries.iter().map(|entry| {
+            let (resolution, tried) = resolver.inspect(entry, None);
+            list::row(entry, resolution, tried)
         });
         let mut buffer = io::BufWriter::new(output);
         list::json_rows(&mut buffer, rows)?;
@@ -144,7 +145,8 @@ fn inventory(root: &Path, args: &[String], env: version::Environment<'_>, output
     }
     writeln!(output, "{}", text(&registry["messages"]["listHeader"][language]))?;
     output.flush()?;
-    for (entry, row) in rows {
+    for entry in entries {
+        let row = resolver.command(entry, None);
         let id = text(&entry["id"]);
         let label = row.pin["version"].as_str().or_else(|| row.pin["minimum"].as_str()).unwrap_or_else(|| text(&row.pin["state"]));
         let command = row.command.map_or_else(|| "-".into(), |command| std::iter::once(command.path).chain(command.prefix).collect::<Vec<_>>().join(" "));

@@ -1,5 +1,11 @@
 import{expect,test}from"bun:test";
 import{Database}from"bun:sqlite";
+import {parseArgs} from "node:util";
+import{existsSync,mkdtempSync,rmSync}from"node:fs";
+import{tmpdir}from"node:os";
+import{join}from"node:path";
+import invalidOptions from "./option-boundary.json";
+import cancellations from "./cancellation-status.json";
 import fixture from"../🧫️fixtures/🔣️.json" with{type:"json"};
 import{requiresNativeToolchainScopeV1,runToolsCommandV1}from"../🟦️.ts";
 import{findToolV1,toolCommandNameV1,toolForCommandV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
@@ -16,3 +22,45 @@ test("captured compiler tool execution requests outer host capacity",()=>{
 test("an already cancelled tool command stops before toolchain effects",async()=>{
  const db=new Database(":memory:"),controller=new AbortController(),reason=Error("cancelled before admission");controller.abort(reason);try{const oracle=db.query("select 0 started").get() as{started:number};expect(oracle.started).toBe(0);await expect(runToolsCommandV1(["exec","cc","--","--version"],{environment:process.env,write:()=>{},signal:controller.signal})).rejects.toBe(reason);}finally{db.close();}
 });
+
+test("unrecognized tool options are refused before execution or admission",async()=>{
+ const signal=AbortSignal.abort(Error("execution reached"));
+ for(const head of invalidOptions){
+  const reference=()=>{const {positionals}=parseArgs({args:head,allowPositionals:true,strict:true});return positionals.length===1;};
+  let accepted=false;try{accepted=reference();}catch{}
+  expect(accepted).toBe(false);
+  await expect(runToolsCommandV1(["exec",...head,"--","--version"],{
+   environment:{...process.env,SEMIO_LANGUAGE:"en"},write:()=>{},signal,
+  })).rejects.toMatchObject({code:"usage",key:"tool-command.exec"});
+ }
+});
+
+test("a stopped registered child returns the conventional cancellation exit",async()=>{
+ const database=new Database(":memory:");
+ const directory=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"tool-stop-"));
+ try{
+  for(const [index,row] of cancellations.entries()){
+   const controller=new AbortController(),started=join(directory,`started-${index}`);
+   const body=`await Bun.write(${JSON.stringify(started)},"ready"); await Bun.sleep(20000)`;
+   const result=runToolsCommandV1(["exec","--light","bun","--","--eval",body],{
+    environment:{...process.env,SEMIO_LANGUAGE:row.language},write:()=>{},signal:controller.signal,
+   }).then(exit=>({exit}),error=>({error}));
+   try{
+    const deadline=performance.now()+4000;
+    while(!existsSync(started)&&performance.now()<deadline)await Bun.sleep(10);
+    expect(existsSync(started),row.name).toBe(true);
+    if(row.signal==="SIGINT"||row.signal==="SIGTERM")process.emit(row.signal,row.signal);
+    else controller.abort(Error("caller cancelled"));
+    const oracle=database.query("select 128 + ?1 as exit").get(row.signalNumber);
+    expect(oracle).toEqual({exit:row.exit});
+    expect(await result,row.name).toEqual(oracle);
+   }finally{
+    controller.abort();
+    await result;
+   }
+  }
+ }finally{
+  database.close();
+  rmSync(directory,{recursive:true,force:true});
+ }
+},15000);

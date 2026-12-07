@@ -7,6 +7,7 @@ import {preparePlaygroundSourceFixtureV1} from "../🧊️preparation/🟦️.ts
 import fixture from "./🧫️fixtures/🔣️.json";
 
 /** 🕸️ Receives the closed engine fixture and projects its real session, preparation and component targets, the three producers the cad dev target reaches through. */
+type EngineTargetsV1=Readonly<Record<string,Readonly<{dependsOn?:readonly string[]}>>>;
 export async function prepareEngineFixtureTargetsV1(workspace:string,root:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl){
  checkScriptInvocation(invocation);const {contracts,context,check}=preparePlaygroundSourceFixtureV1(workspace,root,invocation,phaseControl);const contribution=parseCatalogBuildContributionV1(fixture.catalog);
  for(const [path,source] of Object.entries(fixture.files)){checkScriptInvocation(invocation);const file=join(root,path);if(file.length>256)throw Error("Fixture source path exceeds native limit");mkdirSync(dirname(file),{recursive:true});writeFileSync(file,source);}
@@ -14,5 +15,5 @@ export async function prepareEngineFixtureTargetsV1(workspace:string,root:string
  const preparation=await cacheInternals.playgroundPreparationTargets([fixture.manifest],root,fixture.owner,contracts,[contribution],context);
  const session=await cacheInternals.playgroundSessionTargets([fixture.manifest],root,[contribution]);
  const component=await cacheInternals.componentBuildTargets(fixture.componentRoot,root);
- return {preparation:preparation as Record<string,{dependsOn?:string[]}>,session:session as Record<string,{dependsOn?:string[]}>,component:component as Record<string,{dependsOn?:string[]}>};
+ return {preparation:preparation as EngineTargetsV1,session:session as EngineTargetsV1,component:component as EngineTargetsV1};
 }

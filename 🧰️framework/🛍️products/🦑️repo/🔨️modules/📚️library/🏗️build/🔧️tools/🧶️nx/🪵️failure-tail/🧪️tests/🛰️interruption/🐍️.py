@@ -48,6 +48,9 @@ def main():
         quiet = None if failed is None else silent(lines, failed)
         signal = signals.get(row["code"])
         result[row["id"]] = {"signal": signal, "silent": quiet, "interrupted": signal is not None and (quiet is None or len(quiet) == len(failed))}
+    for row in cases["runSignals"]:
+        codes = [int(code) for code in re.findall(r"\(exit status: (\d+)\)", row["tail"]) if int(code) in signals]
+        result["signal:" + row["id"]] = signals[codes[-1]] if codes else signals.get(row["code"])
     print(json.dumps(result, ensure_ascii=False))
 
 

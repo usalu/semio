@@ -138,11 +138,12 @@ registerBuildTestLawV1("neutral consumed Cargo workspace selection retries a cha
 registerBuildTestLawV1("neutral consumed Cargo workspace selection keeps the captured snapshot across an unrelated live edit","sdk-fence",async original=>{
  const {withCargoWorkspaceSelectionV1}=await import("../../../../../🗂️workspaces/🦀️cargo/🟦️.ts"),sink=realpathSync(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir());
  for(const row of corpus.workspaceSelectionTolerance.cases){
-  const root=mkdtempSync(join(sink,"cpt-")),manifest=join(root,"Cargo.toml"),control=createIssuedResourceControlV1(original,"profile:workspace-selection-tolerance",0),projection=(text:string)=>JSON.stringify([(TOML.parse(text)as{profile?:unknown}).profile??null,(TOML.parse(text)as{workspace:{metadata?:unknown}}).workspace.metadata??null]);
+  const root=mkdtempSync(join(sink,"cpt-")),manifest=join(root,"Cargo.toml"),built=(row as{manifest?:string}).manifest??"Cargo.toml",control=createIssuedResourceControlV1(original,"profile:workspace-selection-tolerance",0),projection=(text:string)=>{const parsed=TOML.parse(text)as{profile?:unknown;workspace:{metadata?:unknown;members?:string[];exclude?:string[]}},directory=dirname(built),member=directory==="."?parsed.workspace.members??null:(parsed.workspace.members??[]).includes(directory)&&!(parsed.workspace.exclude??[]).includes(directory);return JSON.stringify([parsed.profile??null,parsed.workspace.metadata??null,member]);};
   let calls=0;
   try{
    writeFileSync(manifest,row.before);
-   const written=await withCargoWorkspaceSelectionV1(root,"Cargo.toml",control,async view=>{
+   for(const file of(row as{files?:{path:string;text:string}[]}).files??[]){mkdirSync(dirname(join(root,file.path)),{recursive:true});writeFileSync(join(root,file.path),file.text);}
+   const written=await withCargoWorkspaceSelectionV1(root,built,control,async view=>{
     calls++;
     if(calls===1)writeFileSync(manifest,row.after);
     expect(view.workspaceManifestText()).toBe(calls===1?row.before:row.after);

@@ -23,10 +23,22 @@
           "default": false,
           "description": "true: the app previews the open gesture itself, so hosts stream it — `phase: stream` per pointer move, `commit` on release, `abort{reason}` on cancel. false: hosts preview locally and dispatch ONE one-shot pose delta (no `phase`) on release; a cancel dispatches nothing."
         },
+        "gestureActions": { "$ref": "#/definitions/GestureActions" },
         "pivotLayer": { "$ref": "#/definitions/Point", "description": "The pivot in layer (world) units — where the handles are painted and what a turn or scaling is measured about." },
         "modelToLayer": { "$ref": "#/definitions/ModelToLayer" },
         "selectionIds": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
         "config": { "$ref": "#/definitions/Config" }
+      }
+    },
+    "GestureActions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["translate", "rotate", "scale", "abort"],
+      "properties": {
+        "translate": { "type": "string", "minLength": 1 },
+        "rotate": { "type": "string", "minLength": 1 },
+        "scale": { "type": "string", "minLength": 1 },
+        "abort": { "type": "string", "minLength": 1 }
       }
     },
     "Point": {

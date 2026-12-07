@@ -29,16 +29,17 @@ let mut payer=Authorities::new();let mut callback=|_|true;let mut control=Native
 for _ in 0..10000{if source.terminal_is_empty(){return;}let g=funded(source.next_close_demand(4096).unwrap());let(turn,heap)=actual(||driven(&mut payer,&mut control,g,|_,effect,reply|Ok(match source.close_step(4096,effect){RetainedWorkPoll::Complete(turn)=>reply.complete(turn.result),RetainedWorkPoll::Pending{..}=>reply.pending()})));let step=turn.result.ok().expect("original JSON source close step");receipt(step.progress(),heap,g);}
 panic!("original JSON source close stalled")
 }
-fn by_shape(row:&serde_json::Value,cut:Option<usize>,owned_cut:Option<Option<usize>>)->usize{if row["value"].is_string(){schedule_mode::<String>(row,cut,owned_cut)}else if row["value"].is_array(){schedule_mode::<Vec<String>>(row,cut,owned_cut)}else{schedule_mode::<u64>(row,cut,owned_cut)}}
-fn schedule_mode<M>(row:&serde_json::Value,cut:Option<usize>,owned_cut:Option<Option<usize>>)->usize where M:NativeReceive<DslValue>+ArtifactCanonicalJsonTree+Sync+std::fmt::Debug+serde::Serialize{
+fn by_shape(row:&serde_json::Value,cut:Option<usize>,owned_cut:Option<Option<usize>>)->usize{by_shape_policy(row,cut,owned_cut,JsonInputPolicy::Canonical)}
+fn by_shape_policy(row:&serde_json::Value,cut:Option<usize>,owned_cut:Option<Option<usize>>,policy:JsonInputPolicy)->usize{if row["value"].is_string(){schedule_mode::<String>(row,cut,owned_cut,policy)}else if row["value"].is_array(){schedule_mode::<Vec<String>>(row,cut,owned_cut,policy)}else{schedule_mode::<u64>(row,cut,owned_cut,policy)}}
+fn schedule_mode<M>(row:&serde_json::Value,cut:Option<usize>,owned_cut:Option<Option<usize>>,policy:JsonInputPolicy)->usize where M:NativeReceive<DslValue>+ArtifactCanonicalJsonTree+Sync+std::fmt::Debug+serde::Serialize{
 let bytes=row["wire"].as_str().unwrap().as_bytes().to_vec();let pointer=bytes.as_ptr();let mut bank=bank();let mut root=source(bytes);let g=grant();
 let wire=alias_of(&root,&mut bank,g);assert_eq!(wire.borrow().unwrap().get().as_ptr(),pointer);
 let factory:Arc<dyn ArtifactOwnedValueRetirementFactory<M>>=Arc::new(OwnedValueRetirementFactory::<M>::default());
 let mut payer=Authorities::new();
 let callbacks=std::cell::Cell::new(0usize);let mut accept=|_|{callbacks.set(callbacks.get()+1);true};
 let mut original_retirement=NativeDecodeRetirementRecipient::new();let mut control=NativeDecodeControl::new_retained(&mut accept);control.install_retirement_recipient(&mut original_retirement).unwrap();payer.receive(&mut control,g,|_,_|RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0});
-let shell=RetainedCloneGrant{maximum_copy_bytes:g.maximum_copy_bytes.max(OriginalJsonReceiving::<M>::constructor_demand().copy_bytes),..g};let(mut owner,p)=admitted(OriginalJsonReceiving::<M>::admit(wire,&factory,if row["header"]=="op"{b"op"}else{b""},|value|value,&control,shell));assert!(p.fits(shell));
-let mut turns=0;let mut output=None;let mut owned=None;let mut faulted=false;let body=g.maximum_copy_bytes;
+let shell=RetainedCloneGrant{maximum_copy_bytes:g.maximum_copy_bytes.max(OriginalJsonReceiving::<M>::constructor_demand().copy_bytes),..g};let(mut owner,p)=admitted(OriginalJsonReceiving::<M>::admit(wire,&factory,if row["header"]=="op"{b"op"}else{b""},|value|value,policy,&control,shell));assert!(p.fits(shell));
+let mut turns=0;let mut output=None;let mut owned=None;let mut faulted=false;let body=g.maximum_copy_bytes;let expected=row["canonical"]==true||(policy==JsonInputPolicy::WellFormed&&row["wellFormed"]==true);
 for _ in 0..100000{
 if cut==Some(turns){break;}
 let phase=owner.phase;
@@ -59,11 +60,11 @@ receipt(step.progress(),heap,denied);assert_eq!(control.owned_bytes(),admitted);
 let admitted=control.owned_bytes();
 let(result,heap)=actual(||payer.receive(&mut control,g,|control,witness|complete(owner.advance(control,witness,body,WORK,g))).result);
 assert_eq!(control.owned_bytes()-admitted,heap.requested_bytes);
-let p=match result{Ok(step)=>step.progress(),Err(error)=>{assert_ne!(row["canonical"],true,"original JSON case {} refused in {phase:?} with {d:?}: {error:?}",row["name"]);faulted=true;error.retained_progress()}};
+let p=match result{Ok(step)=>step.progress(),Err(error)=>{assert!(!expected,"original JSON case {} refused in {phase:?} with {d:?}: {error:?}",row["name"]);faulted=true;error.retained_progress()}};
 receipt(p,heap,g);turns+=1;if faulted||owner.ready(){break;}
 }
 if cut.is_none(){
-assert_eq!(faulted,!row["canonical"].as_bool().unwrap());
+assert_eq!(faulted,!expected);
 if !faulted{
 assert!(owner.ready(),"original JSON receiving stalled case={} phase={:?} turns={} demand={:?}",row["name"],owner.phase,turns,owner.demands(body));
 if let Some(cut)=owned_cut{
@@ -118,7 +119,7 @@ let wire=alias_of(&bytes,&mut bank,g);
 let factory:Arc<dyn ArtifactOwnedValueRetirementFactory<String>>=Arc::new(OwnedValueRetirementFactory::<String>::default());
 let mut payer=Authorities::new();
 let mut accept=|_|true;let mut recipient=NativeDecodeRetirementRecipient::new();let mut c=NativeDecodeControl::new_retained(&mut accept);c.install_retirement_recipient(&mut recipient).unwrap();
-let shell=RetainedCloneGrant{maximum_copy_bytes:g.maximum_copy_bytes.max(OriginalJsonReceiving::<String>::constructor_demand().copy_bytes),..g};let(mut owner,_)=admitted(OriginalJsonReceiving::<String>::admit(wire,&factory,b"op",|s|s,&c,shell));
+let shell=RetainedCloneGrant{maximum_copy_bytes:g.maximum_copy_bytes.max(OriginalJsonReceiving::<String>::constructor_demand().copy_bytes),..g};let(mut owner,_)=admitted(OriginalJsonReceiving::<String>::admit(wire,&factory,b"op",|s|s,JsonInputPolicy::Canonical,&c,shell));
 for _ in 0..10000{if owner.ready(){break}let g=RetainedCloneGrant{maximum_copy_bytes:g.maximum_copy_bytes.max(owner.demands(4096).unwrap().copy_bytes),..g};match payer.receive(&mut c,g,|c,witness|complete(owner.advance(c,witness,4096,WORK,g))).result{Ok(_)=>{},Err(error)=>panic!("original JSON advance refused at {:?}: {error:?}",owner.phase)}}
 assert!(owner.ready());let pointer=owner.output.as_ref().unwrap().borrow().unwrap().get().as_ptr();let mut original=None;
 for _ in 0..10000{
@@ -145,4 +146,10 @@ assert!(retirement.terminal_is_empty());
 fn original_json_receiving_hands_back_unique_native_values_and_cancels_each_alias_close(){
 let corpus:serde_json::Value=serde_json::from_str(include_str!("../🔣️.json")).unwrap();
 for row in corpus["cases"].as_array().unwrap().iter().filter(|row|row["canonical"]==true){for cut in std::iter::once(None).chain(corpus["ownedHandoffCancelPrefixes"].as_array().unwrap().iter().map(|cut|Some(cut.as_u64().unwrap() as usize))){by_shape(row,None,Some(cut));}}
+}
+
+#[test]
+fn well_formed_policy_accepts_noncanonical_json_but_checks_the_header(){
+ let corpus:serde_json::Value=serde_json::from_str(include_str!("../🔣️.json")).unwrap();
+ for row in corpus["cases"].as_array().unwrap(){let turns=by_shape_policy(row,None,None,JsonInputPolicy::WellFormed);for cut in [0,1,2,turns/2,turns.saturating_sub(1)]{by_shape_policy(row,Some(cut),None,JsonInputPolicy::WellFormed);}if row["wellFormed"]==true{for cut in corpus["ownedHandoffCancelPrefixes"].as_array().unwrap(){by_shape_policy(row,None,Some(Some(cut.as_u64().unwrap() as usize)),JsonInputPolicy::WellFormed);}}}
 }

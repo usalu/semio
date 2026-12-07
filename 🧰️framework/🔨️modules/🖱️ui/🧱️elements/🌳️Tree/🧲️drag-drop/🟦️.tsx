@@ -18,7 +18,7 @@ export interface TreeDragAndDropController {
   getDragData?: (context: { items: TreeDataItem[]; sourceItem: TreeDataItem; section: TreeDataSection }) => Record<string, string> | undefined;
   pointerPaletteDrag?: TreePointerPaletteDragController;
   onDragStart?: (context: { items: TreeDataItem[]; sourceItem: TreeDataItem; section: TreeDataSection }) => void;
-  onDragEnd?: (context: { items: TreeDataItem[]; sourceItem: TreeDataItem; section: TreeDataSection }) => void;
+  onDragEnd?: (context: { items: TreeDataItem[]; sourceItem: TreeDataItem; section: TreeDataSection; pointerRelease?: PointerEvent }) => void;
   handleDrop?: (context: { target: TreeDataItem | TreeDataSection; targetKind: "item" | "section"; data: Record<string, string>; sourceItems: TreeDataItem[]; section: TreeDataSection; dropPosition?: TreeDropPosition }) => void | Promise<void>;
 }
 
@@ -128,21 +128,31 @@ export function useTreeReorder(onMove: (move: TreeReorderMove) => void, resolveP
 export const CATALOGUE_DRAG_MIME = "application/x-semio-catalogue-item";
 
 const activeCatalogueDragPayload = ephemeralBox<string | null>("framework.modules.ui.elements.Tree.component.tsx.activeCatalogueDragPayload", null);
-const activeCataloguePointerDragData = ephemeralBox<{ readonly payload: string; readonly types: readonly string[] } | null>("framework.modules.ui.elements.Tree.component.tsx.activeCataloguePointerDragData", null);
+type CataloguePointerDragData = { readonly payload: string; readonly types: readonly string[] };
+const activeCataloguePointerDragData = ephemeralBox<CataloguePointerDragData | null>("framework.modules.ui.elements.Tree.component.tsx.activeCataloguePointerDragData", null);
+const releasedCataloguePointerDragData = ephemeralBox("framework.modules.ui.elements.Tree.component.tsx.releasedCataloguePointerDragData", new WeakMap<PointerEvent, CataloguePointerDragData>());
 
 /** 📚️ Payload of the catalogue drag currently in flight — native HTML5 `dragover` can't read `dataTransfer` until drop, so drop targets (e.g. a canvas host previewing a fixture drop) read this instead. */
 export function getActiveCatalogueDragPayload(): string | null {
   return activeCatalogueDragPayload.current;
 }
 
-/** 📡️ Payload owned specifically by the pointer transport, separate from native HTML drag. */
-export function getActiveCataloguePointerDragData(): { readonly payload: string; readonly types: readonly string[] } | null {
-  return activeCataloguePointerDragData.current;
+/** 📡️ Reads the pointer payload during a drag or throughout the event that released it. */
+export function getActiveCataloguePointerDragData(release?: PointerEvent): CataloguePointerDragData | null {
+  return (release && releasedCataloguePointerDragData.current.get(release)) ?? activeCataloguePointerDragData.current;
 }
 
 /** 📖️ {@link TreeDragAndDropController} for catalogue rows carrying encoded payloads. */
 export function catalogueTreeDragController(mime: string = CATALOGUE_DRAG_MIME): TreeDragAndDropController {
-  const pointerRef = { active: false };
+  let pointerData: CataloguePointerDragData | null = null;
+  const retirePointer = (release?: PointerEvent): void => {
+    const owned = pointerData;
+    pointerData = null;
+    if (!owned || activeCataloguePointerDragData.current !== owned) return;
+    if (release) releasedCataloguePointerDragData.current.set(release, owned);
+    activeCataloguePointerDragData.current = null;
+    activeCatalogueDragPayload.current = null;
+  };
   const readEncoded = (dragData: Record<string, string> | undefined): string | undefined => {
     const payload = dragData?.[mime];
     return payload?.trim() ? payload : undefined;
@@ -151,25 +161,20 @@ export function catalogueTreeDragController(mime: string = CATALOGUE_DRAG_MIME):
     pointerPaletteDrag: {
       readEncodedDragPayload: readEncoded,
       begin: (encoded, types) => {
-        pointerRef.active = true;
+        pointerData = { payload: encoded, types: [...types] };
         activeCatalogueDragPayload.current = encoded;
-        activeCataloguePointerDragData.current = { payload: encoded, types: [...types] };
+        activeCataloguePointerDragData.current = pointerData;
       },
-      cancel: () => {
-        pointerRef.active = false;
-        activeCatalogueDragPayload.current = null;
-        activeCataloguePointerDragData.current = null;
-      },
+      cancel: () => retirePointer(),
     },
     onDragStart: ({ sourceItem }) => {
       const encoded = readEncoded(sourceItem.dragData) ?? null;
       activeCatalogueDragPayload.current = encoded;
-      if (!pointerRef.active) activeCataloguePointerDragData.current = null;
+      if (!pointerData) activeCataloguePointerDragData.current = null;
     },
-    onDragEnd: () => {
-      pointerRef.active = false;
-      activeCatalogueDragPayload.current = null;
-      activeCataloguePointerDragData.current = null;
+    onDragEnd: ({ pointerRelease }) => {
+      if (pointerData || pointerRelease) retirePointer(pointerRelease);
+      else if (!activeCataloguePointerDragData.current) activeCatalogueDragPayload.current = null;
     },
     handleDrop: ({ data, target, targetKind, dropPosition }) => {
       const encoded = readEncoded(data);

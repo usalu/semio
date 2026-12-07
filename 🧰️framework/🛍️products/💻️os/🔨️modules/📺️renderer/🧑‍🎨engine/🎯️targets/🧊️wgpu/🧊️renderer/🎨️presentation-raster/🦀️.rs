@@ -822,19 +822,41 @@ pub struct RuntimeDispatchReturn<R> {
     pub interaction: Option<AppInteractionState>,
     #[cfg(not(any(test, feature = "testkit")))]
     interaction: Option<AppInteractionState>,
+    #[cfg(not(target_arch = "wasm32"))]
+    workspace_paste_resume: Option<semio_renderer_wgpu_shell_pointer::WorkspacePasteRequest>,
 }
 impl<R> RuntimeDispatchReturn<R>{
     pub fn new(mailbox: RuntimeMailbox<R>, revision: u64, cursor: RuntimeDispatchCursor, interaction: AppInteractionState) -> Self {
-        Self { mailbox, revision, cursor: Some(cursor), interaction: Some(interaction) }
+        Self { mailbox, revision, cursor: Some(cursor), interaction: Some(interaction), #[cfg(not(target_arch = "wasm32"))] workspace_paste_resume: None }
     }
 
     pub async fn run(mut self){
         let cursor=self.cursor.as_mut().expect("original dispatch cursor remains owned");let event=cursor.inflight.as_mut().expect("original in-flight event remains owned");let interaction=self.interaction.as_mut().expect("original dispatch interaction remains owned");
         let _latency=frame_latency::FrameLatencyTimer::start(frame_latency::FrameLatencyAuthority::renderer_frame(cursor.generation),frame_latency::FrameLatencyStage::DispatchApply,1);dispatch_normalized_event(interaction,event).await;self.complete();
     }
-    fn complete(mut self){self.mailbox.0.finish(returned_completion(self.revision,RuntimeApply::ResumeDispatch{interaction:self.interaction.take(),cursor:self.cursor.take()}));}
+    #[cfg(not(target_arch = "wasm32"))]
+    pub async fn run_workspace_paste(mut self) {
+        let interaction = self.interaction.as_mut().expect("clipboard interaction was checked out");
+        self.workspace_paste_resume = interaction.shell.docs.workspace_paste.take();
+        if let Some(request) = self.workspace_paste_resume.as_mut() {
+            if let Err(error) = semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut interaction.shell).resume_workspace_paste(request).await {
+                interaction.shell.prefs.note_dispatch_fault(&error, &mut interaction.shell.chrome);
+            }
+        }
+        self.complete();
+    }
+
+    fn return_workspace_paste(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(request) = self.workspace_paste_resume.take() {
+            let interaction = self.interaction.as_mut().expect("workspace Paste interaction remains owned");
+            interaction.shell.docs.workspace_paste = Some(request);
+        }
+    }
+
+    fn complete(mut self){self.return_workspace_paste();self.mailbox.0.finish(returned_completion(self.revision,RuntimeApply::ResumeDispatch{interaction:self.interaction.take(),cursor:self.cursor.take()}));}
 }
-impl<R> Drop for RuntimeDispatchReturn<R>{fn drop(&mut self){if self.cursor.is_some(){self.mailbox.0.finish(returned_completion(self.revision,RuntimeApply::ResumeDispatch{interaction:self.interaction.take(),cursor:self.cursor.take()}));}}}
+impl<R> Drop for RuntimeDispatchReturn<R>{fn drop(&mut self){self.return_workspace_paste();if self.cursor.is_some(){self.mailbox.0.finish(returned_completion(self.revision,RuntimeApply::ResumeDispatch{interaction:self.interaction.take(),cursor:self.cursor.take()}));}}}
 
 #[cfg(not(target_arch = "wasm32"))]
 pub struct FrameDeferredExecutionEnvelope<R> {

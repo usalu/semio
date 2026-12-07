@@ -81,6 +81,14 @@
         ]
       }
     },
+    "rf-bay": {
+      "Pset_RoofCommon": {
+        "ThermalTransmittance": [
+          "IFCTHERMALTRANSMITTANCEMEASURE",
+          0.137029013
+        ]
+      }
+    },
     "rf-main": {
       "Pset_RoofCommon": {
         "FireRating": [
@@ -97,7 +105,7 @@
       "Pset_SlabCommon": {
         "ThermalTransmittance": [
           "IFCTHERMALTRANSMITTANCEMEASURE",
-          0.169068596
+          0.169031793
         ]
       }
     },
@@ -1078,6 +1086,7 @@
     "o-u-bath-door": "Pset_DoorCommon.ThermalTransmittance",
     "o-u-child-door": "Pset_DoorCommon.ThermalTransmittance",
     "o-u-master-door": "Pset_DoorCommon.ThermalTransmittance",
+    "rf-bay": "Pset_RoofCommon.ThermalTransmittance",
     "sl-a": "Pset_SlabCommon.ThermalTransmittance",
     "sl-b": "Pset_SlabCommon.ThermalTransmittance",
     "sl-g": "Pset_SlabCommon.ThermalTransmittance",

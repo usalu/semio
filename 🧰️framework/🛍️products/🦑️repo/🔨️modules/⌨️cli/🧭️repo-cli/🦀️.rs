@@ -27,6 +27,14 @@ pub mod entrypoint;
 
 #[path = "../../📚️library/🏗️build/🔬️test-file/🏃️run/🐹️go/🚪️worker/🦀️.rs"]
 pub mod test_file_go;
+use semio_framework_repo_test_runner::cargo_execution as test_file_cargo;
+
+pub fn run_test_file_cargo(arguments: &[std::ffi::OsString]) -> Option<i32> {
+    if !test_file_cargo::selects(arguments) { return None; }
+    let Some(cancelled) = script_runtime::observe_cancellation() else { return Some(2); };
+    Some(test_file_cargo::run(|root| version::paired_root(root).ok().flatten() == Some(root),
+        &cancelled, semio_framework_process_owned_child::relay_observed))
+}
 
 #[path = "📖️help/🦀️.rs"]
 pub mod help;
@@ -135,8 +143,7 @@ pub fn observe_cache_verification_cancellation() -> Option<impl Fn() -> bool+Syn
 #[path = "🏃️script-runtime/🦀️.rs"]
 pub mod script_runtime;
 
-#[path = "../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🦀️.rs"]
-mod session_store;
+use semio_framework_agent_sessions as session_store;
 
 #[path = "../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs"]
 mod run_record;
@@ -148,9 +155,6 @@ mod host_capacity;
 
 #[path = "../../📚️library/🏗️build/🌡️host-capacity/⌨️command/🦀️.rs"]
 pub mod capacity_observation;
-
-#[path = "../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🦀️.rs"]
-mod machine_state;
 
 #[path = "🪪️session/🦀️.rs"]
 pub mod session;
@@ -191,7 +195,6 @@ pub mod scheduler;
 #[doc(hidden)]
 pub mod test_seam {
     pub use super::scheduler::seam as scheduler;
-    pub use super::session_store::seam as sessions;
 }
 
 #[path = "../../📚️library/🏗️build/🚢️fleet-status/⌨️command/🦀️.rs"]
@@ -208,6 +211,9 @@ pub mod typecheck;
 
 #[path = "../../📚️library/🎛️commands/🧬️schema/🔏️atomic-write/🦀️.rs"]
 mod atomic_write;
+
+#[path = "../../📚️library/🏗️build/🦀️test-rust/⌨️command/🦀️.rs"]
+mod test_rust;
 
 mod test_file_plan {
     use std::io::Write;
@@ -257,7 +263,7 @@ mod remote_execution_status;
 
 /// 📊️ Binds native remote-cache presentation to the scoped credentialed observation process.
 mod remote_cache_status {
-    use super::{entrypoint::build_operation_index, machine_state, owned_child, script_runtime, version};
+    use super::{entrypoint::build_operation_index, owned_child, script_runtime, version};
     use semio_framework_repo_remote_cache_status as status;
     use semio_framework_repo_profile as profile;
     use std::{io::{self, Write}, process::Command, time::{Duration, Instant}};

@@ -59,7 +59,7 @@ impl OriginalWorkerPageReservation{
   close_original_retained_step(cx,RetirementDemand{depth:1,..Default::default()},|_|{self.binding=None;self.closing=false;semio_framework_value_retained_clone::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,..Default::default()})),work:1}})
  }
 }
-impl Drop for OriginalWorkerPageReservation{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"worker preparation retains its actual source and canonical fault custody");}}
+impl Drop for OriginalWorkerPageReservation{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"worker preparation retains its actual source and canonical fault custody");}}
 
 /// 📦️ Native worker storage retains the already admitted fault and unchanged actual-source receiver.
 pub struct OriginalWorkerPayload{prepared:OriginalWorkerPageReservation}

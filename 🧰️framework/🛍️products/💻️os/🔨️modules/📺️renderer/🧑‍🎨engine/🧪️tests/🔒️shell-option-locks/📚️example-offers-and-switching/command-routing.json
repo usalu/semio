@@ -1,5 +1,7 @@
 [
   { "command": "setActiveExample", "kind": "view", "funnel": true },
   { "command": "addRegion", "kind": "mutation", "funnel": true },
+  { "command": "paste", "kind": "clipboard", "funnel": true },
+  { "command": "copy", "kind": "clipboard", "funnel": true },
   { "command": "setStock", "kind": "view", "funnel": false }
 ]

@@ -319,7 +319,7 @@ export type OptionalLruReportV1=Readonly<{usedBytes:number;maximumBytes:number;t
 type OptionalLeafV1=Readonly<{name:string;path:string;bytes:number;rank:number;mtimeMs:number}>;
 const optionalLeafPatternV1=new RegExp(graphStorageSchema.definitions.OptionalQuota.definitions.OptionalPath.const,"u");
 /** 📌️ The optional units a read still needs resident: the owner record headers (`np/<24 hex>.json`) of the owners of the newest sealed generation, or of its parent while the pointer is a quarantine, and every unit written since a live builder began (`sinceMs`, the oldest holder of the generation custody whose process still runs). No retirement removes a pinned unit, so a read that takes hours never loses the records it wrote or the base it resumes from. */
-export type OptionalPinsV1=Readonly<{keys:ReadonlySet<string>;sinceMs:number|undefined;groups:ReadonlySet<string>}>;
+export type OptionalPinsV1=Readonly<{keys:ReadonlySet<string>;sinceMs:number|undefined;groups:ReadonlySet<string>;graceGroups:ReadonlySet<string>}>;
 
 /** 📌️ Reads generation and in-flight pins and includes the selected group whose writer lease is already held, before that writer opens its reader. */
 export function pinnedOptionalUnitsV1(root:string,heldSelectionGroup?:string,now:number=Date.now()):OptionalPinsV1{
@@ -340,20 +340,20 @@ export function pinnedOptionalUnitsV1(root:string,heldSelectionGroup?:string,now
    }catch{}
   }
  }catch{}
- const groups=new Set<string>(heldSelectionGroup===undefined?[]:[heldSelectionGroup]),inflight=join(root,"inflight");
+ const groups=new Set<string>(heldSelectionGroup===undefined?[]:[heldSelectionGroup]),graceGroups=new Set<string>(),live=new Set<string>(),inflight=join(root,"inflight"),held=heldSelectionGroup,grace=(group:string)=>{groups.add(group);if(!live.has(group)&&group!==held)graceGroups.add(group);};
  try{
   for(const name of readdirSync(inflight)){
    try{
     const file=join(inflight,name),row=JSON.parse(readFileSync(file,"utf8")) as {group?:string;pid?:number;diedAt?:number};
     if(typeof row.group!=="string"||typeof row.pid!=="number"||!Number.isSafeInteger(row.pid))unlinkSync(file);
-    else if(processPidExistsV1(row.pid))groups.add(row.group);
-    else if(row.diedAt===undefined){writeFileSync(file,JSON.stringify({...row,diedAt:now}));groups.add(row.group);}
-    else if(now-row.diedAt<OPTIONAL_PIN_GRACE_MILLISECONDS_V1)groups.add(row.group);
+    else if(processPidExistsV1(row.pid)){groups.add(row.group);graceGroups.delete(row.group);live.add(row.group);}
+    else if(row.diedAt===undefined){writeFileSync(file,JSON.stringify({...row,diedAt:now}));grace(row.group);}
+    else if(now-row.diedAt<OPTIONAL_PIN_GRACE_MILLISECONDS_V1)grace(row.group);
     else unlinkSync(file);
    }catch{}
   }
  }catch{}
- return Object.freeze({keys,sinceMs,groups});
+ return Object.freeze({keys,sinceMs,groups,graceGroups});
 }
 
 /** ⏳️ How long the pin of a holder that died keeps its owner checkpoint packs, counted from the first read that saw the holder gone: a worker stopped by the memory guard or killed leaves its completed owners for the retry that follows (queued behind host capacity for minutes to hours), instead of losing them to the next retirement pass; a dead pin older than this is removed and pins nothing.
@@ -390,7 +390,7 @@ async function optionalLeavesOfV1(root:string,group:string,control:MemberScanCon
 }
 
 /** ♻️ Retires optional graph cache groups least recently written first until the optional bytes are at most `targetBytes` (the ledger's low-water mark unless given), so an insertion into a full cache stores its records instead of being declined. Optional leaves are recomputable accelerators that no generation, pin or mandatory publication names; a group is retired only under its non-blocking writer lease (every reader and writer of a namespace holds it, so a busy group is skipped, never waited for), never when it is the caller's own (`exclude`) and never while an optional leaf of it is younger than the protected idle time. Its member index is compacted to the leaves that remain. Reports progress per group and checks cancellation during inventory and retirement. A dry run only plans. */
-export async function retireBuildGraphOptionalGroupsLruV1(root:string,ports:Pick<MemberIndexPortsV1,"lease">,control:MemberScanControlV1,{targetBytes=graphStorageSchema.definitions.OptionalQuota.definitions.DefaultPolicy.const.lowWaterBytes,dryRun=false,exclude=[],protectedMilliseconds=M.groupProtectedIdleMilliseconds,now=Date.now(),pins=pinnedOptionalUnitsV1(root)}:Readonly<{targetBytes?:number;dryRun?:boolean;exclude?:readonly string[];protectedMilliseconds?:number;now?:number;pins?:OptionalPinsV1}>):Promise<OptionalLruReportV1>{
+async function retireOptionalGroupsPassV1(root:string,ports:Pick<MemberIndexPortsV1,"lease">,control:MemberScanControlV1,{targetBytes=graphStorageSchema.definitions.OptionalQuota.definitions.DefaultPolicy.const.lowWaterBytes,dryRun=false,exclude=[],protectedMilliseconds=M.groupProtectedIdleMilliseconds,now=Date.now(),pins=pinnedOptionalUnitsV1(root)}:Readonly<{targetBytes?:number;dryRun?:boolean;exclude?:readonly string[];protectedMilliseconds?:number;now?:number;pins?:OptionalPinsV1}>):Promise<OptionalLruReportV1>{
  if(!Number.isSafeInteger(targetBytes)||targetBytes<0)throw Error("exact-optional-graph-target-bytes-required");
  const groups:{group:string;newest:number;bytes:number;free:number}[]=[];
  let cancelled=false;
@@ -433,6 +433,15 @@ export async function retireBuildGraphOptionalGroupsLruV1(root:string,ports:Pick
  return Object.freeze({usedBytes,maximumBytes:graphStorageSchema.definitions.OptionalQuota.definitions.DefaultPolicy.const.maximumBytes,targetBytes,remainingBytes:Math.max(0,remaining),groups:groups.length,retiredGroups,retiredFiles,retiredBytes,busy,protected:protectedGroups,excluded,excludedBytes,cancelled});
 }
 
+/** ♻️ {@link retireOptionalGroupsPassV1} in two rounds: first every pin holds; when that leaves the cache above its target, the packs pinned only by the grace of a dead holder go too, least recently written first, because a retry on another snapshot lane reads another scope and a full cache of packs nobody resumes from would decline every new checkpoint of the live read.
+ * @see ./🧪️tests/♻️lru */
+export async function retireBuildGraphOptionalGroupsLruV1(root:string,ports:Pick<MemberIndexPortsV1,"lease">,control:MemberScanControlV1,options:Parameters<typeof retireOptionalGroupsPassV1>[3]):Promise<OptionalLruReportV1>{
+ const pins=options.pins??pinnedOptionalUnitsV1(root),strict=await retireOptionalGroupsPassV1(root,ports,control,{...options,pins});
+ if(strict.cancelled||options.dryRun===true||!pins.graceGroups.size||strict.remainingBytes<=strict.targetBytes)return strict;
+ const soft=await retireOptionalGroupsPassV1(root,ports,control,{...options,pins:Object.freeze({...pins,groups:new Set([...pins.groups].filter(group=>!pins.graceGroups.has(group)))})});
+ return Object.freeze({...soft,usedBytes:strict.usedBytes,retiredGroups:strict.retiredGroups+soft.retiredGroups,retiredFiles:strict.retiredFiles+soft.retiredFiles,retiredBytes:strict.retiredBytes+soft.retiredBytes});
+}
+
 /** 🧺️ The retirement unit of an optional leaf inside one group: a record header with its packs and temporaries (`np|ip|rr/<24 hex>.json…`), a memory record pack with its index (`mr/<stem>`), else the leaf itself. Observation blocks are shared by headers and belong to no unit, the supersede sweep retires them once no header names them. */
 export function optionalEntryOfV1(name:string):string|undefined{
  if(/(?:^|\/)ob\//u.test(name))return undefined;
@@ -445,8 +454,8 @@ export type OptionalEntriesReportV1=Readonly<{usedBytes:number;targetBytes:numbe
 /** 🏎️ Whether an optional leaf only speeds a recomputation up (the fact packs under `<record>.records/` and the memory packs of `mr/`): losing it costs time, never an answer, while a record header with its result is the answer a later read takes without inferring. */
 export const optionalAcceleratorV1=(name:string):boolean=>/\.records\/|^(?:mr|oc)\//u.test(name);
 
-/** ♻️ Retires the least recently written units of ONE group (the writer's own, whose group a pass over other groups must keep) until its bytes plus `otherBytes` are at most `targetBytes`, so a full cache whose bytes sit in the live group still takes new records instead of declining every publication for ever. Two tiers, each oldest first: first the accelerator packs of every unit (a finished owner keeps its record), then, only when that is not enough, whole units, header first and packs after, so a pass cut short never leaves a header naming a removed pack. A unit written within the protected idle time stays; the member index is compacted to the leaves that remain. The caller holds the group's writer lease. */
-export async function retireBuildGraphOptionalEntriesLruV1(root:string,group:string,control:MemberScanControlV1,{targetBytes=graphStorageSchema.definitions.OptionalQuota.definitions.DefaultPolicy.const.lowWaterBytes,otherBytes=0,dryRun=false,protectedMilliseconds=M.groupProtectedIdleMilliseconds,now=Date.now(),pins=pinnedOptionalUnitsV1(root)}:Readonly<{targetBytes?:number;otherBytes?:number;dryRun?:boolean;protectedMilliseconds?:number;now?:number;pins?:OptionalPinsV1}>={}):Promise<OptionalEntriesReportV1>{
+/** ♻️ Retires the least recently written units of ONE group (the writer's own, whose group a pass over other groups must keep) until its bytes plus `otherBytes` are at most `targetBytes`, so a full cache whose bytes sit in the live group still takes new records instead of declining every publication for ever. The pin that keeps the checkpoint packs (`oc/`) of the held selection holds against other groups only; with `shedCheckpoints` (the writer's own pass over its full group) the oldest packs go too, because packs the full quota would decline to replace let every restarted worker redo its finished owners for ever. Two tiers, each oldest first: first the accelerator packs of every unit (a finished owner keeps its record), then, only when that is not enough, whole units, header first and packs after, so a pass cut short never leaves a header naming a removed pack. A unit written within the protected idle time stays; the member index is compacted to the leaves that remain. The caller holds the group's writer lease. */
+export async function retireBuildGraphOptionalEntriesLruV1(root:string,group:string,control:MemberScanControlV1,{targetBytes=graphStorageSchema.definitions.OptionalQuota.definitions.DefaultPolicy.const.lowWaterBytes,otherBytes=0,dryRun=false,protectedMilliseconds=M.groupProtectedIdleMilliseconds,now=Date.now(),pins=pinnedOptionalUnitsV1(root),shedCheckpoints=false}:Readonly<{targetBytes?:number;otherBytes?:number;dryRun?:boolean;protectedMilliseconds?:number;now?:number;pins?:OptionalPinsV1;shedCheckpoints?:boolean}>={}):Promise<OptionalEntriesReportV1>{
  if(!Number.isSafeInteger(targetBytes)||targetBytes<0||!Number.isSafeInteger(otherBytes)||otherBytes<0)throw Error("exact-optional-graph-target-bytes-required");
  const inventory=await optionalLeavesOfV1(root,group,control);
  if(!inventory||control.cancelled())return Object.freeze({usedBytes:otherBytes,targetBytes,remainingBytes:otherBytes,entries:0,shedUnits:0,shedBytes:0,retiredEntries:0,retiredFiles:0,retiredBytes:0,protected:0,cancelled:true});
@@ -457,7 +466,7 @@ export async function retireBuildGraphOptionalEntriesLruV1(root:string,group:str
  const drop=(list:OptionalLeafV1[])=>{if(dryRun)return;for(const leaf of list.sort(byRank)){try{unlinkSync(leaf.path);}catch(error){if(absent(error))continue;throw error;}retiredFiles++;}};
  for(let at=0;at<order.length&&remaining>targetBytes;at++){
   if(control.cancelled()){cancelled=true;break;}
-  const unit=order[at]!,fast=unit.leaves.filter(leaf=>optionalAcceleratorV1(leaf.name)&&!(unit.key.startsWith("oc/")&&unitPinnedV1(pins,unit.key,unit.newest,group)));
+  const unit=order[at]!,fast=unit.leaves.filter(leaf=>optionalAcceleratorV1(leaf.name)&&!(unit.key.startsWith("oc/")&&!shedCheckpoints&&unitPinnedV1(pins,unit.key,unit.newest,group)));
   if(!fast.length||memberGroupProtectedV1(unit.newest,now,protectedMilliseconds))continue;
   await control.progress(group+"/"+unit.key,at,order.length);await turn();
   if(control.cancelled()){cancelled=true;break;}
@@ -468,7 +477,7 @@ export async function retireBuildGraphOptionalEntriesLruV1(root:string,group:str
   if(control.cancelled()){cancelled=true;break;}
   const unit=order[at]!;if(!unit.leaves.length)continue;await control.progress(group+"/"+unit.key,at,order.length);await turn();
   if(control.cancelled()){cancelled=true;break;}
-  if(memberGroupProtectedV1(unit.newest,now,protectedMilliseconds)||unitPinnedV1(pins,unit.key,unit.newest,group)){protectedEntries++;continue;}
+  if(memberGroupProtectedV1(unit.newest,now,protectedMilliseconds)||unitPinnedV1(pins,unit.key,unit.newest,shedCheckpoints?undefined:group)){protectedEntries++;continue;}
   drop(unit.leaves);
   retiredEntries++;retiredBytes+=unit.bytes;remaining-=unit.bytes;
  }

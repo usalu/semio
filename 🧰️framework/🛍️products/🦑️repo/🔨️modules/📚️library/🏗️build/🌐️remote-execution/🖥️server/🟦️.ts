@@ -2,6 +2,7 @@ import {createHash,timingSafeEqual} from "node:crypto";
 import {hostname} from "node:os";
 import {decodeProtobufV1,encodeProtobufV1,REAPI_V1,type ProtobufMessageV1} from "../📡️wire/📦️protobuf/🟦️.ts";
 import {GRPC_CODES_V1,GrpcErrorV1,startGrpcServerV1,type GrpcCallEventV1,type GrpcServerV1} from "../📡️wire/🚪️grpc/🟦️.ts";
+import {schedulerPreparationDetailV1} from "../🚀️offload/🩺️failure/🟦️.ts";
 import {RemoteExecutionContentErrorV1,type RemoteExecutionContentV1} from "../🗄️content/🟦️.ts";
 import {RemoteExecutionSchedulerV1,type RemoteExecutionSchedulerEventV1,type RemoteExecutionSchedulerOptionsV1,type RemoteExecutionSnapshotV1} from "../🗓️scheduler/🟦️.ts";
 import {remoteExecutionDigestV1,requireRemoteExecutionShapeV1,type RemoteExecutionDigestV1,type RemoteExecutionWorkerRegistrationV1} from "../🟦️.ts";
@@ -28,6 +29,7 @@ const READ_ONLY=new Set([`${CAPS}/GetCapabilities`,`${CACHE}/GetActionResult`,`$
 
 const compare=(expected:string,presented:string):boolean=>timingSafeEqual(createHash("sha256").update(expected).digest(),createHash("sha256").update(presented).digest());
 const bearer=(header:string|null|undefined):string|undefined=>header?.startsWith("Bearer ")?header.slice(7):undefined;
+
 const instanceOf=(name:string):string=>{if(!INSTANCE.test(name))throw new GrpcErrorV1(GRPC_CODES_V1.INVALID_ARGUMENT,`Valid instance name required: ${name}`);return name;};
 const digestOf=(message:{hash:string;size_bytes:number}|undefined):RemoteExecutionDigestV1=>{
  if(!message)throw new GrpcErrorV1(GRPC_CODES_V1.INVALID_ARGUMENT,"Digest required");
@@ -47,6 +49,7 @@ export function remoteExecutionOperationV1(snapshot:RemoteExecutionSnapshotV1):P
  const operation:ProtobufMessageV1={name:snapshot.name,metadata:{type_url:`type.googleapis.com/${REAPI_V1.executeMetadata}`,value:metadata},done};
  if(done&&snapshot.outcome){
   const outcome=snapshot.outcome,details=outcome.status.missing?.length?[{type_url:`type.googleapis.com/${REAPI_V1.preconditionFailure}`,value:encodeProtobufV1(REAPI_V1.preconditionFailure,{violations:outcome.status.missing.map(digest=>({type:"MISSING",subject:`blobs/${digest.hash}/${digest.size}`}))})}]:[];
+  if(outcome.failurePhase!==undefined)details.push(schedulerPreparationDetailV1(outcome.failurePhase));
   const response=encodeProtobufV1(REAPI_V1.executeResponse,{...(outcome.actionResult?{result:decodeProtobufV1(REAPI_V1.actionResult,outcome.actionResult)}:{}),cached_result:outcome.cached,status:{code:outcome.status.code,message:outcome.status.message,details},message:outcome.worker===""?outcome.retryAfterMs===undefined?"":`retry-after ${outcome.retryAfterMs}`:`executed by ${outcome.worker}`});
   operation.response={type_url:`type.googleapis.com/${REAPI_V1.executeResponse}`,value:response};
  }

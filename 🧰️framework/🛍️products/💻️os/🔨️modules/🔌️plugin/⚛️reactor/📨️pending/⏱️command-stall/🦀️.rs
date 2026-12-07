@@ -9,15 +9,11 @@ pub const COMMAND_IDLE_TURN_LIMIT:u32=16_384;
 thread_local!{
     static COMMAND_IDLE_STREAK:std::cell::Cell<(u32,u64,u32)>=const{std::cell::Cell::new((0,0,0))};
     static COMMAND_IDLE_LIMIT:std::cell::Cell<u32>=const{std::cell::Cell::new(COMMAND_IDLE_TURN_LIMIT)};
-    static COMMAND_LAST_COST:std::cell::Cell<(u32,u64,[u64;5])>=const{std::cell::Cell::new((0,0,NO_COST))};
 }
 
-/// 🚫️ The cost witness of a turn that is no silent turn, so no later turn can repeat it.
-const NO_COST:[u64;5]=[u64::MAX;5];
-
-/// 🔇️ Whether one turn of the command `seq` of `instance` made no progress: it produced no frame, effect or event (`silent`) and either cost nothing or cost exactly what the previous silent turn of the same command cost (`cost` is the fuel and the four retained counters the turn spent), the fixed price of re-examining an unmoved state. A turn that moves the command changes what it costs, a turn that produces output is never quiet.
+/// 🔇️ Whether one turn of a command made no progress: it produced no frame, effect or event (`silent`) and cost nothing (`cost` is the fuel and the four retained counters the turn spent). A turn that paid anything moved the command, however often an equal price repeats: a decode of equal values pays the same every turn.
 #[doc(hidden)]
-pub fn command_turn_is_quiet(instance:u32,seq:u64,silent:bool,cost:[u64;5])->bool{COMMAND_LAST_COST.with(|slot|{let (i,s,last)=slot.get();let repeats=(i,s)==(instance,seq)&&last==cost;slot.set((instance,seq,if silent{cost}else{NO_COST}));silent&&(cost==[0;5]||repeats)})}
+pub fn command_turn_is_quiet(silent:bool,cost:[u64;5])->bool{silent&&cost==[0;5]}
 
 /// 🔢️ The idle limit this thread's reactor enforces; laws lower it through [`set_command_idle_turn_limit`].
 pub fn command_idle_turn_limit()->u32{COMMAND_IDLE_LIMIT.with(|limit|limit.get())}
@@ -47,7 +43,7 @@ impl CommandTurnLedger{
     pub fn step(&mut self,silent:bool,cost:[u64;5])->bool{self.silent&=silent;self.steps=self.steps.saturating_add(1);for(total,paid)in self.cost.iter_mut().zip(cost){*total=total.saturating_add(paid)}cost!=[0;5]}
 
     /// 📏️ Settles the turn once: whether it was quiet and the idle streak of its command.
-    pub fn settle(self,instance:u32,seq:u64)->(bool,u32){let quiet=self.steps>0&&command_turn_is_quiet(instance,seq,self.silent,self.cost);(quiet,note_command_turn(instance,seq,quiet))}
+    pub fn settle(self,instance:u32,seq:u64)->(bool,u32){let quiet=self.steps>0&&command_turn_is_quiet(self.silent,self.cost);(quiet,note_command_turn(instance,seq,quiet))}
 }
 
 #[cfg(test)]

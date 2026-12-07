@@ -13,7 +13,9 @@ test("cad-js vitest suites are owned by the declared vitest config", async () =>
   const policy = JSON.parse(readFileSync(join(library, "🔣️.json"), "utf8"));
   const files = [...corpus.owned, ...corpus.unowned];
   const owners = (await readTestFileVitestOwnersV1(root, files, policy)) as Map<string, { root: string; config: string }>;
-  for (const file of corpus.owned) expect(owners.get(file), file).toEqual({ root: corpus.project, config: corpus.config });
+  const declared = (await import(pathToFileURL(join(root, corpus.project, corpus.config)).href)).default as { test: { environment: string } };
+  const environment = declared.test.environment === "node" ? "node" : "dom";
+  for (const file of corpus.owned) expect(owners.get(file), file).toEqual({ root: corpus.project, config: corpus.config, environment });
   for (const file of corpus.unowned) expect(owners.has(file), file).toBe(false);
 });
 

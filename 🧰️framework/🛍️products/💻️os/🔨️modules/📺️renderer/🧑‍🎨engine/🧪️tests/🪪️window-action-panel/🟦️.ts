@@ -8,11 +8,12 @@ import { parseResolvedPluginViewState, windowViewContext } from "@semio-tech/fra
 import Ajv2020 from "ajv/dist/2020";
 import chordKeyTokensFixture from "../../🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/⌨️chord-key-tokens.json";
 import clipboardOrder from "../../🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/📋️clipboard-order.json";
+import clipboardCommand from "../../🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/📋️clipboard-command.json";
 import { cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { actionSemanticsForKind, type ActionDefinition, type AppDefinition, type AppWindowKindDefinition, createMemoryStoragePort } from "@semio-tech/framework";
 import { decodePackValue, encodePackValue, packUInt } from "@semio-tech/framework/packs";
-import { pasteArgumentsWithIntegerCarriers } from "../../🧱️elements/🔌️PluginRuntime/📥️invocation-frames/🟦️.ts";
+import { performInvocation, pasteArgumentsWithIntegerCarriers } from "../../🧱️elements/🔌️PluginRuntime/📥️invocation-frames/🟦️.ts";
 import { buildActiveUtilityByWindowId, initialShellState, actionStageKey, actionRequiresStagedForm, resolveKeybindingIntent, WindowActionPane, type ResolvedActionArgDef, type ResolvedActionDefinition, shellReducer } from "../../🎯️targets/⚛️react/📦️packages/🟦️typescript/🟦️.tsx";
 import { inputActionWindowV1 } from "../../🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { windowActionPaneNode } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/🟦️.tsx";
@@ -23,6 +24,7 @@ import {
 import {
   clipboardWriteFragmentFromEffect,
   ClipboardActionQueue,
+  isWorkspaceClipboardAction,
   pasteActionWithRetainedFragment,
   pasteArgsFragment,
   workspacePasteKeybinding,
@@ -35,6 +37,12 @@ import {
   writeSystemClipboardText
 } from "../../🧱️elements/🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 import "../🧰️engine-contract-helpers/🟦️.ts";
+
+const testPaste = <T extends { action: string; args?: unknown }>(action: T, fragment: unknown, systemText?: string): T => {
+  const addressed = { ...action, commandAddress: { owner: { app: clipboardCommand.owner }, commandId: action.action } };
+  const { commandAddress: _, ...result } = pasteActionWithRetainedFragment(addressed, fragment, systemText);
+  return result as T;
+};
 
 // 🧰️ Window Actions & Utilities Contract (WS-2): staged argument forms (P1/P2), palette redirect (P3),
 // keybinding rule (P4), and registry-derived utility activation (P5).
@@ -152,6 +160,14 @@ describe("window action panel — staging and single dispatch (P1/P2)", () => {
         state = shellReducer(state, { type: "SET_ACTIVE_UTILITY", windowId: step.windowId, utilityId });
         expect(Object.fromEntries(utilityAssignmentCases.windowIds.map((window) => [window, state.actionPane.activeUtilityByWindowId[window] ?? null])), row.id).toEqual(step.expected);
       }
+    }
+  });
+
+  it("uses the same app-level tool press and assignment transitions as native", () => {
+    let activeTool: string | null = null;
+    for (const step of utilityAssignmentCases.toolTransitions) {
+      activeTool = step.kind === "press" ? resolveAssignmentPress(activeTool, step.toolId) : step.toolId || null;
+      expect(activeTool).toBe(step.expected);
     }
   });
 
@@ -406,10 +422,10 @@ describe("palette redirect and keybinding rule (P3/P4)", () => {
     const fragment = { objects: [{ id: "slab-1" }] };
     expect(clipboardWriteFragmentFromEffect({ notify: { message: "x" } })).toBeUndefined();
     expect(clipboardWriteFragmentFromEffect({ clipboardWrite: { fragment } })).toBe(fragment);
-    expect(pasteActionWithRetainedFragment({ action: "copy" }, fragment)).toEqual({ action: "copy" });
-    expect(pasteActionWithRetainedFragment({ action: "paste" }, undefined)).toEqual({ action: "paste" });
-    expect(pasteActionWithRetainedFragment({ action: "paste", args: { fragment: { kept: true } } }, fragment)).toEqual({ action: "paste", args: { fragment: { kept: true } } });
-    expect(pasteActionWithRetainedFragment({ action: "paste" }, fragment)).toEqual({ action: "paste", args: { fragment } });
+    expect(testPaste({ action: "copy" }, fragment)).toEqual({ action: "copy" });
+    expect(testPaste({ action: "paste" }, undefined)).toEqual({ action: "paste" });
+    expect(testPaste({ action: "paste", args: { fragment: { kept: true } } }, fragment)).toEqual({ action: "paste", args: { fragment: { kept: true } } });
+    expect(testPaste({ action: "paste" }, fragment)).toEqual({ action: "paste", args: { fragment } });
     expect(pasteArgsFragment({ args: { fragment } })).toBe(fragment);
     expect(pasteArgsFragment({ args: {} })).toBeUndefined();
   });
@@ -468,12 +484,12 @@ describe("palette redirect and keybinding rule (P3/P4)", () => {
 
   it("injects the routed fragment on paste and never forwards the carried system text", () => {
     const retained = { dslText: "1\t2" };
-    expect(pasteActionWithRetainedFragment({ action: "paste", args: { windowId: "w", systemText: "1\t2" } }, retained)).toEqual({ action: "paste", args: { windowId: "w", fragment: retained } });
-    expect(pasteActionWithRetainedFragment({ action: "paste", args: { windowId: "w", systemText: "outside" } }, retained)).toEqual({ action: "paste", args: { windowId: "w", fragment: externalTextFragment("outside") } });
-    expect(pasteActionWithRetainedFragment({ action: "paste", args: { windowId: "w" } }, retained, "outside")).toEqual({ action: "paste", args: { windowId: "w", fragment: externalTextFragment("outside") } });
-    expect(pasteActionWithRetainedFragment({ action: "paste", args: { systemText: "x" } }, undefined, undefined)).toEqual({ action: "paste", args: { fragment: externalTextFragment("x") } });
-    expect(pasteActionWithRetainedFragment({ action: "paste", args: { fragment: { kept: true }, systemText: "x" } }, retained)).toEqual({ action: "paste", args: { fragment: { kept: true } } });
-    expect(pasteActionWithRetainedFragment({ action: "copy", args: { systemText: "x" } }, retained)).toEqual({ action: "copy", args: { systemText: "x" } });
+    expect(testPaste({ action: "paste", args: { windowId: "w", systemText: "1\t2" } }, retained)).toEqual({ action: "paste", args: { windowId: "w", fragment: retained } });
+    expect(testPaste({ action: "paste", args: { windowId: "w", systemText: "outside" } }, retained)).toEqual({ action: "paste", args: { windowId: "w", fragment: externalTextFragment("outside") } });
+    expect(testPaste({ action: "paste", args: { windowId: "w" } }, retained, "outside")).toEqual({ action: "paste", args: { windowId: "w", fragment: externalTextFragment("outside") } });
+    expect(testPaste({ action: "paste", args: { systemText: "x" } }, undefined, undefined)).toEqual({ action: "paste", args: { fragment: externalTextFragment("x") } });
+    expect(testPaste({ action: "paste", args: { fragment: { kept: true }, systemText: "x" } }, retained)).toEqual({ action: "paste", args: { fragment: { kept: true } } });
+    expect(testPaste({ action: "copy", args: { systemText: "x" } }, retained)).toEqual({ action: "copy", args: { systemText: "x" } });
   });
 
   it("arms a paste shortcut for the DOM paste event text and falls back to the retained copy on timeout", async () => {
@@ -515,6 +531,32 @@ describe("palette redirect and keybinding rule (P3/P4)", () => {
     }
   });
 
+  it("accepts only the addressed app clipboard command and carries the fixture through the real command ingress", async () => {
+    const fixture = clipboardCommand;
+    const validate = new Ajv2020().compile({ type: "object", required: ["owner", "windowId", "selection", "fragment", "externalText"], properties: { owner: { type: "object", required: ["pluginId", "appId"], properties: { pluginId: { type: "string", minLength: 1 }, appId: { type: "string", minLength: 1 } }, additionalProperties: false }, windowId: { type: "string", minLength: 1 }, selection: { type: "array", items: { type: "string" }, minItems: 1 }, fragment: { type: "object", required: ["schema", "dslText", "packBytes"], properties: { schema: { type: "string" }, dslText: { type: "string" }, packBytes: { type: "array", items: { type: "integer", minimum: 0, maximum: 255 } } }, additionalProperties: false }, externalText: { type: "string" } }, additionalProperties: false });
+    expect(validate(fixture)).toBe(true);
+    const address = { owner: { app: fixture.owner }, commandId: "paste" };
+    const requested = { action: "paste", commandAddress: address, args: { windowId: fixture.windowId, selection: fixture.selection } };
+    expect(isWorkspaceClipboardAction(requested, fixture.owner)).toBe(true);
+    expect(isWorkspaceClipboardAction({ ...requested, commandAddress: { owner: { plugin: { pluginId: fixture.owner.pluginId } }, commandId: "paste" } }, fixture.owner)).toBe(false);
+    expect(isWorkspaceClipboardAction({ ...requested, commandAddress: { owner: { mode: { ...fixture.owner, modeId: "view" } }, commandId: "paste" } }, fixture.owner)).toBe(false);
+    expect(isWorkspaceClipboardAction(requested, { ...fixture.owner, appId: "other" })).toBe(false);
+    expect(isWorkspaceClipboardAction({ action: "paste" }, fixture.owner)).toBe(false);
+    expect(isWorkspaceClipboardAction({ action: "paste" })).toBe(false);
+    expect(pasteActionWithRetainedFragment({ action: "paste" }, fixture.fragment)).toEqual({ action: "paste" });
+    const routed = pasteActionWithRetainedFragment(requested, fixture.fragment);
+    expect(routed).toEqual({ ...requested, args: { ...requested.args, fragment: fixture.fragment } });
+    let encoded: Uint8Array | undefined;
+    const client = { command: async (bytes: Uint8Array) => { encoded = bytes; return []; } };
+    await performInvocation(client as never, 7, { address, arguments: routed.args }, "command", { locale: "en", terminology: "native" });
+    expect(encoded).toBeDefined();
+    expect(decodePackValue(encoded!)).toEqual({ address, arguments: { ...requested.args, fragment: { ...fixture.fragment, packBytes: fixture.fragment.packBytes.map(byte => packUInt(BigInt(byte))) } } });
+    let actionWire: Uint8Array | undefined;
+    await performInvocation({ command: async (bytes: Uint8Array) => { actionWire = bytes; return []; } } as never, 8, { address: { ...fixture.owner, windowKindId: "preview", actionId: "paste" }, arguments: { fragment: fixture.fragment } }, "action", { locale: "en", terminology: "native" });
+    const actionDecoded = decodePackValue(actionWire!) as { arguments: { fragment: { packBytes: unknown[] } } };
+    expect(actionDecoded.arguments.fragment.packBytes).not.toEqual(fixture.fragment.packBytes.map(byte => packUInt(BigInt(byte))));
+  });
+
   it("retains exact clipboard bytes through the paste invocation Pack boundary", () => {
     const fragment = { schema: "stdio.pdf.clipboard.objects", dslText: "PDF text", packBytes: [0, 65, 255] };
     const args = { fragment, position: [72, 720, 0] };
@@ -534,21 +576,24 @@ describe("palette redirect and keybinding rule (P3/P4)", () => {
     const { windowId } = clipboardOrder.placement;
     expect(workspacePasteKeybinding("copy", windowId)).toBeUndefined();
     expect(workspacePasteKeybinding("paste", windowId)).toEqual({ action: "paste", args: { windowId } });
+    const owner = clipboardCommand.owner;
     const actions = clipboardOrder.submitted.map((action) => {
+      const address = { owner: { app: owner }, commandId: action };
       if (action === "paste") {
-        const requested = workspacePasteKeybinding(action, windowId);
-        if (!requested) throw new Error("Paste shortcut requires dispatch");
+        const presentation = workspacePasteKeybinding(action, windowId);
+        if (!presentation) throw new Error("Paste shortcut requires dispatch");
+        const requested = { ...presentation, commandAddress: address };
         return queue.run(requested, async () => {
           const dispatched = pasteActionWithRetainedFragment(requested, fragment);
           expect(dispatched.args.windowId).toBe(windowId);
           pasted.push(pasteArgsFragment(dispatched));
-        });
+        }, owner);
       }
-      return queue.run({ action }, async () => {
+      return queue.run({ action, commandAddress: address }, async () => {
         const index = writes++;
         if (index === 0) await copyMayFinish;
         fragment = clipboardOrder.copied[index];
-      });
+      }, owner);
     });
 
     expect(queue.pending).toBe(true);

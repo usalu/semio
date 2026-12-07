@@ -136,11 +136,16 @@ fn apply_to(snapshot: &XlsxSnapshot, mutation: &XlsxMutation) -> Option<XlsxSnap
 }
 
 //#region 🔖️SheetReferences
-/// 🏷️ Plans each worksheet formula rewrite against the preview left by its predecessors.
-fn reference_rewrites(next: &mut XlsxSnapshot, rewrite: impl Fn(&str) -> String) -> Option<Vec<XlsxMutation>> {
-    let mut rewrites = Vec::new();
-    let workbook = next.project_workbook().ok()?;
-    let groups = array_ranges(next, &workbook)?;
+/// 🏷️ Applies each worksheet formula rewrite once to the evolving diff and preview.
+fn append_reference_rewrites(
+    next: &mut XlsxSnapshot,
+    diff: &mut XlsxDiff,
+    inverse: &mut Vec<XlsxMutation>,
+    rewrite: impl Fn(&str) -> String,
+) -> Result<(), String> {
+    let refusal = || "the workbook formulas cannot be re-pointed".to_string();
+    let workbook = next.project_workbook().map_err(|_| refusal())?;
+    let groups = array_ranges(next, &workbook).ok_or_else(refusal)?;
     for sheet in workbook.sheets {
         for cell in &sheet.cells {
             let XlsxCellValue::Formula { expr, cached } = &cell.value else { continue };
@@ -148,18 +153,17 @@ fn reference_rewrites(next: &mut XlsxSnapshot, rewrite: impl Fn(&str) -> String)
             if rewritten == *expr {
                 continue;
             }
-            let address = cell_address::xlsx_cell_address(next, &sheet.name, cell.row, cell.col).ok()?;
+            let address = cell_address::xlsx_cell_address(next, &sheet.name, cell.row, cell.col).map_err(|_| refusal())?;
             let is_array = groups.iter().any(|group| group.sheet == sheet.name && group.first_row == cell.row && group.first_col == cell.col);
             let mutation = if is_array {
                 XlsxMutation::UpdateArrayFormula(update_array_formula::UpdateArrayFormula { address, formula: Some(rewritten), cache: None, restore: None })
             } else {
                 XlsxMutation::SetCell(set_cell::SetCell { address, value: XlsxCellValue::Formula { expr: rewritten, cached: cached.clone() }, node: None })
             };
-            apply_checked(next, &mutation)?;
-            rewrites.push(mutation);
+            append_sheet_followup(next, diff, inverse, mutation)?;
         }
     }
-    Some(rewrites)
+    Ok(())
 }
 
 #[derive(Clone)]
@@ -200,21 +204,21 @@ fn sheet_run(base: &XlsxSnapshot, change: &SheetChange) -> Result<SheetRun, Stri
     let mut after = protocol::apply_diff_cold(&diff, base).map_err(|error| error.to_string())?;
     let mut followup_inverse = Vec::new();
     if diff != XlsxDiff::default() {
-        let mut projection = after.clone();
-        let rewrites = match change {
-            SheetChange::Rename { name, new_name } => reference_rewrites(&mut projection, |expr| rewrite_sheet_references(expr, name, Some(new_name), &[])),
+        match change {
+            SheetChange::Rename { name, new_name } => {
+                append_reference_rewrites(&mut after, &mut diff, &mut followup_inverse, |expr| rewrite_sheet_references(expr, name, Some(new_name), &[]))?;
+            }
             SheetChange::Remove { .. } | SheetChange::Move { .. } => {
                 let sheets = xlsx_inferences::inventory::workbook_sheets(base)?;
                 let order: Vec<_> = sheets.entries.iter().map(|sheet| sheet.name.as_str()).collect();
-                reference_rewrites(&mut projection, |expr| match change {
+                append_reference_rewrites(&mut after, &mut diff, &mut followup_inverse, |expr| match change {
                     SheetChange::Remove { name } => rewrite_sheet_references(expr, name, None, &order),
                     SheetChange::Move { name, index } => rewrite_moved_sheet_references(expr, name, *index, &order),
                     _ => unreachable!(),
-                })
-            },
-            SheetChange::Insert { .. } => Some(Vec::new()),
-        }.ok_or_else(|| "the workbook formulas cannot be re-pointed".to_string())?;
-        for mutation in rewrites { append_sheet_followup(&mut after, &mut diff, &mut followup_inverse, mutation)?; }
+                })?;
+            }
+            SheetChange::Insert { .. } => {}
+        }
         let recalculated = recalculated_from(base, after.clone()).ok_or_else(|| "the workbook caches cannot be recalculated".to_string())?;
         for mutation in recalculated { append_sheet_followup(&mut after, &mut diff, &mut followup_inverse, mutation)?; }
     }

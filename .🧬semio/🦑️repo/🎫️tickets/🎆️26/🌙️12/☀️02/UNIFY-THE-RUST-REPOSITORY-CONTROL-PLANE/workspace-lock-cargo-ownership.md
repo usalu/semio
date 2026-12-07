@@ -1,0 +1,5 @@
+# Root Cargo lock ownership during Linux CLI qualification
+
+The locked public Linux CLI build stopped before compilation. The root lock had SHA-256 `e3a126a32a3c1bcb67a1fc7f8cd38d00a2c702ea9c3d7324d486404731169f99`. To reproduce the discrepancy, we copied that lock alone under the ticket and asked the pinned Cargo to resolve the actual root manifest offline for ARM64 Linux using the private lockfile path. Cargo removed exactly two edges from the `semio-framework-kernel` dependency list and produced `8faeddba27e83d9c52f5a04930be67ddecf9005eb05cb5c1cc80392e87743f1f`.
+
+The kernel manifest belongs to the framework workspace. It declares `semio-framework-pack-json` and `semio-framework-trace` under dev-dependencies. The framework workspace's lock contains those test edges. Cargo's root-workspace resolution omits them for the externally owned dependency. We reconciled the root lock with Cargo's minimal output after checking both exact hashes. The framework lock and dev-dependency declarations were preserved. The current evidence identifies the mismatched edges but does not establish which writer introduced them.

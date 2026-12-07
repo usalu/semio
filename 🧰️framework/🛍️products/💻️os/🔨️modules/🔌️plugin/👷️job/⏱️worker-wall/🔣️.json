@@ -1,0 +1,23 @@
+{
+ "$comment": "⏱️ Language-agnostic contract of the interactive worker wall: the floor, or the shared nested-step share (one sixteenth) of what the turn has left. A frame-sized turn keeps four milliseconds; a seconds-long interpreted turn pumps for its share.",
+ "floorUs": 4000,
+ "wall": [
+  { "name": "frame-sized turn keeps the floor", "turnRemainingUs": 16000, "wallUs": 4000 },
+  { "name": "spent turn keeps the floor", "turnRemainingUs": 0, "wallUs": 4000 },
+  { "name": "boundary at the floor", "turnRemainingUs": 64000, "wallUs": 4000 },
+  { "name": "two second interpreted turn", "turnRemainingUs": 2000000, "wallUs": 125000 },
+  { "name": "four second interpreted turn", "turnRemainingUs": 4000000, "wallUs": 250000 },
+  { "name": "unbounded deadline clamps at the lifecycle ceiling", "turnRemainingUs": 18446744073709551615, "wallUs": 312500 }
+ ],
+ "reached": [
+  { "name": "fresh pump", "deadlineUs": 5000000, "startedUs": 1000, "nowUs": 1000, "reached": false },
+  { "name": "interpreted turn past the old four milliseconds", "deadlineUs": 5000000, "startedUs": 1000, "nowUs": 41000, "reached": false },
+  { "name": "interpreted turn at its scaled wall", "deadlineUs": 5000000, "startedUs": 1000, "nowUs": 313437, "reached": true },
+  { "name": "frame-sized turn at the floor", "deadlineUs": 20000, "startedUs": 1000, "nowUs": 5000, "reached": true },
+  { "name": "frame-sized turn just under the floor", "deadlineUs": 20000, "startedUs": 1000, "nowUs": 4999, "reached": false },
+  { "name": "clock regressed", "deadlineUs": 5000000, "startedUs": 10, "nowUs": 5, "reached": false },
+  { "name": "unbounded deadline just under the clamped wall", "deadlineUs": 18446744073709551615, "startedUs": 1000, "nowUs": 313499, "reached": false },
+  { "name": "unbounded deadline at the clamped wall", "deadlineUs": 18446744073709551615, "startedUs": 1000, "nowUs": 313500, "reached": true },
+  { "name": "deadline already passed keeps the floor", "deadlineUs": 5, "startedUs": 10, "nowUs": 4010, "reached": true }
+ ]
+}

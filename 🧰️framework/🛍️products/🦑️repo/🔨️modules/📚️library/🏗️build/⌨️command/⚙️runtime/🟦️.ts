@@ -71,7 +71,18 @@ async function runOwnedBuildInLeasesV1(root:string,args:readonly string[],parent
       if(outcome.exitCode!==0)process.exitCode=outcome.exitCode;
       return;
     }
-    if(command==="tools"&&resolved.args[1]==="verify"){const{runToolsVerifyV1}=await import("../../🧰️tool-setup/⌨️command/🟦️.ts");process.exitCode=await runToolsVerifyV1(root,phaseControl,resolved.args.slice(2));return;}
+    if(command==="tools"&&resolved.args[1]==="verify"){
+      const custody=process.env.SEMIO_PRINT_VERIFY_CUSTODY;
+      if(custody!==undefined){
+        if(resolved.args.length!==3||resolved.args[2]!=="tectonic")throw Error("Exact Print verification scope required");
+        const{runTectonicCustodyIssuerV1}=await import("../../../../../../📓️print/🔨️modules/🖨️tectonic-template-compilation/🔧️toolchain/🟦️.ts");
+        await runTectonicCustodyIssuerV1(root,invocation,phaseControl,custody);
+        return;
+      }
+      const{runToolsVerifyV1}=await import("../../🧰️tool-setup/⌨️command/🟦️.ts");
+      process.exitCode=await runToolsVerifyV1(root,phaseControl,resolved.args.slice(2));
+      return;
+    }
     let role:string|undefined;
     const preparing=command==="tools"&&resolved.args[1]==="setup"&&resolved.args[2]==="all";
     const prepare=preparing?(await import("../../🧰️tool-setup/📈️step-progress/🟦️.ts")).watchDependencyPreparationV1(phaseControl):undefined;

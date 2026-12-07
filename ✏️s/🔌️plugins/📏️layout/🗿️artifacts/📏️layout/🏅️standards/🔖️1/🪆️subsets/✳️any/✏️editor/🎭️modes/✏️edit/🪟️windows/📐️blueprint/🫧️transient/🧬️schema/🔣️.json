@@ -5,8 +5,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "dropPreview",
-    "engagementInput"
+    "dropPreview"
   ],
   "properties": {
     "dropPreview": {
@@ -28,9 +27,6 @@
           "type": "number"
         }
       }
-    },
-    "engagementInput": {
-      "type": "string"
     },
     "transformTool": {
       "anyOf": [

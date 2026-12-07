@@ -2371,6 +2371,9 @@
       "accepted": false
     }
   ],
+  "foreignCheckoutCases": [
+    {"mode": "foreign-checkout", "accepted": false}
+  ],
   "sourceOwnerExecutionCases": [
     {
       "mode": "same-instance",
@@ -2618,8 +2621,8 @@
     },
     {
       "mode": "subset-missing-owner",
-      "accepted": false,
-      "changed": 0
+      "accepted": true,
+      "changed": 4
     },
     {
       "mode": "installer-second",

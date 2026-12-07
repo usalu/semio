@@ -1,0 +1,7 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/🌉️abi",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/abi/schema.json": "🧰️framework/🔨️modules/🌉️abi/🧬️schema/🔣️.json"
+  }
+}

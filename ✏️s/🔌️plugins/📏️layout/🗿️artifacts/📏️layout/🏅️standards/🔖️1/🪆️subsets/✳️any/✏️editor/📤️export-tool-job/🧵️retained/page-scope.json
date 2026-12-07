@@ -1,0 +1,79 @@
+{
+  "pages": [
+    "page-1",
+    "page-2"
+  ],
+  "cases": [
+    {
+      "format": "svg",
+      "window": "page-2",
+      "explicit": null,
+      "expected": "page-2",
+      "turns": 2
+    },
+    {
+      "format": "png",
+      "window": "page-deleted",
+      "explicit": null,
+      "expected": "page-1",
+      "turns": 3
+    },
+    {
+      "format": "step",
+      "window": "page-2",
+      "explicit": "page-1",
+      "expected": "page-1",
+      "turns": 1
+    },
+    {
+      "format": "svg",
+      "window": "page-2",
+      "explicit": "page-missing",
+      "expected": "page-missing",
+      "turns": 1
+    },
+    {
+      "format": "pdf",
+      "window": "page-2",
+      "explicit": null,
+      "expected": null,
+      "turns": 1
+    },
+    {
+      "format": "pdf",
+      "window": "page-2",
+      "explicit": "page-1",
+      "expected": "page-1",
+      "turns": 1
+    },
+    {
+      "format": "idml",
+      "window": "page-2",
+      "explicit": null,
+      "expected": null,
+      "turns": 1
+    },
+    {
+      "format": "package",
+      "window": "page-2",
+      "explicit": null,
+      "expected": null,
+      "turns": 1
+    },
+    {
+      "format": "png",
+      "window": null,
+      "explicit": null,
+      "expected": "page-1",
+      "turns": 1
+    },
+    {
+      "format": "step",
+      "window": "page-1",
+      "explicit": null,
+      "empty": true,
+      "expected": null,
+      "turns": 1
+    }
+  ]
+}

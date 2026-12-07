@@ -6,7 +6,7 @@ pub mod unit_ceiling;
 pub mod cargo;
 #[path = "policy.rs"]
 mod policy;
-pub use policy::{Plan, Policy, Priority, Request, SizedCargo};
+pub use policy::{GraphPlanSizing, Plan, Policy, Priority, Request, SizedCargo};
 
 pub use serde_json::Value;
 use std::{ffi::{OsStr, OsString}, fmt, path::{Path, PathBuf}, process::Command, sync::LazyLock};

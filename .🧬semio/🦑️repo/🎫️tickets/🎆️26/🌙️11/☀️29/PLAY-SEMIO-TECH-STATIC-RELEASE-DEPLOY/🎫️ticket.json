@@ -1,8 +1,9 @@
 {
   "title": "Play Semio-Tech Static Release Deploy",
   "emoji": "🎡",
-  "status": "open",
+  "status": "closed",
   "description": "Build the latest semio-tech play (@semio-tech/semio-tech-play) release from /Users/ueli/Documents/semio and place the deployed static page into /Users/ueli/Documents/play.semio-tech.com ready for publishing. The build must be reproducible on worker machines; fix build blockers with clean long-term solutions.",
+  "summary": "Post-link wasm tools (wasm-bindgen, wasm-opt, wasm-tools) are admitted as broker units of target post-link: grant from recorded peaks per input size, else schema default scaled by input; recorded in the unit ledger; 16g class gets postLinkMegabytes 2048 (fit 15872 of 16384). Fixture, Python oracle and broker tests pass; Rust scheduler change and typecheck not run (release holds the machine). Notes in wasm-postlink-admission-2026-12-05.md.",
   "goal": "🎯runningproducts",
   "sessions": [
     "67b6cd37-b3c9-41bf-afe3-4e361bcee467"
@@ -18,6 +19,38 @@
       "prompt": "Build the latest semio-tech play (@semio-tech/semio-tech-play) release from /Users/ueli/Documents/semio and place the deployed static page into /Users/ueli/Documents/play.semio-tech.com ready for publishing. The build must be reproducible on worker machines; fix build blockers with clean long-term solutions.",
       "llm": "opus-5-5",
       "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-05 22:01:39",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "4061a9d158ad69a5ebcf89805758cf11c1317c8f",
+      "summary": "Post-link wasm tools (wasm-bindgen, wasm-opt, wasm-tools) are admitted as broker units of target post-link: grant from recorded peaks per input size, else schema default scaled by input; recorded in the unit ledger; 16g class gets postLinkMegabytes 2048 (fit 15872 of 16384). Fixture, Python oracle and broker tests pass; Rust scheduler change and typecheck not run (release holds the machine). Notes in wasm-postlink-admission-2026-12-05.md.",
+      "files": [
+        {
+          "path": "🛅🧰️framework🗃️🔨️modules🗃️🏃️process🗃️📦️artifacts🗃️🏗️nativebuild🗃️🎟️admission💻🦀️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🔨️modules🗃️🏃️process🗃️📦️artifacts🗃️🕸️wasmbuild💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🛍️products🛅🦑️repo🗃️🔨️modules🛅📚️library🗃️🏃️process🗃️🕸️wasm🗃️🔣️policy💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🔨️modules🗃️🏃️process🗃️📦️artifacts🗃️🏗️nativebuild🗃️🎟️admission🗃️🏔️ceiling💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🔨️modules🗃️🏃️process🗃️📦️artifacts🗃️🏗️nativebuild🗃️🎟️admission🗃️🏗️artifact💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🔨️modules🗃️🏃️process🗃️📦️artifacts🗃️🏗️nativebuild🗃️🎟️admission💻🟦️"
+        },
+        {
+          "path": "🛅🧰️framework🗃️🔨️modules🗃️🏃️process🗃️📦️artifacts🗃️🏗️nativebuild🗃️🎟️admission🗃️🧬️schema⚙️🔣️"
+        }
+      ]
     }
   ]
 }

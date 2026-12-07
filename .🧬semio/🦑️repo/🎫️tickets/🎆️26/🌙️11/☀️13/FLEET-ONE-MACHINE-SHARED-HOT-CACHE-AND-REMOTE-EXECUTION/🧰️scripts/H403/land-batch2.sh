@@ -1,4 +1,6 @@
 #!/bin/zsh
+export PATH="/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION/🧰️scripts/repo-door:$PATH"
+setopt NO_BG_NICE
 # usage: land-batch2.sh logdir queuefile solofile batchid id=stage:after ...   one `repo land batch` for stages whose files are disjoint, crash-safe: the members are in $D/inflight/<batchid>.q (the runner wrote it before it took them out of the queue); a cancel, a kill of this script or a failing batch-end restores them at the queue head and writes `END <batchid> rc=130`, a batch that was killed hard is restored by the next sweep of the runner.
 cd /Users/ueli/Documents/semio
 LOG=$1; Q=$2; SOLO=$3; bid=$4; shift 4
@@ -15,7 +17,7 @@ trap finish EXIT
 stages=(); for m in "$@"; do r=${m#*=}; stages+=(${r%%:*}); done
 echo "$(date +%H:%M:%S) GATE-BEFORE $bid" >> $LOG/train.log
 echo "$(date +%H:%M:%S) START $bid: repo land batch --rebase $stages --lang=en" >> $LOG/train.log
-SEMIO_LAND_RESULT=$LOG/land-$bid.json SEMIO_LAND_CACHE=$HOME/.l-H403 SEMIO_WORKSPACE_ROOT=/Users/ueli/Documents/semio SEMIO_LAND_LANE=H403 SEMIO_LAND_WAVE="Wave 1206 H403 batch" nice -n 10 repo land batch --rebase --json --lang=en $stages > $LOG/land-$bid.out 2> $LOG/land-$bid.txt &
+SEMIO_LAND_RESULT=$LOG/land-$bid.json SEMIO_LAND_CACHE=$HOME/.l-H403 SEMIO_WORKSPACE_ROOT=/Users/ueli/Documents/semio SEMIO_LAND_LANE=H403 SEMIO_LAND_WAVE="Wave 1206 H403 batch" repo land batch --rebase --json --lang=en $stages > $LOG/land-$bid.out 2> $LOG/land-$bid.txt &
 child=$!
 wait $child
 rc=$?

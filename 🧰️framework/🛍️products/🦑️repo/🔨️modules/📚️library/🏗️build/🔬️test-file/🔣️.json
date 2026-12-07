@@ -134,6 +134,7 @@
     }
   ],
   "result": {"variable": "SEMIO_TEST_FILE_RESULT"},
+  "prerequisites": {"testTargetPattern": "^test(-|$)"},
   "needs": {
     "system": {
       "hdiutil": {"arguments": ["help"], "platforms": ["darwin"]}

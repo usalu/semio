@@ -1,0 +1,31 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "✏️s/🔌️plugins/🏭️process",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/app/process/3d/config/schema.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/app/process/3d/presence/schema.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/app/process/process3d/config/schema.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎚️config/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/app/process/process3d/presence/schema.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/👥️presence/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/process/process3d/artifact.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/process/process3d/diff.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/process/process3d/inference.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/process/process3d/mutation/change-machine-icon/schema.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎨change-machine-icon/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/process/process3d/mutation/change-step-enabled/schema.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔘change-step-enabled/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/process/process3d/mutation/change-step-origin/schema.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧷change-step-origin/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/process/process3d/mutation/change-stock-label/schema.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔤change-stock-label/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/process/process3d/mutation/create-machine/schema.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏭create-machine/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/process/process3d/mutation/create-step/schema.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌱create-step/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/process/process3d/mutation/delete-machine/schema.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/❌delete-machine/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/process/process3d/mutation/delete-step/schema.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗑️delete-step/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/process/process3d/mutation/move-stock/schema.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📍move-stock/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/process/process3d/mutation/rename-machine/schema.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔖rename-machine/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/process/process3d/mutation/rename-step/schema.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏷️rename-step/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/process/process3d/mutation/reorder-steps/schema.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔀reorder-steps/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/process/process3d/mutation/replace-machine-capabilities/schema.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁replace-machine/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/process/process3d/mutation/replace-step-measure/schema.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📐replace-step-measure/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/process/process3d/mutation/replace-stock-solid/schema.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧊replace-stock-solid/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/process/process3d/mutation/resize-stock/schema.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📏resize-stock/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/process/process3d/mutations.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/process/process3d/snapshot.json": "✏️s/🔌️plugins/🏭️process/🗿️artifacts/🧊️process3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json"
+  }
+}

@@ -68,6 +68,8 @@ pub struct ProgramBridgeEntry {
     #[cfg(any(test, feature = "testkit"))]
     fixture_action: Option<fn(u32, &str, &ViewModel) -> Result<semio_framework::kernel::InvocationResult, String>>,
     #[cfg(any(test, feature = "testkit"))]
+    fixture_command: Option<fn(u32, &str, &ViewModel) -> Result<semio_framework::kernel::InvocationResult, String>>,
+    #[cfg(any(test, feature = "testkit"))]
     fixture_publications: Option<fn(u32) -> Vec<OperationPublication>>,
     #[cfg(any(test, feature = "testkit"))]
     fixture_document: Option<ProgramFixtureDocument>,
@@ -103,6 +105,8 @@ impl ProgramBridgeEntry {
             #[cfg(any(test, feature = "testkit"))]
             fixture_action: None,
             #[cfg(any(test, feature = "testkit"))]
+            fixture_command: None,
+            #[cfg(any(test, feature = "testkit"))]
             fixture_publications: None,
             #[cfg(any(test, feature = "testkit"))]
             fixture_document: None,
@@ -129,6 +133,8 @@ impl ProgramBridgeEntry {
             fixture_render: None,
             #[cfg(any(test, feature = "testkit"))]
             fixture_action: None,
+            #[cfg(any(test, feature = "testkit"))]
+            fixture_command: None,
             #[cfg(any(test, feature = "testkit"))]
             fixture_publications: None,
             #[cfg(any(test, feature = "testkit"))]
@@ -160,6 +166,11 @@ impl ProgramBridgeEntry {
     #[cfg(any(test, feature = "testkit"))]
     pub fn install_fixture_action(&mut self, action: fn(u32, &str, &ViewModel) -> Result<semio_framework::kernel::InvocationResult, String>) {
         self.fixture_action = Some(action);
+    }
+
+    #[cfg(any(test, feature = "testkit"))]
+    pub fn install_fixture_command(&mut self, command: fn(u32, &str, &ViewModel) -> Result<semio_framework::kernel::InvocationResult, String>) {
+        self.fixture_command = Some(command);
     }
 
     #[cfg(any(test, feature = "testkit"))]
@@ -285,6 +296,8 @@ impl ProgramBridgeEntry {
     }
 
     pub async fn handle_command(&self, instance_id: u32, command_json: &str, view_state: &ViewModel) -> Result<semio_framework::kernel::InvocationResult, ProgramFault> {
+        #[cfg(any(test, feature = "testkit"))]
+        if let Some(command) = self.fixture_command { return command(instance_id, command_json, view_state).map_err(ProgramFault::from); }
         match &self.backend {
             #[cfg(target_arch = "wasm32")]
             ProgramBridgeBackend::Js(handle) => {

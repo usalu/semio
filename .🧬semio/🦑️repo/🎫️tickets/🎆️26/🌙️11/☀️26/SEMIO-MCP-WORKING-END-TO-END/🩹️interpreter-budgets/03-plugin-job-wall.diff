@@ -1,0 +1,34 @@
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🦀️.rs
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🦀️.rs
+@@ -238,6 +238,31 @@
+ /// ⏱️ Wall-clock slice one reactor turn spends driving one mounted worker session: half of the hard eight-millisecond step ceiling (`MAINTENANCE_LANE_WALL_US` is 4 ms). Measured on the 3D translate law (ticket 26/11/22 GET-PUZZLE-PLUGIN-WORKING-END-TO-END, `p1-3d.md`): no pump run ever stopped on this wall (`pump.stop.wall` absent), only on items, phase items and stage.
+ pub const INTERACTIVE_TURN_WORKER_WALL_US: u64 = 4_000;
+ 
++/// 🧮️ The worker wall of one turn that has `turn_remaining_us` left: [`INTERACTIVE_TURN_WORKER_WALL_US`], or the shared nested-step share of the turn (`semio_framework_trace::scaled_step_budget_us`, the remaining time clamped at `GUEST_LIFECYCLE_TURN_CEILING_US` so an unbounded deadline stays finite), so a seconds-long interpreted turn is not ended after four milliseconds of pumping. Cases: `⏱️worker-wall/🔣️.json`.
++pub fn interactive_turn_worker_wall_us(turn_remaining_us: u64) -> u64 {
++    semio_framework_trace::scaled_step_budget_us(INTERACTIVE_TURN_WORKER_WALL_US, turn_remaining_us.min(semio_framework_trace::GUEST_LIFECYCLE_TURN_CEILING_US))
++}
++
++/// 🛎️ Whether a worker pump that began at `started_us` has used its scaled wall at `now_us`, against the turn's `deadline_us`.
++pub fn interactive_turn_worker_wall_reached(deadline_us: u64, started_us: u64, now_us: u64) -> bool {
++    now_us.saturating_sub(started_us) >= interactive_turn_worker_wall_us(deadline_us.saturating_sub(started_us))
++}
++
++#[cfg(test)]
++mod worker_wall_laws {
++    use super::*;
++    #[test]
++    fn the_worker_wall_matches_the_language_agnostic_rows() {
++        let rows: serde_json::Value = serde_json::from_str(include_str!("⏱️worker-wall/🔣️.json")).expect("worker wall rows");
++        for row in rows["wall"].as_array().expect("wall rows") {
++            assert_eq!(interactive_turn_worker_wall_us(row["turnRemainingUs"].as_u64().unwrap()), row["wallUs"].as_u64().unwrap(), "{}", row["name"]);
++        }
++        for row in rows["reached"].as_array().expect("reached rows") {
++            assert_eq!(interactive_turn_worker_wall_reached(row["deadlineUs"].as_u64().unwrap(), row["startedUs"].as_u64().unwrap(), row["nowUs"].as_u64().unwrap()), row["reached"].as_bool().unwrap(), "{}", row["name"]);
++        }
++    }
++}
++
+ /// 🏃️ Publication units one continuation unit may run before it hands its turn back, the exact twin of
+ /// [`INTERACTIVE_TURN_WORKER_PUMPS`] for the publication ladder.
+ pub const TYPED_OPERATION_PUBLICATION_PUMPS: usize = 256;

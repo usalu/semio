@@ -75,6 +75,15 @@ impl Codebase {
             after: Path::new(""), folder_epoch: Some(self.folder_memo_epoch()) }.tree_scope(scope, check, visit)
     }
 
+    /// 🧺️ Visits the whole tree in unspecified order through bounded physical inventory workers.
+    pub fn visit_whole_tree_paths(&self, include_files: bool, check: &mut impl FnMut() -> bool, visit: &mut impl FnMut(&str, bool) -> bool) -> bool {
+        if !check() { return false; }
+        let rules = Self::inventory_rules();
+        let extensions = SOURCE_EXTENSIONS.iter().map(|value| (*value).to_owned()).collect();
+        inventory::Walk { codebase: self, rules: &rules, extensions: &extensions, visibility: inventory::Visibility::Considered, files: include_files, folders: true,
+            after: Path::new(""), folder_epoch: Some(self.folder_memo_epoch()) }.whole_tree(check, visit)
+    }
+
     /// 📚 Visits selected file extensions across bundle roots using one compiled inventory, reporting the owning root index.
     pub fn visit_bundle_files(&self, directories: &[&str], extensions: &[&str], check: &mut impl FnMut() -> bool, visit: &mut impl FnMut(usize, &str) -> bool) -> bool {
         self.visit_inventory(directories, extensions, "", false, check, visit)

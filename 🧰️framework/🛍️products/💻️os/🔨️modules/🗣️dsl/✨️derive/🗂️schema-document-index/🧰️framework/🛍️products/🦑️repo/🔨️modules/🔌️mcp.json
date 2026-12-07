@@ -1,0 +1,8 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/repo/mcp/build-surface.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧬️schema/🏗️build-surface.json",
+    "https://json.schemas.assets.semio-tech.com/repo/mcp/schema.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧬️schema/🔣️.json"
+  }
+}

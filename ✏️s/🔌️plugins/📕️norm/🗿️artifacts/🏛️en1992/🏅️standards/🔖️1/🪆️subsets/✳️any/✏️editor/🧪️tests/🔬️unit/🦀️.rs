@@ -261,7 +261,9 @@ async fn render_right_after_an_edit_shows_updated_checks_without_evaluate() {
     let edited = app.snapshot().expect("projection");
     let expected = semio_s_plugin_norm_compliance::incremental_evaluation::owned::<En1992Family>(&edited, semio_s_artifact_norm_en1992_inferences::evaluate(&edited));
     assert_eq!(*<En1992Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&edited), expected, "the retained session equals the full fold filed under its owners");
-    let worst = expected.checks.iter().max_by(|a, b| a.utilization.total_cmp(&b.utilization)).expect("the edited document still has checks");
+    use semio_s_plugin_norm_compliance::CheckStatus;
+    let applicable = |check: &semio_s_plugin_norm_compliance::CheckResult| check.status != CheckStatus::NotApplicable;
+    let worst = expected.checks.iter().enumerate().min_by(|(i, a), (j, b)| applicable(b).cmp(&applicable(a)).then(b.utilization.total_cmp(&a.utilization)).then(i.cmp(j))).map(|(_, check)| check).expect("the edited document still has checks");
     let rendered = context::render(&mut app, checks::BODY_CHECKS).await;
     assert!(!rendered.contains("No checks computed"), "no evaluate command was dispatched: {rendered}");
     let escaped = worst.title.en.replace('\\', "\\\\").replace('"', "\\\"");

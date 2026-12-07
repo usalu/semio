@@ -120,18 +120,98 @@ async fn mounted_paint_undo_redo_undo_never_reaches_an_owned_map_drop() {
 
 //#endregion 🔖️MountedBoot
 
-/// 🎥 The config lane end to end: the Paint2dHost's boot `setCompositeViewport` and a wheel
-/// `setCamera` publish into the config store through the retained route (`raster-boot-5` refused
-/// both with "batched item candidate failed its exact fixed fold contract" while the config
-/// `preflight` under-declared its work items).
 #[semio_framework_async_macros::async_test]
-async fn mounted_config_lane_publishes_viewport_and_camera() {
-    let mut app = mounted::mounted_app();
-    mounted::dispatch(&mut app, RasterCommand::SetCompositeViewport(semio_s_artifact_raster_raster_editor::commands::set_composite_viewport::SetCompositeViewport { width: 1024.0, height: 807.0 })).await;
-    mounted::dispatch(&mut app, RasterCommand::SetCamera(semio_s_artifact_raster_raster_editor::commands::camera::set_camera::SetCamera { camera: semio_s_artifact_raster_raster_model::RasterCamera { x: 12.0, y: -4.0, zoom: 2.0 } })).await;
-    let text = packed_scene_text(&render(&mut app, semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_BODY_COMPOSITE).await);
-    assert!(text.contains("\"zoom\":2") || text.contains("zoom=2"), "the wheel camera must land in the config store and reach the composite scene: {text}");
-    assert!(text.contains("1024"), "the boot viewport must land in the config store: {text}");
+async fn mounted_window_cameras_are_isolated_and_navigator_links_selected_composite() {
+    use semio_s_artifact_raster_raster_editor::modes::edit::windows::navigator;
+    use semio_plugin::{ActionMeta, App, EditorApp, PluginApp, ViewModel, ViewWindowInstance};
+    let manifest = || App { definition: create_raster_app(), examples: Vec::new() };
+    let mut scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
+    let mut app = semio_plugin::artifact_app_laws::new_app_with_registry::<EditorApp<RasterPlayApp>>(manifest, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
+    app.bind_instance_id(91).await;
+    let view = ViewModel { window_instances: [("left", "raster-composite"), ("right", "raster-composite"), ("navigator", "raster-navigator")].into_iter().map(|(id, kind)| ViewWindowInstance { id: id.into(), window_kind_id: kind.into() }).collect(), ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+    let mut origin = view.for_window_instance("navigator").unwrap();
+    origin.focused_window_id = Some("navigator".into());
+    let meta = ActionMeta { instance_id: 91, view_state: Some(origin.into()), ..semio_plugin::artifact_app_laws::meta(semio_os_kernel::LOCAL_ACTOR_ID) };
+    let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(r#"{"targetWindowId":"right","x":12.0,"y":8.0}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: "raster".into(), app_id: create_raster_app().id }, command_id: "recenterComposite".into() };
+    semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app, &address, Some(args), Some("edit"), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).await.expect("Navigator bridge targets an uninitialized Composite");
+    let receipt = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app, 91, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.unwrap();
+    assert!(receipt.lanes.contains(&semio_plugin::app::TypedOperationResultLane::WindowConfig));
+    for (id, x, zoom) in [("left", 18.0, 2.5), ("right", -7.0, 0.5), ("navigator", 3.0, 1.0)] {
+        let scoped = view.for_window_instance(id).unwrap();
+        let meta = ActionMeta { instance_id: 91, view_state: Some(scoped.into()), ..semio_plugin::artifact_app_laws::meta(semio_os_kernel::LOCAL_ACTOR_ID) };
+        let command = RasterCommand::SetCamera(semio_s_artifact_raster_raster_editor::commands::camera::set_camera::SetCamera { camera: semio_s_artifact_raster_raster_model::RasterCamera { x, y: 0.0, zoom } });
+        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.unwrap();
+        let receipt = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app, 91, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.unwrap();
+        assert!(receipt.lanes.contains(&semio_plugin::app::TypedOperationResultLane::WindowConfig));
+    }
+    for (id, x, zoom) in [("left", 18.0, 2.5), ("right", -7.0, 0.5), ("navigator", 3.0, 1.0)] {
+        let mut scoped = view.for_window_instance(id).unwrap();
+        scoped.focused_window_id = Some("right".into());
+        let body = if id == "navigator" { navigator::RASTER_PLAY_BODY_NAVIGATOR } else { composite::RASTER_PLAY_BODY_COMPOSITE };
+        let json = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app, body, &scoped, scope.cx()).await.unwrap();
+        let scene: semio_plugin::Paint2dScene = semio_plugin::artifact_app_laws::decode_fixture_scene(&json).unwrap();
+        let camera: serde_json::Value = serde_json::from_str(&scene.camera_json).unwrap();
+        assert_eq!((camera["x"].as_f64().unwrap(), camera["zoom"].as_f64().unwrap()), (x, zoom));
+        if id == "navigator" {
+            assert_eq!(scene.composite_window_id.as_deref(), Some("right"));
+            let linked: serde_json::Value = serde_json::from_str(scene.composite_camera_json.as_deref().unwrap()).unwrap();
+            assert_eq!(linked["x"], -7.0);
+        }
+    }
+    let mut origin = view.for_window_instance("navigator").unwrap();
+    origin.focused_window_id = Some("right".into());
+    let focused_navigator = ViewModel { focused_window_id: Some("navigator".into()), ..origin.clone() };
+    let meta = ActionMeta { instance_id: 91, view_state: Some(focused_navigator.into()), ..semio_plugin::artifact_app_laws::meta(semio_os_kernel::LOCAL_ACTOR_ID) };
+    use semio_framework::manifest::{CommandAddress, CommandOwnerAddress};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🎮️commands/🎯️recenter-composite/fixture.json")).unwrap();
+    let arguments = fixture["invocation"].to_string();
+    let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&arguments, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+    let owner = CommandOwnerAddress::App { plugin_id: "raster".into(), app_id: create_raster_app().id };
+    let address = CommandAddress { owner, command_id: "recenterComposite".into() };
+    semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app, &address, Some(args), Some("edit"), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).await.expect("addressed Navigator command");
+    let receipt = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app, 91, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.unwrap();
+    assert!(receipt.lanes.contains(&semio_plugin::app::TypedOperationResultLane::WindowConfig));
+    let json = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app, navigator::RASTER_PLAY_BODY_NAVIGATOR, &origin, scope.cx()).await.unwrap();
+    let scene: semio_plugin::Paint2dScene = semio_plugin::artifact_app_laws::decode_fixture_scene(&json).unwrap();
+    let camera: serde_json::Value = serde_json::from_str(&scene.camera_json).unwrap();
+    let linked: serde_json::Value = serde_json::from_str(scene.composite_camera_json.as_deref().unwrap()).unwrap();
+    assert_eq!(camera, serde_json::json!({"x":3.0,"y":0.0,"zoom":1.0}));
+    assert_eq!(linked, serde_json::json!({"x":fixture["invocation"]["x"],"y":fixture["invocation"]["y"],"zoom":0.5}));
+    let left = view.for_window_instance("left").unwrap();
+    let json = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app, composite::RASTER_PLAY_BODY_COMPOSITE, &left, scope.cx()).await.unwrap();
+    let scene: semio_plugin::Paint2dScene = semio_plugin::artifact_app_laws::decode_fixture_scene(&json).unwrap();
+    let camera: serde_json::Value = serde_json::from_str(&scene.camera_json).unwrap();
+    assert_eq!(camera, serde_json::json!({"x":18.0,"y":0.0,"zoom":2.5}));
+
+    let meta = ActionMeta { instance_id: 91, view_state: Some(left.into()), ..semio_plugin::artifact_app_laws::meta(semio_os_kernel::LOCAL_ACTOR_ID) };
+    let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(r#"{"value":"add"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+    semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app, "setSelectionMerge", Some(args), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).await.expect("addressed Composite option");
+    let receipt = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app, 91, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.unwrap();
+    assert!(receipt.lanes.contains(&semio_plugin::app::TypedOperationResultLane::WindowConfig));
+    let measures = app.window_measures(&view).await;
+    for (id, expected) in [("left", "add"), ("right", "replace")] {
+        assert!(measures[id].iter().any(|measure| matches!(measure,
+            semio_plugin::WindowMeasure::Select { id, value, .. } if id == "raster-selection-merge" && value == expected
+        )), "{id} should retain its own selection merge option");
+    }
+    assert!(measures["navigator"].iter().all(|measure| !matches!(measure, semio_plugin::WindowMeasure::Select { .. })));
+
+    let brush_fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🎚️config/🧪️tests/🧫️fixtures/🖌️brush-style/🔣️.json")).unwrap();
+    let color = brush_fixture["cases"][0]["color"].as_str().unwrap();
+    let arguments = serde_json::json!({"value": color}).to_string();
+    let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&arguments, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+    let address = CommandAddress { owner: address.owner, command_id: "setBrushColor".into() };
+    semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut app, &address, Some(args), Some("edit"), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).await.expect("shared brush setting command");
+    let receipt = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app, 91, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.unwrap();
+    assert!(receipt.lanes.contains(&semio_plugin::app::TypedOperationResultLane::Config));
+    for id in ["left", "right"] {
+        let scoped = view.for_window_instance(id).unwrap();
+        let json = semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app, composite::RASTER_PLAY_BODY_COMPOSITE, &scoped, scope.cx()).await.unwrap();
+        let scene: semio_plugin::Paint2dScene = semio_plugin::artifact_app_laws::decode_fixture_scene(&json).unwrap();
+        assert_eq!(scene.brush_color, color, "{id} sees the shared brush setting");
+    }
+    semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, scope.cx()).unwrap();
 }
 
 #[semio_framework_async_macros::async_test]

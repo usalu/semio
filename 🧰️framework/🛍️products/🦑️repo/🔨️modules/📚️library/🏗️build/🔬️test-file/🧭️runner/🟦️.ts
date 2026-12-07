@@ -251,7 +251,19 @@ const cargoModuleResolver=(read:(path:string)=>string|null)=>{
    const key=file+"\0"+inTest+"\0"+uncertain+"\0"+moduleBase;if(visited.has(key))return;
    if(depth>32||visited.size>=256)throw Error("Rust test module traversal limit exceeded: "+root);
    visited.add(key);
-   const parsed=tree(file,requested!==undefined&&(moduleBase==="."||covers(moduleBase,requested)),depth===0?rootSource:undefined);if(parsed===null)return;
+   const observed=depth===0?rootSource:undefined,selected=file===requested;
+   const source=selected?(observed??read(file)):undefined;
+   if(source===null)return;
+   const parsed=source===undefined?tree(file,requested!==undefined&&(moduleBase==="."||covers(moduleBase,requested)),observed):parseRustSourceTree(source);
+   if(parsed===null)return;
+   if(selected){
+    const conditions=[
+     ...parsed.modules.filter(module=>module.conditionalTest).map(module=>certainty(module.attributeTexts)),
+     ...parsed.items.filter(item=>item.kind==="fn"&&item.attributeTexts.some(attribute=>attribute.trim()==="test")).map(item=>certainty(item.attributeTexts)),
+    ];
+    if(conditions.includes(true))targets[uncertain?"uncertain":"certain"].add(file);
+    else if(conditions.includes(null))targets.uncertain.add(file);
+   }
    const next=new Set(ancestors);next.add(file);visitBody(parsed.modules,parsed.items,parsed.source,unix.dirname(file),unix.dirname(file),moduleBase,inTest,uncertain,depth,next);
   };
   const visitBody=(modules:RustTree["modules"],items:RustTree["items"],source:string,base:string,sourceDir:string,moduleBase:string,inTest:boolean,uncertain:boolean,depth:number,ancestors:ReadonlySet<string>)=>{

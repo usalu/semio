@@ -1,0 +1,7 @@
+{
+  "schema": "s.stdio.xlsx.sheet-windows/v1",
+  "sheets": ["First", "Second"],
+  "selected": "Second",
+  "navigatorKind": "framework.window.tree",
+  "gridKind": "framework.window.table"
+}

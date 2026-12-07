@@ -1,0 +1,37 @@
+{
+  "instances": [
+    {
+      "digest": null,
+      "pid": 51001,
+      "alive": true
+    },
+    {
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "pid": 51002,
+      "alive": true
+    },
+    {
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "pid": 51003,
+      "alive": false
+    }
+  ],
+  "selections": [
+    {
+      "digest": null,
+      "pids": [
+        51001
+      ]
+    },
+    {
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "pids": [
+        51002
+      ]
+    },
+    {
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "pids": []
+    }
+  ]
+}

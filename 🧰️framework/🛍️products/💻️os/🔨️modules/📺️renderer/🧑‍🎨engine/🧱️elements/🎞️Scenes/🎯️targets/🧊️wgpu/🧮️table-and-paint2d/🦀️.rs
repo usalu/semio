@@ -94,8 +94,8 @@ pub fn paint2d_navigator_fit_viewport(flat: &[Paint2dFlatLayer], inner: Rect) ->
  * `RasterHost::navigator_viewport_overlay_json`. `content_camera_json` is the main surface's
  * `Paint2dScene.cameraJson` (echoed into the navigator's own scene payload by the owning program) and
  * `content_viewport_json` its reported `compositeViewportJson` (`{width,height}` in CSS px, set via
- * the React reference's `setCompositeViewport` action / this renderer's `ResizeObserver` equivalent
- * — see report for the pointer/resize wiring gap notes). Returns `None` when the main viewport size
+ * the React reference's `setCompositeViewport` action and the native Composite extent report).
+ * Returns `None` when the main viewport size
  * hasn't been reported yet. */
 
 #[cfg(any(test, feature = "testkit"))]

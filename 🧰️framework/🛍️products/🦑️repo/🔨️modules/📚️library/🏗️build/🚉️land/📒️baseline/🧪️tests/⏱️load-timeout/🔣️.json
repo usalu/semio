@@ -10,7 +10,7 @@
     {"name": "a crash without a named test is no timeout", "names": [], "timedOut": [], "live": {"status": "passed", "names": []}, "host": {"load": 80, "cpus": 10}, "rerunPassed": true, "verdict": "failure"},
     {"name": "the live tree fails the same way", "names": ["a"], "timedOut": ["a"], "live": {"status": "failed", "names": ["a", "z"]}, "host": {"load": 80, "cpus": 10}, "rerunPassed": false, "verdict": "live-red"},
     {"name": "the live tree fails with another test", "names": ["a"], "timedOut": ["a"], "live": {"status": "failed", "names": ["z"]}, "host": {"load": 80, "cpus": 10}, "rerunPassed": true, "verdict": "load-timeout"},
-    {"name": "no live verdict", "names": ["a"], "timedOut": ["a"], "live": {"status": "unknown", "names": []}, "host": {"load": 80, "cpus": 10}, "rerunPassed": true, "verdict": "load-timeout"},
+    {"name": "no live verdict", "names": ["a"], "timedOut": ["a"], "live": {"status": "unknown", "names": []}, "host": {"load": 80, "cpus": 10}, "rerunPassed": true, "verdict": "failure"},
     {"name": "a host that reports no CPU is never loaded", "names": ["a"], "timedOut": ["a"], "live": {"status": "passed", "names": []}, "host": {"load": 80, "cpus": 0}, "rerunPassed": true, "verdict": "quiet"}
   ],
   "outputs": [

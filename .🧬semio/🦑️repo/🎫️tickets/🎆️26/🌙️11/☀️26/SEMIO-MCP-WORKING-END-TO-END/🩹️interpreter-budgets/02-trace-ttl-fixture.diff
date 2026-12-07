@@ -1,0 +1,18 @@
+--- 🧰️framework/🔨️modules/⏱️trace/📏️ceilings-and-diagnostics/🔣️.json
++++ 🧰️framework/🔨️modules/⏱️trace/📏️ceilings-and-diagnostics/🔣️.json
+@@ -30,5 +30,14 @@
+    "turnRemainingUs": 48000,
+    "budgetUs": 3000
+   }
++ ],
++ "ttlRows": [
++  { "id": "frame-sized-ceiling-keeps-the-floor", "floorMs": 4000, "turnUs": 8000, "ttlMs": 4000 },
++  { "id": "zero-ceiling-keeps-the-floor", "floorMs": 4000, "turnUs": 0, "ttlMs": 4000 },
++  { "id": "boundary-at-the-floor", "floorMs": 4000, "turnUs": 2000000, "ttlMs": 4000 },
++  { "id": "just-above-the-floor", "floorMs": 4000, "turnUs": 3000000, "ttlMs": 6000 },
++  { "id": "lifecycle-ceiling-turn-outlives-two-turns", "floorMs": 4000, "turnUs": 5000000, "ttlMs": 10000 },
++  { "id": "unbounded-turn-clamps-at-the-lifecycle-ceiling", "floorMs": 4000, "turnUs": 18446744073709551615, "ttlMs": 10000 },
++  { "id": "large-floor-saturates-at-the-wire-width", "floorMs": 18446744073709551615, "turnUs": 0, "ttlMs": 4294967295 }
+  ]
+ }
+\ No newline at end of file

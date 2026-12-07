@@ -8,7 +8,7 @@
   ],
   "properties": {
     "mode": {
-      "const": "promote"
+      "const": "sealed"
     },
     "argv": {
       "type": "array",

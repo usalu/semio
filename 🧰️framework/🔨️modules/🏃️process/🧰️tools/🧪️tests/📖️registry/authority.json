@@ -1,7 +1,10 @@
 [
-  {"id":"authored","edit":"original","allow":true},
+  {"id":"authored","replyLocale":"fr","edit":"original","allow":true},
   {"id":"formatting","edit":"compact","allow":true},
   {"id":"translated-summary","tool":"node","pointer":"/summary/de","value":"Geänderte Node-Beschreibung","allow":true},
+  {"id":"translated-exec-usage","replyLocale":"de","pointer":"/messages/execUsage/de","value":"Aktualisierte Hilfe für Werkzeuge","allow":true},
+  {"id":"invalid-exec-usage","replyLocale":"en","pointer":"/messages/execUsage/en","value":null,"allow":false},
+  {"id":"execution-progress-message","pointer":"/messages/admitting/en","value":"Different progress","allow":false},
   {"id":"invalid-summary","tool":"node","pointer":"/summary/de","value":false,"allow":false},
   {"id":"executable","tool":"bun","pointer":"/locate/2/executable","value":"fixture-decoy","allow":false},
   {"id":"allowed-callers","tool":"node","pointer":"/allowedCallers/0","value":"fixture/**","allow":false},

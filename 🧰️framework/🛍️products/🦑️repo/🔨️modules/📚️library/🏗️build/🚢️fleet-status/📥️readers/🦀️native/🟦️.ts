@@ -2,6 +2,12 @@ import {isAbsolute} from "node:path";
 import type {FleetHeadV1} from "../../../../../🤝️shared-worktree/📒️journal/🟦️.ts";
 import {observeProcessLinesV1} from "../../../../../../../../🔨️modules/🏃️process/📥️capture/📄️lines/🟦️.ts";
 
+/** 🔌️ Selects the fleet reader bound by the launcher to the running repo executable. */
+export function launcherFleetReaderV1(environment:Readonly<Record<string,string|undefined>>):string|undefined{
+ const reader=environment.SEMIO_FLEET_NATIVE_READER;
+ return reader!==undefined&&isAbsolute(reader)&&reader===environment.SEMIO_TOOL_REPO?reader:undefined;
+}
+
 export type FleetHeadReadingV1=Readonly<{type:"heads";heads:Readonly<Record<string,FleetHeadV1>>}|{type:"declined"}>;
 
 type Request=Readonly<{executable:string;store:string;nowMs:number;signal?:AbortSignal;validate?:(message:unknown)=>boolean}>&({section:"replica-lag";attestations?:boolean;workspace?:string}|{section:"rates"|"backlog";workspace?:string}|{section:"workers";origin?:string;onlyOrigin?:string;details?:boolean;input?:AsyncIterable<Uint8Array>}|{section:"memory";origin?:string;local?:string}|{section:"sealed"|"replica-tail"|"replica-views"|"replica-gaps"|"worker-report";input:string}|{section:"key-samples";input:AsyncIterable<Uint8Array>});

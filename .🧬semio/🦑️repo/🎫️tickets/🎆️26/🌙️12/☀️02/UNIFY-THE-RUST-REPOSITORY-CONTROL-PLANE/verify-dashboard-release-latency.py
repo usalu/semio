@@ -127,12 +127,29 @@ def main():
     verified(rows_path, args.source_sha)
     release = read_json(args.release_receipt)
     dashboard = read_json(args.dashboard_receipt)
-    shared_source = release["source"].startswith(dashboard["source"])
-    if not shared_source and not (args.compare_development and dashboard["profile"] == "dev" and dashboard.get("materials")):
+    if isinstance(release["source"], dict):
+        release_source = release["cut"]
+        dashboard_source = dashboard["cut"]
+        shared_source = (release_source == dashboard_source == args.source_sha and
+                         release["source"] == dashboard["source"] and
+                         release["source"]["sourceDigest"] == release_source and
+                         Path(release["root"]) == Path(dashboard["root"]) == source)
+        if not shared_source or dashboard["purpose"] != "sealed-dashboard-local-qualification":
+            raise ValueError("Private release subjects do not match the fixture Source")
+        dashboard_bin = Path(dashboard["binary"])
+        repo_digest = release["sha256"]
+        profile = "release"
+    else:
+        release_source = release["source"]
+        dashboard_source = dashboard["source"]
+        shared_source = release_source.startswith(dashboard_source)
+        dashboard_bin = Path(dashboard["executable"])
+        repo_digest = release["binary"]["sha256"]
+        profile = dashboard["profile"]
+    if not shared_source and not (args.compare_development and profile == "dev" and dashboard.get("materials")):
         raise ValueError("Repo and dashboard receipts differ in Source")
-    dashboard_bin = Path(dashboard["executable"])
     audited = {
-        args.repo: release["binary"]["sha256"],
+        args.repo: repo_digest,
         dashboard_bin: dashboard["sha256"],
         args.compiler: digest(args.compiler),
         args.bun: digest(args.bun),
@@ -171,9 +188,9 @@ def main():
     cases = []
     receipt = {
         "version": 1, "platform": os.uname().sysname if hasattr(os, "uname") else os.name,
-        "workload": journey, "fixtureSource": args.source_sha, "releaseSource": release["source"],
-        "dashboardProfile": dashboard["profile"], "dashboardRoster": dashboard["rosterSha256"],
-        "dashboardSource": dashboard["source"], "sharedReleaseSource": shared_source,
+        "workload": journey, "fixtureSource": args.source_sha, "releaseSource": release_source,
+        "dashboardProfile": profile, "dashboardRoster": dashboard.get("rosterSha256"),
+        "dashboardSource": dashboard_source, "sharedReleaseSource": shared_source,
         "inputs": {str(path): sha256 for path, sha256 in audited.items()},
         "sourceFiles": materials, "keyboardLimitMs": keyboard_limit if fleet else None,
         "lockedProgressLimitMs": fixture["coldPreferences"]["lockFrameMilliseconds"] if not fleet else None,

@@ -78,7 +78,10 @@ where
     A: ArtifactApp,
     M: store::ReferenceSpaceMember + store::MemberFactory + Send + 'static,
 {
-    settle_reserved_action_as(app, action, None, action_meta, receiver, mounted_policy, identity, cx).await
+    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: "framework".into(), app_id: app.app.instance_id().await.to_string() }, command_id: action.into() };
+    let admitted = dispatch_fixture_command(app, &address, None, None, action_meta, identity, cx, mounted_policy.close).await.unwrap_or_else(|fault| panic!("history command {action} admission: {fault:?}"));
+    semio_plugin_testing_laws::artifact_app_laws::settle_framework_reserved_admission(app, admitted, cx).await.unwrap_or_else(|fault| panic!("history command {action} commit: {fault:?}"));
+    settle_registered_typed_operation(app, receiver, mounted_policy, identity, cx).await.unwrap_or_else(|fault| panic!("history command {action} publication: {fault:?}"));
 }
 
 /// 🐚️ Like [`settle_history_verb_as`], for any framework-reserved action with its own arguments (a `noteShellCommand` the shell records, a window activation): admission, the reserved job commit, then the typed publication.

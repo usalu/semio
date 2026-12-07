@@ -3,7 +3,7 @@ import{spawnSync}from"node:child_process";
 import{chmodSync,lstatSync,readFileSync,readdirSync}from"node:fs";
 import{dirname,join,posix,resolve,sep,win32}from"node:path";
 import protocol from"./🔣️.json"with{type:"json"};
-import{pinnedTestToolVariableV1}from"./📌️pinned/🟦️.ts";
+import{pinnedTestToolVariableV1,pinnedTestToolsV1}from"./📌️pinned/🟦️.ts";
 import { runtimeWhichV1 } from "../../../../📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts";
 
 type CandidateV1=Readonly<{command:string;arguments?:readonly string[];platforms?:readonly string[]}>;
@@ -54,9 +54,11 @@ export function testToolPathV1(tool:TestToolNameV1,port:TestToolchainPortV1=syst
  if(resolution.path===null)port.write(describeMissingTestToolV1(resolution,port.environment));
  return resolution.path;
 }
-/** 📌️ Requires the canonical runner's explicit probed binding without consulting host PATH. */
+/** 📌️ Requires the probed binding of the pinned tool without consulting host PATH: the canonical runner's explicit binding, else on the system port the tool the registry provisions for this checkout (the locked repo-managed one), refused loudly when it is not provisioned. */
 export function requirePinnedTestToolV1(tool:TestToolNameV1,port:TestToolchainPortV1=systemPort):string{
- const binding=pinnedTestToolVariableV1(tool),missing=()=>Error(noticeLanguagesV1(protocol.languages as readonly ("en"|"de")[],port.environment).map(language=>protocol.messages.bindingRequired[language].replaceAll("{tool}",tool).replaceAll("{binding}",binding)).join("\n"));
+ const binding=pinnedTestToolVariableV1(tool);
+ if(port===systemPort&&port.environment[binding]===undefined)port={...port,environment:{...port.environment,...pinnedTestToolsV1([tool],undefined,port.environment)}};
+ const missing=()=>Error(noticeLanguagesV1(protocol.languages as readonly ("en"|"de")[],port.environment).map(language=>protocol.messages.bindingRequired[language].replaceAll("{tool}",tool).replaceAll("{binding}",binding)).join("\n"));
  if(port.environment[binding]===undefined)throw missing();const result=resolveTestToolV1(tool,port);if(result.path===null)throw missing();return result.path;
 }
 /** 🐍️ The Python 3 interpreter for independent oracles: `python3`, `python` or `py -3`, whichever is a real Python 3, or null. */

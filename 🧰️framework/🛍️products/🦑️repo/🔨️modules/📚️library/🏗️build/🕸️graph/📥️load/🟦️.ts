@@ -44,7 +44,7 @@ import {awaitPlannerQuietV1} from "./🔕️settle-quiet/🟦️.ts";
 import {idleChangeTextV1,idleChangeV1} from "./💤️idle-change/🟦️.ts";
 import {createPlanPinV1,planPinRootsV1,planPinDeferredTextV1} from "./📌️plan-pin/🟦️.ts";
 import {fileURLToPath} from "node:url";
-import {observeOwnerWithRetryV1,ownerWithheldTextV1,stableOwnerFailureHoldsV1} from "./🛟️owner-isolation/🟦️.ts";
+import {churnOfFailureV1,observeOwnerWithRetryV1,ownerWithheldTextV1,stableOwnerFailureHoldsV1} from "./🛟️owner-isolation/🟦️.ts";
 import {admissionMemoObservationDigestV1,readAdmissionMemoV1,writeAdmissionMemoV1,packAdmissionMemoV1,ownersOfAdmissionMemoV1} from "./🧠️admission-memo/🟦️.ts";
 import {seedFromSiblingMemosV1} from "./🌱️sibling-seed/🟦️.ts";
 import {createOwnerFactsPagesV1,ownerFactsResidentCharactersV1} from "./📚️owner-facts-pages/🟦️.ts";
@@ -472,7 +472,7 @@ async function loadBuildGraphAttemptV1(root:string,invocation:ScriptInvocation,p
       const holds=await verify(failedFacts,rounds+1);
       if(stableOwnerFailureHoldsV1(error,holds)||holds&&current!==undefined&&current.digest===basis.digest&&sameAdmission(basis,current))throw error;
       const bound=followBoundV1({round:rounds,limit:GRAPH_LIMITS_V1.repairRounds,sealable:captured!==undefined});
-      if(bound==="fail")throw error;
+      if(bound==="fail")throw churnOfFailureV1(stale[0]?.path,error);
       if(bound==="seal"){
         basis=capturedBasis!;stale.length=0;staleCount=0;await verify(captured.observations,rounds+1);
         membershipMoved=current===undefined||current.digest!==basis.digest;admissionMoved=current!==undefined&&!sameAdmission(basis,current);

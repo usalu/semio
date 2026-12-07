@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
 static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🧬️schema/🔣️.json")).expect("run record schema"));
-pub(crate) use super::machine_state::path as machine_path;
+pub(crate) use machine_state::path as machine_path;
 
 fn policy() -> &'static Value { &SCHEMA["definitions"]["Policy"]["const"] }
 
@@ -36,8 +36,27 @@ fn random(at: u64, pid: u32) -> String {
     }).collect()
 }
 
-fn directory(root: &Path, env: Environment<'_>) -> PathBuf {
-    machine_path(root, rows(&policy()["directory"]).iter().map(text), env)
+fn directory(root: &Path, env: Environment<'_>) -> Option<PathBuf> {
+    let parts = || rows(&policy()["directory"]).iter().map(text);
+    let routed = machine_path(root, parts(), env);
+    let sealed = &policy()["sealedCheckout"];
+    if !rows(&sealed["markers"]).iter().all(|name| fs::symlink_metadata(root.join(text(name))).is_ok_and(|value| value.is_file())) {
+        return Some(routed);
+    }
+    let source = fs::canonicalize(root).ok()?;
+    let parent = source.parent()?;
+    let id = source.file_name().and_then(|name| name.to_str()).unwrap_or_default();
+    if parent.file_name().and_then(|name| name.to_str()) != sealed["directory"].as_str()
+        || id.len() as u64 != number(&sealed["idCharacters"])
+        || !id.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+    {
+        return Some(routed);
+    }
+    let enters_source = |path: &Path| path.ancestors().find_map(|ancestor| fs::canonicalize(ancestor).ok())
+        .is_none_or(|ancestor| ancestor.starts_with(&source));
+    if !enters_source(&routed) { return Some(routed); }
+    let fallback = parent.parent()?.join(parts().collect::<PathBuf>());
+    (!enters_source(&fallback)).then_some(fallback)
 }
 
 fn write_record(directory: &Path, record: &Value) -> io::Result<()> {
@@ -73,7 +92,7 @@ impl Run {
         let at = now();
         let pid = std::process::id();
         let id = run_id(at, pid, &random(at, pid));
-        let parent = directory(root, env);
+        let parent = directory(root, env)?;
         fs::create_dir_all(&parent).ok()?;
         let directory = parent.join(&id);
         fs::create_dir(&directory).ok()?;
@@ -133,6 +152,33 @@ mod tests {
         for row in rows(&fixture["ids"]) {
             assert_eq!(run_id(number(&row["atMs"]), number(&row["pid"]) as u32, text(&row["random"])), text(&row["id"]));
         }
+    }
+
+    #[test]
+    fn run_locations_match_shared_checkout_vectors() {
+        let fixture: Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+        let base = std::env::temp_dir().join(format!("rr-{}-{}", std::process::id(), now()));
+        for (index, row) in rows(&fixture["routing"]).iter().enumerate() {
+            let area = base.join(index.to_string());
+            fs::create_dir_all(&area).unwrap();
+            let area = fs::canonicalize(area).unwrap();
+            let root = area.join(text(&row["root"]));
+            fs::create_dir_all(&root).unwrap();
+            let sealed = row["markers"] == true;
+            if sealed {
+                for marker in rows(&policy()["sealedCheckout"]["markers"]) {
+                    fs::write(root.join(text(marker)), "sealed").unwrap();
+                }
+            }
+            let state = row["state"].as_str().map(|value| if value == "relative" { value.into() }
+                else { area.join(value).to_string_lossy().into_owned() });
+            let env = |name: &str| if name == "SEMIO_MACHINE_STATE_DIRECTORY" { state.clone() } else { None };
+            let run = Run::start_build(&root, &["tools".into(), "verify".into(), "rust".into()], &env).unwrap();
+            assert_eq!(run.directory.parent(), Some(area.join(text(&row["expected"])).as_path()), "{row}");
+            run.finish(0);
+            if sealed { assert_eq!(fs::read_dir(root).unwrap().count(), 2, "{row}"); }
+        }
+        fs::remove_dir_all(base).unwrap();
     }
 
     #[test]

@@ -16,9 +16,10 @@ pub mod shift {
     pub use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::shared_formula::translate_formula as shift_formula;
 }
 
-/// 🕹️ The framework interaction domain a worksheet cell is picked in; an id is `Sheet!B2` (the worksheet name may itself contain `!`).
+/// 🕹️ The framework interaction domain a worksheet cell is picked in; an id is `rId1!B2`, using the workbook relationship ID.
 pub const CELLS_DOMAIN: &str = "cells";
 pub const CELL_GRANULARITY: &str = "cell";
+use crate::worksheet_pin::{WorksheetPin, displayed_index};
 pub const SCHEMA: &str = "stdio.xlsx.clipboard.range";
 pub const MAX_CELLS: usize = 16_384;
 
@@ -52,8 +53,9 @@ pub fn install_interaction(definition: &mut semio_plugin::AppDefinition, window_
     }
 }
 
-pub fn cell_id(sheet: &str, row: u32, column: u32) -> String {
-    format!("{sheet}!{}{row}", column_letter(column))
+/// 🧭️ Resolves the selected relationship in the current workbook, falling back when it no longer exists.
+pub fn cell_id(relationship_id: &str, row: u32, column: u32) -> String {
+    format!("{relationship_id}!{}{row}", column_letter(column))
 }
 
 fn invalid(message: impl std::fmt::Display) -> ClipboardError {
@@ -176,13 +178,13 @@ pub fn parse_tab_separated(text: &str) -> Result<Vec<Vec<String>>, ClipboardErro
 /// 📋️ Copies the bounding rectangle of the selected cells of one worksheet: the packet keeps formulas as `=expr` source and literal text spelled for re-entry, the text lane carries displayed values.
 pub fn copy(snapshot: &XlsxSnapshot, ids: &[String], source: &str) -> Result<ClipboardFragment, ClipboardError> {
     let range = range(ids)?;
-    let workbook = snapshot.project_workbook().map_err(invalid)?;
-    let sheet = workbook.sheets.iter().find(|sheet| sheet.name == range.sheet).ok_or_else(|| invalid(format!("worksheet '{}' does not exist", range.sheet)))?;
+    let (sheet, shared_strings) = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_selected_worksheet(snapshot, range.sheet).map_err(invalid)?;
+    let sheet_name = &sheet.name;
     let cells: BTreeMap<(u32, u32), &XlsxCellValue> = sheet.cells.iter().filter(|cell| range.contains(cell.row, cell.col)).map(|cell| ((cell.row, cell.col), &cell.value)).collect();
     let project = |text: fn(&XlsxCellValue, &[String]) -> String| -> Vec<Vec<String>> {
-        (range.top..=range.bottom).map(|row| (range.left..=range.right).map(|column| cells.get(&(row, column)).map(|value| text(value, &workbook.shared_strings)).unwrap_or_default()).collect()).collect()
+        (range.top..=range.bottom).map(|row| (range.left..=range.right).map(|column| cells.get(&(row, column)).map(|value| text(value, &shared_strings)).unwrap_or_default()).collect()).collect()
     };
-    let worksheet = xlsx_worksheet_address(snapshot, range.sheet).map_err(invalid)?;
+    let worksheet = xlsx_worksheet_address(snapshot, sheet_name).map_err(invalid)?;
     let mut arrays = Vec::new();
     for group in xlsx_array_groups_in_part(snapshot, &worksheet.part_path).map_err(invalid)? {
         if range.top > group.last_row || range.bottom < group.first_row || range.left > group.last_col || range.right < group.first_col { continue; }
@@ -192,13 +194,13 @@ pub fn copy(snapshot: &XlsxSnapshot, ids: &[String], source: &str) -> Result<Cli
         let Some(XlsxCellValue::Formula { expr, .. }) = cells.get(&(group.first_row, group.first_col)).copied() else { return Err(invalid("array formula anchor is missing")); };
         arrays.push(serde_json::json!({ "top": group.first_row - range.top, "left": group.first_col - range.left, "bottom": group.last_row - range.top, "right": group.last_col - range.left, "formula": expr }));
     }
-    let packet = serde_json::json!({ "sheet": range.sheet, "row": range.top, "column": range.left, "cells": project(source_text), "arrays": arrays });
+    let packet = serde_json::json!({ "sheet": sheet_name, "row": range.top, "column": range.left, "cells": project(source_text), "arrays": arrays });
     let pack_bytes = serde_json::to_vec(&packet).map_err(invalid)?;
     let text = tab_separated(&project(displayed_text));
     if pack_bytes.len() > CLIPBOARD_TEXT_MAX_BYTES || text.len() > CLIPBOARD_TEXT_MAX_BYTES {
         return Err(invalid("the selection exceeds the clipboard capacity"));
     }
-    let label = format!("{}:{}{}", cell_id(range.sheet, range.top, range.left), column_letter(range.right), range.bottom);
+    let label = format!("{}!{}{}:{}{}", sheet_name, column_letter(range.left), range.top, column_letter(range.right), range.bottom);
     Ok(ClipboardFragment { schema: SCHEMA.into(), media_type: media_type(), dsl_text: text, pack_bytes: Some(pack_bytes), source_app: source.into(), label })
 }
 
@@ -256,10 +258,42 @@ fn write(snapshot: &XlsxSnapshot, sheet: &str, entries: impl IntoIterator<Item =
 /// ✂️ Clears every occupied selected cell exactly as an emptied typed entry would: unstyled cells are removed, styled cells keep their formatting.
 pub fn cut(snapshot: &XlsxSnapshot, ids: &[String], fault_prefix: &'static str) -> Vec<XlsxMutation> {
     let Ok(range) = range(ids) else { return Vec::new() };
+    let Ok(index) = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(snapshot) else { return Vec::new() };
+    let Some((_, name)) = index.iter().find(|(id, _)| id.as_str() == range.sheet) else { return Vec::new() };
     let Ok(workbook) = snapshot.project_workbook() else { return Vec::new() };
-    let Some(sheet) = workbook.sheets.iter().find(|sheet| sheet.name == range.sheet) else { return Vec::new() };
+    let Some(sheet) = workbook.sheets.iter().find(|sheet| &sheet.name == name) else { return Vec::new() };
     let entries = sheet.cells.iter().filter(|cell| range.contains(cell.row, cell.col)).map(|cell| (cell.row, cell.col, String::new()));
-    write(snapshot, range.sheet, entries, Some(&range), Vec::new(), fault_prefix).unwrap_or_default()
+    write(snapshot, name, entries, Some(&range), Vec::new(), fault_prefix).unwrap_or_default()
+}
+
+fn active_cells(snapshot: &XlsxSnapshot, pin: Option<&WorksheetPin>, interaction: &semio_plugin::app::InteractionView<'_>) -> Result<(usize, Vec<String>), ClipboardError> {
+    let index = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(snapshot).map_err(invalid)?;
+    let ordinal = displayed_index(&index, pin, interaction).ok_or(ClipboardError::EmptySelection)?;
+    let id = &index[ordinal].0;
+    let cells = interaction.selection(CELLS_DOMAIN).ids.iter().filter(|cell| parse_id(cell).is_some_and(|(sheet, _, _)| sheet == id.as_str())).cloned().collect();
+    Ok((ordinal, cells))
+}
+
+/// 📋️ Copies only cells belonging to the currently displayed worksheet.
+pub fn copy_active(snapshot: &XlsxSnapshot, pin: Option<&WorksheetPin>, interaction: &semio_plugin::app::InteractionView<'_>, source: &str) -> Result<ClipboardFragment, ClipboardError> {
+    let (_, cells) = active_cells(snapshot, pin, interaction)?;
+    copy(snapshot, &cells, source)
+}
+
+/// ✂️ Cuts only cells belonging to the currently displayed worksheet.
+pub fn cut_active(snapshot: &XlsxSnapshot, pin: Option<&WorksheetPin>, interaction: &semio_plugin::app::InteractionView<'_>, fault_prefix: &'static str) -> Vec<XlsxMutation> {
+    let Ok((_, cells)) = active_cells(snapshot, pin, interaction) else { return Vec::new() };
+    cut(snapshot, &cells, fault_prefix)
+}
+
+/// 🎯️ Resolves implicit paste placement against the displayed worksheet and its selected cells.
+pub fn placement_active(snapshot: &XlsxSnapshot, pin: Option<&WorksheetPin>, interaction: &semio_plugin::app::InteractionView<'_>, requested: PastePlacement) -> PastePlacement {
+    if requested.position.is_some() { return requested; }
+    let Ok((ordinal, cells)) = active_cells(snapshot, pin, interaction) else { return requested };
+    if let Ok(range) = range(&cells) {
+        return PastePlacement { position: Some([f64::from(range.left), f64::from(range.top), ordinal as f64]), ..requested };
+    }
+    PastePlacement { anchor: PasteAnchor::TopLeft, position: Some([0.0, 1.0, ordinal as f64]), ..requested }
 }
 
 /// 🎯️ Anchors a paste that names no position at the top-left cell of the selected rectangle as `[column, row, worksheet ordinal]`.
@@ -268,8 +302,8 @@ pub fn placement(snapshot: &XlsxSnapshot, ids: &[String], requested: PastePlacem
         return requested;
     }
     let Ok(range) = range(ids) else { return requested };
-    let Ok(workbook) = snapshot.project_workbook() else { return requested };
-    let Some(ordinal) = workbook.sheets.iter().position(|sheet| sheet.name == range.sheet) else { return requested };
+    let Ok(index) = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(snapshot) else { return requested };
+    let Some(ordinal) = index.iter().position(|(id, _)| id.as_str() == range.sheet) else { return requested };
     PastePlacement { position: Some([f64::from(range.left), f64::from(range.top), ordinal as f64]), ..requested }
 }
 

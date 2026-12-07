@@ -1,5 +1,5 @@
 import {GRPC_CODES_V1} from "../../📡️wire/🚪️grpc/🟦️.ts";
-import {decodeProtobufV1,REAPI_V1} from "../../📡️wire/📦️protobuf/🟦️.ts";
+import {decodeProtobufV1,encodeProtobufV1,REAPI_V1} from "../../📡️wire/📦️protobuf/🟦️.ts";
 import type {OffloadDigestV1} from "../📜️action/🟦️.ts";
 import type {OffloadReasonV1} from "../📐️policy/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -20,6 +20,37 @@ export function offloadMissingBlobsV1(status:Readonly<{message?:unknown;details?
  const text=new RegExp("^"+OFFLOAD_MISSING_PREFIX_V1+"([0-9a-f]{64})/([0-9]{1,15})","u").exec(String(status.message??""));
  if(found.size===0&&text!==null)add(text[1]!,text[2]!);
  return [...found.values()];
+}
+
+const PREPARATION_V1=schema.definitions.SchedulerPreparation.const,PREPARATION_TYPE_V1="type.googleapis.com/"+REAPI_V1.errorInfo;
+
+/** 🧭 The known failing phase of an action the execution service received. */
+export type OffloadFailurePhaseV1="scheduler-preparation";
+
+/** 🗓️ Reports a scheduler-owned fault raised before the action entered the queue. */
+export function schedulerPreparationFailureV1(error:unknown):Readonly<{phase:OffloadFailurePhaseV1;message:string}>{
+ return {phase:"scheduler-preparation",message:PREPARATION_V1.messagePrefix+(error instanceof Error?error.message:String(error))};
+}
+
+/** 📤 Encodes the closed scheduler phase as a standard status detail. */
+export function schedulerPreparationDetailV1(phase:OffloadFailurePhaseV1):Readonly<{type_url:string;value:Uint8Array<ArrayBuffer>}>{
+ if(phase!==PREPARATION_V1.phase)throw Error("Unknown execution failure phase");
+ return {type_url:PREPARATION_TYPE_V1,value:encodeProtobufV1(REAPI_V1.errorInfo,{reason:PREPARATION_V1.reason,domain:PREPARATION_V1.domain})};
+}
+
+/** 📥 Reads an explicitly attributed scheduler phase from an unavailable execution status. */
+export function offloadPreparationOfStatusV1(status:Readonly<{code:number;message?:string;details?:unknown}>):Readonly<{phase:OffloadFailurePhaseV1;detail:string}>|undefined{
+ if(status.code!==GRPC_CODES_V1.UNAVAILABLE||!Array.isArray(status.details))return undefined;
+ for(const detail of status.details){
+  if(detail?.type_url!==PREPARATION_TYPE_V1||!(detail.value instanceof Uint8Array))continue;
+  try{
+   const marker=decodeProtobufV1(REAPI_V1.errorInfo,detail.value);
+   if(marker.domain!==PREPARATION_V1.domain||marker.reason!==PREPARATION_V1.reason)continue;
+   const message=status.message??"";
+   return {phase:"scheduler-preparation",detail:message.startsWith(PREPARATION_V1.messagePrefix)?message.slice(PREPARATION_V1.messagePrefix.length):message};
+  }catch{}
+ }
+ return undefined;
 }
 
 /** 🩺️ What a non-OK status of the execution service means for the requester: the reason the unit compiles here and whether the same action may be submitted again (only a lost transport). Classified by the gRPC code, never by compiler text. */

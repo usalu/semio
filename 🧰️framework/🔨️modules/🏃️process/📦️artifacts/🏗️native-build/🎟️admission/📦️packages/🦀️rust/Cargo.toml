@@ -18,6 +18,9 @@ path = "../../../🎰️jobserver/🔮️oracles/🦀️.rs"
 [dev-dependencies]
 jobserver = "=0.1.35"
 
+[package.metadata.semio.admission]
+protocol = "6472fbf010fac19496d50ec0238bbfed912601e13ba7415ffd71bad30310b5d3"
+
 [workspace]
 members = ["."]
 

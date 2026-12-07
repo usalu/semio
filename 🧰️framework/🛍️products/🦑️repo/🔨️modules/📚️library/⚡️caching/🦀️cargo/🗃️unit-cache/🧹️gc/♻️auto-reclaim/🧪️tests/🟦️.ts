@@ -231,14 +231,15 @@ test("follower cooldown, restored room and cancellation match schema vectors and
 rows=json.load(sys.stdin)
 db=sqlite3.connect(":memory:")
 for row in rows:
- outcome,collections,releases=db.execute("select case when ? then 'joined' when ? then 'cancelled' when ? < ? then 'cooling' else 'nothing' end, case when not ? and not ? and ? >= ? then 1 else 0 end, case when ? then 0 else 1 end",(row["restored"],row["cancelled"],row["stampAgeMilliseconds"],30000,row["restored"],row["cancelled"],row["stampAgeMilliseconds"],30000,row["restored"])).fetchone()
+ cutoff=120000 if row.get("availableAfterWaitGiB", 1) >= 6 else 30000
+ outcome,collections,releases=db.execute("select case when ? then 'joined' when ? then 'cancelled' when ? < ? then 'cooling' else 'nothing' end, case when not ? and not ? and ? >= ? then 1 else 0 end, case when ? then 0 else 1 end",(row["restored"],row["cancelled"],row["stampAgeMilliseconds"],cutoff,row["restored"],row["cancelled"],row["stampAgeMilliseconds"],cutoff,row["restored"])).fetchone()
  print(json.dumps({"outcome":outcome,"collections":collections,"releases":releases}))`],{stdin:new TextEncoder().encode(JSON.stringify(fixture.followers))});
  expect(oracle.exitCode,new TextDecoder().decode(oracle.stderr)).toBe(0);const expected=new TextDecoder().decode(oracle.stdout).trim().split("\n").map(line=>JSON.parse(line));
  for(const [index,row] of fixture.followers.entries()){
   const root=join(scratch(),"m","u"),locks=rustImageReclaimDirectoryV1(root),stop=new AbortController();mkdirSync(locks,{recursive:true});
   try{
    let taken=true,free=GIB,called=0,released=0;const clock=1_000_000;
-   const request=requestRustImageReclaimV1(base(root,[],{signal:stop.signal,measure:()=>volume(free),now:()=>clock,claim:()=>{if(taken)return undefined;if(row.cancelled)stop.abort();return{path:"x",waitedMs:0,release(){released++;}};},sleep:async()=>{writeFileSync(join(locks,RUST_IMAGE_RECLAIM_POLICY_V1.stampFile),String(clock-row.stampAgeMilliseconds));if(row.restored)free=30*GIB;taken=false;},collect:async()=>{called++;return 0;},kick:async()=>{}}));
+   const request=requestRustImageReclaimV1(base(root,[],{signal:stop.signal,measure:()=>volume(free),now:()=>clock,claim:()=>{if(taken)return undefined;if(row.cancelled)stop.abort();return{path:"x",waitedMs:0,release(){released++;}};},sleep:async()=>{writeFileSync(join(locks,RUST_IMAGE_RECLAIM_POLICY_V1.stampFile),String(clock-row.stampAgeMilliseconds));free=(row.restored?30:row.availableAfterWaitGiB??1)*GIB;taken=false;},collect:async()=>{called++;return 0;},kick:async()=>{}}));
    let outcome:string;try{outcome=(await request).outcome;}catch(error){expect(error,row.name).toBe(stop.signal.reason);outcome="cancelled";}await Bun.sleep(0);
    const actual={outcome,collections:called,releases:released},declared={outcome:row.outcome,collections:row.collections,releases:row.releases};expect(actual,row.name).toEqual(declared);expect(expected[index],row.name).toEqual(declared);
   }finally{rmSync(join(root,"..",".."),{recursive:true,force:true});}

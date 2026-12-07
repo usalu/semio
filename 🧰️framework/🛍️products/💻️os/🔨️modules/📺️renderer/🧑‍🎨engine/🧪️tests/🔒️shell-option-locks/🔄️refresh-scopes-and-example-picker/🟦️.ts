@@ -7,6 +7,7 @@ import { readModuleTreeSource, sliceModuleTreeSource } from "@semio-tech/framewo
 import { expect, it } from "vitest";
 import { browserActorDispatchUiScopeV1, browserActorWindowConfigDispatchUiScopeV1, hostEffectRefreshScopeV1, typedOperationCompletionRefreshV1 } from "../../../🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { existsSync } from "node:fs";
+import layoutPageRefresh from "./layout-page-refresh.json";
 
 /** 🧭 Registers the browser actor dispatch, typed operation, effect pass and example picker refresh scope tests. */
 export function registerRefreshScopeAndExamplePickerTests(): void {
@@ -20,6 +21,11 @@ export function registerRefreshScopeAndExamplePickerTests(): void {
     expect(browserActorWindowConfigDispatchUiScopeV1({ outcome: "guest-applied", mutationCount: 0 }, "setVortexShow")).toEqual({ kind: "full" });
     expect(browserActorWindowConfigDispatchUiScopeV1({ outcome: "guest-applied", mutationCount: 0 }, "worldPointerDown")).toEqual({ kind: "none" });
     expect(browserActorWindowConfigDispatchUiScopeV1({ outcome: "rejected", mutationCount: 0 }, "setGridVisible")).toEqual({ kind: "none" });
+  });
+  it("refreshes the addressed Layout page after a window-only actor result", () => {
+    for (const { outcome, mutationCount, action, scope } of layoutPageRefresh) {
+      expect(browserActorWindowConfigDispatchUiScopeV1({ outcome: outcome === "guest-applied" ? "guest-applied" : "rejected", mutationCount }, action)).toEqual({ kind: scope });
+    }
   });
   it("refreshes a typed operation on its completion's own scope and pays nothing for a completion that dirtied nothing", () => {
     const admission = browserActorDispatchUiScopeV1({ outcome: "guest-applied", mutationCount: 0 });

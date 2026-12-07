@@ -352,16 +352,17 @@ test("absolute Cargo manifest arguments are rebound to the same captured file in
  write(root,"repo.mjs",`import {readFileSync,writeFileSync} from "node:fs";
 const args=process.argv.slice(2),flag=args.indexOf("--manifest-path");
 const manifest=flag<0?args.find(arg=>arg.startsWith("--manifest-path=")).slice(16):args[flag+1];
-writeFileSync(process.env.PROBE,JSON.stringify({manifest,bytes:readFileSync(manifest,"utf8"),args}));
+writeFileSync(process.env.PROBE,JSON.stringify({manifest,bytes:readFileSync(manifest,"utf8"),args,root:process.env.SEMIO_WORKSPACE_ROOT}));
 `);
  for(const form of cargoInputs.manifestOptions){
   const manifest=join(root,cargoInputs.manifest),flags=form==="split"?["--manifest-path",manifest]:["--manifest-path="+manifest];
   const typed=["repo","cargo","--","test",...flags],request=snapshotDoorRequestV1(root,typed,["cargo"],{...process.env,PROBE:probe},"root",script,root);
-  const outcome=await snapshotRunV1({...request,lane:"cargo"},ports(directory,{notice:()=>{}}));
+  const outcome=await snapshotRunV1({...request,lane:"cargo"},ports(directory,{repoCommand:undefined,notice:()=>{}}));
   expect(outcome.kind).toBe("spawned");
   if(outcome.kind!=="spawned")continue;
   expect(outcome.code).toBe(0);
   const seen=JSON.parse(readFileSync(probe,"utf8"));
+  expect(seen.root).toBe(outcome.receipt.snapshotRoot);
   expect(seen.manifest).toBe(join(outcome.receipt.snapshotRoot,cargoInputs.manifest));
   expect(seen.bytes).toBe((cargoInputs.before as Record<string,string>)[cargoInputs.manifest]);
   expect(seen.args.slice(0,4)).toEqual(typed.slice(0,4));

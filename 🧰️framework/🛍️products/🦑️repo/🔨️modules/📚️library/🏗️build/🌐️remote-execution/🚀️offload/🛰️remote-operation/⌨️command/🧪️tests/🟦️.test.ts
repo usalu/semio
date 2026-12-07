@@ -64,9 +64,16 @@ test("fleet run forwards a closed native-source request only with wire output an
 });
 
 test("direct test-file requires verified worker results while wire preserves transport status",async()=>{
- const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"semio-fleet-test-result-")),lines:string[]=[];
- let result:unknown;
- const own:RemoteRunCommandPortsV1={scratch:root,registry:join(root,"registry"),progress:()=>{},ports:{replica:{origin:"requester",cut:async()=>({requester:{segment:1,bytes:1}}),ready:async()=>({ready:true,detail:"ready"}),digest:()=>"cut"},candidates:async()=>[{origin:"g1-m04"}],fleetWorkers:async()=>({own:"requester",workers:[{origin:"g1-m04",properties:[{name:"OSFamily",value:"linux"},{name:"Arch",value:"amd64"}],concurrency:1,running:0,draining:false}]}),openSession:async()=>({endpoint:"http://fixture.invalid",content:{} as never,instance:"main",token:undefined,executionToken:undefined,workspace:undefined}),ship:async()=>({digest:{hash:"a",size_bytes:1},files:1,bytes:1,uploaded:1,repair:async()=>undefined,release:async()=>{}}),execute:async()=>({kind:"done",actionResult:{},cached:false,origin:"host-1"}),read:async()=>({directory:new Map(),files:new Map(),exitCode:0,stderr:Buffer.alloc(0),stdout:Buffer.from(JSON.stringify({version:1,kind:"operation",origin:"g1-m04",operation:"test-file",status:"done",exitCode:0,seconds:1,tail:{stdout:"",stderr:""},result}))})}};
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"semio-fleet-test-result-")),lines:string[]=[],diagnostics:string[]=[];
+ let result:unknown,request:unknown,structured=false;
+ const own:RemoteRunCommandPortsV1={scratch:root,registry:join(root,"registry"),progress:line=>diagnostics.push(line),ports:{replica:{origin:"requester",cut:async()=>({requester:{segment:1,bytes:1}}),ready:async()=>({ready:true,detail:"ready"}),digest:()=>"cut"},candidates:async()=>[{origin:"g1-m04"}],fleetWorkers:async()=>({own:"requester",workers:[{origin:"g1-m04",properties:[{name:"OSFamily",value:"linux"},{name:"Arch",value:"amd64"}],concurrency:1,running:0,draining:false}]}),openSession:async()=>({endpoint:"http://fixture.invalid",content:{} as never,instance:"main",token:undefined,executionToken:undefined,workspace:undefined}),ship:async({spec})=>{
+  const file=spec.files.values().next().value;
+  if(file===undefined)throw Error("Missing staged test-file request");
+  const envelope=JSON.parse(readFileSync(file,"utf8"));
+  request=envelope;
+  structured=envelope.operation.arguments.json===true;
+  return {digest:{hash:"a",size_bytes:1},files:1,bytes:1,uploaded:1,repair:async()=>undefined,release:async()=>{}};
+ },execute:async()=>({kind:"done",actionResult:{},cached:false,origin:"host-1"}),read:async()=>({directory:new Map(),files:new Map(),exitCode:0,stderr:Buffer.alloc(0),stdout:Buffer.from(JSON.stringify({version:1,kind:"operation",origin:"g1-m04",operation:"test-file",status:"done",exitCode:0,seconds:1,tail:{stdout:structured?"":receiptCases.human.tail,stderr:""},result:structured?result:undefined}))})}};
  writeFileSync(join(root,"a.rs"),"");writeFileSync(join(root,"b.rs"),"");
  const args=["run","--on=g1-m04","test-file","--json","a.rs"],row={file:"a.rs",mode:"cargo",table:null,suite:"unit",status:"passed",seconds:0.1,pass:1,fail:0};
  try{
@@ -77,6 +84,18 @@ test("direct test-file requires verified worker results while wire preserves tra
    lines.length=0;expect(await runFleetRunCliV1(root,args,{SEMIO_LANGUAGE:"en"},line=>lines.push(line),own),status).toBe(expected);expect(JSON.parse(lines.at(-1)!)).toEqual(result);
   }
   const good={version:1,status:"passed",seconds:1,bail:false,counts:{passed:1,failed:0,skipped:0,notRun:0},files:[row]};
+  const validRequest=new Ajv({strict:false}).compile({definitions:schema.definitions,$ref:"#/definitions/Request"});
+  for(const [language,{diagnostic,summary}] of Object.entries(receiptCases.human.languages)){
+   lines.length=0;diagnostics.length=0;result=good;
+   expect(await runFleetRunCliV1(root,receiptCases.human.args,{SEMIO_LANGUAGE:language},line=>lines.push(line),own),language).toBe(0);
+   expect(validRequest(request)).toBe(true);
+   expect(request).toMatchObject({operation:{arguments:{paths:["a.rs"],json:true}}});
+   expect(diagnostics).toEqual([]);
+   expect(lines.at(-1)).toContain(summary);
+   result=undefined;
+   expect(await runFleetRunCliV1(root,receiptCases.human.args,{SEMIO_LANGUAGE:language},()=>{},own),language).toBe(1);
+   expect(diagnostics).toEqual([diagnostic]);
+  }
   for(const [name,value,expected] of [["empty",{...good,files:[]},1],["wrong",{...good,files:[{...row,file:"b.rs"}]},1],["duplicate",{...good,counts:{...good.counts,passed:2},files:[row,row]},1],["counts",{...good,counts:{...good.counts,passed:2}},1],["multiple suites",{...good,counts:{...good.counts,passed:2},files:[row,{...row,suite:"integration"}]},0]] as const){
    result=value;lines.length=0;expect(await runFleetRunCliV1(root,args,{SEMIO_LANGUAGE:"en"},line=>lines.push(line),own),name).toBe(expected);expect(JSON.parse(lines.at(-1)!)).toEqual(result);
   }

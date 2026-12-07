@@ -537,6 +537,11 @@
       "de": "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus."
     },
     {
+      "code": "clipboard.copy.failed",
+      "en": "The selection could not be copied or cut. Check the selection and try again.",
+      "de": "Die Auswahl konnte nicht kopiert oder ausgeschnitten werden. Prüfe die Auswahl und versuche es erneut."
+    },
+    {
       "code": "clipboard.copy.empty-selection",
       "en": "Nothing is selected to copy or cut. Select something first.",
       "de": "Es ist nichts zum Kopieren oder Ausschneiden ausgewählt. Wähle zuerst etwas aus."

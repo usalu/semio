@@ -1,5 +1,8 @@
 import { strict as assert } from "node:assert";
 import { validateEvidence, validateVerdicts, validateLaunchEvidence } from "./functional-artifact-binding.ts";
+import { spawnSync } from "node:child_process";
+import { sourcingAcceptanceCutV1, sourcingIngressManifestMatchesV1 } from "./sourcing-acceptance-source.ts";
+import fixture from "./sourcing-acceptance-source-cases.json" with { type:"json" };
 const ids = ["sourcing", "sourcing-module-beams", "sourcing-module-slabs", "sourcing-module-windows"];
 const url = "http://127.0.0.1:6081/";
 const plugins = ids.map((pluginId, i) => ({ pluginId, artifactSha256: String(i).repeat(64) }));
@@ -31,3 +34,25 @@ assert.deepEqual(validateLaunchEvidence(launch, browser, live, prior, "a".repeat
 for (const [a, l, old, source] of [[{ ...launch, action: "refresh" }, live, prior, "a".repeat(64)], [{ ...launch, startedAtMs: 455 }, live, prior, "a".repeat(64)], [launch, live, proof, "a".repeat(64)],
   [launch, live, { ...prior, owner:"other", pid:live.pid }, "a".repeat(64)],
   [launch, live, { ...prior, startedAtMs:live.startedAtMs }, "a".repeat(64)], [launch, live, prior, "b".repeat(64)], [launch, live, { ...prior, plugins }, "a".repeat(64)] ] as const) assert.throws(() => validateLaunchEvidence(a, browser, l, old, source));
+const cut = fixture.cuts[0]!.digest;
+const cutProof = validateLaunchEvidence({ ...launch, sourceCutDigest:cut }, browser, { ...live, sourceCutDigest:cut }, prior, fixture.ingressDigest, undefined, cut);
+assert.equal(cutProof.sourceCutDigest, cut);
+assert.throws(() => validateLaunchEvidence(launch, browser, { ...live, sourceCutDigest:cut }, prior, fixture.ingressDigest, cutProof, cut));
+assert.throws(() => validateLaunchEvidence({ ...launch, sourceCutDigest:cut }, browser, live, prior, fixture.ingressDigest, cutProof, cut));
+assert.throws(() => validateLaunchEvidence({ ...launch, sourceCutDigest:cut }, browser, { ...live, sourceCutDigest:cut }, prior, fixture.ingressDigest));
+assert.throws(() => validateLaunchEvidence(launch, browser, live, prior, fixture.ingressDigest, cutProof));
+for (const row of fixture.proofs) assert.equal(sourcingIngressManifestMatchesV1(row.manifest, fixture.ingressDigest), row.matches);
+for (const row of fixture.cuts) {
+  if (row.accepted) assert.deepEqual(sourcingAcceptanceCutV1(row.digest), { version:1,sourceDigest:row.digest });
+  else assert.throws(() => sourcingAcceptanceCutV1(row.digest));
+}
+const python = `import json,re,sys
+fixture=json.load(sys.stdin)
+def match(proof):
+    if not isinstance(proof,dict) or not isinstance(proof.get("rows"),list):return False
+    return [row[1] for row in proof["rows"] if isinstance(row,list) and len(row)>1 and row[0]==fixture["ingressPath"]]==[fixture["ingressDigest"]]
+print(json.dumps([[match(case["manifest"]) for case in fixture["proofs"]],[bool(re.fullmatch("[0-9a-f]{64}",case["digest"])) for case in fixture["cuts"]]]))`;
+const oracle = spawnSync("repo", ["tools","exec","--light","python","--","-I","-c",python], {encoding:"utf8",input:JSON.stringify(fixture)});
+assert.equal(oracle.status, 0, oracle.stderr);
+assert.deepEqual(JSON.parse(oracle.stdout), [fixture.proofs.map(row=>row.matches),fixture.cuts.map(row=>row.accepted)]);
+console.log("retained acceptance source fixtures passed");

@@ -1,0 +1,13 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/🚪️io",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/io/base64/schema.json": "🧰️framework/🔨️modules/🚪️io/🔤️base64/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/io/schema.json": "🧰️framework/🔨️modules/🚪️io/🧬️schema/🔣️.json",
+    "https://semio.tech/framework/io/binary-source": "🧰️framework/🔨️modules/🚪️io/🔢️binary/📥️source/🧬️schema/🔣️.json",
+    "https://semio.tech/schema/io/refusal": "🧰️framework/🔨️modules/🚪️io/🧬️schema/⚠️refusal/🧬️schema/🔣️.json",
+    "semio.io.stream-mux/v1": "🧰️framework/🔨️modules/🚪️io/🔀️stream-mux/🧬️schema/🔣️.json",
+    "urn:semio:io:relational-sqlite:1": "🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/🧬️schema/🏛️relational/🔣️.json",
+    "urn:semio:io:snapshot-sqlite:1": "🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/🧬️schema/🔣️.json"
+  }
+}

@@ -5,6 +5,7 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync
 import { createHash, randomUUID } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { hostGuestContractNoticeV1 } from "../../🔌️plugin/🖨️describe/🏷️component-receipt/🤝️host-guest-contract/🟦️.ts";
 import { componentSourceVerdictNoticeV1, type ComponentSourceVerdictV1 } from "../../🔌️plugin/📦️packages/🦀️rust/🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
 
 export const ACTIVATION_RECEIPT_FILE = "🔣️receipt.json";
@@ -153,10 +154,10 @@ export type PreparedComponentFacts = Readonly<{
 
 /** 🩺️ One component's prepared-staging verdict. `unstaged` and `incomplete` are different facts: the
  * first means nothing was produced, the second means something was produced and does not hold together.
- * `stale` is a module built from sources that changed since, `unattested` one nothing binds to its sources. */
+ * `stale` is a module built from sources that changed since, `incompatible` one built against other host-guest contract sources than the host now runs (served, it boots into a refused turn), `unattested` one nothing binds to its sources. */
 export type PreparedComponentVerdict = Readonly<{
   pluginId: string;
-  kind: "prepared" | "unstaged" | "incomplete" | "stale" | "unattested";
+  kind: "prepared" | "unstaged" | "incomplete" | "incompatible" | "stale" | "unattested";
   detail?: string;
 }>;
 
@@ -166,7 +167,8 @@ export type PreparedComponentVerdict = Readonly<{
  * Semio artifact marker, which beats sources that moved on since the build or are not attested at all.
  * `environment` chooses the language of a source refusal (both when it chooses none) and, through
  * {@link STALE_COMPONENT_POLICY_ENV}, whether a `stale` module is served with its notice kept as `detail`
- * (a build pinned to an admitted source snapshot on a live shared tree) instead of being refused. */
+ * (a build pinned to an admitted source snapshot on a live shared tree) instead of being refused. A `stale` module whose changed sources include host-guest contract sources is `incompatible` under every policy.
+ * @see ../../🔌️plugin/🖨️describe/🏷️component-receipt/🤝️host-guest-contract/🧬️schema/🔣️.json */
 export function preparedComponentVerdict(facts: PreparedComponentFacts, environment: Readonly<Record<string, string | undefined>> = process.env): PreparedComponentVerdict {
   if (!facts.directoryPresent) return { pluginId: facts.pluginId, kind: "unstaged", detail: "no staged module directory" };
   if (facts.descriptorPluginId === undefined) return { pluginId: facts.pluginId, kind: "incomplete", detail: "no readable 🔣️.json descriptor" };
@@ -174,6 +176,7 @@ export function preparedComponentVerdict(facts: PreparedComponentFacts, environm
   if (!facts.bridgePresent) return { pluginId: facts.pluginId, kind: "incomplete", detail: "no module bridge" };
   if (!facts.artifactMarkerPresent) return { pluginId: facts.pluginId, kind: "incomplete", detail: "no .semio-artifact.json marker" };
   const source = facts.sourceVerdict ?? { kind: "unattested", reason: "receipt-missing" };
+  if (source.kind === "stale" && source.contractChangedCount > 0) return { pluginId: facts.pluginId, kind: "incompatible", detail: hostGuestContractNoticeV1(source.contractChangedCount, source.contractChanged[0]!, environment) };
   if (source.kind === "stale" && staleComponentPolicyV1(environment) === "serve") return { pluginId: facts.pluginId, kind: "prepared", detail: componentSourceVerdictNoticeV1(source, environment) };
   if (source.kind !== "current") return { pluginId: facts.pluginId, kind: source.kind, detail: componentSourceVerdictNoticeV1(source, environment) };
   return { pluginId: facts.pluginId, kind: "prepared" };

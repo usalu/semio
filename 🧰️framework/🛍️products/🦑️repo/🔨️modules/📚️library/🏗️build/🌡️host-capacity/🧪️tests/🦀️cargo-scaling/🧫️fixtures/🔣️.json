@@ -25,8 +25,8 @@
   {"name": "admits a pinned fleet command with only orchestration room", "parallelismArgs": ["--offload=pin:test-worker", "--parallelism", "1"], "localParallelism": 1}
  ],
  "queuedFleetRuns": [
-  {"name": "hands a queued Cargo command to the fleet once the door refuses and the fleet has headroom", "hostAvailableMegabytes": 2748, "outcome": "fleet", "probeQueueLengths": [0]},
-  {"name": "explicit distribution overrides the ambient never mode", "hostAvailableMegabytes": 2748, "outcome": "fleet", "probeQueueLengths": [0], "offloadMode": "distribute", "ambientOffloadMode": "never"},
+  {"name": "hands a queued Cargo command to the fleet once the door refuses and the fleet has headroom", "hostAvailableMegabytes": 3800, "outcome": "fleet", "probeQueueLengths": [0]},
+  {"name": "explicit distribution overrides the ambient never mode", "hostAvailableMegabytes": 3800, "outcome": "fleet", "probeQueueLengths": [0], "offloadMode": "distribute", "ambientOffloadMode": "never"},
   {"name": "retains cancellation while the fleet table is being read", "hostAvailableMegabytes": 2400, "outcome": "cancelled", "probeQueueLengths": [0]},
   {"name": "keeps an admitted local grant even when the fleet becomes eligible", "hostAvailableMegabytes": 2400, "outcome": "local", "probeQueueLengths": [0]},
   {"name": "keeps the explicit never mode local without probing fleet eligibility", "hostAvailableMegabytes": 2400, "outcome": "local", "probeQueueLengths": [], "offloadMode": "never", "ambientOffloadMode": "distribute"}

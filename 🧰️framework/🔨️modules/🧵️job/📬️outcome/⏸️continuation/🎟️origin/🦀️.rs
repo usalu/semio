@@ -57,7 +57,7 @@ impl OriginalJobReturnOrigin{
   let loan=self.source.returning.as_mut().ok_or_else(||ValueError::invariant("retained original source return"))?;if !loan.terminal_is_empty(){return loan.close_step(cx.original_source_parent()?,cx)}crate::close_original_retained_step(cx,RetirementDemand{depth:1,..Default::default()},|_|{self.source.returning.take();self.receiver.source=None;self.receiver.source_ready=false;self.receiver.closing=false;RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(metadata())),work:1}})
  }
 }
-impl Drop for OriginalJobReturnOrigin{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original receiving owner requires same-source funded close");}}
+impl Drop for OriginalJobReturnOrigin{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"original receiving owner requires same-source funded close");}}
 
 /// 📬️ See `README.md`.
 pub struct OriginalJobReturnReceiver{source_ready:bool,source:Option<OriginIdentity>,closing:bool,frame:Option<Box<OriginalReturnFrame>>,credit:Option<OriginalReturnClaimCredit>,witness:Option<OriginalReturnWitness>,continuation:Option<OriginalJobContinuation>,outcome:Option<JobOutcomeDescriptor>}

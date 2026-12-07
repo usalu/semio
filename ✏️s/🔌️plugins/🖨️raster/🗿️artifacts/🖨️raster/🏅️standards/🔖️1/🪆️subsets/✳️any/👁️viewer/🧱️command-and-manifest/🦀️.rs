@@ -3,22 +3,45 @@
 use super::*;
 
 //#region 🔖️Command
-/// 👁️ The viewer declares no actions (no utilities, no mutations), so its typed command channel has
-/// exactly one inert variant — real per-command payload modules the way `✏️editor/🎮️commands/*` carries
-/// them would be pure ceremony for a surface that never dispatches anything through `handle`. Derives
-/// `Default` (`#[default]` on the sole variant) — required by `artifact_app_laws::assert_viewer_never_mutates`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ViewerCamera { pub camera: semio_s_artifact_raster_raster_model::RasterCamera }
+
+#[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ViewerZoom { pub zoom: f64 }
+
+#[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ViewerViewport { pub width: f64, pub height: f64 }
+
+#[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
+#[value(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ViewerRecenter { pub target_window_id: String, pub x: f64, pub y: f64 }
+
+/// 🧭️ Read-only navigation commands carry only window configuration changes.
+#[derive(Clone, Debug, PartialEq, Default, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_value::RetireOwned)]
+#[value(tag = "kind", rename_all = "kebab-case")]
 pub enum RasterViewCommand {
     #[default]
     Noop,
+    Camera(ViewerCamera),
+    Zoom(ViewerZoom),
+    Viewport(ViewerViewport),
+    Recenter(ViewerRecenter),
+}
+
+impl RasterViewCommand {
+    pub fn command_id(&self) -> &'static str {
+        match self { Self::Noop => "noop", Self::Camera(_) => "setCamera", Self::Zoom(_) => "setCameraZoom", Self::Viewport(_) => "setCompositeViewport", Self::Recenter(_) => "recenterComposite" }
+    }
 }
 
 impl protocol::OpBinary for RasterViewCommand {
-    fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {
-        Ok(Vec::new())
-    }
-    fn decode_op(_bytes: &[u8]) -> Result<Self, protocol::ProtocolError> {
-        Ok(RasterViewCommand::Noop)
+    fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> { Ok(semio_framework_pack_json::to_json_string(self).into_bytes()) }
+    fn decode_op(bytes: &[u8]) -> Result<Self, protocol::ProtocolError> {
+        let text = std::str::from_utf8(bytes).map_err(|error| protocol::ProtocolError::Malformed { what: "viewer command", offset: 0, detail: error.to_string() })?;
+        semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| protocol::ProtocolError::Malformed { what: "viewer command", offset: 0, detail: error.to_string() })
     }
 }
 
@@ -32,5 +55,11 @@ pub fn create_raster_viewer() -> semio_plugin::AppDefinition {
         .window_kind_def(composite::definition())
         .window_kind_def(navigator::definition())
         .default_layout(view::layout())
+        .command(semio_plugin::CommandDefinition { in_palette: false, ..semio_plugin::CommandDefinition::bounded_catalog("recenterComposite", semio_ui_locale::LocalizedLabel::native("Recenter Image", "Bild zentrieren"), "view", semio_plugin::ActionKind::View) })
+        .action_interactive_job("recenterComposite", semio_framework::InteractiveJobClassification::Migrated)
+        .utility(semio_plugin::UtilityDefinition { category: Some(semio_plugin::UtilityCategory::Utilities), allows_actions_while_active: true, ..semio_plugin::UtilityDefinition::new("panCanvas", semio_ui_locale::LocalizedLabel::native("Pan", "Verschieben"), "hand") })
+        .window_kind_utilities(composite::RASTER_VIEW_WINDOW_COMPOSITE, vec!["panCanvas".into()])
+        .window_kind_utilities(navigator::RASTER_VIEW_WINDOW_NAVIGATOR, vec!["panCanvas".into()])
+        .window_kind_initial_utility(composite::RASTER_VIEW_WINDOW_COMPOSITE, "panCanvas")
         .build_definition()
 }

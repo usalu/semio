@@ -1,0 +1,7 @@
+# Focused CLI Build Footprint
+
+The pinned generator ran under the ordinary 768 MiB host grant. The 200 ms process-tree sampler observed a maximum aggregate RSS of 192,048 KiB during compilation and 38,320 KiB during execution. The current generator output SHA-256 is `474c14a2f8274c2ef8abb99dcbf5d157e1440591d149906eae489a20c9165131`. Independent comparison against the live registry renderer matched all 48 catalogue pages. The process samples and measurements are in `🗑️generated/routes/focus-generate-only-process-tree.jsonl`.
+
+A separate link-only attempt using the older prototype test library exited on Rust extern resolution before Apple's linker started. Its measured aggregate RSS peak of 179,280 KiB describes that failed frontend attempt. The standalone dependency probe confirmed the physical split Cargo archive carries a stub and needs its companion `.rmeta`.
+
+The successor focused recipe matched the current locked binary and library graph to the real 4068 compiler artifacts. Compilation remained queued and never emitted a successful library or final linker memory sample. The coordinated canonical Mac release attests the same two entrypoint owners and catalogue generator. The redundant queued focus was retired to allow that release to acquire its ordinary 2,048 MiB top-level reservation. There is no measured successful standalone CLI compiler peak to support reducing the prior focused reservation.

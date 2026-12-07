@@ -185,7 +185,7 @@ fn process3d_context_menu_items(registry: &AppActionRegistry, view_state: &semio
     let menu = Menu::of(registry, view_state).command("addStep");
     let selected_step = selected_ids.first().is_some_and(|id| doc.step_payloads.iter().any(|step| &step.id == id));
     let menu = if selected_step { menu.destructive_command("removeSelectedStep") } else { menu };
-    menu.separator().action("undo").action("redo").build()
+    menu.separator().command("undo").command("redo").build()
 }
 
 #[path = "🧵️retained-commands/🦀️.rs"]

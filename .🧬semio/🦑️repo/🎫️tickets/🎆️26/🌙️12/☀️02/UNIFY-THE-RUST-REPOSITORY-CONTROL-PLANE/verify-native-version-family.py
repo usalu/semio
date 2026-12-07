@@ -21,7 +21,7 @@ marker, probe = proof["marker"], proof["probe"]
 setup = root/"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup"
 table = json.loads((setup/"🔣️.json").read_bytes())
 law = json.loads((setup/"📋️report/🧪️tests/native-version.json").read_bytes())
-rows = {row["id"]: row for row in table["tools"] if row["id"] in law["selected"]}
+rows = {row["id"]: row for row in table["tools"] if row["id"] in law["selected"] and row["locate"][0].get("family") == "native"}
 toolchains = json.loads(proof["toolchains"].read_bytes())
 
 
@@ -130,7 +130,7 @@ def main():
             report.append({"case":"one bad receipt does not suppress later rows","exit":actual.returncode})
 
             gate, env, calls, _ = prepare(scratch/"mixed", "en")
-            actual = run("en", env, "ninja", "python")
+            actual = run("en", env, "ninja", "bazel")
             assert marker not in actual.stderr and not calls.exists(), (actual.stdout,actual.stderr[-8000:])
             assert b"door.runtime" in actual.stderr
             fixture.check_clean(gate, env)

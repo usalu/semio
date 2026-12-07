@@ -111,6 +111,7 @@ self.addEventListener("message", async (event) => {
     if (actors.get(actorId) !== actor || actor.disposeRequested) throw new Error("actor-lifecycle.activation-mismatch");
     switch (kind) {
       case "turn": {
+        if (actor.terminalPoll) throw new Error("actor-poll.terminal");
         faultPhase = (actor.turns ?? 0) === 0 ? "first-step" : "turn";
         actor.turns = (actor.turns ?? 0) + 1;
         const admitted = spliceInstanceOpenAssets(actor, msg.events);
@@ -217,6 +218,7 @@ self.addEventListener("message", async (event) => {
         reply(requestId, await actor.api.codec(msg.request), undefined, beat("turn-step"));
         break;
       case "frame": {
+        if (actor.terminalPoll && (msg.frame?.kind === "Grant" || msg.frame?.kind === "Envelope")) throw new Error("actor-poll.terminal");
         const result = interpretFrame(msg.frame, actorId);
         if (result.action === "register") {
           reply(requestId, undefined);
@@ -258,6 +260,7 @@ self.addEventListener("message", async (event) => {
     const terminalActor = !retryableLifecycle && (kind === "turn" || kind === "frame") && requestActor && actors.get(actorId) === requestActor && requestActor.activationGeneration === msg.activationGeneration && requestActor.api.isTerminalPollError?.(error)
       ? { actorId, activationGeneration: requestActor.activationGeneration }
       : undefined;
+    if (terminalActor) requestActor.terminalPoll = true;
     replyError(requestId, error, msg.events, retryableLifecycle, terminalActor);
     const traced = actors.get(actorId);
     if (!retryableLifecycle && typeof traced?.api?.guestTrace === "function") {

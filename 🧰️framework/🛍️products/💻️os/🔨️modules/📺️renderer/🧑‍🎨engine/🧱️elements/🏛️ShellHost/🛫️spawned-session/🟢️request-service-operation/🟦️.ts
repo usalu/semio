@@ -1,3 +1,4 @@
+import { parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 /** 🟢️ The request service operation phase of useSpawnedSession. */
 import { DOCUMENT_SERVICE_TOPIC_V1 } from "@semio-tech/framework/inference/service";
 import { admitDocumentServiceWireDeclarationV1 } from "@semio-tech/framework/inference/service/io";
@@ -130,7 +131,10 @@ export function useRequestServiceOperationState({ documentServices, loadedPlugin
     const primary = shellStateRef.current.pluginRuntime.session;
     if (!primary || !current()) return;
     const source = entry.session;
-    const live = sameBrowserActorProgramV1(primary, source) ? primary : { ...source, viewState: spawnedProgramViewStateV1(primary.viewState, source.app) };
+    const binding = parsePanelState(primary.viewState)?.spawnedApps.find(candidate => candidate.pluginId === source.pluginId && candidate.appId === source.app.id && candidate.instanceId === source.instanceId);
+    const workspace = binding ? core.spawnedWorkspacesRef.current.read(binding) : undefined;
+    if (!sameBrowserActorProgramV1(primary, source) && !workspace) return;
+    const live = sameBrowserActorProgramV1(primary, source) ? primary : { ...source, viewState: spawnedProgramViewStateV1(primary.viewState, source.app, workspace!.activeModeId) };
     const dirty = browserActorWindowConfigDispatchUiScopeV1(result, actionId);
     if (effects.length > 0 || dirty.kind !== "none") await core.applyHostEffectsRef.current(effects, live, dirty, effectOwner);
   }, [applyHistoryPatch, core.isCurrentEffectOwner]);

@@ -1,4 +1,4 @@
-use crate::repo_cli::{machine_state, run_record::Run, script_runtime::{namespace::bounded_file, observe_cancellation}, version};
+use crate::repo_cli::{run_record::Run, script_runtime::{namespace::bounded_file, observe_cancellation}, version};
 use semio_framework_process_stdio::WorkerOutput;
 use semio_framework_repo_library_build_graph::{pinned_snapshot, public_catalogue, TaskInputSelection};
 use serde_json::Value;

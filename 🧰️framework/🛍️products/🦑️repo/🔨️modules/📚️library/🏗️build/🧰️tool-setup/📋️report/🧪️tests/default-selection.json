@@ -1,0 +1,35 @@
+{
+  "order": [
+    "bun",
+    "node",
+    "rustup",
+    "rust",
+    "node-native-core",
+    "go",
+    "uv",
+    "python",
+    "python-oracle",
+    "micromamba",
+    "dotnet",
+    "cmake",
+    "ninja",
+    "wasm-opt",
+    "tectonic",
+    "wasm-pack",
+    "wasm-bindgen",
+    "trunk",
+    "cargo-nextest",
+    "cargo-llvm-cov",
+    "chromium",
+    "bazel"
+  ],
+  "omitted": {
+    "linux": [
+      "micromamba"
+    ],
+    "darwin": [],
+    "win32": [
+      "micromamba"
+    ]
+  }
+}

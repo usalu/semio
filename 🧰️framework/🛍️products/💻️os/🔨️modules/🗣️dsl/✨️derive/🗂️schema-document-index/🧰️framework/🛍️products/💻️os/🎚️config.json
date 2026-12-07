@@ -1,0 +1,30 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/💻️os/🎚️config",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/os/config/mutation/admit-local-document/schema.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/📥️admit-local-document/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/mutation/attach-local-folder/schema.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/📎️attach-local-folder/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/mutation/change-merge-policy/schema.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/🛡️change-merge-policy/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/mutation/clear-default-app/schema.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/🧹clear-default-app/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/mutation/detach-local-folder/schema.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/✂️detach-local-folder/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/mutation/retire-local-document/schema.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/📤️retire-local-document/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/mutation/set-appearance/schema.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/🌗️set-appearance/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/mutation/set-custom-driver/schema.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/🚗️set-custom-driver/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/mutation/set-custom-theme/schema.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/🎨️set-custom-theme/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/mutation/set-default-app/schema.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/📌️set-default-app/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/mutation/set-driver/schema.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/🕹️set-driver/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/mutation/set-keybinding-override/schema.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/⌨️set-keybinding-override/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/mutation/set-layout/schema.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/📐️set-layout/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/mutation/set-locale/schema.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/🗣️set-locale/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/mutation/set-named-layout/schema.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/🗂️set-named-layout/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/mutation/set-operation-reveal-delay/schema.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/⏳️set-operation-reveal-delay/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/mutation/set-terminology/schema.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/📖️set-terminology/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/mutation/set-theme/schema.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/🖼️set-theme/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/mutation/sign-in/schema.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/🪪️sign-in/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/mutation/sign-out/schema.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/🚪️sign-out/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/mutation/ui-preferences.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/🎨️ui-preferences/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/mutations.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🧬️mutations/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/opening.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/config/ui-preferences.json": "🧰️framework/🛍️products/💻️os/🎚️config/🧬️schema/🎨️ui-preferences/🔣️.json"
+  }
+}

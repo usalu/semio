@@ -11,9 +11,7 @@ import {
   cleanDedupePreferDeepest,
   cleanDiscoverTicketFolders,
   cleanDiscoverTicketRoots,
-  cleanGitignoredMapForTicketRoots,
   cleanOversizedIgnoredRemovals,
-  cleanPathBytes,
   cleanTicketGeneratedOutputRemovals,
   cleanCollectRustIncrementalRemovals,
 } from "../🔍️candidate-discovery/🟦️.ts";
@@ -24,7 +22,6 @@ import {
   cleanIntersectsProtected,
   cleanIsInsideTicketGeneratedOutput,
   cleanIsNativeImagePath,
-  cleanIsProtected,
   cleanOpenTicketGeneratedOutputProtection,
   cleanProjectRemovals,
   cleanProtectedPrefixes,
@@ -69,15 +66,8 @@ export function runWorkspaceClean(root: string, dry: boolean, rustIncrementalMax
   pending.push(...cleanCollectRootTransient(root, protectedPrefixes));
   pending.push(...cleanCollectWindowsIllegal(root, protectedPrefixes));
   pending.push(...cleanOversizedIgnoredRemovals(root, protectedPrefixes));
-  const gitignoredMap = cleanGitignoredMapForTicketRoots(root, ticketRoots);
   for (const ticketFolder of ticketFolders) {
     pending.push(...cleanTicketGeneratedOutputRemovals(root, ticketFolder, protectedPrefixes));
-    if (cleanIsProtected(ticketFolder, protectedPrefixes)) continue;
-    const gitignored = gitignoredMap.get(resolve(ticketFolder)) ?? [];
-    for (const abs of gitignored) {
-      if (!existsSync(abs) || cleanIntersectsProtected(abs, protectedPrefixes)) continue;
-      pending.push({ kind: "gitignore", path: relative(root, abs), bytes: cleanPathBytes(abs) });
-    }
   }
   pending.push(...cleanBuildArtifactRemovals(root, protectedPrefixes));
   pending.push(...cleanCollectRustIncrementalRemovals(root, rustIncrementalMaxBytes));

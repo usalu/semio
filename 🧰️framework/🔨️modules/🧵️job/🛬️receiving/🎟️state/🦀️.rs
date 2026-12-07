@@ -83,7 +83,7 @@ impl OriginalDecodeState{
  /// 🫙️ Every original decoder recipient has closed and its consuming receipt has been removed.
  pub fn terminal_is_empty(&self)->bool{self.receipt.is_none()&&self.recipient.terminal_is_empty()&&self.work_issuer.is_none()&&!self.construction_issuer.has_live_actions()}
 }
-impl Drop for OriginalDecodeState{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"original Job decoder requires funded recipient and scalar closure");}}
+impl Drop for OriginalDecodeState{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"original Job decoder requires funded recipient and scalar closure");}}
 #[cfg(test)]
 #[path="../🧪️tests/🔬️custody/🦀️.rs"]
 mod tests;

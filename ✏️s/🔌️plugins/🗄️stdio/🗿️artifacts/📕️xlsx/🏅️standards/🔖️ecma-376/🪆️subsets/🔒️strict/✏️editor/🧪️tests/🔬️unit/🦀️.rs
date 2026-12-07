@@ -158,3 +158,12 @@ fn retained_array_worker_uses_editor_admission() {
     let wire = protocol::OpBinary::encode_op(&command).unwrap();
     assert!(matches!(work.original_wire_demands(&wire, wire.len()), Ok(Some(_))));
 }
+
+#[semio_framework_async_macros::async_test]
+async fn worksheet_navigator_and_grid_are_distinct_registered_windows() {
+    let definition = create_xlsx_strict_editor();
+    for id in ["framework.window.tree", "framework.window.table"] {
+        let window = definition.window_kinds.iter().find(|window| window.id == id).expect("separate worksheet window is registered");
+        assert!(window.interactions.iter().any(|interaction| interaction.as_str() == "worksheets"));
+    }
+}

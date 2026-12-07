@@ -232,8 +232,24 @@ type ProjectedDeadlineV1={deadlineEpochMilliseconds:number;started:number;initia
 type Birth=Scope&{waitedAtStart:number;invocation:IssuedScriptInvocationV1;envelope:ScriptProcessEnvelope;projectedWires:Map<string,{envelope:ScriptProcessEnvelope;deadline:ProjectedDeadlineV1|null}>};
 type ControlScope=Scope&{waitedAtStart:number;birth:Birth;invocation:IssuedScriptInvocationV1;signal:AbortSignal;started:number;requestedMilliseconds:number;command:string;deadlineEpochMilliseconds:number|null;parentControl?:ControlScope;progress?:ProgressDeadlineV1;units?:number;follows?:ControlScope};
 type ResourceActivity=Parameters<ResourceLeaseControl["publish"]>[0];
-const resourceActivity=new AsyncLocalStorage<{scope:ControlScope;observe:(progress:ResourceActivity)=>void;live:boolean}>();
-const containedResourceContext=new AsyncLocalStorage<ControlScope>();
+/** 🗃️ Every issuance table of this process, created once under a process-wide key: the issuing instance of a control and any other copy of this module (a source snapshot loaded into the same process, a test runner's own module graph) read and write the same tables, so a control issued by one copy is never refused by another and the birth of the process is received once. */
+const createIssuanceV1=()=>({
+ resourceActivity:new AsyncLocalStorage<{scope:ControlScope;observe:(progress:ResourceActivity)=>void;live:boolean}>(),
+ containedResourceContext:new AsyncLocalStorage<ControlScope>(),
+ invocations:new WeakMap<ScriptInvocation,Birth>(),
+ controls:new WeakMap<ResourceLeaseControl,ControlScope>(),
+ context:new AsyncLocalStorage<ScriptInvocation>(),
+ signalScopes:new WeakMap<ScriptInvocation,SignalScope>(),
+ invocationCapacityV1:new AsyncLocalStorage<InvocationCapacityFrameV1>(),
+ projectedChildDeadlines:new WeakMap<ControlScope,{deadline:ProjectedDeadlineV1;maximumMilliseconds:number}>(),
+ renewableCleanups:new Set<PhysicalCleanupScope>(),
+ cleanups:new WeakMap<AcceptedPhysicalCleanupV1,PhysicalCleanupScope>(),
+ physicalCleanupBirthContext:new AsyncLocalStorage<PhysicalCleanupBirthFrame>(),
+ physicalCleanupContext:new AsyncLocalStorage<PhysicalCleanupFrame>()
+});
+const issuanceV1=((holder)=>(holder[Symbol.for("semio.issuanceTables.v1")]??=createIssuanceV1())as ReturnType<typeof createIssuanceV1>)(globalThis as unknown as Record<symbol,unknown>);
+const{resourceActivity}=issuanceV1;
+const{containedResourceContext}=issuanceV1;
 
 /** 👂️ Observes completed activity publications from this issued control and its descendants while the callback is live. */
 export async function withIssuedResourceActivityV1<T>(control:ResourceLeaseControl,observe:(progress:ResourceActivity)=>void,body:()=>Promise<T>):Promise<T>{
@@ -242,7 +258,7 @@ export async function withIssuedResourceActivityV1<T>(control:ResourceLeaseContr
  try{return await resourceActivity.run(frame,body);}finally{frame.live=false;}
 }
 let received=false;
-const invocations=new WeakMap<ScriptInvocation,Birth>(),controls=new WeakMap<ResourceLeaseControl,ControlScope>(),context=new AsyncLocalStorage<ScriptInvocation>();
+const{invocations,controls,context}=issuanceV1;
 const scope=(parent?:Scope):Scope=>({live:true,accepting:true,pending:new Set(),failures:[],retirements:new Set(),...(parent?{parent}:{})});
 /** 🚪️ A refusal that only reports an owner already closed by an earlier failure; it never names the failure itself. */
 /** ⌛️ The loan of a holder that stopped making observable progress inside its window ran out (also a physical body reaching its cutoff, or a caller-named finite budget such as a native build deadline); its failure belongs to the caller that awaits the holder (an advisory holder such as the telemetry sampler skips it) and never poisons the shared owner, so a successful run stays successful. */
@@ -464,7 +480,7 @@ export function withContainedIssuedResourceControlV1<T>(control:ResourceLeaseCon
 /** 🛟️ Registers accepted asynchronous custody before its first physical effect and through close. */
 export function withIssuedResourceOperationV1<T>(control:ResourceLeaseControl,run:()=>Promise<T>):Promise<T>{requireIssuedResourceControlV1(control);const original=controls.get(control)!;admit(original.invocation,original);return track(original,run);}
 type SignalScope={parent:ScriptInvocation;additionalSignal:AbortSignal;stopped:boolean};
-const signalScopes=new WeakMap<ScriptInvocation,SignalScope>();
+const{signalScopes}=issuanceV1;
 /** 🔗️ Retains narrowed cancellation through callback and accepted-child settlement. */
 export function withScriptInvocationSignalV1<T>(invocation:ScriptInvocation,additionalSignal:AbortSignal,run:(invocation:IssuedScriptInvocationV1)=>Promise<T>):Promise<T>{
  return withInvocationSignalV1(invocation,additionalSignal,run,false);
@@ -500,7 +516,7 @@ export function scriptProcessEnvironment(envelope: ScriptProcessEnvelope, enviro
 }
 
 type InvocationCapacityFrameV1={birth:Birth;environment:Readonly<Record<string,string>>;live:boolean;ready?:Promise<void>};
-const invocationCapacityV1=new AsyncLocalStorage<InvocationCapacityFrameV1>();
+const{invocationCapacityV1}=issuanceV1;
 function invocationCapacityFrameV1(invocation:ScriptInvocation):InvocationCapacityFrameV1|undefined{const frame=invocationCapacityV1.getStore();let ancestor:Scope|undefined=birthOf(invocation);while(ancestor&&ancestor!==frame?.birth)ancestor=ancestor.parent;return frame?.live&&ancestor===frame.birth?frame:undefined;}
 function capacityFieldsV1(environment:Readonly<Record<string,string>>):Readonly<Record<string,string>>{return Object.freeze(Object.fromEntries(Object.entries(environment).filter(([key])=>key.startsWith("SEMIO_HOST_CAPACITY_"))));}
 /** 🎟️ Binds an admitted capacity envelope to invocation descendants without mutating the process environment. */
@@ -526,7 +542,7 @@ export function scriptInvocationEnvironment(invocation: ScriptInvocation, enviro
 function projectedDeadlineV1(deadlineEpochMilliseconds:number):ProjectedDeadlineV1{return{deadlineEpochMilliseconds,started:performance.now(),initialMilliseconds:deadlineEpochMilliseconds-Date.now(),waitedAtStart:admissionWaitedMillisecondsV1()};}
 function projectedRemainingV1(deadline:ProjectedDeadlineV1):number{return creditedDeadlineRemainingV1(Math.min(deadline.deadlineEpochMilliseconds-Date.now(),deadline.initialMilliseconds-(performance.now()-deadline.started)),admissionWaitedMillisecondsV1()-deadline.waitedAtStart);}
 function rememberProjectedEnvelopeV1(birth:Birth,envelope:ScriptProcessEnvelope):void{const wire=JSON.stringify(envelope);if(!birth.projectedWires.has(wire))birth.projectedWires.set(wire,{envelope,deadline:envelope.deadlineEpochMilliseconds===null?null:projectedDeadlineV1(envelope.deadlineEpochMilliseconds)});}
-const projectedChildDeadlines=new WeakMap<ControlScope,{deadline:ProjectedDeadlineV1;maximumMilliseconds:number}>();
+const{projectedChildDeadlines}=issuanceV1;
 /** ⚙️ Projects the immutable maximum while the live caller retains renewable idle and cancellation supervision. */
 export function scriptResourceProcessEnvironmentV1(control:ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>):Record<string,string|undefined>{
  requireIssuedResourceControlV1(control);const owner=controls.get(control)!,available=remaining(owner,true),original=owner.birth.envelope;let carried=original,carriedRemaining=Infinity;const suppliedWire=environment[SCRIPT_PROCESS_INVOCATION_ENV];if(suppliedWire!==undefined){const issued=owner.birth.projectedWires.get(suppliedWire);if(issued){carried=issued.envelope;carriedRemaining=issued.deadline===null?Infinity:projectedRemainingV1(issued.deadline);}else try{const candidate=readScriptProcessEnvelope(JSON.parse(suppliedWire),Date.now());if(candidate.policy.owner===original.policy.owner){carried=candidate;carriedRemaining=candidate.deadlineEpochMilliseconds===null?Infinity:candidate.deadlineEpochMilliseconds-Date.now();}}catch{}}
@@ -538,7 +554,7 @@ export function scriptResourceProcessEnvironmentV1(control:ResourceLeaseControl,
 
 const physicalCleanupOperationLimits=Object.freeze({...cleanupSchema.definitions.OperationProtocol.const});
 type PhysicalCleanupScope={live:boolean;started:number;maximumMilliseconds:number|null;deadlineEpochMilliseconds:number|null;facts:AcceptedPhysicalCleanupFactsV1;body:ControlScope;bodyController:AbortController;cleanupController:AbortController;stopBodyTimer?:()=>void;stopWholeTimer?:()=>void;begin?:Promise<void>;phase:"body"|"cleanup";cleanupAccepting:boolean;cleanupPending:Set<Promise<unknown>>;cleanupFailures:unknown[];cleanupAccepted:number;cleanupRefusal?:Promise<never>;renewal?:{begun:number};settlement:Promise<void>;settle():void};
-const renewableCleanups=new Set<PhysicalCleanupScope>();
+const{renewableCleanups}=issuanceV1;
 /** 🔭️ Records one observable progress event for the process watchdog and renews every ordinary cleanup that is still inside its progress deadline. */
 function noteProgressV1():void{noteScriptProcessProgressV1();for(const accepted of renewableCleanups)renewAcceptedPhysicalCleanupV1(accepted);}
 function renewAcceptedPhysicalCleanupV1(accepted:PhysicalCleanupScope):void{
@@ -550,7 +566,7 @@ function renewAcceptedPhysicalCleanupV1(accepted:PhysicalCleanupScope):void{
 /** 🛰️ Reports one observable progress event of the exact accepted cleanup, such as a lease wait that polls its queue. */
 export function noteAcceptedPhysicalCleanupProgressV1(token:AcceptedPhysicalCleanupV1):void{renewAcceptedPhysicalCleanupV1(cleanupOf(token));}
 type PhysicalCleanupBirthFrame={enrollment:AcceptedPhysicalCleanupV1;parent?:PhysicalCleanupBirthFrame};
-const cleanups=new WeakMap<AcceptedPhysicalCleanupV1,PhysicalCleanupScope>(),physicalCleanupBirthContext=new AsyncLocalStorage<PhysicalCleanupBirthFrame>();
+const{cleanups,physicalCleanupBirthContext}=issuanceV1;
 function cleanupOf(token:AcceptedPhysicalCleanupV1):PhysicalCleanupScope{const accepted=cleanups.get(token);if(!accepted?.live||!accepted.body.birth.live)throw Error("Live accepted physical cleanup enrollment required");return accepted;}
 /** 🖥️ Accepts fixed terminal cleanup before effects, carving finite bodies or retaining an ordinary body's Original. The body is funded from the nonrenewable maximum only: a renewable idle window of the caller keeps supervising the body through its parent chain and is renewed by declared lease waits, so it is never frozen into a fixed body cutoff that a long wait for a reader of the destination would exhaust. */
 export function withAcceptedPhysicalCleanupV1<T>(control:ResourceLeaseControl,request:PhysicalCleanupRequestV1,run:AcceptedPhysicalCleanupBodyV1<T>):Promise<T>{
@@ -569,7 +585,7 @@ export function beginAcceptedPhysicalCleanupV1(token:AcceptedPhysicalCleanupV1):
 /** ⏱️ Checks only the accepted cleanup phase and its whole-operation deadline: fixed for a finite body, renewed by observable progress up to the policy maximum for an ordinary one. */
 export function checkAcceptedPhysicalCleanupV1(token:AcceptedPhysicalCleanupV1):number{const accepted=cleanupOf(token);if(accepted.phase!=="cleanup"||accepted.deadlineEpochMilliseconds===null||accepted.maximumMilliseconds===null)throw Error("Accepted physical body must stop before cleanup");accepted.facts.cleanupSignal.throwIfAborted();const remaining=Math.min(accepted.deadlineEpochMilliseconds-Date.now(),accepted.maximumMilliseconds-(performance.now()-accepted.started));if(remaining<=0)throw Error("Original physical cleanup deadline exhausted");return remaining;}
 type PhysicalCleanupFrame={enrollment:AcceptedPhysicalCleanupV1;live:boolean;accepting:boolean;pending:Set<Promise<unknown>>;failures:unknown[];closing?:Promise<void>};
-const physicalCleanupContext=new AsyncLocalStorage<PhysicalCleanupFrame>();
+const{physicalCleanupContext}=issuanceV1;
 /** 🔚️ Joins the current accepted cleanup descendants before its real resource owner releases custody. */
 export function closeAcceptedPhysicalCleanupChildrenV1(token:AcceptedPhysicalCleanupV1):Promise<void>{cleanupOf(token);const frame=physicalCleanupContext.getStore();if(!frame||frame.enrollment!==token||!frame.live)throw Error("Actual live cleanup operation frame required");if(frame.closing)return frame.closing;frame.accepting=false;frame.closing=observe((async()=>{while(frame.pending.size)await Promise.allSettled([...frame.pending]);if(frame.failures.length)throw frame.failures[0];})());return frame.closing;}
 /** 🗑️ Enrolls finite cleanup work before effects and joins every actual accepted descendant without a new control. */
@@ -589,4 +605,4 @@ export function requireAcceptedPhysicalCleanupControlV1(token:AcceptedPhysicalCl
 export function requireIssuedResourceControlDescendantV1(ancestor:ResourceLeaseControl,control:ResourceLeaseControl):void{requireIssuedResourceControlV1(ancestor);requireIssuedResourceControlV1(control);const expected=controls.get(ancestor)!,policy=schema.definitions.ControlDescendant.const;if(!policy.includeSelf||!policy.liveIssuance||policy.restrictionEquivalence)throw Error("Closed actual control lineage policy required");for(let row:ControlScope|undefined=controls.get(control);row;row=row.parentControl)if(row===expected)return;throw Error("Exact issued resource control descendant required");}
 
 /** 📣️ Publishes the members the lazy lease bridge calls under a process-wide key, so a lease module that a test runner loaded through its own module graph reaches the routing instance that issued the controls and not a second copy with an empty issuance table. */
-(globalThis as unknown as Record<symbol,unknown>)[Symbol.for("semio.issuedRouting.v1")]=Object.freeze({readIssuedResourceControlCapabilitiesV1,requireIssuedResourceControlV1,requireAcceptedPhysicalCleanupDescendantV1,requireAcceptedPhysicalCleanupControlV1,checkAcceptedPhysicalCleanupV1,noteAcceptedPhysicalCleanupProgressV1,readAcceptedPhysicalCleanupV1,requireIssuedResourceControlRefinementV1,requireIssuedResourceControlDescendantV1,withAcceptedPhysicalCleanupOperationV1,closeAcceptedPhysicalCleanupChildrenV1,withRequestedIssuedResourceControlV1});
+(globalThis as unknown as Record<symbol,unknown>)[Symbol.for("semio.issuedRouting.v1")]??=Object.freeze({readIssuedResourceControlCapabilitiesV1,requireIssuedResourceControlV1,requireAcceptedPhysicalCleanupDescendantV1,requireAcceptedPhysicalCleanupControlV1,checkAcceptedPhysicalCleanupV1,noteAcceptedPhysicalCleanupProgressV1,readAcceptedPhysicalCleanupV1,requireIssuedResourceControlRefinementV1,requireIssuedResourceControlDescendantV1,withAcceptedPhysicalCleanupOperationV1,closeAcceptedPhysicalCleanupChildrenV1,withRequestedIssuedResourceControlV1});

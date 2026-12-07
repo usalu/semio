@@ -1,14 +1,16 @@
 /** 🔒️ Contract: a snapshot is sealed self-consistent. A Cargo lockfile that lags its manifests is refreshed offline inside the staged copy, so the snapshot digest holds the refreshed lockfile, the live lockfile keeps its bytes and the capture needs no restart; a lockfile that cannot be settled fails a strict capture before any grant is waited for. Roots come from a shared JSON fixture and an independent Python oracle.
  * @see ../🧬️schema/🔣️.json */
 import{expect,test}from"bun:test";
+import Ajv from"ajv";
 import{createHash}from"node:crypto";
 import{mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync}from"node:fs";
-import{dirname,join}from"node:path";
+import{join}from"node:path";
 import{requireTestToolV1}from"../../../../🧪️testing/🧰️toolchain/🟦️.ts";
 import{captureCheckoutSnapshotV1,verifyCheckoutSnapshotV1}from"../../🟦️.ts";
-import{ensureCargoLockV1,type CargoLockPortV1}from"../../../../🦀️cargo-workspace/🔒️lock/🟦️.ts";
-import{settleSnapshotCargoLocksV1,snapshotLockRootsV1,strictSnapshotLockSettlerV1,type SnapshotLockEnsureV1}from"../🟦️.ts";
+import{settleSnapshotCargoLocksV1,snapshotLockRootsV1,stagedCargoLockEnsurerV1,strictSnapshotLockSettlerV1,scopedSnapshotLockRootsV1,type SnapshotLockEnsureV1}from"../🟦️.ts";
 import fixture from"./🔣️.json"with{type:"json"};
+import scoped from"./scoped.json"with{type:"json"};
+import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 
 const sha=(text:string)=>createHash("sha256").update(text).digest("hex");
 const manifestText="[package]\nname=\"a\"\nversion=\"2.0.0\"\n",staleLock="# lock for 1.0.0\n",currentLock="# lock for "+sha(manifestText)+"\n";
@@ -20,19 +22,15 @@ test("workspace roots equal the independent python oracle",()=>{
 });
 
 /** A scripted Cargo: the probe passes only for a lockfile that names the manifest bytes, the refresh writes that lockfile into the folder it is asked about. */
-const scriptedEnsure=(calls:string[]):SnapshotLockEnsureV1=>({manifest,report,language})=>{
- const lock=join(dirname(manifest),"Cargo.lock"),port:CargoLockPortV1={
-  async run(args){
+const scriptedEnsure=(calls:string[]):SnapshotLockEnsureV1=>stagedCargoLockEnsurerV1(async(args,cwd,signal)=>{
+   signal.throwIfAborted();
+   const manifest=join(cwd,"Cargo.toml"),lock=join(cwd,"Cargo.lock");
    calls.push(args[0]!);
    if(args[0]==="locate-project")return{status:0,stdout:manifest+"\n",stderr:""};
    if(args[0]==="update"&&args.includes("--locked"))return readFileSync(lock,"utf8")===currentLock?{status:0,stdout:"",stderr:""}:{status:101,stdout:"",stderr:"error: the lock file needs to be updated but --locked was passed"};
    if(args[0]==="update"){writeFileSync(lock,"# lock for "+sha(readFileSync(manifest,"utf8"))+"\n");return{status:0,stdout:"",stderr:""};}
    return{status:1,stdout:"",stderr:"unexpected"};
-  },
-  async tryHold(){return{release:()=>undefined};},async pause(){},report,
- };
- return ensureCargoLockV1({workspaceRoot:dirname(manifest),manifest,receiptDirectory:null,language,offline:true,force:false},port);
-};
+});
 
 const workspace=(lock:string)=>{
  const output=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!output)throw Error("Ticket output required");
@@ -86,3 +84,25 @@ test("a capture settles by default and the default leaves a lock-free tree byte-
   expect(typeof strictSnapshotLockSettlerV1).toBe("function");
  }finally{rmSync(base,{recursive:true,force:true});}
 },30000);
+
+test("scoped settlement roots agree with the independent fixture oracle and conservatively fall back",async()=>{
+ const validate=new Ajv({strict:false}).compile({...schema,$ref:"#/definitions/ScopedFixture"});
+ expect(validate(scoped),JSON.stringify(validate.errors)).toBe(true);
+ const oracle=JSON.parse(Bun.spawnSync([requireTestToolV1("python"),"-I",join(import.meta.dir,"scoped-oracle.py"),join(import.meta.dir,"scoped.json")]).stdout.toString());
+ const actual=await Promise.all(scoped.map(row=>scopedSnapshotLockRootsV1({stage:"/stage",files:row.files,signal:new AbortController().signal,manifests:row.manifests,workspaceManifest:(_stage,manifest)=>row.owners[manifest as keyof typeof row.owners]})));
+ expect(actual).toEqual(oracle);
+ expect(actual).toEqual(scoped.map(row=>row.roots));
+});
+
+test("scoped settlement invokes only the selected resolvers while default covers the full roster",async()=>{
+ const row=scoped.find(row=>row.id==="wide workspace roster")!,signal=new AbortController().signal;
+ const run=async(useScope:boolean)=>{
+  const calls:string[]=[],start=performance.now();
+  await settleSnapshotCargoLocksV1({stage:import.meta.dir,files:row.files,signal,language:"en",ensure:async({manifest})=>{calls.push(manifest);await new Promise(resolve=>setTimeout(resolve,10));return "current";},...(useScope?{scope:{manifests:row.manifests,workspaceManifest:(_stage:string,manifest:string)=>row.owners[manifest as keyof typeof row.owners]}}:{})});
+  return {calls,ms:performance.now()-start};
+ };
+ const all=await run(false),selected=await run(true);
+ expect(all.calls).toHaveLength(24);
+ expect(selected.calls.map(path=>path.split(/[\\/]/u).slice(-2,-1)[0]).sort()).toEqual(row.roots);
+ console.log(`synthetic lock settlement: ${all.calls.length} calls ${all.ms.toFixed(1)} ms; scoped ${selected.calls.length} calls ${selected.ms.toFixed(1)} ms`);
+});

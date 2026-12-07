@@ -59,6 +59,7 @@ semio-s-artifact-bim-model-gestures = { path = "../../🪆️subsets/✳️any/�
 semio-s-artifact-bim-model-inferences = { path = "../../🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-interaction = { path = "../../🪆️subsets/✳️any/✏️editor/🕹️interaction/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-io = { path = "../../🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust" }
+semio-s-artifact-bim-model-ifc-2x3-stdio = { path = "../../🪆️subsets/✳️any/🚪️io/📤️export/🏗️ifc/🧱️codec/🏭️stdio-2x3/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-kit = { path = "../../🪆️subsets/✳️any/✏️editor/🧰️kit/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-modify = { path = "../../🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧙️modify/📦️packages/🦀️rust" }
 semio-s-artifact-bim-model-move-storey = { path = "../../🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️move-storey/📦️packages/🦀️rust" }
@@ -75,8 +76,6 @@ semio-s-artifact-bim-model-tests = { path = "../../🪆️subsets/✳️any/🧬
 semio-s-artifact-bim-model-viewer = { path = "../../🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-contract = { workspace = true }
 semio-s-artifact-stdio-gltf-model = { workspace = true }
-semio-s-artifact-stdio-ifc-2x3-base = { workspace = true }
-semio-s-artifact-stdio-ifc-2x3-base-model = { workspace = true }
 semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-svg = { workspace = true }
 semio-s-artifact-stdio-xml = { workspace = true }

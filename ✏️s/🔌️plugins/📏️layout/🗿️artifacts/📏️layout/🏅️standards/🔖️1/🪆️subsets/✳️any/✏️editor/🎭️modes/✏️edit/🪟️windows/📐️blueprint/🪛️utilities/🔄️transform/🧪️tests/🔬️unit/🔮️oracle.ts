@@ -3,7 +3,6 @@ import { expect, test } from "bun:test";
 import { mat2d, vec2 } from "gl-matrix";
 import isEqual from "lodash/isEqual";
 import reduce from "lodash/reduce";
-import sum from "lodash/sum";
 import fixture from "./🔣️.json";
 
 for (const row of fixture.cases) {
@@ -14,7 +13,7 @@ for (const row of fixture.cases) {
       ? openingScope
       : [row.page ?? "page-1", row.target ?? "frame-1", row.tail[0], row.pivot ?? 0];
     const factors = [Number(row.open[1]), ...(row.tail === null ? [] : [Number(row.tail[1])])];
-    const net = kind === "scale" ? reduce(factors, (product, factor) => product * factor, 1) : sum(factors);
+    const net = reduce(factors, (_previous, current) => current, 0);
     const moves = kind === "scale" ? net > 0 && net !== 1 : net !== 0;
     const eligible = row.phase === "commit" && !row.locked && !row.missing && (row.revision ?? "rev-1") === "rev-1";
     expect(eligible && isEqual(openingScope, tailScope) && moves ? net : null).toBe(row.committed);

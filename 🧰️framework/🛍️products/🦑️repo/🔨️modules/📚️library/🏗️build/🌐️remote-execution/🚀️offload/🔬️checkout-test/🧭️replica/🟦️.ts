@@ -6,7 +6,7 @@ import {storeGateV1} from "../../../../../../../../../🔨️modules/📁️file
 import {resolve} from "node:path";
 import {readAttestationV1} from "../../../../../../🤝️shared-worktree/🩺️attest/🟦️.ts";
 import {readFleetMachineV1} from "../../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
-import {collectReadyWorkersV1,readNamedReadyWorkerV1,type ReadyWorkerRowV1} from "../../../🛰️sidecar/🚦️ready/🩺️workers/🟦️.ts";
+import {collectReadyWorkersV1,hasStoredWorkersV1,readNamedReadyWorkerV1,type ReadyWorkerRowV1} from "../../../🛰️sidecar/🚦️ready/🩺️workers/🟦️.ts";
 import observation from "./🧬️schema/🔣️.json" with {type:"json"};
 import {CHECKOUT_TEST_POLICY_V1,checkoutReadyPlatformV1,checkoutTestCoversV1,type CheckoutTestCutV1,type CheckoutExecutionPlatformV1} from "../📐️policy/🟦️.ts";
 
@@ -65,11 +65,14 @@ export function fleetCheckoutReplicaV1(root:string,now:()=>number=Date.now,reade
   }
   const stop=new AbortController();
   let snapshot:readonly ReadyWorkerRowV1[]|undefined;
-  await collectReadyWorkersV1({store,nowMs:now(),...reader===undefined?{}:{executable:reader},signal:AbortSignal.any([signal,stop.signal]),
+  await collectReadyWorkersV1({store,nowMs:now(),...selected===undefined?{}:{onlyOrigin:selected},...reader===undefined?{}:{executable:reader},signal:AbortSignal.any([signal,stop.signal]),
    publish:()=>{},ready:(rows,complete)=>{if(complete)snapshot=rows;stop.abort();}});
   signal.throwIfAborted();
   if(snapshot===undefined)throw incomplete("cause.unanswered");
-  if(snapshot.length===0)throw incomplete("cause.empty");
+  if(snapshot.length===0){
+   if(selected!==undefined&&reader===undefined&&hasStoredWorkersV1(store))return [];
+   throw incomplete("cause.empty");
+  }
   return selected===undefined?snapshot:snapshot.filter(row=>row.origin===selected);
  };
  return Object.freeze({
@@ -113,7 +116,7 @@ export async function awaitCheckoutRevisionV1(input:Readonly<{replica:CheckoutTe
    if(wait===0||now()+poll>until)return last;
    await sleep(poll,signal);
   }
- },{cancelled,milliseconds:wait===0?Math.max(1,poll):wait});
+ },{cancelled,milliseconds:wait===0?Math.max(CHECKOUT_TEST_POLICY_V1.wait.passMilliseconds,poll):wait});
  cancelled.throwIfAborted();
  return phase.kind==="done"?phase.value:last;
 }

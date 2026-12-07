@@ -4,6 +4,17 @@ use super::*;
 
 //#region ShellInput
 impl<'ctx> PointerCtx<'ctx> {
+    pub fn canvas_edit_allowed(&self, window_id: &str) -> bool {
+        let Some(session) = self.docs.session.as_ref() else { return false };
+        let Some(kind_id) = self.dock.live_window_kind_id(session, window_id) else { return false };
+        let Some(kind) = session.app.window_kinds.iter().find(|kind| kind.id == kind_id) else { return false };
+        semio_framework::resolve_window_actions(&session.app, kind).iter().any(|action| action.id == "canvasPointerDown")
+    }
+
+    pub fn canvas_edit_allowed_at(&self, x: f32, y: f32, input: &InputState<ActionDescriptor>) -> bool {
+        input.hit_at(x, y).and_then(|hit| self.input.retained_canvas2d_hit_window(hit, x, y)).is_some_and(|(window_id, _)| self.canvas_edit_allowed(&window_id))
+    }
+
     pub async fn handle_accessibility_event(&mut self, target: &ui_render::AccessibilityTarget, event: &ui_render::AccessibilityEvent, input: &mut InputState<ActionDescriptor>) -> Result<bool, String> {
         if target.window_id != semio_renderer_wgpu_ui_engine_dump::chrome_ledger::SHELL_CHROME_ACCESSIBILITY_WINDOW_ID {
             let event = match event {
@@ -357,6 +368,10 @@ impl<'ctx> PointerCtx<'ctx> {
         pointer_id: ui_render::PointerId,
         input: &mut InputState<ActionDescriptor>,
     ) -> Result<(), String> {
+        let denied_canvas_edit = down && input.hit_at(x, y).is_some_and(|hit| self.input.retained_canvas2d_hit_window(hit, x, y).is_some_and(|(owner, _)| owner == window_id))
+            && !self.canvas_edit_allowed(window_id)
+            && button != 1
+            && !(button == 0 && semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_canvas_pan_utility_at(window_id, x - body.x, y - body.y));
         debug_log(&format!("[TRACE] wgpu-shell retained press window={window_id} kind={kind:?} down={down} action={:?}", action.as_ref().map(|descriptor| descriptor.action.clone())));
         if let Some((local_x, local_y)) = self.input.pending_row_menu.take() {
             self.open_context_menu(body.x + local_x, body.y + local_y, None).await;
@@ -367,7 +382,7 @@ impl<'ctx> PointerCtx<'ctx> {
             self.dock.dock.sync_active_window(&owner);
             self.windows.active_window_id = Some(owner);
         }
-        if retained_router_owns_pointer(kind) {
+        if retained_router_owns_pointer(kind) && !denied_canvas_edit {
             let event = if down {
                 semio_ui_wgpu_events::UiEvent::PointerDown { x: x - body.x, y: y - body.y, button: retained_pointer_button(button), modifiers: retained_event_modifiers(input) }
             } else {

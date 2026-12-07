@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"outcome":"ready","stop":false,"publish":true},{"outcome":"ready","stop":true,"publish":false},{"outcome":"dead","stop":false,"publish":false},{"outcome":"timeout","stop":false,"publish":false}]}

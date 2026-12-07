@@ -224,5 +224,37 @@
         }
       ]
     }
+  ],
+  "toolTransitions": [
+    {
+      "kind": "press",
+      "toolId": "paintBrush",
+      "expected": "paintBrush"
+    },
+    {
+      "kind": "set",
+      "toolId": "paintBrush",
+      "expected": "paintBrush"
+    },
+    {
+      "kind": "set",
+      "toolId": "paintEraser",
+      "expected": "paintEraser"
+    },
+    {
+      "kind": "press",
+      "toolId": "paintEraser",
+      "expected": null
+    },
+    {
+      "kind": "set",
+      "toolId": "paintBrush",
+      "expected": "paintBrush"
+    },
+    {
+      "kind": "set",
+      "toolId": "",
+      "expected": null
+    }
   ]
 }

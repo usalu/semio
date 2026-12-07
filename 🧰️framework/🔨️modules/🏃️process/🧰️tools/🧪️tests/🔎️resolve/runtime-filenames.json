@@ -1,0 +1,9 @@
+[
+  {"filename":"bun","matched":true},
+  {"filename":"bun.exe","matched":true},
+  {"filename":"bun.EXE","matched":true},
+  {"filename":"bun.ExE","matched":true},
+  {"filename":"bun.exe.old","matched":false},
+  {"filename":"bunéxe","matched":false},
+  {"filename":"other.EXE","matched":false}
+]

@@ -81,6 +81,7 @@ test("the final fleet opportunity is bounded and a claimed remote result survive
 });
 
 test("the deadline retains the broker's actionable refusal context",async()=>{
- const result=await settleRefusedUnitV1({...ports(),first:{status:75,stderr:"compiler needs 6144 MiB; grant allows 4096 MiB"},startedAt:0,maximumWaitMilliseconds:10,now:()=>10});
- expect(result).toEqual({status:75,stderr:"compiler needs 6144 MiB; grant allows 4096 MiB"});
+ const first={status:75,stderr:"compiler needs 6144 MiB; grant allows 4096 MiB"};
+ const result=await settleRefusedUnitV1({...ports(),first,startedAt:0,maximumWaitMilliseconds:10,now:()=>10});
+ expect(result).toEqual(first);
 });

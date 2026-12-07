@@ -212,6 +212,58 @@ type ClipboardJob = semio_ui_wgpu_hosting::host::ClipboardIoJob;
 type ClipboardSession = semio_framework_job_worker::WorkerJobSession<ClipboardJob>;
 
 #[cfg(all(not(target_arch="wasm32"),not(any(test, feature = "testkit"))))]
+#[derive(Default)]
+struct ClipboardReadCopy {
+    text: String,
+    utf8: semio_ui_wgpu_hosting::host::ClipboardUtf8Page,
+    page: usize,
+    offset: usize,
+    malformed: bool,
+}
+
+#[cfg(all(not(target_arch="wasm32"),not(any(test, feature = "testkit"))))]
+enum ClipboardTextReceive { Pending, Ready, Malformed }
+
+#[cfg(all(not(target_arch="wasm32"),not(any(test, feature = "testkit"))))]
+impl ClipboardReadCopy {
+    fn receive(&mut self, source: semio_ui_wgpu_hosting::host::ClipboardTextPayload<'_>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ClipboardTextReceive, semio_framework_job::OriginalTurnFailure> {
+        use ClipboardTextReceive::{Malformed, Pending, Ready};
+        if self.malformed { return Ok(Malformed); }
+        let Some(page) = source.page(self.page) else {
+            return Ok(if self.text.len() == source.len() && self.utf8.finish().is_ok() { Ready } else { Malformed });
+        };
+        let grant = cx.retained_grant();
+        if cx.should_yield() || grant.maximum_items == 0 || grant.maximum_depth == 0 {
+            return Ok(Pending);
+        }
+        let carry = self.utf8.pending_bytes();
+        let metadata = std::mem::size_of::<bool>();
+        let limit = grant.maximum_copy_bytes.saturating_sub(carry).saturating_sub(metadata).min(4096);
+        if grant.maximum_copy_bytes < metadata { return Ok(Pending); }
+        let count = (page.len() - self.offset).min(limit);
+        if count == 0 && self.offset != page.len() {
+            return Ok(Pending);
+        }
+        let start = self.offset;
+        let end = start + count;
+        let copied = if count == 0 { metadata } else { count + carry + metadata };
+        cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copied, ..Default::default() })?;
+        cx.consume_fuel(1);
+        if self.utf8.append(&page[start..end], &mut self.text).is_err() {
+            self.malformed = true;
+            return Ok(Pending);
+        }
+        if end == page.len() {
+            self.page += 1;
+            self.offset = 0;
+        } else {
+            self.offset = end;
+        }
+        Ok(Pending)
+    }
+}
+
+#[cfg(all(not(target_arch="wasm32"),not(any(test, feature = "testkit"))))]
 struct MountedClipboardIo {
     invocation:ClipboardInvocationInput,
     job:Option<ClipboardJob>,
@@ -220,7 +272,7 @@ struct MountedClipboardIo {
     admission:semio_framework_job_worker::WorkerJobSessionAdmission<ClipboardJob, ClipboardSession>,
     session:Option<ClipboardSession>,
     pub outcome:Option<semio_framework_job_worker::WorkerJobOutcome<ClipboardJob>>,
-    pub copied:Option<String>,
+    copied: Option<ClipboardReadCopy>,
     delivered:bool,
     closing:bool,
 }
@@ -258,6 +310,10 @@ pub fn deliver_clipboard_recipient(recipient:&semio_ui_wgpu_input::ClipboardInte
         semio_ui_wgpu_input::ClipboardIntentRecipient::Window(window)=>match result{Ok(Some(semio_ui_wgpu_hosting::host::ClipboardContent::Text(text)))=>UI_ENGINE.with(|cell|{let mut engine=cell.borrow_mut();let commands=engine.dispatch_event(window,semio_ui_wgpu_events::UiEvent::Paste{text});engine.enqueue_async_commands(commands)}),Err(fault)=>input.record_action_fault(fault),_=>{}},
         semio_ui_wgpu_input::ClipboardIntentRecipient::Text{slot,generation}=>complete_pending_native_text_editor_clipboard(PendingNativeTextEditorClipboardToken{slot:*slot,generation:*generation},result),
         semio_ui_wgpu_input::ClipboardIntentRecipient::Ink{slot,generation}=>complete_pending_native_ink_clipboard(PendingNativeInkClipboardToken{slot:*slot,generation:*generation},result),
+        semio_ui_wgpu_input::ClipboardIntentRecipient::Workspace(token)=>{
+            let result = match result { Ok(Some(semio_ui_wgpu_hosting::host::ClipboardContent::Text(text))) => Ok(Some(text)), Ok(None) => Ok(None), Ok(Some(_)) => Err(semio_ui_action::BoundedActionFault::Structure), Err(fault) => Err(fault) };
+            input.record_workspace_clipboard_result(*token, result).expect("validated workspace clipboard recipient");
+        },
     }
 }
 
@@ -342,8 +398,15 @@ pub fn pump_clipboard_io_one(input:&mut semio_ui_wgpu_input::InputState<ActionDe
                 if cancel.terminal_is_empty() { owner.parameter_cancel=None; }
                 return Ok(true);
             }
-            let release=match &owner.invocation.recipient{semio_ui_wgpu_input::ClipboardIntentRecipient::Write(window)|semio_ui_wgpu_input::ClipboardIntentRecipient::Window(window)=>window.capacity(),_=>0}+owner.copied.as_ref().map_or(0,String::capacity);
-            if release>0{let grant=cx.retained_grant();if grant.maximum_items==0||grant.maximum_depth<2||grant.maximum_release_bytes<release{return Ok(true)}drop(std::mem::replace(&mut owner.invocation.recipient,semio_ui_wgpu_input::ClipboardIntentRecipient::Write(String::new())));drop(owner.copied.take());cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,released_bytes:release,..Default::default()})?;cx.consume_fuel(1);return Ok(true)}
+            let release=match &owner.invocation.recipient{semio_ui_wgpu_input::ClipboardIntentRecipient::Write(window)|semio_ui_wgpu_input::ClipboardIntentRecipient::Window(window)=>window.capacity(),_=>0}+owner.copied.as_ref().map_or(0, |copy| copy.text.capacity());
+            if release>0{let grant=cx.retained_grant();if grant.maximum_items==0||grant.maximum_depth<2||grant.maximum_release_bytes<release{return Ok(true)}if matches!(&owner.invocation.recipient,semio_ui_wgpu_input::ClipboardIntentRecipient::Write(_)|semio_ui_wgpu_input::ClipboardIntentRecipient::Window(_)){drop(std::mem::replace(&mut owner.invocation.recipient,semio_ui_wgpu_input::ClipboardIntentRecipient::Write(String::new())))}drop(owner.copied.take());cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,released_bytes:release,..Default::default()})?;cx.consume_fuel(1);return Ok(true)}
+            if !owner.delivered { if let semio_ui_wgpu_input::ClipboardIntentRecipient::Workspace(token) = &owner.invocation.recipient {
+                if token.source != owner.invocation.source || !input.accepts_workspace_clipboard_result(*token) { return Err(clipboard_refusal("workspace clipboard recipient is stale")); }
+                let bytes=std::mem::size_of::<Option<semio_ui_wgpu_input::WorkspaceClipboardResult>>();let grant=cx.retained_grant();
+                if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Ok(true)}
+                cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);
+                input.record_workspace_clipboard_result(*token,Err(semio_ui_action::BoundedActionFault::Structure)).expect("validated workspace clipboard recipient");owner.delivered=true;return Ok(true)
+            }}
             if !owner.invocation.original.terminal_is_empty(){let parent=cx.original_source_parent()?;let _=owner.invocation.original.close_step(parent,cx)?;return Ok(true)}
             if cx.retained_grant().maximum_items==0||cx.retained_grant().maximum_depth==0{return Ok(true)}cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,..Default::default()})?;cx.consume_fuel(1);slot.mounted=None;return Ok(true)
         }
@@ -377,12 +440,53 @@ pub fn pump_clipboard_io_one(input:&mut semio_ui_wgpu_input::InputState<ActionDe
             let terminal=outcome.outcome_descriptor().unwrap().is_terminal();let acknowledged=outcome.acknowledge_outcome(cx)?;if !acknowledged{return Ok(true)}let original=owner.outcome.take().unwrap();if terminal{original.begin_close();owner.closing=true;}else if let Err(original)=original.resume(){owner.outcome=Some(original);return Err(clipboard_refusal("clipboard acknowledged original yield remains checked out"))}return Ok(true)
         }
         if !owner.delivered{
+            let workspace_bytes = if let semio_ui_wgpu_input::ClipboardIntentRecipient::Workspace(token) = &owner.invocation.recipient {
+                if token.source != owner.invocation.source || !input.accepts_workspace_clipboard_result(*token) { return Err(clipboard_refusal("workspace clipboard recipient is stale")); }
+                std::mem::size_of::<Option<semio_ui_wgpu_input::WorkspaceClipboardResult>>()
+            } else { 0 };
             let Some(view)=outcome.outcome()?else{let original=owner.outcome.take().unwrap();if let Err(original)=original.resume(){owner.outcome=Some(original);return Err(clipboard_refusal("clipboard yielding original outcome refused resumption"))}return Ok(true)};
-            let result=match &view{semio_framework_job::JobOutcomeView::Yield{..}=>{let acknowledged=outcome.acknowledge_outcome(cx)?;if !acknowledged{return Ok(true)}let original=owner.outcome.take().unwrap();if let Err(original)=original.resume(){owner.outcome=Some(original);return Err(clipboard_refusal("clipboard acknowledged yield refused original resumption"))}return Ok(true)},semio_framework_job::JobOutcomeView::Complete{..}=>{
-                match semio_ui_wgpu_hosting::host::ClipboardIoJob::read_candidate(&view){Some(semio_ui_wgpu_hosting::host::ClipboardContentBorrow::Text(text))=>{
-                    let grant=cx.retained_grant();if owner.copied.is_none(){if grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_capacity_bytes<text.len(){return Ok(true)}let copied=String::with_capacity(text.len());let capacity=copied.capacity();cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,retained_capacity_bytes:capacity,..Default::default()})?;cx.consume_fuel(1);owner.copied=Some(copied);return Ok(true)}
-                    let copied=owner.copied.as_mut().unwrap();if copied.len()<text.len(){let grant=cx.retained_grant();let mut end=(copied.len()+grant.maximum_copy_bytes).min(text.len());while !text.is_char_boundary(end){end-=1}let bytes=end-copied.len();if grant.maximum_items==0||grant.maximum_depth==0||bytes==0{return Ok(true)}copied.push_str(&text[copied.len()..end]);cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);return Ok(true)}Ok(Some(semio_ui_wgpu_hosting::host::ClipboardContent::Text(owner.copied.take().unwrap())))},Some(semio_ui_wgpu_hosting::host::ClipboardContentBorrow::ImageRgba8{..})=>Err(semio_ui_action::BoundedActionFault::Structure),None=>Ok(None)}},_=>Err(semio_ui_action::BoundedActionFault::Structure)};
-            if cx.retained_grant().maximum_items==0||cx.retained_grant().maximum_depth==0{return Ok(true)}deliver_clipboard_recipient(&owner.invocation.recipient,result,input);owner.delivered=true;cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,..Default::default()})?;cx.consume_fuel(1);return Ok(true)
+            if cx.retained_grant().maximum_items == 0 || cx.retained_grant().maximum_depth == 0 || cx.retained_grant().maximum_copy_bytes < workspace_bytes { return Ok(true); }
+            let result = match &view {
+                semio_framework_job::JobOutcomeView::Yield { .. } => {
+                    let acknowledged = outcome.acknowledge_outcome(cx)?;
+                    if !acknowledged { return Ok(true); }
+                    let original = owner.outcome.take().unwrap();
+                    if let Err(original) = original.resume() {
+                        owner.outcome = Some(original);
+                        return Err(clipboard_refusal("clipboard acknowledged yield refused original resumption"));
+                    }
+                    return Ok(true);
+                }
+                semio_framework_job::JobOutcomeView::Complete { output, .. } => {
+                    match semio_ui_wgpu_hosting::host::ClipboardIoJob::read_candidate(&view) {
+                        Some(semio_ui_wgpu_hosting::host::ClipboardContentBorrow::Text(text)) => {
+                            if owner.copied.is_none() {
+                                if cx.should_yield() || cx.retained_grant().maximum_capacity_bytes < text.len() { return Ok(true); }
+                                let mut copied = ClipboardReadCopy::default();
+                                copied.text.try_reserve_exact(text.len()).map_err(|_| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::AllocationFailed, "clipboard text receiver allocation failed"))?;
+                                let capacity = copied.text.capacity();
+                                owner.copied = Some(copied);
+                                cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, retained_capacity_bytes: capacity, ..Default::default() })?;
+                                cx.consume_fuel(1);
+                                return Ok(true);
+                            }
+                            match owner.copied.as_mut().unwrap().receive(text, cx)? {
+                                ClipboardTextReceive::Pending => return Ok(true),
+                                ClipboardTextReceive::Ready => Ok(Some(semio_ui_wgpu_hosting::host::ClipboardContent::Text(owner.copied.take().unwrap().text))),
+                                ClipboardTextReceive::Malformed => Err(semio_ui_action::BoundedActionFault::Structure),
+                            }
+                        }
+                        None if output.is_none() => Ok(None),
+                        _ => Err(semio_ui_action::BoundedActionFault::Structure),
+                    }
+                }
+                _ => Err(semio_ui_action::BoundedActionFault::Structure),
+            };
+            cx.consume_retained(semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: workspace_bytes, ..Default::default() })?;
+            cx.consume_fuel(1);
+            deliver_clipboard_recipient(&owner.invocation.recipient, result, input);
+            owner.delivered = true;
+            return Ok(true);
         }
         let acknowledged=outcome.acknowledge_outcome(cx)?;if acknowledged{owner.outcome.take().unwrap().begin_close();owner.closing=true;}Ok(true)
     })

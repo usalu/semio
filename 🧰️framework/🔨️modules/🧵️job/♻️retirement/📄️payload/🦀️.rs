@@ -36,7 +36,7 @@ impl JobOutcomeSlot {
 
 impl Default for JobOutcomeSlot { fn default() -> Self { Self::empty() } }
 impl std::fmt::Debug for JobOutcomeSlot { fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { formatter.debug_struct("JobOutcomeSlot").field("original", &self.original()).finish() } }
-impl Drop for JobOutcomeSlot { fn drop(&mut self) { assert!(std::thread::panicking() || self.is_empty(), "job outcome slot abandoned its original carrier"); } }
+impl Drop for JobOutcomeSlot { fn drop(&mut self) { semio_framework_trace::assert_terminal_or_failed(self.is_empty(),"job outcome slot abandoned its original carrier"); } }
 
 /// 🛟️ See `README.md`.
 pub struct JobPayloadSlot { pub(super) original: MaybeUninit<RetainedJobPayload>, pub(super) present: bool }
@@ -60,7 +60,7 @@ impl JobPayloadSlot {
     }
 }
 impl std::fmt::Debug for JobPayloadSlot{fn fmt(&self,formatter:&mut std::fmt::Formatter<'_>)->std::fmt::Result{formatter.debug_struct("JobPayloadSlot").field("original",&self.original()).finish()}}
-impl Drop for JobPayloadSlot{fn drop(&mut self){assert!(std::thread::panicking()||self.is_empty(),"job payload slot abandoned its original carrier");}}
+impl Drop for JobPayloadSlot{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.is_empty(),"job payload slot abandoned its original carrier");}}
 
 /// ⛽️ Pays the one counted unit a terminal slot spends removing its own metadata, so its reported work equals its performed receipt.
 fn pay_metadata_removal(effect:&mut semio_framework_value_retained_clone::RetainedAllocationEffect<'_>)->Result<bool,RetainedWorkOutcome>{let remaining=effect.remaining_work_units().map_err(|error|RetainedWorkOutcome{result:Err(error),work:0})?;if remaining<1{return Ok(false)}match effect.performed(1){Ok(true)=>Ok(true),Ok(false)=>Err(RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::WorkLimit,"job payload metadata removal exceeded its original Work grant")),work:1}),Err(error)=>Err(RetainedWorkOutcome{result:Err(error),work:0})}}

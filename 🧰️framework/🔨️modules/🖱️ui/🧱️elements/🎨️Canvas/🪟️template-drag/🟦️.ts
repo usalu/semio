@@ -94,4 +94,5 @@ export function windowTemplatePaletteTreeDragController(): TreeDragAndDropContro
 export interface WindowTemplateDropPayload {
   readonly windowKindId: string;
   readonly templateId?: string;
+  readonly ownerKey?: string;
 }

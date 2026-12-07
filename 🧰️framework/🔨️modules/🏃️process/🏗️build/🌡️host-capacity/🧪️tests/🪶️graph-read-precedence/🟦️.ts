@@ -8,7 +8,7 @@ const policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity),now=1_000_000_00
 const host=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:100,openFilesMaximum:100000,attachedImages:0,compressedMegabytes:0} as HostSampleV1);
 const ramping=(id:string,megabytes:number):HostGrantV1=>({id,operation:"run-many",jobs:1,cpu:1,reservedMegabytes:megabytes,admittedAtMs:now-5000,observedMegabytes:100,pid:100,bootAtMs:0,label:"run-many"} as HostGrantV1);
 const request=(id:string,operation:string,megabytes:number,over:Partial<HostRequestV1>={}):HostRequestV1=>({id,operation,priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,label:operation,...over} as HostRequestV1);
-const waiting=(row:HostRequestV1,waitedMilliseconds:number,pid:number):HostWaiterV1=>({arrivedAtMs:now-waitedMilliseconds,pid,request:row});
+const waiting=(row:HostRequestV1,waitedMilliseconds:number,pid:number):HostWaiterV1=>({arrivedAtMs:now-waitedMilliseconds,pid,startMs:1,request:row});
 const read=(minimum:number|undefined,priority:"batch"|"interactive"="interactive")=>request("read","graph-plan",5918,{priority,retainReservation:true,...minimum===undefined?{}:{minimumMegabytes:minimum,floorMegabytes:Math.min(2048,minimum)}});
 const ahead=waiting(request("ahead","run-many",2663),policy.wait.headOfLineMilliseconds!+60000,501);
 const decide=(readRequest:HostRequestV1,waited:number,available=5100)=>decideHostCapacityV1(policy,host(available),[ramping("held",2663)],[ahead,waiting(readRequest,waited,502)],now).decisions.find(row=>row.id==="read")!;

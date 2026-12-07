@@ -1,5 +1,0 @@
-[
-  {"inherited":null,"selected":"generations/one/repo"},
-  {"inherited":"bin/repo","selected":"generations/two/repo"},
-  {"inherited":"generations/previous/repo","selected":"generations/current/repo"}
-]

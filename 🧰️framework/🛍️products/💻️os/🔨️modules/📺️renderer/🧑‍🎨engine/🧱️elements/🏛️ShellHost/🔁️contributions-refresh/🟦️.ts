@@ -17,7 +17,7 @@ import {
   resolveExternalSlots,
   hasExternalSlots,
   retireContributorInstances,
-  partitionRefreshWindowInstancesV1,
+  windowLayoutWindowIdsV1,
   type BuiltNode,
   type UiDirtyScope
 } from "@semio-tech/framework";
@@ -46,7 +46,9 @@ import {
   mergeRecordPreservingIdentity,
   mergeUiDirtyScopeV1,
   preserveJsonIdentity,
-  sessionWindowInstances
+  sessionWindowInstances,
+  partitionSessionWindows,
+  mountedFocusWindowId
 } from "../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 // #endregion 🔌️Adapters
 import { retireSkippedWindowBodies } from "../🪟️mounted-window-refresh/🟦️.ts";
@@ -197,7 +199,9 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
               console.error(`[os-shell] ${deferredEffects.length} deferred effect(s) for "${receiver.pluginId}" dropped: no live session`);
               return;
             }
-            const target = contributionsReceiverSessionV1(receiver, live);
+            const binding = core.spawnedAppsRef.current.find(entry => entry.pluginId === receiver.pluginId && entry.appId === receiver.app.id && entry.instanceId === receiver.instanceId);
+            const workspace = binding ? core.spawnedWorkspacesRef.current.read(binding) : undefined;
+            const target = contributionsReceiverSessionV1(receiver, live, workspace);
             void core.applyHostEffects(deferredEffects, target, { kind: "full" }, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1(`[os-shell] contributions re-arm of "${receiver.pluginId}" #${receiver.instanceId} failed`));
           }),
       });
@@ -218,8 +222,9 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
 
   /** 🪟️ The window ids the CURRENT mode layout mounts — assigned every render from
    * `effectiveModeLayout` (declared far below, where the layout itself is resolved). A refresh pass
-   * asks the guest only for these; see {@link partitionRefreshWindowInstancesV1}. */
+   * asks the guest only for these; see {@link partitionSessionWindows}. */
   const mountedWindowIdsRef = useRef<ReadonlySet<string>>(new Set<string>());
+  const mountedWindowOwnersRef = useRef<ReadonlyMap<string, symbol>>(new Map());
   /** 🪟️ Windows a pass skipped because the layout did not mount them. The effect beside
    * `effectiveModeLayout` fetches any of these the moment the layout DOES mount them, so a mode switch
    * that races a refresh cannot leave a freshly mounted pane on a pending body. */
@@ -250,6 +255,9 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
       const layoutSeed = isSessionSwitch ? applyFrameworkLayoutSeed(nextSession.app.defaultLayout, withLocalizedWindowKindLabels(nextSession.app.windowKinds), appLabelsOverlay, uiTerminology, uiLocale) : undefined;
       const extraInstancesForFetch = extraInstancesOverride ?? layoutSeed?.extraInstances ?? extraWindowInstancesRef.current;
       const windowInstances = sessionWindowInstances(nextSession.app, extraInstancesForFetch);
+      const mountedIds = layoutSeed ? windowLayoutWindowIdsV1(layoutSeed.modeLayout) : mountedWindowIdsRef.current;
+      const { fetched: fetchWindowInstances, skipped: unmountedWindowInstances } = partitionSessionWindows(windowInstances, mountedIds);
+      const addressedWindow = fetchWindowInstances.find((instance) => instance.id === nextSession.viewState.windowId);
       dispatch({
         type: "SET_WINDOW_UI_BY_WINDOW_ID",
         value: (current) =>
@@ -264,15 +272,16 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
         locale: uiLocale,
         terminology: uiTerminology,
         sessionIdentity: identityRef.current ? { userId: identityRef.current.userId, displayName: identityRef.current.displayName } : undefined,
-        windowInstances: windowInstances.map((instance) => ({ id: instance.id, windowKindId: instance.windowKindId })),
+        windowInstances: fetchWindowInstances.map((instance) => ({ id: instance.id, windowKindId: instance.windowKindId })),
+        windowId: addressedWindow?.id,
+        activeWindowKindId: addressedWindow?.windowKindId,
         activeUtilityByWindowId: buildActiveUtilityByWindowId(activeUtilityByWindowIdRef.current),
-        toolRunTraceCursorByWindowId: toolRunTraceCursorViewState(windowInstances.map((instance) => instance.id)),
+        toolRunTraceCursorByWindowId: toolRunTraceCursorViewState(fetchWindowInstances.map((instance) => instance.id)),
         activeUtilityId: undefined,
-        focusedWindowId: activeWindowIdRef.current ?? undefined,
+        focusedWindowId: mountedFocusWindowId(fetchWindowInstances, activeWindowIdRef.current),
         ...treeWindowViewFieldsOfProgramV1(treeWindowSchedulerRef.current!.viewStateFields(), null, spawnedIdsRef.current ?? [], () => undefined),
       });
       const panelTabLeaves = flattenPanelTabLeaves(nextSession.app.panelTabs);
-      const { fetched: fetchWindowInstances, skipped: unmountedWindowInstances } = partitionRefreshWindowInstancesV1(windowInstances, isSessionSwitch ? new Set<string>() : mountedWindowIdsRef.current);
       if (unmountedWindowInstances.length) {
         for (const instance of unmountedWindowInstances) {
           cache.delete(`window:${instance.id}`);
@@ -458,7 +467,7 @@ export function useContributionsAndRefresh(core: ShellCoreAfterFocusAndInput) {
   }, [uiTerminology, uiLocale, refreshUi]);
 
   return {
-    contributionsPublisherRef, publishContributions, mountedWindowIdsRef, unmountedSkippedWindowBodiesRef, refreshUi
+    contributionsPublisherRef, publishContributions, mountedWindowIdsRef, mountedWindowOwnersRef, unmountedSkippedWindowBodiesRef, refreshUi
   };
 }
 //#endregion FrameworkOsShell

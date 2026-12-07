@@ -1,7 +1,7 @@
 //! 📐️ Measures the authorized CAS, workspace and supported Rust-image volumes.
 
 use super::{number,read_limit,Observation,Volume,POLICY,SCHEMA};
-use crate::repo_cli::{machine_state,session_store};
+use crate::repo_cli::session_store;
 use semio_framework_filesystem_workspace::Workspace;
 use semio_framework_repo_cas_status::{disk_admission_laws,disk_admission_partition};
 use semio_framework_repo_preflight::physical::{platform,volume};

@@ -191,3 +191,17 @@ fn ordered_rule_precedence_crosses_candidate_word_boundaries() {
         assert!(GitIgnore::compile_lines(rules.iter().map(String::as_str)).matches_path("retained.log"));
     }
 }
+
+#[test]
+fn transitively_ignored_subtrees_require_a_covering_rule_and_no_later_exception() {
+    let contract: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/ignored-subtrees.json")).unwrap();
+    for row in contract.as_array().unwrap() {
+        let strings = |key: &str| row[key].as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect::<Vec<_>>();
+        let matcher = GitIgnore::compile_lines(strings("rules"));
+        let directory = row["directory"].as_str().unwrap();
+        assert_eq!(matcher.ignores_subtree(directory), row["omit"].as_bool().unwrap(), "{row}");
+        let actual: Vec<bool> = strings("paths").into_iter().map(|path| matcher.matches_path(path)).collect();
+        let expected: Vec<bool> = row["ignored"].as_array().unwrap().iter().map(|value| value.as_bool().unwrap()).collect();
+        assert_eq!(actual, expected, "{row}");
+    }
+}

@@ -6,7 +6,7 @@ Implements [machine-state-selection-rule-2026-12-05.md](machine-state-selection-
 
 The path helpers (TS `machinePathV1`, Go `MachinePath`, Rust `path`, the mjs helpers, the resident host identity) keep reading **only the declaration**. The resolution runs **once at the process entry** and is exported into the environment, as the TS door does. This fixes the three live Go failures: the helper no longer computes the protected default (so `TestManagedWorkspaceGenerationsAreReadBelowTheDeclaredState`, `TestRuntimePinSelectionAndLocation` and `TestStartRunWritesTheCentralRecord` read `<root>/.cache` again when the declaration is absent or dropped, e.g. a macOS `t.TempDir()` longer than 120 characters). `defaultMachineStateDirectory` and `machineStateProvisioned` stay pure helpers called by `ResolveMachineState` only. `TestInvocationRepositoryPrefix` is not touched.
 
-## Files (13, 12 edited and 1 new)
+## Files (15, 14 edited and 1 new)
 
 - Shared: new `🏠️machine-state/🧪️tests/🧫️fixtures/resolution.json` (22 vectors: declaration, relative/empty/120/121-character declaration, provisioned, `b` as file or link, protected default, canonical-link root, linux, win32, case folding, literal `/Users/ada/...` and `/Volumes` vectors with pinned ids). Placeholders: `$tmp` (canonical temp dir), `<id>` (sha256 of the canonical root, 8 hex), `$declaration`.
 - Oracle: `🧪️tests/🐍️protection.py` gains an independent `resolve` and runs every vector in temp dirs.
@@ -20,7 +20,7 @@ The path helpers (TS `machinePathV1`, Go `MachinePath`, Rust `path`, the mjs hel
 
 - TS door `🚪️door/📜️script.ts` (already `machineStateDeclareV1`, now the shared resolution; unchanged file). It also covers the resident host, the graph service and its detached or launchd start, which run behind the door and receive the declaration through the allow-listed `SEMIO_*` environment.
 - Go launcher `📦️main`: `ExportMachineState`.
-- Rust `repo` CLI: `entrypoint::bind_repository` (`🧭️repo-cli/🚪️entrypoint/🦀️.rs`) calls `machine_state::export`.
+- Rust `repo` CLI: `entrypoint::bind_repository` (`🧭️repo-cli/🚪️entrypoint/🦀️.rs`) calls `machine_state::export`. Without `--repo`, `main` (`⌨️cli/🚪️entrypoint/🦀️.rs`) calls `entrypoint::export_discovered_machine_state(cwd)`, which exports for the nearest checkout found by the new `semio_framework_repo_workspace::discover_repo_root` (`🏠️workspace/🦀️.rs`; `find_repo_root` now delegates to it). Outside any checkout nothing is exported.
 - Rust dashboard daemon: `lifecycle::serve` calls `export`.
 - Warden loop: `🛡️warden/⌨️main/🟦️.ts` declares before ports are built.
 - Replica supervisor: `🔁️replica/📜️script.ts` declares right after the boot root is known.
@@ -28,7 +28,6 @@ The path helpers (TS `machinePathV1`, Go `MachinePath`, Rust `path`, the mjs hel
 ## Not found or not changed
 
 - No standalone graph-service main outside the door: found none.
-- The Rust `repo` CLI without `--repo` never reaches `bind_repository`; its root comes later. Open: export there too.
 - `🔁️replica/📜️script.ts` still spells `.cache/f/boot` in the checkout (boot stage, written by the boot installer); the declare only affects what its children resolve.
 - TS readers of declaration only, left as they are by the rule: `📸️snapshot` (876, 41), `🦀️rust-change/🚦️gate`, host identity `hostEndpointsV1` and Rust `identity::runtime`. They follow the exported declaration.
 - Not verified (no build allowed): `semio-framework-hash` as a daemon dependency (`Cargo.lock` hand edited, source-boundary budget of the daemon crate), the static machine-state import in the replica script (a failing import stops the daemon), Rust `std::env::set_var` (edition 2021, safe).

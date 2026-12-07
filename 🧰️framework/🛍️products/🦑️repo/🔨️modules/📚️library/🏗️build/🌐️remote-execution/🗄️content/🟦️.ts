@@ -2,7 +2,7 @@ import type {RemoteExecutionDigestV1} from "../🟦️.ts";
 import {GRPC_CODES_V1} from "../📡️wire/🚪️grpc/🟦️.ts";
 import {CAS_LEASE_HEADER_V1} from "../../🗄️cas/📌️pins/🟦️.ts";
 import { runtimeSleepV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts";
-import { sleepUnlessAborted } from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+import { followAbort, openDeadline, sleepUnlessAborted } from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 📥️ Why a blob is asked for or sent: `input` marks a blob that only feeds one action, which the store leases for the time of the action instead of keeping it like a published output; `input:<action>` names the action that holds the lease, so the lease of one action can end (`release`) while another action still uses the blob. */
 export type RemoteExecutionContentIntentV1="input"|`input:${string}`;
@@ -55,9 +55,27 @@ async function pauseV1(milliseconds:number,signal:AbortSignal|undefined,sleep:(m
  signal?.throwIfAborted();
 }
 
-async function* chunksOf(body:ReadableStream<Uint8Array>):AsyncGenerator<Uint8Array>{
+function chunksOf(body:ReadableStream<Uint8Array>,signal:AbortSignal,release:()=>void):AsyncGenerator<Uint8Array>{
  const reader=body.getReader();
- try{for(;;){const {done,value}=await reader.read();if(done)return;yield value;}}finally{await reader.cancel().catch(()=>{});}
+ let finished=false;
+ const finish=()=>{
+  if(finished)return;
+  finished=true;
+  signal.removeEventListener("abort",finish);
+  void reader.cancel().catch(()=>{});
+  reader.releaseLock();
+  release();
+ };
+ if(signal.aborted)finish();
+ else signal.addEventListener("abort",finish,{once:true});
+ const chunks=(async function*(){
+  try{
+   for(;;){signal.throwIfAborted();const {done,value}=await reader.read();signal.throwIfAborted();if(done)return;yield value;}
+  }finally{finish();}
+ })();
+ const close=chunks.return.bind(chunks);
+ chunks.return=value=>{finish();return close(value);};
+ return chunks;
 }
 
 async function refusalPreview(response:Response,signal?:AbortSignal):Promise<{text:string;complete:boolean}>{
@@ -100,19 +118,31 @@ export function httpRemoteExecutionContentV1(options:RemoteExecutionHttpContentO
   if(instance!==""&&!INSTANCE.test(instance))throw new RemoteExecutionContentErrorV1(3,`Valid instance name required: ${instance}`);
   return `${base}${instance===""?"":"/"+instance}/${kind}/${hash}`;
  };
- const send=async(method:string,target:string,signal:AbortSignal|undefined,init:Partial<RequestInit>={},retry=true):Promise<Response>=>{
+ const send=async(method:string,target:string,signal:AbortSignal|undefined,init:Partial<RequestInit>={},retry=true)=>{
+  const maximum=retry?retries:0;
   let last:unknown;
-  for(let attempt=0;attempt<=(retry?retries:0);attempt++){
+  for(let attempt=0;attempt<=maximum;attempt++){
+   signal?.throwIfAborted();
+   const deadline=openDeadline(timeout,signal);
+   let wait=50*2**attempt,handedOff=false;
    try{
-    const response=await(options.fetch??fetch)(target,{method,...init,headers:{...headers(),...(init.headers as Record<string,string>|undefined)},signal:signal?AbortSignal.any([signal,AbortSignal.timeout(timeout)]):AbortSignal.timeout(timeout)});
-    if(TRANSIENT.has(response.status)&&attempt<retries){const hint=Number(response.headers.get("retry-after"));await response.body?.cancel();await pauseV1(Math.max(50*2**attempt,Number.isFinite(hint)&&hint>0?Math.min(hint*1000,retryAfterCap):0),signal);continue;}
-    return response;
+    const response=await(options.fetch??fetch)(target,{method,...init,headers:{...headers(),...(init.headers as Record<string,string>|undefined)},signal:deadline.signal});
+    if(!TRANSIENT.has(response.status)||attempt===maximum){handedOff=true;return {...deadline,response};}
+    const hint=Number(response.headers.get("retry-after"));
+    await response.body?.cancel();
+    if(Number.isFinite(hint)&&hint>0)wait=Math.max(wait,Math.min(hint*1000,retryAfterCap));
    }catch(error){
     if(signal?.aborted)throw error;
-    last=error;if(attempt<retries)await pauseV1(50*2**attempt,signal);
-   }
+    last=error;
+   }finally{if(!handedOff)deadline.release();}
+   if(attempt<maximum)await pauseV1(wait,signal);
   }
   throw new RemoteExecutionContentErrorV1(14,`Content store unreachable: ${base}: ${last instanceof Error?last.message:String(last)}`);
+ };
+ const consume=async<T>(request:ReturnType<typeof send>,use:(response:Response,signal:AbortSignal)=>Promise<T>):Promise<T>=>{
+  const {response,signal,release}=await request;
+  try{return await use(response,signal);}
+  finally{release();}
  };
  const settle=async(instance:string,response:Response,what:string,signal?:AbortSignal):Promise<void>=>{
   if(response.status===507)options.onWriteRefused?.(instance);
@@ -125,19 +155,26 @@ export function httpRemoteExecutionContentV1(options:RemoteExecutionHttpContentO
   const missingOutput=complete&&response.status===400&&what.startsWith("ac/")?/^Invalid action result: (?:blob|tree) ([0-9a-f]{64})(?: of tree [0-9a-f]{64})? is not in the content store$/u.exec(reason)?.[1]:undefined;
   throw new RemoteExecutionContentErrorV1(code,`Content store answered ${response.status} for ${what}${reason===""?"":": "+reason}`,missingOutput,response.status,{address:what,reason});
  };
+ const download=async(response:Response,what:string):Promise<Uint8Array|undefined>=>{
+  if(response.status===200)return new Uint8Array(await response.arrayBuffer());
+  await response.body?.cancel();
+  if(response.status!==404)return refuse(response,what);
+ };
  const content:RemoteExecutionContentV1={
   async has(instance,hash,signal,intent){
    if(hash===EMPTY)return true;
-   const response=await send("HEAD",url(instance,"cas",hash),signal,intent===undefined?{}:{headers:{[CAS_LEASE_HEADER_V1]:intent}});await response.body?.cancel();
-   if(response.status===200)return true;
-   if(response.status===404)return false;
-   return refuse(response,`cas/${hash}`);
+   return consume(send("HEAD",url(instance,"cas",hash),signal,intent===undefined?{}:{headers:{[CAS_LEASE_HEADER_V1]:intent}}),async response=>{
+    await response.body?.cancel();
+    if(response.status===200)return true;
+    if(response.status===404)return false;
+    return refuse(response,`cas/${hash}`);
+   });
   },
   async missing(instance,digests,signal,intent){
    const out:RemoteExecutionDigestV1[]=new Array(digests.length),found:boolean[]=new Array(digests.length);
-   const siblings=new AbortController(),shared=signal?AbortSignal.any([signal,siblings.signal]):siblings.signal;
+   const siblings=new AbortController(),shared=siblings.signal,unlink=followAbort(siblings,signal);
    let next=0,failed=false,firstError:unknown;
-   await Promise.allSettled(Array.from({length:Math.min(limit,digests.length)},async()=>{
+   try{await Promise.allSettled(Array.from({length:Math.min(limit,digests.length)},async()=>{
     try{
      for(;;){
       shared.throwIfAborted();
@@ -149,7 +186,7 @@ export function httpRemoteExecutionContentV1(options:RemoteExecutionHttpContentO
      if(!failed){failed=true;firstError=error;siblings.abort();}
      throw error;
     }
-   }));
+   }));}finally{unlink();}
    if(failed)throw firstError;
    let count=0;
    digests.forEach((digest,index)=>{if(!found[index])out[count++]=digest;});
@@ -157,37 +194,35 @@ export function httpRemoteExecutionContentV1(options:RemoteExecutionHttpContentO
   },
   async read(instance,digest,signal){
    if(digest.size===0&&digest.hash===EMPTY)return new Uint8Array(0);
-   const response=await send("GET",url(instance,"cas",digest.hash),signal);
-   if(response.status===404){await response.body?.cancel();return undefined;}
-   if(response.status!==200)return refuse(response,`cas/${digest.hash}`);
-   return new Uint8Array(await response.arrayBuffer());
+   return consume(send("GET",url(instance,"cas",digest.hash),signal),response=>download(response,`cas/${digest.hash}`));
   },
   async stream(instance,digest,signal){
    if(digest.size===0&&digest.hash===EMPTY)return (async function*(){})();
-   const response=await send("GET",url(instance,"cas",digest.hash),signal);
-   if(response.status===404){await response.body?.cancel();return undefined;}
-   if(response.status!==200)return refuse(response,`cas/${digest.hash}`);
-   return response.body?chunksOf(response.body):(async function*(){})();
+   const transfer=await send("GET",url(instance,"cas",digest.hash),signal),{response}=transfer;
+   if(response.status===200&&response.body!==null)return chunksOf(response.body,transfer.signal,transfer.release);
+   try{
+    await response.body?.cancel();
+    if(response.status===404)return undefined;
+    if(response.status!==200)return refuse(response,`cas/${digest.hash}`);
+    return (async function*(){})();
+   }finally{transfer.release();}
   },
   async write(instance,digest,source,signal,intent){
    if(digest.size===0&&digest.hash===EMPTY)return;
    const target=url(instance,"cas",digest.hash),request={"content-length":String(digest.size),"content-type":"application/octet-stream",...intent===undefined?{}:{[CAS_LEASE_HEADER_V1]:intent}};
-   if(source instanceof Uint8Array){const response=await send("PUT",target,signal,{body:source as unknown as BodyInit,headers:request});await settle(instance,response,`cas/${digest.hash}`,signal);return;}
+   if(source instanceof Uint8Array)return consume(send("PUT",target,signal,{body:source as unknown as BodyInit,headers:request}),(response,bounded)=>settle(instance,response,`cas/${digest.hash}`,bounded));
    const iterator=source[Symbol.asyncIterator](),body=new ReadableStream<Uint8Array>({async pull(controller){const next=await iterator.next();if(next.done)controller.close();else controller.enqueue(next.value);},cancel(){void iterator.return?.();}});
-   const response=await send("PUT",target,signal,{body,headers:request,duplex:"half"} as RequestInit,false);await settle(instance,response,`cas/${digest.hash}`,signal);
+   return consume(send("PUT",target,signal,{body,headers:request,duplex:"half"} as RequestInit,false),(response,bounded)=>settle(instance,response,`cas/${digest.hash}`,bounded));
   },
   async readActionResult(instance,hash,signal){
-   const response=await send("GET",url(instance,"ac",hash),signal);
-   if(response.status===404){await response.body?.cancel();return undefined;}
-   if(response.status!==200)return refuse(response,`ac/${hash}`);
-   return new Uint8Array(await response.arrayBuffer());
+   return consume(send("GET",url(instance,"ac",hash),signal),response=>download(response,`ac/${hash}`));
   },
   async release(instance,hashes,intent,signal){
    let next=0;
-   await Promise.all(Array.from({length:Math.min(limit,hashes.length)},async()=>{for(;;){const index=next++;if(index>=hashes.length)return;const hash=hashes[index]!;if(hash===EMPTY)continue;const response=await send("DELETE",url(instance,"cas",hash),signal,{headers:{[CAS_LEASE_HEADER_V1]:intent}});await response.body?.cancel();}}));
+   await Promise.all(Array.from({length:Math.min(limit,hashes.length)},async()=>{for(;;){const index=next++;if(index>=hashes.length)return;const hash=hashes[index]!;if(hash===EMPTY)continue;await consume(send("DELETE",url(instance,"cas",hash),signal,{headers:{[CAS_LEASE_HEADER_V1]:intent}}),async response=>{await response.body?.cancel();});}}));
   },
   async writeActionResult(instance,hash,bytes,signal){
-   const response=await send("PUT",url(instance,"ac",hash),signal,{body:bytes as unknown as BodyInit,headers:{"content-length":String(bytes.length),"content-type":"application/octet-stream"}});await settle(instance,response,`ac/${hash}`,signal);
+   return consume(send("PUT",url(instance,"ac",hash),signal,{body:bytes as unknown as BodyInit,headers:{"content-length":String(bytes.length),"content-type":"application/octet-stream"}}),(response,bounded)=>settle(instance,response,`ac/${hash}`,bounded));
   },
  };
  return Object.freeze(content);

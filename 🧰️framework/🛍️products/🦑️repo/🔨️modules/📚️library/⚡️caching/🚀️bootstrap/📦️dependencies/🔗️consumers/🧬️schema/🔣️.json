@@ -1,0 +1,87 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:dependency-generation-consumers:v1",
+  "$defs": {
+    "Protocol": {
+      "const": {
+        "version": 1,
+        "directory": "consumer",
+        "neutralRoot": "neutral",
+        "suffix": ".consumer.json",
+        "idUnits": 20,
+        "maximumRows": 256,
+        "maximumLinks": 4096,
+        "maximumBytes": 1048576,
+        "maximumConsumers": 4096
+      }
+    },
+    "Key": {"type": "string", "pattern": "^[a-f0-9]{20}$"},
+    "Generation": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "Link": {"type": "string", "minLength": 1, "maxLength": 256},
+    "Consumer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "purpose", "root", "atMs", "rows"],
+      "properties": {
+        "version": {"const": 1},
+        "purpose": {"const": "dependency-consumer"},
+        "root": {"type": "string", "minLength": 1, "maxLength": 256},
+        "atMs": {"type": "integer", "minimum": 0},
+        "rows": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["scope", "generation", "links"],
+            "properties": {
+              "scope": {"type": "string", "minLength": 1, "maxLength": 256},
+              "generation": {"$ref": "#/$defs/Generation"},
+              "links": {"type": "array", "maxItems": 4096, "items": {"$ref": "#/$defs/Link"}}
+            }
+          }
+        }
+      }
+    },
+    "Observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "root", "rows"],
+      "properties": {
+        "id": {"$ref": "#/$defs/Key"},
+        "root": {"enum": ["present", "absent", "unknown"]},
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["scope", "generation", "targets"],
+            "properties": {
+              "scope": {"type": "string"},
+              "generation": {"$ref": "#/$defs/Generation"},
+              "targets": {"type": "array", "items": {"anyOf": [{"$ref": "#/$defs/Key"}, {"type": "null"}]}}
+            }
+          }
+        }
+      }
+    },
+    "Pins": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bound", "dead", "consumers"],
+      "properties": {
+        "bound": {"type": "array", "items": {"$ref": "#/$defs/Key"}},
+        "dead": {"type": "array", "items": {"$ref": "#/$defs/Key"}},
+        "consumers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "keys"],
+            "properties": {"id": {"$ref": "#/$defs/Key"}, "keys": {"type": "array", "items": {"$ref": "#/$defs/Key"}}}
+          }
+        }
+      }
+    }
+  }
+}

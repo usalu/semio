@@ -46,6 +46,8 @@ pub mod commands {
     pub mod set_brush_size;
     #[path = "../👓️set-layer-visible/🦀️.rs"]
     pub mod set_layer_visible;
+    #[path = "../🎯️recenter-composite/🦀️.rs"]
+    pub mod recenter_composite;
     #[path = "../🎭️set-paint-target/🦀️.rs"]
     pub mod set_paint_target;
     #[path = "../👁️toggle-layer-visible/🦀️.rs"]

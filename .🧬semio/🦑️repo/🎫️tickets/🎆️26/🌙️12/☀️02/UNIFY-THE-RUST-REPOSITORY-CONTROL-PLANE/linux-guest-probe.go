@@ -587,8 +587,11 @@ func verifyDevcontainer() {
     data,err:=os.ReadFile("/work/"+name);check(err);check(os.WriteFile(work+"/"+name,data,0644))
  }
  check(os.Chown(work,1000,1000))
- data,err:=os.ReadFile("/repo");check(err)
- check(os.WriteFile("/oci-root/usr/local/bin/repo",data,0755))
+ const frontend="/oci-root/usr/local/bin/repo"
+ if _,err:=os.Stat(frontend);os.IsNotExist(err){
+   data,err:=os.ReadFile("/repo");check(err)
+   check(os.WriteFile(frontend,data,0755))
+ }else{check(err)}
  check(os.MkdirAll("/bundle",0700))
  check(os.MkdirAll("/run/runc",0700))
  check(os.MkdirAll("/sys/fs/cgroup",0755))
@@ -650,9 +653,10 @@ if test -x /usr/local/bin/node; then
  test "$(node --version)" = v24.15.0
  frontend=$(sha256sum /usr/local/bin/repo | cut -d' ' -f1)
  verifier="🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs"
+ release_digest=$(sha256sum /usr/local/bin/release-source.json | cut -d' ' -f1)
  set +x
  for iteration in 1 2; do
-   SEMIO_SCRIPT_PROCESS_INVOCATION="$(node -e 'console.log(JSON.stringify({version:1,policy:{version:1,owner:"repository:build",maximumElapsedMilliseconds:30000},capabilities:{},deadlineEpochMilliseconds:Date.now()+30000}))')" /usr/local/bin/repo --semio-publish-installation "$frontend" release
+   SEMIO_SCRIPT_PROCESS_INVOCATION="$(node -e 'console.log(JSON.stringify({version:1,policy:{version:1,owner:"repository:build",maximumElapsedMilliseconds:30000},capabilities:{},deadlineEpochMilliseconds:Date.now()+30000}))')" /usr/local/bin/repo --semio-publish-installation "$frontend" release "$release_digest"
    selected="$(node "$verifier")"
    test "$selected" = "$HOME/.local/bin/repo"
    receipt="$(cat "$HOME/.local/share/semio/repo/current.json")"

@@ -6,6 +6,7 @@ import{machinePathV1}from"../../../../../../../../../../🔨️modules/🏃️pr
 import{readJavascriptDependencyUnreadyMetadataV1}from"../../../../../🚀️bootstrap/📦️dependencies/💾️storage/🧹️retirement/🗃️unready/📄️metadata/🟦️.ts";
 import{readJavascriptDependencyUnreadyPayloadV1}from"../../../../../🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts";
 import{readJavascriptDependencyRetainedGenerationDataV1,observeJavascriptDependencyRetainedGenerationReferencesV1,inspectJavascriptDependencyRetirementReferencesV1,readJavascriptDependencyRetirementFundingPolicyV1,type JavascriptDependencyRetainedGenerationDataV1}from"../../../../../🚀️bootstrap/📦️dependencies/💾️storage/🧹️retirement/📄️generation/🟦️.ts";
+import{dependencyBindingRootsV1,readDependencyConsumerPinsV1,resolveDependencyBindingsV1}from"../../../../../🚀️bootstrap/📦️dependencies/🔗️consumers/🟦️.ts";
 import{readJavascriptDependencySourceAliasesV1}from"../../../../../🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts";
 import{concurrentStoreIdentityV1,tryConcurrentPinExclusiveV1}from"../../../../../🚀️bootstrap/📦️dependencies/🚦️concurrent/💾️storage/🟦️.ts";
 import{concurrentCollectionV1,concurrentPinResourceV1,concurrentPointerNameV1,concurrentProtocolV1,concurrentUnreadyCapsuleRetirableV1,parseConcurrentPointerV1}from"../../../../../🚀️bootstrap/📦️dependencies/🚦️concurrent/🟦️.ts";
@@ -219,6 +220,7 @@ async function captureRepositoryDependencySelectedPlanV1(workspace:string,contex
  }
  const generations=Object.freeze({...observed,names:observed.names.filter(isGeneration)}),unknownNames=observed.names.filter(name=>{const kind=kindOf(name);return kind==="ignorable"||kind==="unknown";});
  if(unknownNames.length>0||selectedPrefix!==null&&!generations.names.includes(selectedPrefix))throw Error("Exact known current dependency generation roster required"+(unknownNames.length>0?": "+JSON.stringify(unknownNames.slice(0,8).map(name=>name.slice(0,64)))+" is not a generation or capsule name":": selected prefix "+selectedPrefix+" is not in the roster"));
+ const pins=readDependencyConsumerPinsV1(root);
  const candidates:Array<Readonly<{prefix:string;generation:string|null;status:"active"|"inactive"|"unqualified"|"unready"|"retained-unready"|"unready-metadata";receiptFingerprint:string|null;rootStamp:string;roles:readonly string[];ownerReferences:JavascriptDependencyRetainedGenerationDataV1["ownerReferences"];payloadQualified:false}>>=[];
  for(const prefix of generations.names){
   check();const directory=join(generationRoot,prefix),entry=repositoryDependencySelectedNamesV1(directory,dependencySelectedPlanProtocol.maximumRoles,check),capsule=prefix.startsWith(".p"),known=new Set(capsule?dependencyInstallSchema.$defs.UnreadyRetirementProtocol.const.capsuleRoles:[...dependencyInstallSchema.$defs.SelectedRetirementProtocol.const.directoryRoles,...dependencyInstallSchema.$defs.SelectedRetirementProtocol.const.fileRoles]);
@@ -242,7 +244,7 @@ async function captureRepositoryDependencySelectedPlanV1(workspace:string,contex
      }else sayCachingV1("dependency-store.stale-generation",{prefix,file:"bindings.json",missing:JSON.stringify((error as JavascriptDependencyRowMismatchV1).missing),unexpected:JSON.stringify((error as JavascriptDependencyRowMismatchV1).unexpected),reason:(error as Error).message.slice(0,200)},"warn");
    }
    if(owner){generation=owner.generation;ownerReferences=owner.ownerReferences;
-    if(generation.slice(0,20)!==prefix)throw Error("Exact retained selected dependency generation required");fingerprint=receipt.fingerprint;status=current.scopes.some(scope=>scope.generation===generation)?"active":"inactive";
+    if(generation.slice(0,20)!==prefix)throw Error("Exact retained selected dependency generation required");fingerprint=receipt.fingerprint;status=current.scopes.some(scope=>scope.generation===generation)||pins===undefined||pins.bound.includes(prefix)?"active":"inactive";
    }else status="unready";
   }else if(entry.names.length)status="unready";
   if(JSON.stringify(repositoryDependencySelectedNamesV1(directory,dependencySelectedPlanProtocol.maximumRoles,check))!==JSON.stringify(entry))throw Error("Selected dependency roles changed during observation");
@@ -404,9 +406,10 @@ async function observeRepositoryDependencyBootstrapPointersV1(context:Javascript
   if(!scope||scope.generation!==pointer.generation||!scope.receiptFingerprint)throw Error("Exact published scope and generation required for pointer");
   const target=join(context.root,"j",pointer.generation.slice(0,20),"bindings.json");
   const receipt=await readJavascriptDependencyBindingReceiptReadV1(context,target,control),ready=readJavascriptDependencySourceOwnerReadyV1(receipt.value).value;
+  const bound=resolveDependencyBindingsV1(ready.bindings,dependencyBindingRootsV1(scope.scope,scope.bindings[0]!).workspace,context.root);
   if(receipt.fingerprint!==scope.receiptFingerprint||ready.scope!==pointer.scope||ready.generation!==pointer.generation||
-   JSON.stringify(ready.bindings)!==JSON.stringify(scope.bindings))throw Error("Exact published pointer target required");
-  const source=observeJavascriptDependencyBindingsReadV1(context,ready.bindings,control);
+   JSON.stringify(bound)!==JSON.stringify(scope.bindings))throw Error("Exact published pointer target required");
+  const source=observeJavascriptDependencyBindingsReadV1(context,bound,control);
   records.push(Object.freeze({name,fingerprint:observed.fingerprint,target:receipt.fingerprint,source}));
  }
  if(JSON.stringify(repositoryDependencySelectedNamesV1(directory,dependencySelectedPlanProtocol.maximumRoles,check))!==JSON.stringify(roster))throw Error("Current pointer roster changed");

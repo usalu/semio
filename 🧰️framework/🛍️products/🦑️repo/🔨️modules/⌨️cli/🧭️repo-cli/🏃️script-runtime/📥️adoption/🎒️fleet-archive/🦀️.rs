@@ -1,6 +1,6 @@
 //! 🎒️ Verifies, probes and publishes a pinned runtime archive.
 use super::{Staging, allowed_path, bounded_file, cancellation, hex, invalid, publish, verify_peer, write_receipt};
-use crate::repo_cli::{machine_state, version};
+use crate::repo_cli::version;
 use semio_framework_deflate::zip_archive::ZipArchive;
 use semio_framework_hash::sha256_hex;
 use serde_json::{Value, json};

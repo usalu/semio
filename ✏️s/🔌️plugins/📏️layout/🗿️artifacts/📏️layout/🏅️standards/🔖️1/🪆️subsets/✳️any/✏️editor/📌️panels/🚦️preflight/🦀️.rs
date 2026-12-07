@@ -222,7 +222,7 @@ fn layout_tree_item(
     Ok(item)
 }
 
-fn issue_row(issue: &PreflightIssue) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+fn issue_row(issue: &PreflightIssue, window_id: Option<&str>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let issue_value = ui_value_map([
         ("severity", ui_value_text(&issue.severity)?),
         ("code", ui_value_text(&issue.code)?),
@@ -242,20 +242,23 @@ fn issue_row(issue: &PreflightIssue) -> semio_plugin::UiAssemblyResult<semio_plu
             },
         ),
     ])?;
-    let args = ui_value_map([("issue", issue_value)])?;
+    let action = match window_id {
+        Some(id) => Some(layout_action("focusPreflightIssue", Some(ui_value_map([("issue", issue_value), ("windowId", ui_value_text(id)?)])?))?),
+        None => None,
+    };
     layout_tree_item(
         format!("layout-preflight.{}.{}", issue.code, issue.object_id.clone().unwrap_or_else(|| issue.message.clone())),
         Label::data(issue.message.clone()),
         Some(format!("{} · {}", issue.severity, issue.code)),
         Some(if issue.severity == "error" { "alert-circle" } else { "alert-triangle" }.into()),
-        Some(layout_action("focusPreflightIssue", Some(args))?),
+        action,
     )
 }
 
-pub fn render(doc: &LayoutSnapshot, labels: &LayoutLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+pub fn render(doc: &LayoutSnapshot, labels: &LayoutLabels, windows: &TreeWindows<'_>, window_id: Option<&str>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let issues = run_layout_preflight(doc, labels);
     PanelTreeBuilder::new(LAYOUT_PREFLIGHT_ROOT)?
-        .window_section_or_placeholder(windows, LAYOUT_PREFLIGHT_ISSUES, Some(semio_s_artifact_layout_layout_editor_commands::ui_label(labels.preflight.as_str())?), true, &issues, issue_row, semio_s_artifact_layout_layout_editor_commands::ui_label(labels.no_issues.as_str())?)?
+        .window_section_or_placeholder(windows, LAYOUT_PREFLIGHT_ISSUES, Some(semio_s_artifact_layout_layout_editor_commands::ui_label(labels.preflight.as_str())?), true, &issues, |issue| issue_row(issue, window_id), semio_s_artifact_layout_layout_editor_commands::ui_label(labels.no_issues.as_str())?)?
         .build()
 }
 //#endregion 🔖️Render

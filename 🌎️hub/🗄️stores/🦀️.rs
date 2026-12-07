@@ -767,8 +767,120 @@ impl ProjectionStore for HubProjectionStore {
 /// 🧱️ Hub's content-addressed bytes: one immutable file per hash, named by the hash itself, so the
 /// store needs no index and a restart discovers everything it holds by looking.
 pub struct HubBlobStore {
-    memory: HashMap<ContentHash, Vec<u8>>,
+    memory: HashMap<ContentHash, Arc<[u8]>>,
     dir: Option<PathBuf>,
+}
+
+/// 📏️ The maximum bytes inspected or returned in one bounded blob turn.
+pub const HUB_BLOB_READ_CHUNK: usize = 8192;
+
+/// ✅️ Incremental verification never publishes bytes as verified before the hash completes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BlobVerification { Pending { scanned: u64, total: u64 }, Verified }
+
+/// 🪪️ Owns the backing needed to open one original blob without holding the store's lock.
+pub struct HubBlobOpen {
+    hash: ContentHash,
+    backing: BlobOpenBacking,
+}
+
+enum BlobOpenBacking { Memory(Arc<[u8]>), Path(PathBuf) }
+
+impl HubBlobOpen {
+    /// 📂️ Captures a file descriptor or immutable memory source for the addressed blob.
+    pub async fn open(self) -> Result<Option<HubBlobRead>, StorageError> {
+        let (backing, length) = match self.backing {
+            BlobOpenBacking::Memory(bytes) => {
+                let length = bytes.len() as u64;
+                (BlobBacking::Memory(bytes), length)
+            }
+            BlobOpenBacking::Path(path) => {
+                let file = match tokio::fs::File::open(&path).await {
+                    Ok(file) => file,
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+                    Err(error) => return Err(backend(&path, &error)),
+                };
+                let metadata = file.metadata().await.map_err(|error| backend(&path, &error))?;
+                if !metadata.is_file() { return Err(StorageError::Backend("blob source is not a regular file".into())); }
+                (BlobBacking::File(file), metadata.len())
+            }
+        };
+        Ok(Some(HubBlobRead {
+            backing, hash: self.hash, length, scanned: 0,
+            hasher: semio_framework_hash::Hasher::new(), verified: false, failed: false,
+        }))
+    }
+}
+
+enum BlobBacking { Memory(Arc<[u8]>), File(tokio::fs::File) }
+
+/// 🧷️ One held CAS source; its file descriptor survives atomic path replacement.
+/// Durable file contents must remain immutable while held; untrusted in-place filesystem writes are outside this store's authority.
+pub struct HubBlobRead {
+    backing: BlobBacking,
+    hash: ContentHash,
+    length: u64,
+    scanned: u64,
+    hasher: semio_framework_hash::Hasher,
+    verified: bool,
+    failed: bool,
+}
+
+/// 🪪️ A verified address and range reader borrowed from the same held original blob.
+pub struct HubVerifiedBlob<'a> { source: &'a mut HubBlobRead }
+
+impl HubVerifiedBlob<'_> {
+    /// 🔑️ Returns the BLAKE3 address checked against this held source.
+    pub fn address(&self) -> ContentHash { self.source.hash }
+    /// 📏️ Returns the verified source extent.
+    pub fn len(&self) -> u64 { self.source.length }
+    /// 🫙️ Reports whether the verified source is empty.
+    pub fn is_empty(&self) -> bool { self.source.length == 0 }
+    /// 📖️ Reads a bounded range from the same held original source.
+    pub async fn read_range(&mut self, offset: u64, output: &mut [u8]) -> Result<usize, StorageError> { self.source.read_range(offset, output).await }
+}
+
+impl HubBlobRead {
+    /// 📏️ The extent fixed when this source was opened.
+    pub fn len(&self) -> u64 { self.length }
+    /// 🫙️ Reports whether the fixed source extent is empty.
+    pub fn is_empty(&self) -> bool { self.length == 0 }
+    /// 🪢️ Lends proof only after this exact original source has passed verification.
+    pub fn verified_original(&mut self) -> Option<HubVerifiedBlob<'_>> {
+        (self.verified && !self.failed).then_some(HubVerifiedBlob { source: self })
+    }
+    async fn read_at(&mut self, offset: u64, output: &mut [u8]) -> Result<usize, StorageError> {
+        use tokio::io::{AsyncReadExt, AsyncSeekExt};
+        if offset > self.length { return Err(StorageError::Backend("blob range is beyond its original extent".into())); }
+        let count = output.len().min(HUB_BLOB_READ_CHUNK).min(usize::try_from(self.length - offset).unwrap_or(usize::MAX));
+        if count == 0 { return Ok(0); }
+        match &mut self.backing {
+            BlobBacking::Memory(bytes) => { let start = usize::try_from(offset).map_err(|_| StorageError::Backend("blob range offset overflow".into()))?; output[..count].copy_from_slice(&bytes[start..start + count]); },
+            BlobBacking::File(file) => { file.seek(std::io::SeekFrom::Start(offset)).await.map_err(|error| StorageError::Backend(format!("blob seek failed: {error}")))?; file.read_exact(&mut output[..count]).await.map_err(|error| StorageError::Backend(format!("blob read failed: {error}")))?; },
+        }
+        Ok(count)
+    }
+    /// 🔍️ Hashes at most one bounded chunk; cancellation before return leaves the logical cursor unchanged.
+    pub async fn verify_next(&mut self, scratch: &mut [u8]) -> Result<BlobVerification, StorageError> {
+        if self.failed { return Err(StorageError::Backend("blob verification already failed".into())); }
+        if self.verified { return Ok(BlobVerification::Verified); }
+        if self.scanned < self.length && scratch.is_empty() { return Err(StorageError::Backend("blob verification needs a nonempty buffer".into())); }
+        let count = self.read_at(self.scanned, scratch).await?;
+        self.hasher.update(&scratch[..count]);
+        self.scanned += count as u64;
+        if self.scanned != self.length { return Ok(BlobVerification::Pending { scanned: self.scanned, total: self.length }); }
+        if self.hasher.finalize().as_bytes() != &self.hash.0 { self.failed = true; return Err(StorageError::Backend("blob content hash mismatch".into())); }
+        self.verified = true;
+        Ok(BlobVerification::Verified)
+    }
+    /// 📖️ Copies one range only after verification, preserving the original opened source.
+    /// The caller must discard destination bytes if the future fails or is cancelled.
+    pub async fn read_range(&mut self, offset: u64, output: &mut [u8]) -> Result<usize, StorageError> {
+        if !self.verified || self.failed { return Err(StorageError::Backend("blob source has not been verified".into())); }
+        self.read_at(offset, output).await
+    }
+    /// 🧹️ Releases this original source and its held file, including on cancellation.
+    pub fn close(self) { drop(self); }
 }
 
 impl HubBlobStore {
@@ -793,32 +905,122 @@ impl HubBlobStore {
     fn path(&self, hash: &ContentHash) -> Option<PathBuf> {
         self.dir.as_ref().map(|dir| dir.join(hash.to_string()))
     }
+
+    /// 🧭️ Captures one content address under the store owner before the first asynchronous read.
+    pub fn bounded_source(&self, hash: &ContentHash) -> Option<HubBlobOpen> {
+        let backing = match self.path(hash) {
+            Some(path) => BlobOpenBacking::Path(path),
+            None => BlobOpenBacking::Memory(Arc::clone(self.memory.get(hash)?)),
+        };
+        Some(HubBlobOpen { hash: *hash, backing })
+    }
+
+    /// 🪪️ Opens one immutable source without cloning its contents.
+    pub async fn open_bounded(&self, hash: &ContentHash) -> Result<Option<HubBlobRead>, StorageError> {
+        let Some(source) = self.bounded_source(hash) else { return Ok(None) };
+        source.open().await
+    }
+
+    /// 🌱️ Starts an owned durable staging file without publishing a content address.
+    /// The caller must settle this future and explicitly abort its returned owner on cancellation.
+    pub async fn begin_bounded_write(&self,hash:ContentHash,length:u64)->Result<HubBlobWrite,StorageError>{
+        use std::sync::atomic::{AtomicU64,Ordering};
+        static NEXT:AtomicU64=AtomicU64::new(1);
+        let destination=self.path(&hash).ok_or_else(||StorageError::Backend("bounded blob staging requires durable storage".into()))?;
+        let dir=destination.parent().ok_or_else(||StorageError::Backend("blob directory missing".into()))?;
+        for _ in 0..32{
+            let temporary=dir.join(format!(".incoming-{}-{}",std::process::id(),NEXT.fetch_add(1,Ordering::Relaxed)));
+            match tokio::fs::OpenOptions::new().write(true).create_new(true).open(&temporary).await{
+                Ok(file)=>return Ok(HubBlobWrite{file:Some(file),temporary:BlobTemporary(Some(temporary)),destination,hash,length,written:0,hasher:semio_framework_hash::Hasher::new()}),
+                Err(error) if error.kind()==std::io::ErrorKind::AlreadyExists=>continue,
+                Err(error)=>return Err(backend(&temporary,&error)),
+            }
+        }
+        Err(StorageError::Backend("blob temporary name exhaustion".into()))
+    }
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/📋️blob-read.rs"]
+mod blob_read_tests;
+
+struct BlobTemporary(Option<PathBuf>);
+impl Drop for BlobTemporary { fn drop(&mut self) { if let Some(path) = self.0.as_ref() { let _ = std::fs::remove_file(path); } } }
+
+/// 🧾️ A receipt can only be obtained after the original staged bytes pass address verification.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct HubBlobWriteReceipt { hash:ContentHash,length:u64 }
+impl HubBlobWriteReceipt {
+    /// 🔑️ Returns the checked BLAKE3 content address.
+    pub fn hash(&self)->ContentHash{self.hash}
+    /// 📏️ Returns the checked source extent.
+    pub fn len(&self)->u64{self.length}
+    /// 🫙️ Reports an empty source.
+    pub fn is_empty(&self)->bool{self.length==0}
+}
+
+/// 🧳️ Holds one unpublished durable file until verified publication or abort.
+pub struct HubBlobWrite { file:Option<tokio::fs::File>,temporary:BlobTemporary,destination:PathBuf,hash:ContentHash,length:u64,written:u64,hasher:semio_framework_hash::Hasher }
+impl HubBlobWrite {
+    /// 📍️ Returns the complete acknowledged staging frontier.
+    pub fn position(&self)->u64{self.written}
+    /// 📥️ Writes one ordered bounded chunk; a canceled partial write can be retried at the same offset.
+    pub async fn append(&mut self,offset:u64,bytes:&[u8])->Result<(),StorageError>{
+        use tokio::io::{AsyncSeekExt,AsyncWriteExt};
+        if offset!=self.written||bytes.is_empty()||bytes.len()>HUB_BLOB_READ_CHUNK||u64::try_from(bytes.len()).ok().and_then(|n|offset.checked_add(n)).is_none_or(|end|end>self.length){return Err(StorageError::Backend("invalid bounded blob staging range".into()))}
+        let path=self.temporary.0.as_ref().ok_or_else(||StorageError::Backend("blob staging is closed".into()))?;let file=self.file.as_mut().ok_or_else(||StorageError::Backend("blob staging file is absent".into()))?;
+        file.flush().await.map_err(|error|backend(path,&error))?;file.seek(std::io::SeekFrom::Start(offset)).await.map_err(|error|backend(path,&error))?;file.write_all(bytes).await.map_err(|error|backend(path,&error))?;file.flush().await.map_err(|error|backend(path,&error))?;
+        self.hasher.update(bytes);self.written+=bytes.len() as u64;Ok(())
+    }
+    /// 🛑️ Cancels staging, closes its file and removes its unpublished temporary path.
+    pub async fn abort(mut self)->Result<(),StorageError>{
+        use tokio::io::AsyncWriteExt;
+        let path=self.temporary.0.as_ref().ok_or_else(||StorageError::Backend("blob staging is closed".into()))?;
+        if let Some(file)=self.file.as_mut(){file.flush().await.map_err(|error|backend(path,&error))?;}drop(self.file.take());
+        tokio::fs::remove_file(path).await.map_err(|error|backend(path,&error))?;self.temporary.0=None;Ok(())
+    }
+    /// ✅️ Verifies the complete original and atomically publishes without replacing a prior blob.
+    /// Once submitted, publication must be settled; abort before submitting to prevent publication.
+    pub async fn commit(mut self)->Result<HubBlobWriteReceipt,StorageError>{
+        use tokio::io::AsyncWriteExt;
+        if self.written!=self.length||self.hasher.finalize().as_bytes()!=&self.hash.0{return Err(StorageError::Conflict("staged blob extent or content address changed".into()))}
+        let path=self.temporary.0.as_ref().ok_or_else(||StorageError::Backend("blob staging is closed".into()))?;let file=self.file.as_mut().ok_or_else(||StorageError::Backend("blob staging file is absent".into()))?;
+        file.flush().await.map_err(|error|backend(path,&error))?;file.sync_all().await.map_err(|error|backend(path,&error))?;drop(self.file.take());
+        match tokio::fs::hard_link(path,&self.destination).await{
+            Ok(())=>{},
+            Err(error) if error.kind()==std::io::ErrorKind::AlreadyExists=>{
+                let mut existing=HubBlobOpen{hash:self.hash,backing:BlobOpenBacking::Path(self.destination.clone())}.open().await?.ok_or_else(||StorageError::Backend("existing blob disappeared".into()))?;
+                if existing.len()!=self.length{return Err(StorageError::Conflict("existing blob extent differs".into()))}let mut scratch=[0;HUB_BLOB_READ_CHUNK];
+                loop{match existing.verify_next(&mut scratch).await{Ok(BlobVerification::Verified)=>break,Ok(BlobVerification::Pending{..})=>tokio::task::yield_now().await,Err(_)=>return Err(StorageError::Conflict("existing blob address differs".into()))}}
+            },
+            Err(error)=>return Err(backend(&self.destination,&error)),
+        }
+        tokio::fs::remove_file(path).await.map_err(|error|backend(path,&error))?;self.temporary.0=None;Ok(HubBlobWriteReceipt{hash:self.hash,length:self.length})
+    }
 }
 
 impl BlobStore for HubBlobStore {
     async fn put(&mut self, hash: ContentHash, bytes: &[u8]) -> Result<(), StorageError> {
-        let Some(path) = self.path(&hash) else {
+        if self.dir.is_none() {
+            let mut verified=semio_framework_hash::Hasher::new();for chunk in bytes.chunks(HUB_BLOB_READ_CHUNK){verified.update(chunk);tokio::task::yield_now().await;}if verified.finalize().as_bytes()!=&hash.0{return Err(StorageError::Conflict("blob content address changed".into()))}
             return match self.memory.get(&hash) {
-                Some(existing) if existing.as_slice() == bytes => Ok(()),
+                Some(existing) if existing.as_ref() == bytes => Ok(()),
                 Some(_) => Err(StorageError::Conflict(format!("content hash {hash} already stores different bytes"))),
                 None => {
-                    self.memory.insert(hash, bytes.to_vec());
+                    self.memory.insert(hash, Arc::from(bytes));
                     Ok(())
                 }
             };
-        };
-        match tokio::fs::read(&path).await {
-            Ok(existing) if existing == bytes => Ok(()),
-            Ok(_) => Err(StorageError::Conflict(format!("content hash {hash} already stores different bytes"))),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => tokio::fs::write(&path, bytes).await.map_err(|error| backend(&path, &error)),
-            Err(error) => Err(backend(&path, &error)),
         }
+        let mut staged=self.begin_bounded_write(hash,bytes.len() as u64).await?;
+        for(index,chunk)in bytes.chunks(HUB_BLOB_READ_CHUNK).enumerate(){staged.append((index*HUB_BLOB_READ_CHUNK)as u64,chunk).await?;tokio::task::yield_now().await;}
+        staged.commit().await.map(|_|())
     }
 
     async fn get(&self, hash: &ContentHash) -> Option<Vec<u8>> {
         match self.path(hash) {
             Some(path) => tokio::fs::read(&path).await.ok(),
-            None => self.memory.get(hash).cloned(),
+            None => self.memory.get(hash).map(|bytes| bytes.to_vec()),
         }
     }
 

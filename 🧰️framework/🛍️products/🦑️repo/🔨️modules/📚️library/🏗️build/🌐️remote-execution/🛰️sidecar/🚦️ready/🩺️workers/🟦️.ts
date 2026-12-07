@@ -1,4 +1,4 @@
-import {readFileSync,readdirSync,statSync} from "node:fs";
+import {lstatSync,readFileSync,readdirSync,statSync} from "node:fs";
 import {storeGateV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {join} from "node:path";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -39,13 +39,32 @@ export function readyRecentRunsV1(timings:unknown,stage:string|null,nowMs:number
  return seen===0?null:Object.freeze({hours,...counts,seconds:Math.round(counts.seconds)});
 }
 
+const isWorkerOrigin=(name:string)=>/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u.test(name)&&!name.endsWith(P.serverSuffix);
+function storedWorkerNames(base:string):string[]{
+ return readdirSync(base,{withFileTypes:true}).filter(row=>row.isDirectory()&&isWorkerOrigin(row.name)).map(row=>row.name);
+}
+
+/** 📂️ Whether the store holds any worker directory when a named lookup finds no entry. */
+export function hasStoredWorkersV1(store:string):boolean{
+ if(!storeGateV1.open(store))return false;
+ try{return storedWorkerNames(join(store,"v1","origins")).length>0;}catch{return false;}
+}
+
 /** 🩺️ Reads every worker origin of the fleet store (`<store>/v1/origins/<origin>`; the group server never runs a readiness loop and is no worker, so it has no row): its `ready.json` and the newest modification time of the heartbeat files its replica writes every few seconds, and judges each with {@link readyWorkerLivenessV1}, so a machine that went away is `offline` however `running` its last record says it was. An unreadable store gives no rows; an origin without a record is `absent`.
  * @see ./🧪️tests/🟦️.ts */
-export function readReadyWorkersV1(input:Readonly<{store:string;nowMs:number;policy?:typeof P;origin?:string}>):readonly ReadyWorkerRowV1[]{
+export function readReadyWorkersV1(input:Readonly<{store:string;nowMs:number;policy?:typeof P;origin?:string;onlyOrigin?:string}>):readonly ReadyWorkerRowV1[]{
  const policy=input.policy??P,base=join(input.store,"v1","origins");
  if(!storeGateV1.open(input.store))return[];
- let names:string[]=[];
- try{names=readdirSync(base,{withFileTypes:true}).filter(row=>row.isDirectory()&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u.test(row.name)&&!row.name.endsWith(P.serverSuffix)).map(row=>row.name).sort();}catch{return[];}
+ let names:string[];
+ try{
+  if(input.onlyOrigin!==undefined){
+   const name=input.onlyOrigin;
+   if(!isWorkerOrigin(name)||!lstatSync(join(base,name)).isDirectory())return [];
+   names=[name];
+  }else{
+   names=storedWorkerNames(base).sort();
+  }
+ }catch{return [];}
  const recentOf=(directory:string,stage:string|null,nowMs:number):ReadyRecentRunsV1|null=>{try{const file=join(directory,"ready-timings.json");return statSync(file).size>timingsBytesV1?null:readyRecentRunsV1(JSON.parse(readFileSync(file,"utf8")),stage,nowMs);}catch{return null;}};
  return names.map(origin=>{
   const directory=join(base,origin);

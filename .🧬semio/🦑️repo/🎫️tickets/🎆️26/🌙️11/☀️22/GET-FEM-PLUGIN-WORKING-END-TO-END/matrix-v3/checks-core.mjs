@@ -413,8 +413,10 @@ export function coreChecks(a) {
     return { pass: l < 250, observed: `longest red/orange horizontal run=${l}px` };
   });
   add("gumball.undo-step", "utilities", "Ctrl+Z after the gumball drag", "Gesture reverted in one undo step", { 2: [], 3: [22] }, async x => {
-    const n0 = await nHist(x); await x.page.mouse.move(...a.wheel); await x.page.keyboard.press("Control+z");
-    const ms = await x.until(async () => (await nHist(x)) < n0 || (await nHist(x)) !== n0, 15000, 500);
+    let n0 = await nHist(x), quiet = 0;
+    await x.until(async () => { const n = await nHist(x); quiet = n === n0 ? quiet + 1 : 0; n0 = n; return quiet >= 6; }, 90000, 700);
+    await x.page.mouse.move(...a.wheel); await x.page.keyboard.press("Control+z");
+    const ms = await x.until(async () => (await nHist(x)) !== n0, 60000, 500);
     return { pass: ms >= 0, observed: `commands ${n0} -> ${await nHist(x)} (${ms} ms)` };
   });
   add("gumball.plane", "utilities", "Drag plane handle (Move Planes)", "Geometry moves on the plane", { 2: [], 3: [17] }, async x => {
@@ -534,7 +536,7 @@ export function coreChecks(a) {
     const un = await x.runAction("undo", {}, { verify: { pre: async () => 0, post: async () => (await x.groupCount("Nodes")) === g } });
     const re = await x.runAction("redo", {}, { verify: { pre: async () => 0, post: async () => (await x.groupCount("Nodes")) === g + 1 } });
     return { pass: ad.pass && un.pass && re.pass, observed: `add:${ad.pass} undo:${un.pass} redo:${re.pass} base=${base}` };
-  });
+  }, { timeout: 330000 });
   delDef("del.key-tree", "Tree row select then Delete key", "Entity removed", { 2: [48], 3: [42] }, async x => { const r = await x.selectRow(a.rows.element2, { group: "Elements" }); await x.page.evaluate(() => document.activeElement?.blur?.()); await x.page.mouse.move(...a.wheel); await x.page.waitForTimeout(800); await x.page.keyboard.press("Delete"); return r; });
   delDef("del.backspace-tree", "Tree row select then Backspace", "Entity removed", { 2: [49], 3: [43] }, async x => { const r = await x.selectRow(a.rows.element, { group: "Elements" }); await x.page.evaluate(() => document.activeElement?.blur?.()); await x.page.mouse.move(...a.wheel); await x.page.waitForTimeout(800); await x.page.keyboard.press("Backspace"); return r; });
   delDef("del.backspace-canvas", "Canvas pick then Backspace", "Entity removed", { 2: [50], 3: [43] }, async x => { const r = await x.pickAt(a.nodeB); await x.page.mouse.move(...a.nodeB.at); await x.page.keyboard.press("Backspace"); return r; });

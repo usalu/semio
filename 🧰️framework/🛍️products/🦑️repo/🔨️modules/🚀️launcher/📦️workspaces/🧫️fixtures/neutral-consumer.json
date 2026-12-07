@@ -1,0 +1,37 @@
+{
+  "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "cases": [
+    {
+      "name": "exact",
+      "agree": true
+    },
+    {
+      "name": "other-root",
+      "agree": null
+    },
+    {
+      "name": "other-generation",
+      "agree": false
+    },
+    {
+      "name": "missing-endpoint",
+      "agree": false
+    },
+    {
+      "name": "duplicate-scope",
+      "agree": null
+    },
+    {
+      "name": "duplicate-endpoint",
+      "agree": false
+    },
+    {
+      "name": "foreign-field",
+      "agree": null
+    },
+    {
+      "name": "no-root-scope",
+      "agree": false
+    }
+  ]
+}

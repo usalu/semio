@@ -3,23 +3,22 @@
 use crate::editor::xlsx::standards::v_ecma_376::subsets::base::render_xlsx_cell_value;
 use crate::editor::xlsx::standards::v_ecma_376::subsets::base::xlsx_editor_labels;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::column_letter;
-use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::xlsx_cell_address;
+use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::xlsx_visible_cell_revisions;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::xlsx_worksheet_address;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::XLSX_MAX_COLUMN;
 use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::XLSX_MAX_ROW;
-use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCell;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSheet;
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSnapshot;
 use crate::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::{CELLS_DOMAIN, CELL_GRANULARITY};
-use semio_plugin::app::{editable_table_window_row_picking, tree_window_item, tree_window_section, TablePicks, TableWindowKit, WindowKit, WindowedEditableTableCell};
+use semio_plugin::app::{editable_table_window_row_picking, TablePicks, TableWindowKit, WindowKit, WindowedEditableTableCell};
 use semio_plugin::plugin_app_close_prelude as ui;
 use semio_plugin::plugin_app_close_prelude::HasBase;
-use semio_plugin::{BuiltNode, PluginAssemblyError, TreeWindows, UiLabel, UiMapBuilder, UiText, UiValue, WindowKindDefinition};
+use semio_plugin::{Buildable, BuiltNode, PluginAssemblyError, TreeWindows, UiLabel, UiMapBuilder, UiText, UiValue, WindowKindDefinition};
 use semio_ui_locale::{Locale, LocalizedLabel};
 use std::collections::BTreeMap;
 
-pub const WINDOW_KIND_ID: &str = TableWindowKit::KIND_ID;
-pub const BODY_KEY: &str = TableWindowKit::KIND_ID;
+pub use crate::worksheet_pin::windows::{BODY_KEY, WINDOW_KIND_ID};
+use crate::worksheet_pin::windows::NAVIGATOR_BODY_KEY;
 pub const BASE_CONTROLLER_ID: &str = "s.stdio.xlsx@ecma-376/*#editor";
 
 pub fn definition() -> WindowKindDefinition {
@@ -33,13 +32,12 @@ pub fn definition() -> WindowKindDefinition {
     let mut create = semio_plugin::ActionDefinition::bounded_catalog("create-array-formula", LocalizedLabel::native("Create array formula", "Matrixformel erstellen"), semio_plugin::ActionKind::Mutation)
         .with_args([
             semio_plugin::ActionArgDef::text("sheetName", LocalizedLabel::native("Worksheet", "Arbeitsblatt")).required(),
-            semio_plugin::ActionArgDef::text("range", LocalizedLabel::native("Array range", "Matrixbereich")).required(),
-            semio_plugin::ActionArgDef::text("value", LocalizedLabel::native("Formula beginning with =", "Formel beginnend mit =")).required(),
+            semio_plugin::ActionArgDef::text("value", LocalizedLabel::native("Range and formula", "Bereich und Formel")).required(),
         ])
-        .in_palette(true);
+        .in_palette(false);
     create.semantics.execution.interactive_job = semio_plugin::InteractiveJobClassification::Migrated;
     definition.actions.push(create);
-    WindowKindDefinition { label: LocalizedLabel::native("Workbook", "Arbeitsmappe"), icon_id: "table-2".into(), ..definition }
+    WindowKindDefinition { label: LocalizedLabel::native("Worksheet", "Arbeitsblatt"), icon_id: "table-2".into(), ..definition }
 }
 
 /// 📐️ Vacant rows and columns stay reachable past the used range by a bounded margin, so the grid grows as edits land further out while every turn renders within its budgets.
@@ -79,12 +77,12 @@ fn render_sheet_grid(
     sheet: &XlsxSheet,
     shared_strings: &[String],
     sheet_ordinal: usize,
+    sheet_id: &str,
     locale: Locale,
     windows: &TreeWindows<'_>,
     controller_id: &str,
     publication_revision: semio_plugin::UiPublicationRevision,
 ) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    let cells: BTreeMap<(u32, u32), &XlsxCell> = sheet.cells.iter().map(|cell| ((cell.row, cell.col), cell)).collect();
     let worksheet = xlsx_worksheet_address(document, &sheet.name).map_err(|error| PluginAssemblyError::new("xlsx.worksheet-address", error))?;
     let array_anchors: BTreeMap<_, _> = crate::editor::xlsx::standards::v_ecma_376::subsets::base::xlsx_array_groups_in_part(document, &worksheet.part_path)
         .map_err(|error| PluginAssemblyError::new("xlsx.array-groups", error))?.into_iter().filter(|group| !group.is_single())
@@ -93,7 +91,7 @@ fn render_sheet_grid(
     let table_id = format!("xlsx-sheet-{sheet_ordinal}-grid");
     let labels = xlsx_editor_labels(locale);
     let picks = TablePicks { controller_id, domain: CELLS_DOMAIN, granularity: CELL_GRANULARITY };
-    TableWindowKit::render_indexed_matrix_picking_with_id(
+    let grid = TableWindowKit::render_indexed_matrix_picking_prepared_with_id(
         windows,
         &table_id,
         &sheet.name,
@@ -103,7 +101,15 @@ fn render_sheet_grid(
         |column| UiLabel::try_from(column_letter(column as u32)).map_err(|_| PluginAssemblyError::new("xlsx.column-label", "column label exceeds the UI label bound")),
         None,
         row_total,
-        |row_ordinal, columns| {
+        |rows, columns| {
+            let cells: BTreeMap<_, _> = sheet.cells.iter()
+                .filter(|cell| rows.contains(&(cell.row as usize - 1)) && columns.contains(&(cell.col as usize)))
+                .map(|cell| ((cell.row, cell.col), cell)).collect();
+            let revisions = xlsx_visible_cell_revisions(document, &worksheet, rows, columns)
+                .map_err(|error| PluginAssemblyError::new("xlsx.cell-address", error))?;
+            Ok((cells, revisions))
+        },
+        |row_ordinal, columns, (cells, revisions)| {
             let row = row_ordinal as u32 + 1;
             let mut projected = Vec::with_capacity(columns.len());
             let mut cell_ids = Vec::with_capacity(columns.len());
@@ -111,56 +117,72 @@ fn render_sheet_grid(
                 let column = column_ordinal as u32;
                 let (value, revision) = match cells.get(&(row, column)) {
                     Some(cell) => {
-                        let address = xlsx_cell_address(document, &sheet.name, row, column).map_err(|error| PluginAssemblyError::new("xlsx.cell-address", error))?;
-                        (render_xlsx_cell_value(&cell.value, shared_strings, Some(locale)), address.revision)
+                        let revision = revisions.get(&(row, column)).ok_or_else(|| PluginAssemblyError::new("xlsx.cell-address", "visible occupied cell has no revision"))?;
+                        (render_xlsx_cell_value(&cell.value, shared_strings, Some(locale)), revision.as_str())
                     }
-                    None => (String::new(), worksheet.revision.clone()),
+                    None => (String::new(), worksheet.revision.as_str()),
                 };
                 let label = format!("{}{}", column_letter(column), row);
-                cell_ids.push(format!("{}!{label}", sheet.name));
+                cell_ids.push(format!("{sheet_id}!{label}"));
                 let range = array_anchors.get(&(row, column)).map(String::as_str);
                 let (action, label) = match range {
                     Some(range) => ("set-array-formula", if locale == Locale::De { format!("{label} Matrixformel {range}") } else { format!("{label} array formula {range}") }),
                     None => ("set-cell", label),
                 };
-                projected.push(WindowedEditableTableCell::new(value, label, action, cell_arguments(&sheet.name, row, column, &revision, locale, range)?).publication_revision(publication_revision));
+                projected.push(WindowedEditableTableCell::new(value, label, action, cell_arguments(&sheet.name, row, column, revision, locale, range)?).publication_revision(publication_revision));
             }
             editable_table_window_row_picking(&format!("xlsx-sheet-{sheet_ordinal}-row-{row}"), controller_id, locale, columns.start, projected, Vec::new(), None, &cell_ids)
         },
         Some(&picks),
-    )
+    )?;
+    Ok(grid)
 }
 
-pub fn render_for_controller(
-    document: &XlsxSnapshot,
-    locale: Locale,
-    windows: &TreeWindows<'_>,
-    controller_id: &str,
-    publication_revision: semio_plugin::UiPublicationRevision,
-) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    let workbook = document.project_workbook().map_err(|error| PluginAssemblyError::new("xlsx.projection", error.to_string()))?;
-    let ordinals: Vec<usize> = (0..workbook.sheets.len()).collect();
-    tree_window_section(windows, "xlsx-sheets", ui::Label(UiText::clipped(xlsx_editor_labels(locale).sheets.as_str())), true, &ordinals, |ordinal| {
-        let sheet = &workbook.sheets[*ordinal];
-        let item_id = format!("xlsx-sheet-{ordinal}");
-        let item = ui::tree_item_builder(ui::Label(UiText::clipped(&sheet.name))).try_id(&item_id).map_err(|_| PluginAssemblyError::new("xlsx.sheet-item", "worksheet item id exceeds the UI bound"))?;
-        tree_window_item(windows, item, &item_id, *ordinal == 0, &[()], |_| render_sheet_grid(document, sheet, &workbook.shared_strings, *ordinal, locale, windows, controller_id, publication_revision))
-    })
+/// ⌨️ Binds the array creation line to the exact worksheet shown by one grid window.
+pub fn engagements<C>(document: &XlsxSnapshot, cfg: &semio_plugin::ConfigView<'_, C>, view: &semio_plugin::ViewModel, interaction: &semio_plugin::app::InteractionView<'_>, controller: &str) -> std::collections::HashMap<String, semio_plugin::WindowEngagement> {
+    let Some(window) = view.window_id.as_ref().and_then(|id| view.window_instances.iter().find(|window| &window.id == id && window.window_kind_id == WINDOW_KIND_ID)) else { return Default::default() };
+    let Ok(sheets) = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(document) else { return Default::default() };
+    let Some((id, name)) = crate::worksheet_pin::displayed_index(&sheets, crate::worksheet_pin::config::current(cfg), interaction).and_then(|index| sheets.get(index)) else { return Default::default() };
+    std::collections::HashMap::from([(window.id.clone(), array_engagement(&window.id, id, name, view.locale, controller))])
 }
 
-/// 📶️ Adds cancellable mounted operation controls above the active worksheet grid.
-pub fn with_operation_progress(node: BuiltNode, operations: &[semio_plugin::ArtifactOperationProgress], controller: &str, locale: Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
-    use semio_plugin::{Buildable, HasChildren};
-    if operations.is_empty() { return Ok(node); }
-    let progress = semio_plugin::app::operation_progress::operation_progress_controls(operations, controller, locale)?;
-    let failure = || PluginAssemblyError::new("xlsx.operation-progress", "worksheet progress container exceeds the UI bound");
-    ui::column().try_id("xlsx-with-progress").map_err(|_| failure())?
-        .try_children([progress, node]).map_err(|_| failure())?.try_build().map_err(|_| failure())
+fn array_engagement(window: &str, id: &str, name: &str, locale: Locale, controller: &str) -> semio_plugin::WindowEngagement {
+    let placeholder = if locale == Locale::De { "Matrixformel erstellen (z. B. B2:B4 =A2:A4*2)" } else { "Create array formula (e.g. B2:B4 =A2:A4*2)" };
+    let action = semio_plugin::ActionDescriptor { controller_id: controller.into(), action: "create-array-formula".into(), args: Some(semio_plugin::DslValue::object([("sheetName".into(), semio_plugin::DslValue::String(name.into())), ("windowId".into(), semio_plugin::DslValue::String(window.into()))])) };
+    semio_plugin::WindowEngagement {
+        session_active: Some(false), options: None,
+        input: Some(semio_plugin::WindowEngagementInput { id: Some(format!("xlsx-array/{window}/{id}")), value: None, placeholder: Some(placeholder.into()), disabled: None, on_change: None, on_submit: Some(action), on_repeat_last: None, on_abort: None }),
+        control: None, controls: None, status: None, possible_engagements: None, requested_utility: None,
+    }
 }
 
-/// 🎯️ Limits progress updates to the window that renders the cancellation control.
-pub fn operation_progress_scope() -> semio_plugin::kernel::UiDirtyScope {
-    semio_plugin::kernel::UiDirtyScope::Partial { window_bodies: vec![BODY_KEY.into()], panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false }
+/// 🧭️ Refreshes the grid and its action line when the navigator changes the displayed sheet.
+pub fn worksheet_interaction_scope(verb: semio_plugin::InteractionVerb, domains: &[&str]) -> Option<semio_plugin::kernel::UiDirtyScope> {
+    if !domains.contains(&crate::worksheet_pin::SHEETS_DOMAIN) || !matches!(verb, semio_plugin::InteractionVerb::Select | semio_plugin::InteractionVerb::ClearSelection | semio_plugin::InteractionVerb::SelectAll) { return None; }
+    if domains.iter().any(|domain| *domain != crate::worksheet_pin::SHEETS_DOMAIN) { return Some(semio_plugin::kernel::UiDirtyScope::Full); }
+    Some(semio_plugin::kernel::UiDirtyScope::Partial { window_bodies: vec![BODY_KEY.into(), NAVIGATOR_BODY_KEY.into()], panel_bodies: Vec::new(), utilities: false, tools: false, engagements: true, measures: false, labels: false })
+}
+
+pub fn render_indexed(document: &XlsxSnapshot, locale: Locale, windows: &TreeWindows<'_>, controller_id: &str, publication_revision: semio_plugin::UiPublicationRevision, index: &[(String, String)], selected: Option<usize>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_selected_worksheet;
+    let ordinal = selected.filter(|ordinal| *ordinal < index.len()).unwrap_or(0);
+    match index.get(ordinal) {
+        Some((id, _)) => {
+            let (sheet, strings) = project_selected_worksheet(document, id).map_err(|error| PluginAssemblyError::new("xlsx.projection", error.to_string()))?;
+            render_sheet_grid(document, &sheet, &strings, ordinal, id, locale, windows, controller_id, publication_revision)
+        }
+        None => semio_plugin::built_text_node(semio_ui_locale::Label::data(xlsx_editor_labels(locale).sheets.as_str())).map_err(|_| PluginAssemblyError::new("xlsx.empty", "empty worksheet label exceeds the UI bound")),
+    }
+}
+
+pub fn render_selected(document: &XlsxSnapshot, locale: Locale, windows: &TreeWindows<'_>, controller_id: &str, publication_revision: semio_plugin::UiPublicationRevision, selected: Option<&str>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    let index = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(document).map_err(|error| PluginAssemblyError::new("xlsx.projection", error.to_string()))?;
+    let ordinal = selected.and_then(|name| index.iter().position(|(_, sheet_name)| sheet_name == name));
+    render_indexed(document, locale, windows, controller_id, publication_revision, &index, ordinal)
+}
+
+pub fn render_for_controller(document: &XlsxSnapshot, locale: Locale, windows: &TreeWindows<'_>, controller_id: &str, publication_revision: semio_plugin::UiPublicationRevision) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    render_selected(document, locale, windows, controller_id, publication_revision, None)
 }
 
 pub fn render(document: &XlsxSnapshot, locale: Locale, windows: &TreeWindows<'_>, publication_revision: semio_plugin::UiPublicationRevision) -> semio_plugin::UiAssemblyResult<BuiltNode> {

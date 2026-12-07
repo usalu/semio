@@ -3,7 +3,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef } from "../../../⚛️re
 import { type AppDefinition, type AppRole, documentActivationLabel, examplesForApp, type LocalizedLabel, openExampleAfterActivation, resolveWindowActions } from "@semio-tech/framework";
 import { inputRefusalNoticeTextV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { MODE_STEP_CONTROL_IDS, SURFACE_ROLE_CONTROL_IDS, SURFACE_ROLE_ORDER, roleButtonDisabledV1, surfaceRoleAppsV1 } from "../../🔀️surface-switch/🟦️.ts";
-import { spawnedProgramWindowInstancesV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { ButtonGroup, ButtonGroupItem, cn, ariaKeyshortcutsText, type IconName, interactiveActiveFillClass, NavbarExampleSelect } from "@semio-tech/ui-react";
 import { sharedDocumentRoleSwitchRefusedV1 } from "../../🧭️opening/🟦️.ts";
 import { actionStageKey } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
@@ -11,7 +11,6 @@ import { buildActiveExampleAction, appOffersRegisteredExamples } from "../../../
 import { commandAddressKey, commandCategories, resolveCommands } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
 import { resolveAppLabel, resolveManifestLabel, surfaceRoleGroupText, appModeGroupText, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { isMutationKindDefinition } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
-import { frameworkLayoutDeclaredInstances } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { sessionWindowInstances } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { replayRefusalNoticeTextV1 } from "../../📣️replay-refusal/🟦️.ts";
 import { type ArtifactKindChoiceDraftDefinitionV1, artifactKindChoiceDraftRetirementsV1, SURFACE_ROLE_ICON_IDS } from "../../🧾️space-artifact-creation/🟦️.ts";
@@ -195,7 +194,8 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
     for (const spawned of panel?.spawnedApps ?? []) {
       const app = loadedPlugins.find((entry) => entry.handle.pluginId === spawned.pluginId)?.manifest.apps.find((candidate) => candidate.id === spawned.appId);
       if (app === undefined) continue;
-      for (const instance of spawnedProgramWindowInstancesV1(spawned.id, app.windowKinds, frameworkLayoutDeclaredInstances(app.defaultLayout, app.windowKinds))) {
+      for (const guest of core.spawnedWorkspacesRef.current.read(spawned)?.windows ?? []) {
+        const instance = { ...guest, id: spawnedWindowInstanceIdV1(spawned.id, guest.id) };
         const kind = app.windowKinds.find((candidate) => candidate.id === instance.windowKindId);
         if (kind === undefined) continue;
         for (const definition of resolveWindowActions(app, kind)) actionDefinitions.push({ ownerId: actionStageKey(instance.id, definition.id), args: choiceArgs(definition.args) });

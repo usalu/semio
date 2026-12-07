@@ -11,7 +11,8 @@ root = next(parent for parent in ticket.parents if (parent / "Cargo.toml").is_fi
 generated = ticket / "🗑️generated"
 mode = sys.argv[1] if len(sys.argv)>1 else "pinned-show-report"
 scopes = {"pinned-show-report": "pinned_ingress_requires_the_exact_semio_catalogue_or_project",
-          "stale-current-project": "current_assembly", "stale-current-reports": "current_assembly"}
+          "stale-current-project": "current_assembly", "stale-current-reports": "current_assembly",
+          "borrowed-current": "current_graph_requires_a_complete_borrowed_capacity_claim"}
 material = (ticket / f"native-{mode}-materials.txt").read_text().splitlines()
 
 

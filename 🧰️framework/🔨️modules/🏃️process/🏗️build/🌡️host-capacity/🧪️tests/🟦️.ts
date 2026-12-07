@@ -1,6 +1,6 @@
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
-import {describeHostReasonV1,formatHostCapacityErrorV1,hostCapacityErrorV1,hostRequestPriorityV1,evaluateHostCapacityV1,formatHostCapacityV1,hostFloorMegabytesV1,isHostCapacityV1,orderHostWaitersV1,planHostCapacityV1,readHostCapacityPolicyV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,sizeHostRequestV1,type HostDefinitionV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../🟦️.ts";
+import {evaluatePaidGraphHostCapacityV1,describeHostReasonV1,formatHostCapacityErrorV1,hostCapacityErrorV1,hostRequestPriorityV1,evaluateHostCapacityV1,formatHostCapacityV1,hostFloorMegabytesV1,isHostCapacityV1,orderHostWaitersV1,planHostCapacityV1,readHostCapacityPolicyV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,sizeHostRequestV1,type HostDefinitionV1,type HostGrantV1,type HostSampleV1,type HostWaiterV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 import {randomHostCaseV1,randomRampCaseV1,seededRandomV1,sqliteHostOracleV1,type HostCaseV1} from "./🔮️sqlite/🟦️.ts";
@@ -43,6 +43,13 @@ test("The decision equals a recursive SQLite oracle on every hand case and on a 
  });
  const verdicts=new Set(fixture.corpus.flatMap(item=>item.expect.decisions.map(row=>row.reason)));
  for(const reason of ["fits","reduced","override","memory","queue-order","pressure-critical","pressure-warn","files","attaches","load","swap","swap-activity"])expect(verdicts.has(reason as never),`corpus reaches ${reason}`).toBe(true);
+});
+
+test("A separately paid graph owner borrows no unrealized balance: the shared paid cases decide with plan loans off and the same cases with them on",()=>{
+ for(const item of fixture.paidGraphCases){
+  expect(JSON.parse(JSON.stringify(evaluatePaidGraphHostCapacityV1(policy,item.host as never,item.ledger as never,item.queue as never,item.nowMs))),item.name).toEqual(item.expect);
+  expect(JSON.parse(JSON.stringify(evaluateHostCapacityV1(policy,item.host as never,item.ledger as never,item.queue as never,item.nowMs))),item.name).toEqual(item.expectLoaned);
+ }
 });
 
 /** 🛌️ A ramp slot is for a grant that is still growing: one that held it for `rampIdleAfterMilliseconds` and uses almost nothing of its reservation is idle at an inner gate and frees the slot (its unrealized reservation still counts as committed memory), so two idle grants cannot hold the whole door closed for their full ramp time. */

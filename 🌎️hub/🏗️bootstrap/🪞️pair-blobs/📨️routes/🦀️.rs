@@ -1,7 +1,7 @@
 //! 🛣️ The `pair_blobs` handlers that act over `HubState`.
 
 use std::sync::Arc;
-use semio_hub_ledgers::pair_blobs::{BlobRecord, CanonicalPairHttpControl, CanonicalPairHttpRequest, DocumentStatusResponse, canonical_pair_error_status, canonical_pair_request_admission, db_io_pages_into_http_bytes};
+use semio_hub_ledgers::pair_blobs::{BlobRecord, CanonicalPairHttpControl, CanonicalPairHttpRequest, DocumentStatusResponse, canonical_pair_error_status, canonical_pair_request_admission, db_io_pages_into_http_body, verify_http_blob_upload};
 use axum::body::Bytes;
 use semio_hub_lag_rebootstrap::{CANONICAL_CHECKPOINT_PAIR_MEDIA_TYPE, CanonicalPairTerminal, REBOOTSTRAP_DEADLINE_MS, RebootstrapContext, RebootstrapProgress, RebootstrapProgressStage, RebootstrapTransferControl, append_canonical_pair_data, append_canonical_pair_header, append_canonical_pair_terminal, canonical_pair_etag};
 use directory::os_directory::access_policy::DirectoryAccessActionV1;
@@ -131,13 +131,15 @@ pub async fn put_blob(Path((space_id, hash)): Path<(String, String)>, headers: H
     if !authorized_for_blob(&state, &space_id, &hash, bearer(&headers).as_deref(), DirectoryAccessActionV1::BlobWrite).await {
         return Err(StatusCode::UNAUTHORIZED);
     }
+    let addressed = parse_content_hash(&hash).filter(|address| address.to_string() == hash).ok_or(StatusCode::BAD_REQUEST)?;
+    verify_http_blob_upload(&addressed, &body).await.map_err(|error| db_error_status(&error))?;
     let media_type = headers.get(axum::http::header::CONTENT_TYPE).and_then(|value| value.to_str().ok()).unwrap_or("application/octet-stream").to_string();
     let size = body.len();
     let pages = db::storage::db_io_copy_pages(body.as_ref()).map_err(|error| db_error_status(&error))?.await.map_err(|error| db_error_status(&error))?;
     let computed = state.db.storage().await.payload().await.put(pages).await.map_err(|error| db_error_status(&error))?;
     let computed_hex = computed.to_string();
-    if computed_hex != hash {
-        return Err(StatusCode::BAD_REQUEST);
+    if computed != addressed {
+        return Err(StatusCode::INTERNAL_SERVER_ERROR);
     }
     Ok(Json(BlobRecord { hash: computed_hex, media_type, size: size as i64 }))
 }
@@ -149,8 +151,8 @@ pub async fn get_blob(Path((space_id, hash)): Path<(String, String)>, headers: H
     let content_hash = parse_content_hash(&hash).ok_or(StatusCode::BAD_REQUEST)?;
     match state.db.storage().await.payload().await.get(&content_hash).await {
         Ok(pages) => {
-            let bytes = db_io_pages_into_http_bytes(pages).await.map_err(|error| db_error_status(&error))?;
-            Ok(([(axum::http::header::CONTENT_TYPE, "application/octet-stream")], bytes))
+            let (len, body) = db_io_pages_into_http_body(&content_hash, pages).await.map_err(|error| db_error_status(&error))?;
+            Ok(([(axum::http::header::CONTENT_TYPE, "application/octet-stream".to_owned()), (axum::http::header::CONTENT_LENGTH, len.to_string())], body))
         }
         Err(error) => Err(db_error_status(&error)),
     }

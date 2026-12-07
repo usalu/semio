@@ -3,6 +3,7 @@ import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import {ownProcessIdentityV1, parsePosixProcessStartV1, processPidExistsV1} from "../🔖️identity/🟦️.ts";
 import { stopRegisteredV1 } from "./🧹️reaper/🟦️.ts";
+import { recordKillV1 } from "../🎛️owned-execution/🪦️death-note/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 
 /** 📐️ The declared grace of a termination.
@@ -30,6 +31,7 @@ export function terminateOwnedProcessTree(rootPid: number, host: TerminationHost
   if (!Number.isSafeInteger(rootPid) || rootPid <= 0) return;
   if ((host.platform ?? process.platform) === "win32") {
     let status: number | null = null;
+    try { host.record?.({ pid: rootPid }, "SIGKILL"); } catch {}
     try { status = (host.spawnSync ?? spawnSync)("taskkill", ["/pid", String(rootPid), "/T", "/F"], { stdio: "ignore", windowsHide: true }).status; } catch {}
     if (status !== 0 && status !== 128) try { process.kill(rootPid, "SIGKILL"); } catch {}
     stopRegisteredV1(rootPid);
@@ -143,9 +145,9 @@ export function defaultKillWriterV1(line: string, environment: Readonly<Record<s
   if (file !== undefined && file !== "") ownedKillLedgerWriterV1(file)(line);
 }
 
-/** 🧾️ The recorder of one owned command: every signal it sends is written as [[ownedKillRecordLineV1]] with the identity of victim and sender and the reason that holds at the time of the signal. `write` defaults to stderr. */
-export function ownedKillRecorderV1(label: string, reason: () => string, write: (line: string) => void = defaultKillWriterV1): NonNullable<TerminationHostV1["record"]> {
-  return (row, signal) => write(ownedKillRecordLineV1({ pid: row.pid, signal, killer: process.pid, label, reason: reason(), startMs: row.startMs, killerStartMs: ownProcessIdentityV1().startMs }));
+/** 🧾️ The recorder of one owned command: every signal it sends is written as [[ownedKillRecordLineV1]] with the identity of victim and sender and the reason that holds at the time of the signal, and as one durable kill record (sender pid and command, target, signal, reason, time) in the store the death note of the target reads. `write` defaults to stderr. */
+export function ownedKillRecorderV1(label: string, reason: () => string, write: (line: string) => void = defaultKillWriterV1, store: typeof recordKillV1 = recordKillV1): NonNullable<TerminationHostV1["record"]> {
+  return (row, signal) => { store({ reason: reason(), target: row.pid, signal }); write(ownedKillRecordLineV1({ pid: row.pid, signal, killer: process.pid, label, reason: reason(), startMs: row.startMs, killerStartMs: ownProcessIdentityV1().startMs })); };
 }
 
 /** 🕊️ The signal and grace options, the wait, whether a pid lives, and the platform ports used by graceful termination. */

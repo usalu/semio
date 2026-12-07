@@ -321,13 +321,24 @@ fn ops_pack_lane(bytes: Vec<u8>) -> Result<Vec<Vec<u8>>, Fault> {
 /// 📤️ Every OUT port one editor app can actually be exported through, in the order an export picks [Design notes](README.md#source-notes-355).
 #[cfg(not(target_arch = "wasm32"))]
 pub fn app_media_out_ports(app: &semio_framework::AppDefinition) -> Vec<String> {
-    let mut ports: Vec<String> = app
+    let declared: Vec<String> = app
         .media_outputs
         .iter()
         .chain(app.io.ports.iter())
         .filter(|port| port.direction == semio_framework::MediaPortDirection::Out)
         .map(|port| port.id.clone())
         .collect();
+    let commands: Vec<&str> = app.commands.iter().map(|command| command.id.as_str()).collect();
+    media_out_port_ids(declared, &commands)
+}
+
+/// 📄️ The media-out ports of one app from its declared out ports and command ids: an app that declares the natural-file `saveArtifactFile` command also offers [`semio_framework::NATURAL_FILE_PORT_ID`] (its plain file, such as `.txt`), ahead of the whole-document `artifact:out` archive every app offers.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn media_out_port_ids(declared: Vec<String>, command_ids: &[&str]) -> Vec<String> {
+    let mut ports = declared;
+    if command_ids.contains(&semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID) {
+        ports.push(semio_framework::NATURAL_FILE_PORT_ID.to_string());
+    }
     ports.push("artifact:out".to_string());
     let mut seen: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     ports.retain(|port| seen.insert(port.clone()));

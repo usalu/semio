@@ -1,33 +1,28 @@
 // 🏁️ Lane priority, epoch yield and rings: the interactive grant before background grants, the epoch deadline yield, the fixed owner ring boundaries and the malformed frame terminal.
 
 //#region 🔖️LanePriorityAndEpochYield
-/// 🎯️ A single admitted grant can carry mixed-lane authorities. One bounded pump selects
-/// the interactive authority first, then later pumps preserve background arrival order.
+/// 🎯️ Admitted authorities of mixed lanes wait in the shard's rings and one bounded pump selects the
+/// interactive authority first. A grant admits exactly one input, so the authorities are enqueued
+/// against the actors' issued Kernel inputs.
 #[semio_framework_async_macros::async_test]
-async fn an_interactive_grant_is_executed_before_background_grants_queued_the_same_pump() {
+async fn an_interactive_input_is_executed_before_background_inputs_queued_before_it() {
     const BACKGROUND_ACTORS: u64 = 5;
     let mock = Arc::new(MockGuestRuntime::new().await);
     let (transport, probe) = LoopbackTransport::paired().await;
+    let mut kernel = KernelDriver::new(probe);
     let mut shard = ShardLoop::new(Arc::new(GuestRuntimes::Mock(mock.clone())), ShardTransports::Loopback(transport),semio_plugin_host_shard::test_identity_issuer()).await;
 
     let package = PackageRef { package: PackageId("lane-priority".to_string()), hash: PackageHash([90u8; 32]) };
     let compiled = mock.compile(&package, &[]).await.expect("mock compile");
-    let mut envelopes = Vec::new();
+    let mut queued = Vec::new();
+    let mut background = Vec::new();
     for offset in 0..BACKGROUND_ACTORS {
         let actor = ActorId::new(0, 0, u32::try_from(200 + offset).expect("actor ordinal"), 0).await;
         let instance = mock.instantiate(&compiled, actor, &[], &Budget::original(semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 }, 1_000, semio_framework_job::default_now_us().unwrap_or(0), 4, 8, 4096, 1)).await.expect("mock instantiate");
         shard.register(actor, instance);
         mock.script_turn(actor, MockGuestRuntime::idle_turn(original_retained_turn()).await).await;
-        envelopes.push(Envelope {
-            to: actor,
-            from: semio_framework_actor::Origin::Kernel,
-            lane: semio_framework_actor::Lane::Background,
-            seq: 1,
-            deadline_ms: None,
-            coalesce: None,
-            cancel_of: None,
-            payload: Payload::Event { bytes: serde_json::to_vec(&fixture_instance_close_event()).expect("encode") },
-        });
+        queued.push((actor, semio_framework_actor::Lane::Background));
+        background.push(actor.0);
     }
 
     let interactive_actor = ActorId::new(0, 0, 999, 0).await;
@@ -36,38 +31,35 @@ async fn an_interactive_grant_is_executed_before_background_grants_queued_the_sa
     let mut interactive_turn = MockGuestRuntime::idle_turn(original_retained_turn()).await;
     interactive_turn.fuel_used = 4242;
     mock.script_turn(interactive_actor, interactive_turn).await;
-    let interactive_budget = semio_framework_actor::lane_defaults::budget_for(semio_framework_actor::Lane::Interactive);
-    envelopes.push(Envelope {
-        to: interactive_actor,
-        from: semio_framework_actor::Origin::Kernel,
-        lane: semio_framework_actor::Lane::Interactive,
-        seq: 1,
-        deadline_ms: None,
-        coalesce: None,
-        cancel_of: None,
-        payload: Payload::Event { bytes: serde_json::to_vec(&fixture_instance_close_event()).expect("encode") },
-    });
-    let mut bytes = Vec::new();
-    ShardFrame::Grant { retained: original_retained_turn(), retained_policy: original_retained_turn().grant, work_fuel: original_retained_turn().work.fuel, deadline_us: original_retained_turn().work.absolute_deadline_us, actor: interactive_actor, budget: interactive_budget, envelopes }.pack_encode(&mut bytes).await.expect("declared original frame authority");
-    probe.push_inbound(bytes).await;
+    queued.push((interactive_actor, semio_framework_actor::Lane::Interactive));
 
-    let driven = pump(&mut shard).await.expect("pump");
-    assert_eq!(driven, 1, "one bounded pump grants one authority");
-
-    let mut outbound = probe.take_outbound().await;
-    for _ in 0..BACKGROUND_ACTORS {
-        assert_eq!(pump(&mut shard).await.expect("background pump"), 1);
-        outbound.extend(probe.take_outbound().await);
+    kernel.grant_registered(&mut shard);
+    for (actor, lane) in queued {
+        shard.enqueue_authority(lane, DeferredAuthority::Event { actor: actor.0, event: Some(fixture_instance_close_event()) }, 1).expect("queued Event authority");
     }
-    assert_eq!(outbound.len(), BACKGROUND_ACTORS as usize + 1);
-    let outcomes = decode_outcomes(&outbound).await;
-    match &outcomes[0] {
-        ShardOutcome::Turn { actor, result, .. } => {
-            assert_eq!(*actor, interactive_actor.0, "the Interactive-lane grant must be the FIRST ShardOutcome sent, despite every Background-lane grant having been queued on the wire BEFORE it");
-            assert_eq!(result.usage.fuel, 4242, "must be the interactive actor's own scripted turn, not a background one that happens to share a position");
+
+    let mut turns = Vec::new();
+    let mut calls = 0;
+    for _ in 0..64 {
+        let run = kernel.pump(&mut shard).await.expect("pump");
+        calls += run.calls();
+        for outcome in run.terminals() {
+            match outcome {
+                ShardOutcome::Turn { actor, result, .. } => turns.push((*actor, result.usage.fuel)),
+                other => panic!("expected only Turn outcomes, got {other:?}"),
+            }
         }
-        other => panic!("expected the first outcome to be the interactive actor's Turn, got {other:?}"),
+        if !shard.has_pending_work() {
+            break;
+        }
     }
+    assert!(!shard.has_pending_work());
+    assert!(calls >= 2 * (BACKGROUND_ACTORS as usize + 1), "every input is continued through admission and dispatch before it retires");
+    assert_eq!(turns[0], (interactive_actor.0, 4242), "the Interactive-lane input must be answered first, despite every Background-lane input having been queued BEFORE it, and with its own scripted turn");
+    let mut answered: Vec<u64> = turns[1..].iter().map(|(actor, _)| *actor).collect();
+    answered.sort_unstable();
+    background.sort_unstable();
+    assert_eq!(answered, background, "every background input is answered exactly once");
 }
 
 /// 🎯️ terra-shard-lane piece 2: a turn that raises `TurnFault::DeadlineExceeded` (what
@@ -88,17 +80,14 @@ async fn a_turn_that_hits_its_epoch_deadline_yields_more_work_not_a_fault_and_st
     let (transport, probe) = LoopbackTransport::paired().await;
     let mut shard = ShardLoop::new(Arc::new(GuestRuntimes::Mock(mock.clone())), ShardTransports::Loopback(transport),semio_plugin_host_shard::test_identity_issuer()).await;
     shard.register(actor, instance);
-    probe.push_inbound(encode_payload_envelope(actor, 1, Payload::Event { bytes: serde_json::to_vec(&fixture_instance_close_event()).expect("encode") }).await).await;
+    let mut kernel = KernelDriver::new(probe);
+    kernel.event(actor, 1, &fixture_instance_close_event()).await;
 
-    let driven = pump(&mut shard).await.expect("pump");
-    assert_eq!(driven, 1);
-
-    let outbound = probe.take_outbound().await;
-    assert_eq!(outbound.len(), 1);
-    let outcome = decode_outcome(&outbound[0]).await;
-    match outcome {
+    let run = kernel.pump(&mut shard).await.expect("pump");
+    assert!(run.calls() >= 1 && run.driven == run.calls() + 1, "admission is continued once and the cut dispatch answers MoreWork without a retirement");
+    match run.terminal() {
         ShardOutcome::Turn { actor: reported, result, .. } => {
-            assert_eq!(reported, 91);
+            assert_eq!(*reported, 91);
             assert_eq!(result.status, semio_framework_actor::TurnStatus::MoreWork, "a deadline-exceeded turn must yield MoreWork, not surface as a Fault the kernel would escalate/quarantine the actor for");
         }
         other => panic!("expected ShardOutcome::Turn{{status: MoreWork}}, got {other:?} — DeadlineExceeded must never become a Fault"),
@@ -119,13 +108,13 @@ async fn a_trapped_guest_turn_emits_one_fault_frame_frees_the_retry_slot_and_ret
     let (transport, probe) = LoopbackTransport::paired().await;
     let mut shard = ShardLoop::new(Arc::new(GuestRuntimes::Mock(mock.clone())), ShardTransports::Loopback(transport), semio_plugin_host_shard::test_identity_issuer()).await;
     shard.register(actor, instance);
-    probe.push_inbound(encode_payload_envelope(actor, 1, Payload::Event { bytes: serde_json::to_vec(&fixture_instance_close_event()).expect("encode") }).await).await;
+    let mut kernel = KernelDriver::new(probe);
+    kernel.event(actor, 1, &fixture_instance_close_event()).await;
 
-    assert_eq!(pump(&mut shard).await.expect("a trapped turn is answered, not propagated"), 1);
-    let outbound = probe.take_outbound().await;
-    assert_eq!(outbound.len(), 1);
-    let outcome = decode_outcome(&outbound[0]).await;
-    assert!(matches!(&outcome, ShardOutcome::Fault { actor: reported, message } if *reported == 92 && message.contains("scripted deterministic trap")), "trap outcome: {outcome:?}");
+    let run = kernel.pump(&mut shard).await.expect("a trapped turn is answered, not propagated");
+    assert!(run.calls() >= 1 && run.driven == run.calls() + 1, "admission is continued once and the trapping dispatch ends the run");
+    let outcome = run.terminal();
+    assert!(matches!(outcome, ShardOutcome::Fault { actor: reported, message } if *reported == 92 && message.contains("scripted deterministic trap")), "trap outcome: {outcome:?}");
     assert!(!shard.is_registered(actor).await, "a trapped instance is retired");
     assert!(!shard.has_lifecycle_retry(), "the retry slot is freed");
     assert!(!shard.has_pending_work(), "nothing re-enters the poisoned guest");

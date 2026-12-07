@@ -7,6 +7,7 @@ import {dirname,join} from "node:path";
 import {fileURLToPath} from "node:url";
 import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import {planningMedianV1,planningObserveV1,planningOomKillsV1,planningRenderV1,planningScenariosV1,planningSchemaV1,type PlanningReportV1} from "../🟦️.ts";
+import {requirePinnedTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 
 const here=dirname(fileURLToPath(import.meta.url)),ajv=new Ajv({strict:false,allErrors:true}),schema=planningSchemaV1 as unknown as {definitions:Record<string,unknown>},
  check=(name:string)=>ajv.compile({$ref:`#/definitions/${name}`,definitions:schema.definitions} as never);
@@ -25,7 +26,7 @@ test("every path in the scenarios stays under 256 characters",()=>{
 });
 
 test("recorded plan lines split into phases and counters like the Python oracle",()=>{
- const oracle=spawnSync(process.env.SEMIO_TEST_PYTHON_BINARY??"python3",["-I",join(here,"🐍️oracle","🐍️.py"),join(here,"..","🎯️scenarios","🔣️.json"),join(here,"🧫️fixtures","🔣️.json")],{encoding:"utf8"});
+ const oracle=spawnSync(requirePinnedTestToolV1("python"),["-I",join(here,"🐍️oracle","🐍️.py"),join(here,"..","🎯️scenarios","🔣️.json"),join(here,"🧫️fixtures","🔣️.json")],{encoding:"utf8"});
  expect(oracle.status).toBe(0);
  const other=JSON.parse(oracle.stdout) as Record<string,unknown>;
  for(const row of fixture.cases){

@@ -1,0 +1,54 @@
+{
+  "support": "support",
+  "components": {
+    "host": "host-v1",
+    "other": "other-v1"
+  },
+  "cases": [
+    {
+      "id": "unchanged",
+      "receipt": [
+        {
+          "pluginId": "host",
+          "artifactSha256": "2e8fc4dd6121a520e5a6e41ff76d0ddde1c9e9d715860295678d9372d0fe49ad"
+        },
+        {
+          "pluginId": "other",
+          "artifactSha256": "bb1a4d0ded452d6eca13d095d589710ad58e3184165d62b8df03a7b27c52d00e"
+        }
+      ],
+      "current": {
+        "host": "host-v1",
+        "other": "other-v1"
+      },
+      "shouldActivate": false
+    },
+    {
+      "id": "republished-module",
+      "receipt": [
+        {
+          "pluginId": "host",
+          "artifactSha256": "2e8fc4dd6121a520e5a6e41ff76d0ddde1c9e9d715860295678d9372d0fe49ad"
+        }
+      ],
+      "current": {
+        "host": "host-v2"
+      },
+      "shouldActivate": true
+    },
+    {
+      "id": "changed-support",
+      "support": "new-support",
+      "receipt": [
+        {
+          "pluginId": "host",
+          "artifactSha256": "2e8fc4dd6121a520e5a6e41ff76d0ddde1c9e9d715860295678d9372d0fe49ad"
+        }
+      ],
+      "current": {
+        "host": "host-v1"
+      },
+      "shouldActivate": true
+    }
+  ]
+}

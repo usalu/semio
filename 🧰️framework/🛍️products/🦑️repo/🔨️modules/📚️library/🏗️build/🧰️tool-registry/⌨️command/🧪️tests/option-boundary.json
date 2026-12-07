@@ -1,0 +1,23 @@
+[
+  [
+    "--unknown-capacity",
+    "cc"
+  ],
+  [
+    "cc",
+    "--extra-option=12"
+  ],
+  [
+    "--memory=512",
+    "cc"
+  ],
+  [
+    "--memory",
+    "512",
+    "cc"
+  ],
+  [
+    "cc",
+    "rustc"
+  ]
+]

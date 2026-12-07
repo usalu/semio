@@ -13,6 +13,8 @@ ticket = Path(__file__).resolve().parent
 workspace = next(p for p in ticket.parents if (p / "Cargo.toml").is_file())
 generated = ticket / "🗑️generated"
 law = json.loads((ticket / "dashboard-task-fleet-public.json").read_bytes())
+route = os.environ.get("SEMIO_QUALIFICATION_TASK_ROUTE", "native")
+assert route in {"native", "retained"}
 
 
 def digest(path):
@@ -36,9 +38,10 @@ def body():
     return 99
 
 
-def driver():
+def driver(subject):
     dependencies = generated / "entry/debug/deps"
-    output = generated / ("dashboard-task-fleet-pty.exe" if os.name == "nt" else "dashboard-task-fleet-pty")
+    suffix = ".exe" if os.name == "nt" else ""
+    output = generated / f"dashboard-task-fleet-pty-{subject[:12]}{suffix}"
     rustc = Path(os.environ["SEMIO_CROSS_CARGO"]).with_name("rustc.exe" if os.name == "nt" else "rustc")
     args = [str(rustc), "--edition=2021", "-A", "dead_code", "-L", "dependency=" + str(dependencies)]
     for crate in ("portable_pty", "vt100", "serde_json"):
@@ -111,16 +114,23 @@ def journey(repo, dashboard, pty, root, locale, receipt):
             subprocess.run([str(pty), str(dashboard), str(root), locale], cwd=root, env=env, stdout=out,
                            stderr=err, timeout=55, check=True)
         task_rows = json.loads(call("tasks", "--json").stdout)
+        (receipt / "tasks.json").write_text(json.dumps(task_rows, ensure_ascii=False, indent=2))
         assert len(task_rows) == 1, task_rows
         task = task_rows[0]
-        assert task["commandId"] == expected_id and task["status"] == "exited" and task["code"] == law["exit"], task
         log = call("logs", task["session"], "--raw").stdout
         (receipt / "task.log").write_bytes(log)
-        evidence = json.loads((root / "body.json").read_bytes())
+        body = (root / "body.json").read_bytes()
+        (receipt / "child.json").write_bytes(body)
+        evidence = json.loads(body)
+        assert task["commandId"] == expected_id and task["status"] == "exited" and task["code"] == law["exit"], task
         assert evidence["argv"] == law["arguments"] and Path(evidence["cwd"]).resolve() == root, evidence
         assert log.count(law["started"].encode()) == 1, log
         assert law["completed"].encode() not in log, log
-        assert b"cli.native.served" in log and b"tools::try_light_exec" in log and b"door.runtime" not in log, log
+        if route == "native":
+            assert b"cli.native.served" in log and b"tools::try_light_exec" in log and b"door.runtime" not in log, log
+        else:
+            assert b"door.runtime" in log and b"cli.native.served" not in log, log
+            assert b"Internal error" not in log and b"Interner Fehler" not in log, log
         assert local_child_gone(evidence["pid"]), evidence
         return dict(json.loads((receipt / "pty.stdout").read_bytes()), **{"task": task, "child": evidence})
     finally:
@@ -136,17 +146,23 @@ if sys.argv[1:] and sys.argv[1] == "--body":
 repo, dashboard, repo_sha, dashboard_sha = sys.argv[1:]
 repo, dashboard = (Path(f).resolve(strict=True) for f in (repo, dashboard))
 assert digest(repo) == repo_sha and digest(dashboard) == dashboard_sha
-pty = driver()
+pty = driver(repo_sha)
 evidence_dir = generated / "routes" / "dashboard-public-task-fleet"
 evidence_dir.mkdir(exist_ok=True)
 run = Path(tempfile.mkdtemp(prefix="p-", dir=evidence_dir))
 print(run, flush=True)
 results = {}
+failures = {}
 for locale in law["locales"]:
     with tempfile.TemporaryDirectory(prefix="dt-", dir=generated) as directory:
-        results[locale] = journey(repo, dashboard, pty, Path(directory).resolve(), locale, run / locale)
-        print(locale, json.dumps(results[locale], ensure_ascii=False), flush=True)
+        try:
+            results[locale] = journey(repo, dashboard, pty, Path(directory).resolve(), locale, run / locale)
+            print(locale, json.dumps(results[locale], ensure_ascii=False), flush=True)
+        except (AssertionError, OSError, subprocess.SubprocessError) as failure:
+            failures[locale] = str(failure)
+            print(locale, failures[locale], flush=True)
 assert digest(repo) == repo_sha and digest(dashboard) == dashboard_sha
 (run / "result.json").write_text(json.dumps({"repoSha256": repo_sha, "dashboardSha256": dashboard_sha,
     "ptySha256": digest(pty), "lawSha256": digest(ticket / "dashboard-task-fleet-public.json"),
-    "locales": results}, ensure_ascii=False, indent=2))
+    "route": route, "locales": results, "failures": failures}, ensure_ascii=False, indent=2))
+sys.exit(bool(failures))

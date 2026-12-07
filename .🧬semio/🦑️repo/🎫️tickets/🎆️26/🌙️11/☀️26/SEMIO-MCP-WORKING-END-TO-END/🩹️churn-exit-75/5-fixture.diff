@@ -1,0 +1,14 @@
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🛟️owner-isolation/🧪️tests/🧫️fixtures/🔣️.json
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🛟️owner-isolation/🧪️tests/🧫️fixtures/🔣️.json
+@@ -12,6 +12,11 @@
+     {"name": "a withheld source stays the business of its own follow-up", "attempts": [{"fails": true, "rowsHold": false, "young": true, "foreign": "BUILD_SOURCE_UNPARSEABLE"}], "expect": {"outcome": "foreign", "attempts": 1}},
+     {"name": "young rows through every round never stay silent", "attempts": [{"fails": true, "rowsHold": true, "young": true}, {"fails": true, "rowsHold": true, "young": true}, {"fails": true, "rowsHold": true, "young": true}, {"fails": true, "rowsHold": true, "young": true}], "expect": {"outcome": "stable", "attempts": 4}}
+   ],
++  "churnCases": [
++    {"name": "a failure whose rows moved in every round names the first changed file", "rows": ["/w/a", "/w/b", "/w/c"], "changed": ["/w/c", "/w/b"], "expect": {"outcome": "churn", "path": "/w/b", "exit": 75}},
++    {"name": "a single changed row is the changed file", "rows": ["/w/a"], "changed": ["/w/a"], "expect": {"outcome": "churn", "path": "/w/a", "exit": 75}},
++    {"name": "a failure on rows that hold is a defect", "rows": ["/w/a", "/w/b"], "changed": [], "expect": {"outcome": "defect", "exit": 1}}
++  ],
+   "revalidation": {"cooldownMilliseconds": 300000, "attempts": 3},
+   "decisionCases": [
+     {"name": "a foreign failure is never the owner's own", "foreign": true, "moved": true, "young": true, "round": 1, "expect": "foreign"},

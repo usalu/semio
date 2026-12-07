@@ -1,6 +1,6 @@
 //! 📐️ A qualified original page Drawing supplies the unchanged axis of one actual artboard mutation.
 use super::super::PatchPage;
-use super::source::OriginalPageDrawingSource;
+use semio_s_artifact_layout_layout_engine::scene::drawing_planning::source::OriginalPageDrawingSource;
 use semio_framework_value::{ValueError,ValueRefusalKind,retained_clone::RetainedCloneRef};
 use semio_s_artifact_draw_drawing_model::DrawingArtboard;
 fn refusal()->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,"Page Drawing dimensions require finite positive original artboard values")}

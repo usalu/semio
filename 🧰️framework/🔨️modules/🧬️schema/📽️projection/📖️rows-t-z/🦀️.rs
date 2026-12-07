@@ -447,9 +447,7 @@ activeUtilityId?: string,
  */
 activeUtilityByWindowId: { [key in string]?: string },
 /**
- * 🛠️ The host-owned active tool of the active mode (never a document field, never a VCS operation) —
- * mutually exclusive with `active_utility_id`: activating one clears the other (see the React
- * shell's `onAction` interceptors).
+ * 🛠️ Host-owned tool of the app's active mode. Each window retains its own active utility.
  */
 activeToolId?: string,
 /**

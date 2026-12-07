@@ -1,6 +1,7 @@
 /** 📍️ File coordinates shared by inference and captured implementation observations. */
 export const TARGET_EXECUTION_SCHEMA:string;
 export const TARGET_CACHE_SCHEMA:string;
+export const TARGET_WORK_SCHEMA:string;
 export const LIBRARY_ROOT:string;
 export const LIBRARY_URL:string;
 export const RUNTIME_COMPONENT_MODULE:string;

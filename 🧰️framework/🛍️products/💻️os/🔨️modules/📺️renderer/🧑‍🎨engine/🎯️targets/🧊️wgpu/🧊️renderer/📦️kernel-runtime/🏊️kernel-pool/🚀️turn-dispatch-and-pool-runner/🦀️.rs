@@ -4,6 +4,31 @@ use super::*;
 
 //#region 🎠️KernelRuntime
 //#region 🔖️KernelPoolState
+/// 🔬️ What one [`KernelPoolState::dispatch_turn`] saw, so a turn that settled without a result names which case it was.
+#[derive(Default)]
+struct TurnOutcomeTally {
+    ticks: usize,
+    granted: usize,
+    received: usize,
+    original_calls: usize,
+    turns: usize,
+}
+
+impl TurnOutcomeTally {
+    fn case(&self) -> &'static str {
+        match (self.granted, self.original_calls, self.turns) {
+            (0, _, _) => "the scheduler granted nothing to run",
+            (_, 0, 0) => "granted turns ended without any outcome",
+            (_, _, 0) => "only original-call outcomes arrived and no turn result followed",
+            _ => "no turn result belonged to this actor",
+        }
+    }
+
+    fn fault(&self, actor: ActorId, case: &str) -> String {
+        format!("kernel: shard produced no outcome for this turn: {case} (actor {}, {} tick(s), {} granted, {} outcome(s) received: {} original-call, {} turn)", actor.0, self.ticks, self.granted, self.received, self.original_calls, self.turns)
+    }
+}
+
 impl KernelPoolState {
     /// 🎠️ terra-kernel-loop: the real loop the packet brief's item 1 asks for — `Kernel::submit`
     /// (honouring `Backpressure`; a non-`Accept` result is logged rather than silently ignored,
@@ -142,17 +167,21 @@ impl KernelPoolState {
         let mut fault: Option<String> = None;
         let mut replay_capture_started = false;
         let mut reserved_step_published = false;
+        let mut tally = TurnOutcomeTally::default();
         loop {
             self.now_ms += 1;
+            tally.ticks += 1;
             let decision = self.runtime.tick_and_dispatch(self.now_ms, |_actor, original| crate::actor_budget_from_turn_budget(TURN_BUDGET, original)).await?;
             let mut granted: Vec<u64> = decision.run.iter().map(|grant| grant.actor.0).collect();
+            tally.granted += granted.len();
             let expected = granted.len() + self.reserved_jobs.iter().flatten().filter(|job| job.actor == actor && job.step.is_none()).count();
             if expected == 0 {
                 break;
             }
             let outcomes = self.runtime.wait_for_outcomes(expected, RUN_TURN_OUTCOME_TIMEOUT);
+            tally.received += outcomes.len();
             if outcomes.len() < granted.len() {
-                return Err(("kernel: shard produced no outcome for this turn".to_string()).into());
+                return Err(tally.fault(actor, &format!("timed out after {RUN_TURN_OUTCOME_TIMEOUT:?}, {} of {} granted outcome(s) arrived", outcomes.len(), granted.len())).into());
             }
             if outcomes.len() < expected {
                 return Err((format!("kernel: actor {}'s deferred reserved-job completion turn never arrived", actor.0)).into());
@@ -166,10 +195,12 @@ impl KernelPoolState {
                 }
                 match outcome {
                     ShardOutcome::OriginalCall{actor:reported,returned,continuation,call}=>{
+                        tally.original_calls += 1;
                         self.runtime.kernel_mut().receive_original_call(ActorId(reported),returned,continuation).map_err(ProgramFault::from)?;
                         if let Some(call)=call{if matches!(call.kind,semio_plugin_host::original_actor_context::OriginalActorFixedKind::Failure{..}){return Err(call.into())}}
                     }
                     ShardOutcome::Turn { actor: reported, result, jobs } => {
+                        tally.turns += 1;
                         self.runtime.complete_actor(ActorId(reported), &result, self.now_ms).await.map_err(ProgramFault::from)?;
                         if reported == actor.0 {
                             let decoded = decode_actor_turn_result(&result, reported)?;
@@ -259,7 +290,7 @@ impl KernelPoolState {
             return if replay_capture_started || reserved_step_published {
                 Ok((ExchangeOutcome { frames: Vec::new(), surfaces: UiFixedList::default(), effects: Vec::new(), command_ingress: semio_framework::kernel::CommandIngressStatus::Idle, typed_results: Vec::new() }, None))
             } else {
-                Err(ProgramFault::from("kernel: shard produced no outcome for this turn"))
+                Err(ProgramFault::from(tally.fault(actor, tally.case())))
             };
         }
         let mut settled: Option<ExchangeOutcome> = None;

@@ -64,6 +64,20 @@ pub(super) fn write_namespace_metadata(root: &Path, output: &Path) {
         && ["authority", "readiness", "contentObserved"].iter().all(|key| protocol[*key] == false)
         && (1..=64).contains(&prefix) && atom(receipt) && (1..=32 << 20).contains(&maximum_receipt));
 
+    let consumer = read(text(managed, "consumerSchema"), &[&["$schema"], &["$defs","Protocol"], &["$defs","Consumer"], &["$defs","Generation"], &["$defs","Link"]]);
+    let consumer_protocol = &consumer["$defs"]["Protocol"]["const"];
+    let consumer_directory = text(consumer_protocol, "directory");
+    let consumer_neutral = text(consumer_protocol, "neutralRoot");
+    let consumer_suffix = text(consumer_protocol, "suffix");
+    let consumer_id = number(consumer_protocol, "idUnits");
+    let maximum_consumer = number(consumer_protocol, "maximumBytes");
+    assert!(consumer_protocol["version"] == 1 && [consumer_directory, consumer_neutral, consumer_suffix].into_iter().all(atom)
+        && (1..=64).contains(&consumer_id) && (1..=maximum_manifest).contains(&maximum_consumer));
+    let consumer_record = serde_json::json!({"$ref":"#/$defs/Consumer","$defs":{
+        "Consumer":consumer["$defs"]["Consumer"], "Generation":consumer["$defs"]["Generation"], "Link":consumer["$defs"]["Link"]
+    }}).to_string();
+    semio_framework_schema_validator::OwnedJsonSchemaValidator::compile(&consumer_record).expect("generated consumer record");
+
     let managers = text(managed, "managerDirectory");
     let selection = read(&format!("{managers}/🔣️policy.json"), &[&["version"], &["selection","javascript"]]);
     let selected = text(&selection["selection"], "javascript");
@@ -94,6 +108,12 @@ pub(super) fn write_namespace_metadata(root: &Path, output: &Path) {
          const RECEIPT: &str = {receipt:?};\n\
          const MAX_RECEIPT: u64 = {maximum_receipt};\n\
          const STORE: &str = {store:?};\n\
-         const READY: &str = {ready:?};\n"
+         const READY: &str = {ready:?};\n\
+         const CONSUMER_DIRECTORY: &str = {consumer_directory:?};\n\
+         const CONSUMER_NEUTRAL: &str = {consumer_neutral:?};\n\
+         const CONSUMER_SUFFIX: &str = {consumer_suffix:?};\n\
+         const CONSUMER_ID: usize = {consumer_id};\n\
+         const MAX_CONSUMER: u64 = {maximum_consumer};\n\
+         const CONSUMER_RECORD: &str = {consumer_record:?};\n"
     )).expect("write compact workspace namespace metadata");
 }

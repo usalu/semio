@@ -1,6 +1,6 @@
 /** 🔸️ The search items phase of usePanelHosting. */
 import { useMemo } from "../../../⚛️react-port/🟦️.ts";
-import { type LocalizedLabel, panelTabKindId, resolveWindowActions } from "@semio-tech/framework";
+import { type AppDefinition, type LocalizedLabel, FOCUS_WINDOW_ACTION_ID, FOCUS_WINDOW_ARG_KIND, panelTabKindId, resolveWindowActions } from "@semio-tech/framework";
 import { Icon } from "@semio-tech/ui-react";
 import { FRAMEWORK_CATEGORY_COMMAND_ID } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { appBreadcrumb, flattenPanelTabLeaves, resolveArtifactByAppId } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
@@ -11,7 +11,7 @@ import { type UISearchItem } from "../../../🔎️ShellSearch/🟦️.tsx";
 import type { useBrandState } from "../🔶️brand/🟦️.tsx";
 
 /** 🔹 Builds searchItems of usePanelHosting. */
-export function useSearchItems({ session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, handleTemplateDrop, mountedWindowIdsRef }: { readonly handleTemplateDrop: (payload: { readonly windowKindId: string; readonly templateId?: string }, target: { readonly kind: "rootSplit"; readonly side: "left" | "right" | "top" | "bottom" }) => void; readonly mountedWindowIdsRef: { readonly current: ReadonlySet<string> | readonly string[] } } & Pick<ReturnType<typeof useBrandState>, "session" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "onAction" | "dispatch" | "resolvedCommands" | "mobile" | "onCommand" | "hostMode" | "panel" | "spacePrograms" | "loadedPlugins" | "spawnProgram" | "hostControllerId" | "activeWindowId">) {
+export function useSearchItems({ session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, focusedApp }: { readonly focusedApp?: AppDefinition | null } & Pick<ReturnType<typeof useBrandState>, "session" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "onAction" | "dispatch" | "resolvedCommands" | "mobile" | "onCommand" | "hostMode" | "panel" | "spacePrograms" | "loadedPlugins" | "spawnProgram" | "hostControllerId" | "activeWindowId">) {
   const searchItems = useMemo(() => {
     if (!session) return [];
     const items: UISearchItem[] = [];
@@ -25,17 +25,14 @@ export function useSearchItems({ session, appLabelsOverlay, uiTerminology, uiLoc
         onSelect: () => onAction({ controllerId: session.app.controllerId, action: "setActivePanelTab", args: { tabId } }),
       });
     }
-    for (const kind of session.app.windowKinds) {
+    const windowApp = focusedApp ?? session.app;
+    for (const kind of windowApp.windowKinds) {
       items.push({
         id: `window.${kind.id}`,
         label: resolveAppLabel(appLabelsOverlay, "windowKind", kind.id, resolveManifestLabel(kind.label as LocalizedLabel | string, uiTerminology, uiLocale)),
         category: shellLabel("ui.search.category.windows"),
         icon: <Icon icon="app-window" size="small" />,
-        onSelect: () => {
-          const mounted = [...mountedWindowIdsRef.current];
-          if (mounted.some((id) => id === kind.id || id.startsWith(`${kind.id}-`))) dispatch({ type: "SET_ACTIVE_WINDOW_ID", value: kind.id });
-          else handleTemplateDrop({ windowKindId: kind.id }, { kind: "rootSplit", side: "right" });
-        },
+        onSelect: () => onAction({ controllerId: windowApp.controllerId, action: FOCUS_WINDOW_ACTION_ID, args: { [FOCUS_WINDOW_ARG_KIND]: kind.id } }),
       });
     }
     for (const { definition, address } of resolvedCommands) {
@@ -129,6 +126,6 @@ export function useSearchItems({ session, appLabelsOverlay, uiTerminology, uiLoc
       );
     }
     return items;
-  }, [activeWindowId, appLabelsOverlay, loadedPlugins, mobile, onAction, onCommand, panel, resolvedCommands, session, spacePrograms, hostMode, uiLocale, uiTerminology, hostControllerId]);
+  }, [activeWindowId, appLabelsOverlay, focusedApp, loadedPlugins, mobile, onAction, onCommand, panel, resolvedCommands, session, spacePrograms, hostMode, uiLocale, uiTerminology, hostControllerId]);
   return { searchItems };
 }

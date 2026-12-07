@@ -1,0 +1,12 @@
+{
+ "documents": [
+  {"year":26,"month":12,"day":3,"slug":"THIRD","parent":"","title":"Late ticket"},
+  {"year":26,"month":12,"day":1,"slug":"PARENT/INVALID","parent":"WRONG","title":"Invisible child"},
+  {"year":26,"month":12,"day":1,"slug":"PARENT/CHILD","parent":"PARENT","title":"Visible child"},
+  {"year":26,"month":12,"day":1,"slug":"PARENT","parent":"","title":"Parent"},
+  {"year":26,"month":12,"day":1,"slug":"END","parent":"","title":"Earlier in the day"},
+  {"year":26,"month":12,"day":2,"slug":"PREFIX/MIDDLE","parent":"","title":"Middle day under unnamed folder"},
+  {"year":26,"month":12,"day":2,"slug":"BROKEN","parent":"","title":"invalid"}
+ ],
+ "ordered": ["END","PARENT","PARENT/CHILD","PREFIX/MIDDLE","THIRD"]
+}

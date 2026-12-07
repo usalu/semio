@@ -1,0 +1,7 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🎒️pack",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/os/pack/scalar-witness/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🎒️pack/🔎️scalar-witness/🧬️schema/🔣️.json"
+  }
+}

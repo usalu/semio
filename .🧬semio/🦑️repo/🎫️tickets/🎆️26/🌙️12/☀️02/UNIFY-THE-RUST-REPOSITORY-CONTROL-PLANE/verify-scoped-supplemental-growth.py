@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory(prefix="scoped-grow-", dir=generated) as scratc
         store = Path(scratch) / case
         if vector["marked"]:
             subprocess.run([actor, "--init", store], check=True, capture_output=True)
-        env = dict(base, SEMIO_HOST_CAPACITY_DIRECTORY=str(store),
+        env = dict(base, NODE_ENV="test", SEMIO_HOST_CAPACITY_DIRECTORY=str(store),
                    SEMIO_TOOL_REPO=str(repo), SEMIO_SCHEDULER_DIRECTORY=str(store / "scheduler"),
                    SEMIO_AGENT_SESSION_DIRECTORY=str(store / "sessions"))
         command = [str(repo), "--repo", str(workspace), "--lang=en", "tools", "exec", "--light",

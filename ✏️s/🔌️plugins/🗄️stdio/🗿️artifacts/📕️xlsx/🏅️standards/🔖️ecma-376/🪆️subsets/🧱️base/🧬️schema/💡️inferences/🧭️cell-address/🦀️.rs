@@ -15,6 +15,7 @@ use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base
 use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::vocabulary::revision::{MaterializedRevisionView, RevisionAddressCursor, RevisionHashStream, RevisionTreeCursor, RevisionTreeFrame, RevisionTreeStatus, XmlRevisionView, RevisionPollTurn, poll_original_revision_seeded_guarded};
 use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
 use semio_s_artifact_stdio_zip::opc::{resolve_relationship_target, OpcPackage};
+use std::{collections::{BTreeMap, btree_map::Entry}, ops::Range};
 pub use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{WorkbookRelationshipCursor, WorksheetPartCursor};
 
 const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
@@ -1014,6 +1015,43 @@ pub fn xlsx_worksheet_root_for_cell<'a>(snapshot: &'a XlsxSnapshot, sheet_name: 
 pub fn xlsx_cell_address(snapshot: &XlsxSnapshot, sheet_name: &str, row: u32, column: u32) -> Result<XlsxCellAddress, String> {
     let (part_path, root, node_path) = worksheet_cell_location(snapshot, sheet_name, row, column)?;
     cell_address_in(snapshot, &part_path, root, node_path)
+}
+
+/// 🪟️ Resolves revisions for occupied cells in zero-based viewport ranges, in one worksheet traversal.
+pub fn xlsx_visible_cell_revisions(
+    snapshot: &XlsxSnapshot,
+    worksheet: &XlsxWorksheetAddress,
+    rows: Range<usize>,
+    columns: Range<usize>,
+) -> Result<BTreeMap<(u32, u32), String>, String> {
+    let mut revisions = BTreeMap::new();
+    if rows.is_empty() || columns.is_empty() {
+        return Ok(revisions);
+    }
+    let part = snapshot.xml_part(&worksheet.part_path).ok_or_else(|| format!("missing worksheet part {}", worksheet.part_path))?;
+    let root = part.document.root.as_ref().ok_or_else(|| format!("worksheet part {} has no root", worksheet.part_path))?;
+    let path = sheet_data_path(root)?;
+    let (sheet_data, scope) = scoped_node_at_path(root, &path)?;
+    let XmlNode::Element { name, children, .. } = sheet_data else { unreachable!() };
+    let (namespace, _) = expanded_element_name(name, &scope)?;
+    let view = MaterializedRevisionView::new(root);
+    for row in positioned_worksheet_children(children, &scope, &namespace, WorksheetAxis::Rows) {
+        let row = row?;
+        if !rows.contains(&(row.position as usize - 1)) {
+            continue;
+        }
+        let XmlNode::Element { children, .. } = row.node else { unreachable!() };
+        for cell in positioned_worksheet_children(children, &row.scope, &namespace, WorksheetAxis::Columns(row.position)) {
+            let cell = cell?;
+            if !columns.contains(&(cell.position as usize)) {
+                continue;
+            }
+            if let Entry::Vacant(entry) = revisions.entry((row.position, cell.position)) {
+                entry.insert(address_revision_in(snapshot, &view, &[path[0], row.index, cell.index])?);
+            }
+        }
+    }
+    Ok(revisions)
 }
 
 pub fn xlsx_cell_address_at_path(snapshot: &XlsxSnapshot, part_path: &str, node_path: Vec<usize>) -> Result<XlsxCellAddress, String> {

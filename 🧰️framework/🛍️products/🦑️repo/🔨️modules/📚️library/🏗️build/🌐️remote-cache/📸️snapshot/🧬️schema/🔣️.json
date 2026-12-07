@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/schema/repo/remote-cache/index-snapshot.json",
+  "title": "The snapshot of the index of the cache server: a file of one header line, one line per stored entry and one end line, written beside the store so a restart reads what changed and not every file again",
+  "description": "Incident 12/05-12/06: the server restarts every few minutes and each start read every file of the store again (about 400 000 entries and their sidecars), minutes of directory walk and stat under the load of the other work. The snapshot makes the restart cost the changes. File: `.retention/index.snapshot.jsonl`, written to a temporary name in the same directory and renamed, so a reader sees a whole file or none. Line 1 is the header `{\"version\":1,\"savedAt\":<ms>}`. Every following line is one entry `[key,size,accessed]` or, when the entry has a sidecar the index holds, `[key,size,accessed,meta]` with the sidecar document of version 1. The last line is `{\"end\":<n>}` with the number of entry lines: a file without it, with another count, another version or a line that does not parse is rejected whole (the store then reads the directory as before). A snapshot is trusted as the first walk of the directory: the walk lists the names, drops the entries that are gone and reads only the files that are new. The snapshot is written after a pass of the store at most every `intervalMilliseconds`, and at the close of the store, always from an index that a scan completed. A snapshot older than the full scan interval of the store (1 hour) is trusted for nothing but the names: the first pass is a full scan, as without a snapshot. Writing and reading yield to the event loop every `batchRows` entries and stop when cancelled.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "fileName": "index.snapshot.jsonl",
+        "intervalMilliseconds": 300000,
+        "batchRows": 2000
+      }
+    },
+    "Texts": {
+      "const": {
+        "en": {
+          "restored": "Index restored from the snapshot: {entries} entries, {seconds} s old, the scan reads only what changed",
+          "rejected": "Snapshot rejected ({reason}), the store reads the directory in full",
+          "written": "Snapshot written: {entries} entries",
+          "truncated": "the end line is missing or counts another number of entries",
+          "version": "another version",
+          "damaged": "a line does not parse"
+        },
+        "de": {
+          "restored": "Index aus dem Schnappschuss wiederhergestellt: {entries} Einträge, {seconds} s alt, der Scan liest nur, was sich geändert hat",
+          "rejected": "Schnappschuss abgelehnt ({reason}), der Speicher liest das Verzeichnis vollständig",
+          "written": "Schnappschuss geschrieben: {entries} Einträge",
+          "truncated": "die Endzeile fehlt oder zählt eine andere Zahl von Einträgen",
+          "version": "andere Version",
+          "damaged": "eine Zeile lässt sich nicht lesen"
+        }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "required": ["name", "savedAt", "rows"],
+      "properties": {
+        "name": {"type": "string"},
+        "savedAt": {"type": "integer", "minimum": 0},
+        "rows": {"type": "array", "items": {"type": "array", "minItems": 3, "maxItems": 4}},
+        "damage": {"enum": ["none", "truncate", "count", "version", "garbage"]}
+      }
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import {Database} from "bun:sqlite";
+import offloadSchema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import acceptanceStages from "./acceptance-stages.json" with {type:"json"};
 import {jest,afterEach,expect,test} from "bun:test";
 import Ajv from "ajv";
@@ -544,4 +545,20 @@ for(const language of ["en","de"] as const)test(`an action upload timeout report
   expect(progress).toEqual([vector.worker+": "+vector.progress[language]]);
   expect(JSON.parse(output[0]!)).toEqual({version:1,operation:vector.operation,kind:"fault",fault:vector.fault});
  }finally{jest.useRealTimers();}
+});
+
+for(const vector of JSON.parse(readFileSync(new URL("./upload-timeout.json",import.meta.url),"utf8")).stages)for(const language of ["en","de"] as const)test(`upload timeout identifies ${vector.stage} in ${language}`,async()=>{
+ const root=temporary(),output:string[]=[],progress:string[]=[],memory=new Memory();let entered!:()=>void,executions=0;
+ const started=new Promise<void>(resolve=>{entered=resolve;});
+ const block=()=>{entered();return new Promise<never>(()=>{});};
+ const content=new Proxy(memory,{get(target,key){if(key===vector.stage)return block;const value=Reflect.get(target,key);return typeof value==="function"?value.bind(target):value;}});
+ const ports={registry:join(root,"request"),scratch:root,progress:(line:string)=>progress.push(line),ports:{replica:replica({origin:"requester"}),candidates:async()=>[{origin:"worker-0"}],openSession:async()=>({endpoint:"http://x",content,instance:"main",token:undefined,executionToken:undefined,workspace:undefined}),execute:async()=>{executions++;throw Error("unexpected execution");}}};
+ jest.useFakeTimers();try{const result=runFleetRunCliV1(root,["run","leases","status","--on=any"],{SEMIO_LANGUAGE:language,SEMIO_FLEET_RUN_WIRE:"1"},line=>output.push(line),ports as never);await started;jest.advanceTimersByTime(CHECKOUT_TEST_POLICY_V1.timeouts.uploadMilliseconds+1);expect(await result).toBe(2);expect(executions).toBe(0);expect(progress).toEqual(["worker-0: "+vector[language]]);expect(JSON.parse(output[0]!).fault.code).toBe("upload-timeout");}finally{jest.useRealTimers();}
+});
+
+test("upload stage vectors satisfy the authored closed schema",()=>{
+ const validate=new Ajv().compile(offloadSchema.definitions.UploadStage);
+ const vectors=JSON.parse(readFileSync(new URL("./upload-timeout.json",import.meta.url),"utf8"));
+ expect(vectors.stages.every((row:{stage:string})=>validate(row.stage))).toBe(true);
+ expect(validate("other")).toBe(false);
 });

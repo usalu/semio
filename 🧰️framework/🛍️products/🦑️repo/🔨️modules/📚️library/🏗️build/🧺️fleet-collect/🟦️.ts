@@ -15,7 +15,12 @@ export const FLEET_COLLECT_POLICY_V1=P;
 /** 🧺️ The bilingual texts of `repo fleet collect`. */
 export const FLEET_COLLECT_TEXTS_V1=bindCatalogV1("fleet-collect",schema.definitions.Messages.const);
 /** 🧺️ One class of collection a worker can run; the set is closed. */
-export type FleetCollectClassV1="unit-cache"|"content-store"|"ticket-output"|"overlays"|"leaked-images";
+export const FLEET_COLLECT_CLASSES_V1=[...P.classes,P.unreferencedPreviewClass] as const;
+export type FleetCollectClassV1="unit-cache"|"content-store"|"ticket-output"|"overlays"|"leaked-images"|"content-store-unreferenced";
+export type FleetCollectUnreferencedPreviewV1=Readonly<{objects:number;bytes:number}>;
+
+export const fleetCollectPreviewScopeV1=(classes:readonly string[],dryRun:boolean):boolean=>
+ !classes.includes(P.unreferencedPreviewClass)||(classes.length===1&&dryRun);
 export type FleetCollectLanguageV1="en"|"de";
 /** 🧺️ The state of a request as the requester derives it: requested, picked up, running, done, refused, expired or cancelled. */
 export type FleetCollectStateV1="requested"|"picked-up"|"running"|"done"|"refused"|"expired"|"cancelled";
@@ -26,7 +31,7 @@ export type FleetCollectEnvelopeV1=Readonly<{request:FleetCollectRequestV1;signa
 export type FleetCollectKeptV1=Readonly<{reason:string;count:number;bytes:number}>;
 export type FleetCollectItemV1=Readonly<{path:string;bytes:number;reason:string}>;
 export type FleetCollectCasLockV1=Readonly<{state:"unknown"}|{state:"observed";pid:number;beatMs:number;role?:string}>;
-export type FleetCollectClassRowV1=Readonly<{class:string;state:"done"|"dry-run"|"refused"|"failed"|"cancelled";bytes:number;kept:readonly FleetCollectKeptV1[];items:readonly FleetCollectItemV1[];keptItems?:readonly FleetCollectItemV1[];refusal?:FleetCollectRefusalV1;casLock?:FleetCollectCasLockV1}>;
+export type FleetCollectClassRowV1=Readonly<{class:string;state:"done"|"dry-run"|"refused"|"failed"|"cancelled";bytes:number;kept:readonly FleetCollectKeptV1[];items:readonly FleetCollectItemV1[];keptItems?:readonly FleetCollectItemV1[];unreferencedPreview?:FleetCollectUnreferencedPreviewV1;refusal?:FleetCollectRefusalV1;casLock?:FleetCollectCasLockV1}>;
 
 /** 🔒️ Carries only bounded CAS lock observations through the signed failed-class result. */
 export class FleetCollectCasBusyV1 extends Error {
@@ -39,7 +44,7 @@ export class FleetCollectCasBusyV1 extends Error {
 export type FleetCollectResultV1=Readonly<{version:1;kind:"collect-result";id:string;requester:string;origin:string;state:"picked-up"|"running"|"done"|"refused"|"cancelled";dryRun:boolean;startedAtMs:number;updatedAtMs:number;finishedAtMs?:number;durationMs?:number;bytes?:number;progress:Readonly<{done:number;total:number;current:string|null}>;classes:readonly FleetCollectClassRowV1[];refusal?:FleetCollectRefusalV1}>;
 export type FleetCollectResultEnvelopeV1=Readonly<{result:FleetCollectResultV1;signature:string}>;
 /** 🧺️ What one collector answers: the bytes freed (or, in a dry run, that would be), what it kept and why (grouped by reason, and every kept item with its size and reason), the removed items, or a typed refusal. */
-export type FleetCollectClassOutcomeV1=Readonly<{bytes:number;kept?:readonly FleetCollectKeptV1[];keptItems?:readonly FleetCollectItemV1[];items?:readonly FleetCollectItemV1[];refusal?:FleetCollectRefusalV1}>;
+export type FleetCollectClassOutcomeV1=Readonly<{bytes:number;kept?:readonly FleetCollectKeptV1[];keptItems?:readonly FleetCollectItemV1[];items?:readonly FleetCollectItemV1[];unreferencedPreview?:FleetCollectUnreferencedPreviewV1;refusal?:FleetCollectRefusalV1}>;
 export type FleetCollectCollectorV1=(request:Readonly<{dryRun:boolean;signal:AbortSignal;report(line:string):void;advance():void}>)=>Promise<FleetCollectClassOutcomeV1>;
 
 /** 🧺️ The fleet store as the two sides use it: the origins, the files of one origin, one file's text, an atomic write and a removal. Tests replace it with a memory store. */
@@ -101,7 +106,8 @@ export function fleetCollectStateV1(input:Readonly<{expiresAtMs:number;nowMs:num
 
 /** 🆕️ A request record for one worker: a fresh id, the classes (checked against the closed set), the expiry (default `expiryMilliseconds`, at most `maximumExpiryMilliseconds`). Throws a bilingual refusal for a class outside the set. */
 export function createFleetCollectRequestV1(input:Readonly<{requester:string;target:string;classes:readonly string[];dryRun:boolean;nowMs:number;id?:string;expiryMilliseconds?:number}>):FleetCollectRequestV1{
- for(const name of input.classes)if(!(P.classes as readonly string[]).includes(name))throw Error(fleetCollectBothV1("error.class",{class:name,list:P.classes.join(", ")}));
+ for(const name of input.classes)if(!(FLEET_COLLECT_CLASSES_V1 as readonly string[]).includes(name))throw Error(fleetCollectBothV1("error.class",{class:name,list:FLEET_COLLECT_CLASSES_V1.join(", ")}));
+ if(!fleetCollectPreviewScopeV1(input.classes,input.dryRun))throw Error(fleetCollectBothV1("error.unreferenced-preview"));
  const expiry=Math.min(input.expiryMilliseconds??P.expiryMilliseconds,P.maximumExpiryMilliseconds);
  return Object.freeze({version:1,kind:"collect-request",id:input.id??randomBytes(8).toString("hex").slice(0,P.idLength),requester:input.requester,target:input.target,classes:Object.freeze([...new Set(input.classes)]),dryRun:input.dryRun,createdAtMs:input.nowMs,expiresAtMs:input.nowMs+expiry});
 }
@@ -186,6 +192,7 @@ function publish(ports:FleetCollectWorkerPortsV1,last:{state:"none"|FleetCollect
 /** 🏃️ Runs one verified request on this worker with its own collectors: the classes in the order asked, each in its own try (a failing class is reported and the next runs), progress published after every class, withdrawal of the request (its file gone) or the signal ends it as `cancelled` with what was done. The request names classes only; a class this worker does not know is refused with a typed reason and the others still run.
  * @see ./🧪️tests/🟦️.ts */
 export async function runFleetCollectRequestV1(ports:FleetCollectWorkerPortsV1,request:FleetCollectRequestV1,last:{state:"none"|FleetCollectResultV1["state"]}={state:"none"}):Promise<FleetCollectResultV1>{
+ if(!fleetCollectPreviewScopeV1(request.classes,request.dryRun))throw Error(fleetCollectBothV1("error.unreferenced-preview"));
  const startedAtMs=ports.now(),rows:FleetCollectClassRowV1[]=[],known=request.classes.filter(name=>ports.collectors[name]!==undefined),total=request.classes.length;
  const base={version:1 as const,kind:"collect-result" as const,id:request.id,requester:request.requester,origin:ports.origin,dryRun:request.dryRun,startedAtMs};
  const result=(state:FleetCollectResultV1["state"],current:string|null,extra:Partial<FleetCollectResultV1>={}):FleetCollectResultV1=>({...base,state,updatedAtMs:ports.now(),progress:{done:rows.length,total,current},classes:[...rows],...extra});
@@ -212,10 +219,10 @@ export async function runFleetCollectRequestV1(ports:FleetCollectWorkerPortsV1,r
    try{
     const outcome=await collector({dryRun:request.dryRun,signal:controller.signal,report:ports.report,advance});
     checkWithdrawal();controller.signal.throwIfAborted();
-    rows.push({class:name,state:outcome.refusal!==undefined?"refused":request.dryRun?"dry-run":"done",bytes:outcome.refusal!==undefined?0:Math.max(0,Math.floor(outcome.bytes)),kept:(outcome.kept??[]).slice(0,P.maximumKept),items:(outcome.items??[]).slice(0,P.maximumListed).map(fitItem),...outcome.keptItems===undefined?{}:{keptItems:outcome.keptItems.slice(0,P.maximumKeptItems).map(fitItem)},...outcome.refusal===undefined?{}:{refusal:outcome.refusal}});
+    rows.push({class:name,state:outcome.refusal!==undefined?"refused":request.dryRun?"dry-run":"done",bytes:outcome.refusal!==undefined?0:Math.max(0,Math.floor(outcome.bytes)),kept:(outcome.kept??[]).slice(0,P.maximumKept),items:(outcome.items??[]).slice(0,P.maximumListed).map(fitItem),...outcome.keptItems===undefined?{}:{keptItems:outcome.keptItems.slice(0,P.maximumKeptItems).map(fitItem)},...outcome.refusal===undefined?{}:{refusal:outcome.refusal},...outcome.unreferencedPreview===undefined?{}:{unreferencedPreview:outcome.unreferencedPreview}});
    }catch(error){
     const cancelled=controller.signal.aborted;
-    rows.push({class:name,state:cancelled?"cancelled":"failed",bytes:0,kept:[],items:[],...cancelled?{}:{refusal:fleetCollectRefusalV1("failed",{class:name,message:String((error as Error)?.message??error).slice(0,200)}),...name==="content-store"&&error instanceof FleetCollectCasBusyV1?{casLock:error.casLock}:{}}});
+    rows.push({class:name,state:cancelled?"cancelled":"failed",bytes:0,kept:[],items:[],...cancelled?{}:{refusal:fleetCollectRefusalV1("failed",{class:name,message:String((error as Error)?.message??error).slice(0,200)}),...(name==="content-store"||name===P.unreferencedPreviewClass)&&error instanceof FleetCollectCasBusyV1?{casLock:error.casLock}:{}}});
     if(cancelled)break;
    }finally{active=false;}
   }
@@ -252,6 +259,7 @@ async function handle(ports:FleetCollectWorkerPortsV1,state:FleetCollectWorkerSt
   const at=ports.now();publish(ports,last,{version:1,kind:"collect-result",id:request.id,requester,origin:ports.origin,state:"refused",dryRun:request.dryRun,startedAtMs:at,updatedAtMs:at,finishedAtMs:at,durationMs:0,bytes:0,progress:{done:0,total:request.classes.length,current:null},classes:[],refusal});return true;
  };
  if(!await ports.signing.verify(requester,P.requestRole,P.requestLabel,fleetCollectSignedTextV1(request),signature))return refuse(fleetCollectRefusalV1("bad-signature",{requester}));
+ if(!fleetCollectPreviewScopeV1(request.classes,request.dryRun))return false;
  if(ports.signal?.aborted===true)return false;
  const busy=state.running!==null?state.running:ports.busy();
  if(busy!==null)return refuse(fleetCollectRefusalV1("busy",{detail:busy}));

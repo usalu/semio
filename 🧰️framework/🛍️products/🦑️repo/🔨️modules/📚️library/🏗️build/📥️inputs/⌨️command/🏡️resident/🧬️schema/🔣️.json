@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/framework/repo/build/inputs/command/resident-slice.json",
+  "description": "The finite native input projection accepts only the digest-addressed Graph slice sent by the authenticated resident plan connection.",
+  "definitions": {
+    "Worker": {
+      "const": {"environment": "SEMIO_RESIDENT_TASK_INPUTS", "operation": "resident-task-inputs"}
+    },
+    "Request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "operation", "target", "hash", "size", "slice"],
+      "properties": {
+        "version": {"const": 1},
+        "operation": {"const": "resident-task-inputs"},
+        "target": {"type": "string", "minLength": 1},
+        "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "size": {"type": "integer", "minimum": 1, "maximum": 4194304},
+        "slice": {"type": "object"}
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["graph"],
+  "properties": {
+    "graph": {"type": "object"},
+    "generationPin": {"type": "string"}
+  }
+}

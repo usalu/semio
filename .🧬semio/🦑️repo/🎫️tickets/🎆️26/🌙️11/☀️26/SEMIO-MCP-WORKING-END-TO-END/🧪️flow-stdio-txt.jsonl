@@ -1,1 +1,4 @@
-{"name":"artifact_create","attempts":120,"interval":30,"arguments":{"artifactId":"e2e-txt-x","kind":"s.stdio.txt"}}
+{"name":"artifact_create","attempts":120,"interval":30,"arguments":{"artifactId":"e2e-txt-x","kind":"s.stdio.txt"},"expect":"ok"}
+{"name":"artifact_open","arguments":{"artifactId":"e2e-txt-x"},"expect":"ok"}
+{"name":"artifact_export","arguments":{"artifactId":"e2e-txt-x","format":"artifact:native"},"expect":"ok"}
+{"name":"artifact_export","arguments":{"artifactId":"e2e-txt-x","format":"artifact:out"},"expect":"ok"}

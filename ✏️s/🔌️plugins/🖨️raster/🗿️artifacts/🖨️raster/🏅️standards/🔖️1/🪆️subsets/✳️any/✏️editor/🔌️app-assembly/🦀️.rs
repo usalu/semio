@@ -91,20 +91,9 @@ pub fn raster_composite_media(document: &RasterSnapshot) -> Result<Media, MediaE
 //#endregion 🔖️Io
 
 //#region 🔖️Manifest
-/// 🛠️ An internal (non-palette) action declaration — the panel/pointer/gesture-bound vocabulary
-/// dispatched by the layer tree, catalogue drops and inspector, never a palette command.
-fn raster_internal_action(id: &str, label: impl Into<LocalizedLabel>, kind: ActionKind) -> semio_plugin::ActionDefinition {
-    semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::bounded_catalog(id, label, kind) }
-}
-/// 🎛️ An internal whole-image command that the palette never lists.
+/// 🎛️ Declares an app command for a Raster control outside the palette.
 fn raster_internal_command(id: &str, label: impl Into<LocalizedLabel>, category: &str, kind: ActionKind) -> semio_plugin::CommandDefinition {
     semio_plugin::CommandDefinition { in_palette: false, ..semio_plugin::CommandDefinition::bounded_catalog(id, label, category, kind) }
-}
-
-/// 🧰️ One composite-window utility declaration; ids must stay host-compatible (`paint*` prefix paints,
-/// `paintEraser` erases, `paintBucket` fills, `selectMarquee` selects) because the scene's active utility feeds `RasterHost`.
-fn raster_utility(id: &str, label: impl Into<LocalizedLabel>, icon: &str, group: &str, category: UtilityCategory) -> UtilityDefinition {
-    UtilityDefinition { group: Some(group.into()), category: Some(category), ..UtilityDefinition::new(id, label, icon) }
 }
 
 /// 🧱️ The manifest stitch: one call per taxonomy node, each sourced from that node's own `definition()`.
@@ -156,10 +145,12 @@ pub fn create_raster_app() -> AppDefinition {
             .command(raster_internal_command("mergeDown", LocalizedLabel::native("Merge Down", "Nach unten vereinen"), "document", ActionKind::Mutation))
             .action_describe("mergeDown", LocalizedLabel::native("Merges the selected visible layer with its lower normal-blend sibling. Undo restores both layers.", "Vereint die ausgewählte sichtbare Ebene mit der darunterliegenden Ebene im normalen Mischmodus. Rückgängig stellt beide Ebenen wieder her."))
             .action_interactive_job("mergeDown", InteractiveJobClassification::Migrated)
-            .action_with(raster_internal_action("paintStroke", LocalizedLabel::native("Paint Stroke", "Strich malen"), ActionKind::Mutation))
+            .command(raster_internal_command("recenterComposite", LocalizedLabel::native("Recenter Composite", "Komposit zentrieren"), "view", ActionKind::View))
+            .action_interactive_job("recenterComposite", InteractiveJobClassification::Migrated)
+            .command(raster_internal_command("paintStroke", LocalizedLabel::native("Paint Stroke", "Strich malen"), "document", ActionKind::Mutation))
             .action_describe("paintStroke", LocalizedLabel::native("Paints one brush or eraser stroke on the selected layer's pixels or mask with the session brush. The whole stroke is one undoable edit whose brush and points can be edited in history.", "Malt einen Pinsel- oder Radierstrich mit dem Sitzungspinsel auf die Pixel oder die Maske der gewählten Ebene. Der ganze Strich ist ein rückgängig machbarer Schritt, dessen Pinsel und Punkte im Verlauf bearbeitet werden können."))
             .action_interactive_job("paintStroke", InteractiveJobClassification::Migrated)
-            .action_with(raster_internal_action("fillRegion", LocalizedLabel::native("Fill Region", "Region füllen"), ActionKind::Mutation))
+            .command(raster_internal_command("fillRegion", LocalizedLabel::native("Fill Region", "Region füllen"), "document", ActionKind::Mutation))
             .action_describe("fillRegion", LocalizedLabel::native("Fills the connected region around the clicked pixel of the selected layer's pixels or mask with the session colour, within the colour tolerance and the pixel selection. The fill is one undoable edit whose seed, tolerance and colour can be edited in history.", "Füllt die zusammenhängende Region um das angeklickte Pixel der Pixel oder der Maske der gewählten Ebene mit der Sitzungsfarbe, innerhalb der Farbtoleranz und der Pixelauswahl. Die Füllung ist ein rückgängig machbarer Schritt, dessen Startpixel, Toleranz und Farbe im Verlauf bearbeitet werden können."))
             .action_interactive_job("fillRegion", InteractiveJobClassification::Migrated)
             .command(raster_internal_command("applyFilter", LocalizedLabel::native("Apply Filter", "Filter anwenden"), "document", ActionKind::Mutation))
@@ -199,20 +190,17 @@ pub fn create_raster_app() -> AppDefinition {
                 },
             })
             .window_kind_interactions(composite::RASTER_PLAY_WINDOW_COMPOSITE, vec![InteractionRef::new(RASTER_INTERACTION_DOMAIN)])
-            .action_with(raster_internal_action("setBrushSize", LocalizedLabel::native("Set Brush Size", "Pinselgröße festlegen"), ActionKind::View))
-            .action_with(raster_internal_action("setBrushOpacity", LocalizedLabel::native("Set Brush Opacity", "Pinseldeckkraft festlegen"), ActionKind::View))
-            .action_with(raster_internal_action("setBrushColor", LocalizedLabel::native("Set Foreground Color", "Vordergrundfarbe festlegen"), ActionKind::View))
-            .action_with(raster_internal_action("setBrushHardness", LocalizedLabel::native("Set Brush Hardness", "Pinselhärte festlegen"), ActionKind::View))
-            .action_with(raster_internal_action("setPaintTarget",LocalizedLabel::native("Set Paint Target","Bearbeitungsziel festlegen"),ActionKind::View))
-            .action_with(raster_internal_action("selectPixels",LocalizedLabel::native("Select Pixels","Pixel auswählen"),ActionKind::View))
-            .action_with(raster_internal_action("setMaskValue",LocalizedLabel::native("Set Mask Value","Maskenwert festlegen"),ActionKind::View))
-            .action_with(raster_internal_action("setFillTolerance", LocalizedLabel::native("Set Fill Tolerance", "Fülltoleranz festlegen"), ActionKind::View))
-            .action_with(raster_internal_action("setFilterKind", LocalizedLabel::native("Choose Filter", "Filter auswählen"), ActionKind::View))
-            .action_with(raster_internal_action("setFilterAmount", LocalizedLabel::native("Set Filter Amount", "Filterstärke festlegen"), ActionKind::View))
-            .action_with(raster_internal_action("setImageGrid", LocalizedLabel::native("Set Image Grid", "Bildraster festlegen"), ActionKind::View))
-            .action_with(raster_internal_action("setCompositeViewport", LocalizedLabel::native("Set Composite Viewport", "Komposit-Ansichtsfenster festlegen"), ActionKind::View))
-            .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::new("setCamera", LocalizedLabel::native("Set Camera", "Kamera festlegen"), ActionKind::View, "camera") })
-            .action_with(raster_internal_action("setCameraZoom", LocalizedLabel::native("Set Camera Zoom", "Kamerazoom festlegen"), ActionKind::View))
+            .command(raster_internal_command("setBrushSize", LocalizedLabel::native("Set Brush Size", "Pinselgröße festlegen"), "painting", ActionKind::View))
+            .command(raster_internal_command("setBrushOpacity", LocalizedLabel::native("Set Brush Opacity", "Pinseldeckkraft festlegen"), "painting", ActionKind::View))
+            .command(raster_internal_command("setBrushColor", LocalizedLabel::native("Set Foreground Color", "Vordergrundfarbe festlegen"), "painting", ActionKind::View))
+            .command(raster_internal_command("setBrushHardness", LocalizedLabel::native("Set Brush Hardness", "Pinselhärte festlegen"), "painting", ActionKind::View))
+            .command(raster_internal_command("setPaintTarget",LocalizedLabel::native("Set Paint Target","Bearbeitungsziel festlegen"), "painting", ActionKind::View))
+            .command(raster_internal_command("selectPixels",LocalizedLabel::native("Select Pixels","Pixel auswählen"),"selection",ActionKind::View))
+            .command(raster_internal_command("setMaskValue",LocalizedLabel::native("Set Mask Value","Maskenwert festlegen"), "painting", ActionKind::View))
+            .command(raster_internal_command("setFillTolerance", LocalizedLabel::native("Set Fill Tolerance", "Fülltoleranz festlegen"), "painting", ActionKind::View))
+            .command(raster_internal_command("setFilterKind", LocalizedLabel::native("Choose Filter", "Filter auswählen"), "document", ActionKind::View))
+            .command(raster_internal_command("setFilterAmount", LocalizedLabel::native("Set Filter Amount", "Filterstärke festlegen"), "document", ActionKind::View))
+            .command(raster_internal_command("setImageGrid", LocalizedLabel::native("Set Image Grid", "Bildraster festlegen"), "document", ActionKind::View))
             .command_args("addLayer", vec![
                 ActionArgDef::select("kind", LocalizedLabel::native("Layer Kind", "Ebenenart"), vec![
                     ActionArgOption::new("pixel", LocalizedLabel::native("Pixel", "Pixel")),
@@ -257,19 +245,23 @@ pub fn create_raster_app() -> AppDefinition {
             .action_interactive_job("setFilterKind", InteractiveJobClassification::Migrated)
             .action_interactive_job("setFilterAmount", InteractiveJobClassification::Migrated)
             .action_interactive_job("setImageGrid", InteractiveJobClassification::Migrated)
-            .action_interactive_job("setCompositeViewport", InteractiveJobClassification::Migrated)
-            .action_interactive_job("setCamera", InteractiveJobClassification::Migrated)
-            .action_interactive_job("setCameraZoom", InteractiveJobClassification::Migrated)
             .action_interactive_job("setActiveExample", InteractiveJobClassification::Migrated)
-            .utility(raster_utility("selectMarquee", LocalizedLabel::native("Marquee Select", "Rahmenauswahl"), "square-dashed", "Select", UtilityCategory::Selection))
-            .utility(raster_utility("selectEllipse", LocalizedLabel::native("Ellipse Select", "Ellipsenauswahl"), "circle-dashed", "Select", UtilityCategory::Selection))
-            .utility(raster_utility("selectLasso", LocalizedLabel::native("Lasso Select", "Lassoauswahl"), "lasso", "Select", UtilityCategory::Selection))
-            .utility(raster_utility("paintBrush", LocalizedLabel::native("Brush", "Pinsel"), "paintbrush", "Paint", UtilityCategory::Utilities))
-            .utility(raster_utility("paintEraser", LocalizedLabel::native("Eraser", "Radiergummi"), "eraser", "Paint", UtilityCategory::Utilities))
-            .utility(raster_utility("paintBucket", LocalizedLabel::native("Bucket", "Farbeimer"), "paint-bucket", "Paint", UtilityCategory::Utilities))
-            .window_kind_utilities(composite::RASTER_PLAY_WINDOW_COMPOSITE, vec![
-                "selectMarquee".into(), "selectEllipse".into(), "selectLasso".into(), "paintBrush".into(), "paintEraser".into(), "paintBucket".into(),
-            ])
+            .tool(semio_plugin::ToolDefinition { id: "selectLayers".into(), label: LocalizedLabel::native("Select Layers", "Ebenen auswählen"), icon_id: "mouse-pointer-2".into(), keys: Some("v".into()), run: None })
+            .tool(semio_plugin::ToolDefinition { id: "selectMarquee".into(), label: LocalizedLabel::native("Marquee Select", "Rahmenauswahl"), icon_id: "square-dashed".into(), keys: Some("m".into()), run: None })
+            .tool(semio_plugin::ToolDefinition { id: "selectEllipse".into(), label: LocalizedLabel::native("Ellipse Select", "Ellipsenauswahl"), icon_id: "circle".into(), keys: None, run: None })
+            .tool(semio_plugin::ToolDefinition { id: "selectLasso".into(), label: LocalizedLabel::native("Lasso Select", "Lassoauswahl"), icon_id: "lasso".into(), keys: Some("l".into()), run: None })
+            .tool(semio_plugin::ToolDefinition { id: "selectWand".into(), label: LocalizedLabel::native("Wand Select", "Zauberstabauswahl"), icon_id: "magnet".into(), keys: Some("w".into()), run: None })
+            .tool(semio_plugin::ToolDefinition { id: "paintBrush".into(), label: LocalizedLabel::native("Brush", "Pinsel"), icon_id: "paintbrush".into(), keys: Some("b".into()), run: None })
+            .tool(semio_plugin::ToolDefinition { id: "paintEraser".into(), label: LocalizedLabel::native("Eraser", "Radiergummi"), icon_id: "eraser".into(), keys: Some("e".into()), run: None })
+            .tool(semio_plugin::ToolDefinition { id: "paintBucket".into(), label: LocalizedLabel::native("Bucket", "Farbeimer"), icon_id: "paint-bucket".into(), keys: Some("g".into()), run: None })
+            .tool(semio_plugin::ToolDefinition { id: "sampleColor".into(), label: LocalizedLabel::native("Sample Color", "Farbe aufnehmen"), icon_id: "pipette".into(), keys: Some("i".into()), run: None })
+            .utility(UtilityDefinition {
+                category: Some(UtilityCategory::Utilities),
+                allows_actions_while_active: true,
+                ..UtilityDefinition::new("panCanvas", LocalizedLabel::native("Pan", "Verschieben"), "hand")
+            })
+            .window_kind_utilities(composite::RASTER_PLAY_WINDOW_COMPOSITE, vec!["panCanvas".into()])
+            .window_kind_utilities(navigator::RASTER_PLAY_WINDOW_NAVIGATOR, vec!["panCanvas".into()])
             .keybinding("mod+z", "undo")
             .keybinding("mod+shift+z", "redo")
             .build_definition()

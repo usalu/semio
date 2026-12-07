@@ -1,0 +1,117 @@
+[
+ {
+  "argv": [
+   "dev",
+   "playground",
+   "bim",
+   "native",
+   "prototype",
+   "--serve-existing"
+  ],
+  "serveExisting": true
+ },
+ {
+  "argv": [
+   "dev",
+   "playground",
+   "bim",
+   "native",
+   "release",
+   "--serve-existing"
+  ],
+  "serveExisting": true
+ },
+ {
+  "argv": [
+   "dev",
+   "playground",
+   "bim",
+   "native",
+   "prototype"
+  ],
+  "serveExisting": false
+ },
+ {
+  "argv": [
+   "dev",
+   "playground",
+   "bim",
+   "react",
+   "prototype",
+   "--serve-existing"
+  ],
+  "serveExisting": true
+ },
+ {
+  "argv": [
+   "dev",
+   "playground",
+   "bim",
+   "wgpu",
+   "prototype",
+   "--serve-existing"
+  ],
+  "serveExisting": null
+ },
+ {
+  "argv": [
+   "dev",
+   "playground",
+   "bim",
+   "native",
+   "prototype",
+   "--serve-existing",
+   "--serve-existing"
+  ],
+  "serveExisting": null
+ },
+ {
+  "argv": [
+   "dev",
+   "playground",
+   "bim",
+   "native",
+   "prototype",
+   "--serve-existing",
+   "--fresh-lane"
+  ],
+  "serveExisting": null
+ },
+ {
+  "argv": [
+   "dev",
+   "playground",
+   "bim",
+   "native",
+   "prototype",
+   "--fresh-lane",
+   "--serve-existing"
+  ],
+  "serveExisting": null
+ },
+ {
+  "argv": [
+   "dev",
+   "playground",
+   "s",
+   "native",
+   "prototype",
+   "--serve-existing",
+   "--source-cut"
+  ],
+  "serveExisting": null
+ },
+ {
+  "argv": [
+   "dev",
+   "playground",
+   "bim",
+   "native",
+   "prototype",
+   "--serve-existing",
+   "--published-emitter",
+   "x"
+  ],
+  "serveExisting": null
+ }
+]

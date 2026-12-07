@@ -122,7 +122,9 @@ describe("one plugin staging root", () => {
  * receipt both call, so there is no second, drifting notion of "prepared". */
 describe("healthy prepared set", () => {
   const complete = (pluginId: string) => ({ pluginId, directoryPresent: true, descriptorPluginId: pluginId, bridgePresent: true, artifactMarkerPresent: true, sourceVerdict: { kind: "current" } as const });
-  const stale = { kind: "stale", changedCount: 3, changed: [{ path: "🧰️framework/🔨️modules/🌱️value/🦀️.rs", recorded: "1".repeat(64), live: "2".repeat(64) }] } as const;
+  const stale = { kind: "stale", changedCount: 3, changed: [{ path: "🧰️framework/🔨️modules/🌱️value/🦀️.rs", recorded: "1".repeat(64), live: "2".repeat(64) }], contractChangedCount: 0, contractChanged: [] } as const;
+  const contractPath = "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/📤️receipt/🦀️.rs";
+  const incompatible = { kind: "stale", changedCount: 52, changed: [{ path: contractPath, recorded: "1".repeat(64), live: "2".repeat(64) }], contractChangedCount: 52, contractChanged: [contractPath] } as const;
   const english = { SEMIO_LANGUAGE: "en" };
 
   it.each([
@@ -153,6 +155,16 @@ describe("healthy prepared set", () => {
     expect(preparedComponentVerdict({ ...complete("space"), sourceVerdict: stale }, serve).detail).toBe("built from older sources: 3 file(s) changed since the build, first 🧰️framework/🔨️modules/🌱️value/🦀️.rs");
     expect(preparedComponentVerdict({ ...complete("space"), sourceVerdict: { kind: "unattested", reason: "receipt-missing" } as const }, serve).kind).toBe("unattested");
     expect(() => preparedComponentVerdict({ ...complete("space"), sourceVerdict: stale }, { SEMIO_DEV_STALE_COMPONENT_POLICY: "maybe" })).toThrow("SEMIO_DEV_STALE_COMPONENT_POLICY must be refuse or serve, got maybe");
+  });
+
+  it("refuses a stale module whose changed sources include host-guest contract sources, under every policy", () => {
+    const serve = { ...english, SEMIO_DEV_STALE_COMPONENT_POLICY: "serve" };
+    const detail = `incompatible with the current host contract: 52 host-guest contract file(s) changed since the build, first ${contractPath}`;
+    for (const environment of [english, serve]) expect(preparedComponentVerdict({ ...complete("bim"), sourceVerdict: incompatible }, environment)).toEqual({ pluginId: "bim", kind: "incompatible", detail });
+    const healthy = healthyPreparedComponents([{ ...complete("bim"), sourceVerdict: incompatible }, complete("draw")].map((facts) => preparedComponentVerdict(facts, serve)), "bim");
+    expect(healthy.refusal).toBe(`Host component bim is incompatible — ${detail}`);
+    expect(preparedComponentReportLines(healthy.excluded, "repo run activate")).toEqual([`[excluded] bim: incompatible — ${detail} — run: repo run activate`]);
+    expect(preparedComponentVerdict({ ...complete("bim"), sourceVerdict: stale }, serve).kind).toBe("prepared");
   });
 
   it("excludes one red component and still boots the host", () => {

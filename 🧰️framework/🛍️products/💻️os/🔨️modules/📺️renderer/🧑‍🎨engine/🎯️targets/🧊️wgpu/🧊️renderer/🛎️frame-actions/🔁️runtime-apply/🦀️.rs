@@ -33,12 +33,13 @@ pub struct FrameDeferredExecutionOwner {
     pub interaction: Option<AppInteractionState>,
     pub cursor: Option<FrameDeferredCursor>,
     pub work: Option<FrameDeferredWork>,
+    pub workspace_paste_resume: Option<semio_renderer_wgpu_shell_pointer::WorkspacePasteRequest>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 impl FrameDeferredExecutionOwner {
     pub fn new(interaction: AppInteractionState, cursor: FrameDeferredCursor, work: FrameDeferredWork) -> Self {
-        Self { interaction: Some(interaction), cursor: Some(cursor), work: Some(work) }
+        Self { interaction: Some(interaction), cursor: Some(cursor), work: Some(work), workspace_paste_resume: None }
     }
 
     pub fn generation(&self) -> Option<u64> {
@@ -53,7 +54,15 @@ impl FrameDeferredExecutionOwner {
         }
     }
 
+    pub fn return_workspace_paste(&mut self) {
+        if let Some(request) = self.workspace_paste_resume.take() {
+            let interaction = self.interaction.as_mut().expect("workspace Paste interaction remains owned");
+            interaction.shell.docs.workspace_paste = Some(request);
+        }
+    }
+
     pub fn take_pair(&mut self) -> Option<(AppInteractionState, FrameDeferredCursor)> {
+        self.return_workspace_paste();
         if self.work.is_some() || self.interaction.is_none() || self.cursor.is_none() {
             return None;
         }
@@ -72,7 +81,7 @@ impl FrameOriginalRecovery {
     pub fn empty(&self) -> bool {
         match self {
             Self::Maintenance(original) => !original.reservation_live && original.owner.try_borrow_mut(|owner| owner.interaction.is_none() && owner.cursor.is_none()).unwrap_or(false),
-            Self::Deferred(original) => original.try_borrow_mut(|owner| owner.interaction.is_none() && owner.cursor.is_none() && owner.work.is_none()).unwrap_or(false),
+            Self::Deferred(original) => original.try_borrow_mut(|owner| owner.interaction.is_none() && owner.cursor.is_none() && owner.work.is_none() && owner.workspace_paste_resume.is_none()).unwrap_or(false),
         }
     }
 
@@ -138,6 +147,85 @@ pub enum RuntimeApply {
     MediaAction(Option<String>),
 }
 
+fn bind_clipboard_dispatch(interaction: &mut AppInteractionState, cx: &mut semio_framework_job::StepContext<'_>, epoch: u64) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    if !interaction.input.bind_original_clipboard_dispatch(cx, epoch)? {
+        return Ok(false);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    return interaction.shell.docs.native_clipboard.bind(interaction.input.original_clipboard_source.expect("admitted clipboard dispatch"), cx);
+    #[cfg(target_arch = "wasm32")]
+    Ok(true)
+}
+
+pub fn close_clipboard_dispatch(interaction: &mut AppInteractionState, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    #[cfg(not(target_arch = "wasm32"))]
+    if !interaction.shell.docs.native_clipboard.close(cx)? {
+        return Ok(false);
+    }
+    if !semio_renderer_wgpu_ui_engine_focus::ink_and_vfs_focus::close_clipboard_io_step(&mut interaction.input, cx)? {
+        return Ok(false);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(request) = interaction.shell.docs.workspace_paste.as_mut() {
+        if !request.close(&mut interaction.input, cx)? {
+            return Ok(false);
+        }
+        interaction.shell.docs.workspace_paste = None;
+    }
+    Ok(true)
+}
+
+fn drive_clipboard_dispatch(interaction: &mut AppInteractionState, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    if cx.is_cancelled() {
+        return close_clipboard_dispatch(interaction, cx).map(|closed| !closed);
+    }
+    if semio_renderer_wgpu_ui_engine_focus::ink_and_vfs_focus::drive_clipboard_io_step(&mut interaction.input, cx)? {
+        return Ok(true);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let docs = &mut interaction.shell.docs;
+        let input = &mut interaction.input;
+        if docs.native_clipboard.advance(
+            docs.workspace_clipboard.as_ref().map(|fragment| fragment.dsl_text.as_str()),
+            input.original_clipboard_source,
+            input.original_clipboard_has_capacity(),
+            cx,
+            |text| semio_renderer_wgpu_ui_engine_focus::scene_intents_and_clipboard::write_owned_os_clipboard(text, input),
+        )? {
+            return Ok(true);
+        }
+        let Some(request) = docs.workspace_paste.as_mut() else { return Ok(false) };
+        if request.started() {
+            if !request.close(input, cx)? { return Ok(true); }
+            docs.workspace_paste = None;
+            return Ok(false);
+        }
+        if !request.advance(input, cx)? { return Ok(true); }
+        let request = docs.workspace_paste.as_ref().expect("ready workspace Paste");
+        let fault = if let Some(fault) = request.refusal() {
+            Some(fault)
+        } else {
+            use semio_renderer_wgpu_shell_pointer::workspace_paste_surface_token;
+            let target = docs.command_session(&request.invocation().address.owner, Some(request.window_id()), &interaction.shell.plugins);
+            let live = target.is_some_and(|session| request.accepts_target(session.instance_id, workspace_paste_surface_token(request.window_id())));
+            (!live).then_some("clipboard.window-owner")
+        };
+        if let Some(fault) = fault {
+            let request = docs.workspace_paste.as_mut().expect("failed workspace Paste");
+            request.refuse(fault);
+            if !request.close(input, cx)? {
+                return Ok(true);
+            }
+            docs.workspace_paste = None;
+            interaction.shell.prefs.note_dispatch_fault(fault, &mut interaction.shell.chrome);
+        }
+        return Ok(false);
+    }
+    #[cfg(target_arch = "wasm32")]
+    Ok(false)
+}
+
 impl RuntimeApply {
     pub fn close_returned_interaction_step<R: MailboxRuntime>(&mut self, runtime: &mut R, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
         match self {
@@ -147,6 +235,10 @@ impl RuntimeApply {
             #[cfg(not(target_arch = "wasm32"))]
             Self::MediaAction(_) => Ok(true),
             Self::ResumeFrameDeferred { interaction, cursor } => {
+                if let Some(returned) = interaction.as_mut() {
+                    if let Some(owner) = cursor.as_ref().filter(|owner| owner.original.is_some()) { owner.validate_original(cx)?; }
+                    if !close_clipboard_dispatch(returned, cx)? { return Ok(false); }
+                }
                 if interaction.is_some() { if !frame_action_metadata(cx)? { return Ok(false); } runtime.return_interaction(interaction.take().unwrap()); return Ok(false); }
                 if let Some(owner) = cursor.as_mut() { owner.begin_close(); if !owner.close_step(cx)? { return Ok(false); } if !frame_action_metadata(cx)? { return Ok(false); } cursor.take(); return Ok(false); }
                 Ok(true)
@@ -156,7 +248,7 @@ impl RuntimeApply {
                 Ok(true)
             }
             Self::ResumeDispatch { interaction, cursor } => {
-                if let Some(returned) = interaction.as_mut() { if let Some(original) = cursor.as_ref() { original.validate_original(cx)?; } if !semio_renderer_wgpu_ui_engine_focus::ink_and_vfs_focus::close_clipboard_io_step(&mut returned.input, cx)? { return Ok(false); } }
+                if let Some(returned) = interaction.as_mut() { if let Some(original) = cursor.as_ref() { original.validate_original(cx)?; } if !close_clipboard_dispatch(returned, cx)? { return Ok(false); } }
                 if interaction.is_some() { if !frame_action_metadata(cx)? { return Ok(false); } runtime.return_interaction(interaction.take().unwrap()); return Ok(false); }
                 if let Some(owner) = cursor.as_mut() { if !owner.close_step(cx)? { return Ok(false); } if !frame_action_metadata(cx)? { return Ok(false); } cursor.take(); return Ok(false); }
                 Ok(true)
@@ -221,7 +313,7 @@ impl RuntimeApply {
             runtime.return_interaction(interaction);
             return Ok(false);
         }
-        match interaction.input.bind_original_clipboard_dispatch(cx,cursor_value.original.as_ref().expect("validated dispatch source").epoch) {
+        match bind_clipboard_dispatch(&mut interaction, cx, cursor_value.original.as_ref().expect("validated dispatch source").epoch) {
             Ok(true) => {}
             Ok(false) => { runtime.return_interaction(interaction); return Ok(false); }
             Err(error) => { runtime.return_interaction(interaction); return Err(error); }
@@ -247,43 +339,59 @@ impl RuntimeApply {
             return Ok(true);
         }
         if cx.should_yield() { return Ok(false); }
-        Ok(Self::dispatch_frame_deferred(cursor, runtime, handle))
+        Self::dispatch_frame_deferred(cursor, runtime, handle, cx)
     }
 
-    fn dispatch_frame_deferred<R: MailboxRuntime>(cursor: &mut Option<FrameDeferredCursor>, runtime: &mut R, handle: &RuntimeHandle<R>) -> bool {
-        let Some(cursor_value) = cursor.as_mut() else { return true };
+    fn dispatch_frame_deferred<R: MailboxRuntime>(cursor: &mut Option<FrameDeferredCursor>, runtime: &mut R, handle: &RuntimeHandle<R>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        let Some(cursor_value) = cursor.as_mut() else { return Ok(true) };
         if cursor_value.terminal_is_empty() {
             cursor.take();
-            return true;
+            return Ok(true);
         }
-        let Some(mailbox) = handle.upgrade().map(RuntimeMailbox) else { return false };
+        let Some(mailbox) = handle.upgrade().map(RuntimeMailbox) else { return Ok(false) };
         let checkout_site = cursor_value.checkout_site();
-        let Some(mut interaction) = runtime.check_out_interaction(checkout_site) else { return false };
+        let Some(mut interaction) = runtime.check_out_interaction(checkout_site) else { return Ok(false) };
         if !mailbox.reserve_interaction_future() {
             runtime.return_interaction(interaction);
-            return false;
+            return Ok(false);
+        }
+        if !cursor_value.work_is_empty() {
+            let admitted = cursor_value.admit_original(cx);
+            let bound = match admitted {
+                Ok(true) if interaction.input.original_clipboard_has_capacity() => bind_clipboard_dispatch(&mut interaction, cx, cursor_value.original.as_ref().expect("admitted deferred source").epoch),
+                Ok(_) => Ok(false),
+                Err(error) => Err(error),
+            };
+            match bound {
+                Ok(true) => {},
+                other => {
+                    let _ = mailbox.0.completions.lock().unwrap_or_else(std::sync::PoisonError::into_inner).cancel_interaction_reservation();
+                    runtime.return_interaction(interaction);
+                    return other;
+                }
+            }
         }
         let Some(mut cursor_value) = cursor.take() else {
             runtime.return_interaction(interaction);
-            return false;
+            return Ok(false);
         };
         let Some(work) = cursor_value.take_next() else {
             runtime.return_interaction(interaction);
             if !cursor_value.terminal_is_empty() {
                 cursor_value.closing = true;
                 *cursor = Some(cursor_value);
-                return false;
+                return Ok(false);
             }
-            return true;
+            return Ok(true);
         };
         if matches!(work, FrameDeferredWork::ShellMaintenance) {
             #[cfg(not(target_arch = "wasm32"))]
             {
                 match mailbox.try_spawn_frame_maintenance_reserved(FrameMaintenanceOwner::new(interaction, cursor_value)) {
-                    Ok(()) => return true,
+                    Ok(()) => return Ok(true),
                     Err(refusal) => {
                         *runtime.pending_frame_maintenance_refusal_mut() = Some(refusal);
-                        return false;
+                        return Ok(false);
                     }
                 }
             }
@@ -296,20 +404,20 @@ impl RuntimeApply {
                     }
                     (interaction, cursor_value)
                 });
-                return true;
+                return Ok(true);
             }
         }
         #[cfg(not(target_arch = "wasm32"))]
         {
             match mailbox.try_spawn_frame_deferred_reserved(FrameDeferredExecutionOwner::new(interaction, cursor_value, work)) {
-                Ok(()) => return true,
+                Ok(()) => return Ok(true),
                 Err(mut owner) => {
                     let _ = mailbox.0.completions.lock().unwrap_or_else(std::sync::PoisonError::into_inner).cancel_interaction_reservation();
                     owner.cancel_current();
-                    let Some((interaction, cursor_value)) = owner.take_pair() else { return false };
+                    let Some((interaction, cursor_value)) = owner.take_pair() else { return Ok(false) };
                     runtime.return_interaction(interaction);
                     *cursor = Some(cursor_value);
-                    return false;
+                    return Ok(false);
                 }
             }
         }
@@ -352,9 +460,9 @@ impl RuntimeApply {
             (interaction, cursor_value)
         });
         #[cfg(target_arch = "wasm32")]
-        return true;
+        return Ok(true);
         #[allow(unreachable_code)]
-        false
+        Ok(false)
     }
 
     pub fn apply_step<R: MailboxRuntime>(&mut self, runtime: &mut R, handle: &RuntimeHandle<R>,cx:&mut semio_framework_job::StepContext<'_>) -> Result<bool,semio_framework_job::OriginalTurnFailure> {
@@ -366,7 +474,16 @@ impl RuntimeApply {
             Self::ResumeDispatch { interaction, cursor } => {
                 if let Some(returned) = interaction.as_mut() {
                     if let Some(original) = cursor.as_ref() { original.validate_original(cx)?; }
-                    if semio_renderer_wgpu_ui_engine_focus::ink_and_vfs_focus::drive_clipboard_io_step(&mut returned.input, cx)? { return Ok(false); }
+                    if drive_clipboard_dispatch(returned, cx)? { return Ok(false); }
+                }
+                #[cfg(not(target_arch = "wasm32"))]
+                if interaction.as_ref().and_then(|returned| returned.shell.docs.workspace_paste.as_ref()).is_some_and(|request| request.ready()) {
+                    let Some(mailbox) = handle.upgrade().map(RuntimeMailbox) else { return Ok(false) };
+                    if !frame_action_metadata(cx)? || !mailbox.reserve_interaction_future() {
+                        return Ok(false);
+                    }
+                    mailbox.spawn_workspace_paste_reserved(cursor.take().expect("clipboard dispatch retains its source cursor"), interaction.take().unwrap());
+                    return Ok(true);
                 }
                 if interaction.is_some() {
                     if !frame_action_metadata(cx)? { return Ok(false); }
@@ -376,6 +493,32 @@ impl RuntimeApply {
                 return Self::start_dispatch(cursor, runtime, handle, cx);
             }
             Self::ResumeFrameDeferred { interaction, cursor } => {
+                if let Some(returned) = interaction.as_mut() {
+                    if let Some(owner) = cursor.as_ref().filter(|owner| owner.original.is_some()) { owner.validate_original(cx)?; }
+                    if drive_clipboard_dispatch(returned, cx)? { return Ok(false); }
+                }
+                #[cfg(not(target_arch = "wasm32"))]
+                if interaction.as_ref().and_then(|returned| returned.shell.docs.workspace_paste.as_ref()).is_some_and(|request| request.ready()) {
+                    let Some(mailbox) = handle.upgrade().map(RuntimeMailbox) else { return Ok(false) };
+                    if !frame_action_metadata(cx)? || !mailbox.reserve_interaction_future() {
+                        return Ok(false);
+                    }
+                    let owner = FrameDeferredExecutionOwner::new(
+                        interaction.take().unwrap(), cursor.take().expect("clipboard deferred work retains its source cursor"), FrameDeferredWork::WorkspacePaste,
+                    );
+                    return match mailbox.try_spawn_frame_deferred_reserved(owner) {
+                        Ok(()) => Ok(true),
+                        Err(mut owner) => {
+                            let _ = mailbox.0.completions.lock().unwrap_or_else(std::sync::PoisonError::into_inner).cancel_interaction_reservation();
+                            owner.work.take();
+                            let (returned, original) = owner.take_pair().expect("refused clipboard work retained interaction");
+                            *interaction = Some(returned);
+                            *cursor = Some(original);
+                            Ok(false)
+                        }
+                    };
+                }
+                if let Some(owner) = cursor.as_mut() { if !owner.close_original_step(cx)? { return Ok(false); } }
                 if interaction.is_some() {
                     if !frame_action_metadata(cx)? { return Ok(false); }
                     runtime.return_interaction(interaction.take().unwrap());

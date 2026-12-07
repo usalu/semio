@@ -43,7 +43,7 @@ test("a burst of edits makes no generation while it lasts and exactly one after 
 test("a successor starts beside the settled service only while fewer than the maximum generations live; a burst of edits over hours makes at most the maximum (SQL oracle)",()=>{
  const generations=(live:string[],maximumMilliseconds=1_800_000)=>({live,maximum:2,maximumMilliseconds}),db=new Database(":memory:");
  try{
-  const oracle=db.query<{ride:number},[number,number,number,number,number,number,number]>("SELECT (?1>=?2 AND ?3=0 AND ?4-?5<?6 AND (?4-?7>=?8 OR ?4-?5>=?9)) AS ride");
+  const oracle=db.query<{ride:number},[number,number,number,number,number,number,number,number,number]>("SELECT (?1>=?2 AND ?3=0 AND ?4-?5<?6 AND (?4-?7>=?8 OR ?4-?5>=?9)) AS ride");
   for(const live of[[],["s"],["s","old"],["s","wanted"],["a","b","c"]])for(const sinceFirst of[0,600_000,1_799_999,1_800_000,2_400_000]){
    const now=10_000_000,record={settled:"s",firstAt:now-sinceFirst},editedAt=now-95_000;
    const found=settleHostImplementationV1({wanted:"wanted",record,now,editedAt,answers:true,...policy,generations:generations(live)});

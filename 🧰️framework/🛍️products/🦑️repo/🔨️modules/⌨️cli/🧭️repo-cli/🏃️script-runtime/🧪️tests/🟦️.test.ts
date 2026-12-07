@@ -4,11 +4,11 @@ import {copyFileSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileS
 import {spawnSync} from "node:child_process";
 import {delimiter, dirname, join, relative, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
-import corpus from "./🔣️.json";
-import processCase from "./📜️argv.json";
+import fixtures from "./🔣️.json";
 import processSchema from "../🧬️schema/📜️argv.json";
 import schema from "../🧬️schema/🔣️.json";
 
+const {warmAdmission: corpus, argv: processCase} = fixtures;
 const probe = fileURLToPath(new URL("./📜️probe.ts", import.meta.url));
 const root = resolve(dirname(probe), "../../../../../..", "../..");
 const isolated = (gate: string) => ({

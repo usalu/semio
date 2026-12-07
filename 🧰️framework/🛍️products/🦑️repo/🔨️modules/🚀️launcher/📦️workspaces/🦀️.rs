@@ -55,7 +55,7 @@ pub fn prepare_local(root: &Path, cancelled: impl Fn() -> bool) -> Option<std::i
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Namespace { Managed, Detached, Unmanaged, Cold }
+pub enum Namespace { Managed, Detached, Drifted, Unmanaged, Cold }
 
 pub fn path_limit() -> usize { MAX_PATH }
 
@@ -170,6 +170,59 @@ fn same_path(left: &Path, right: &Path) -> bool {
     } else { left == right }
 }
 
+fn consumer_claim(source: &[u8], root: &Path, generation: &Value) -> Option<bool> {
+    static VALIDATOR: std::sync::OnceLock<semio_framework_schema_validator::OwnedJsonSchemaValidator> = std::sync::OnceLock::new();
+    let source = std::str::from_utf8(source).ok()?;
+    VALIDATOR.get_or_init(|| semio_framework_schema_validator::OwnedJsonSchemaValidator::compile(CONSUMER_RECORD)
+        .expect("generated consumer record")).validate_json(source).ok()?;
+    let consumer: Value = serde_json::from_str(source).ok()?;
+    if !same_path(Path::new(consumer["root"].as_str()?), root) { return None; }
+    let mut scopes = consumer["rows"].as_array()?.iter().filter(|row| row["scope"] == ".");
+    let Some(row) = scopes.next() else { return Some(false); };
+    if scopes.next().is_some() { return None; }
+    Some(&row["generation"] == generation
+        && row["links"].as_array()?.iter().filter(|link| *link == ENDPOINT).count() == 1)
+}
+
+fn observe_consumer(root: &Path, store: &Path, generation: &Value) -> Option<Namespace> {
+    #[cfg(windows)]
+    let root = &windows_spelling(root)?;
+    let digest = semio_framework_hash::sha256_hex(root.to_str()?.as_bytes());
+    let path = store.join(CONSUMER_DIRECTORY).join(format!("{}{CONSUMER_SUFFIX}", &digest[..CONSUMER_ID]));
+    if fs::symlink_metadata(&path).is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound) {
+        return Some(Namespace::Detached);
+    }
+    let source = bounded_file(&path, MAX_CONSUMER)?;
+    Some(if consumer_claim(&source, root, generation)? { Namespace::Managed } else { Namespace::Detached })
+}
+
+#[cfg(test)]
+#[test]
+fn neutral_consumer_claims_match_shared_vectors() {
+    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/neutral-consumer.json")).unwrap();
+    let root = std::env::temp_dir();
+    let generation = &fixture["generation"];
+    for case in fixture["cases"].as_array().unwrap() {
+        let mut record = serde_json::json!({"version":1,"purpose":"dependency-consumer","root":root,"atMs":0,
+            "rows":[{"scope":".","generation":generation,"links":[ENDPOINT]}]});
+        match case["name"].as_str().unwrap() {
+            "exact" => {},
+            "other-root" => record["root"] = serde_json::json!(root.join("other")),
+            "other-generation" => record["rows"][0]["generation"] = serde_json::json!("b".repeat(64)),
+            "missing-endpoint" => record["rows"][0]["links"] = serde_json::json!(["child/node_modules"]),
+            "duplicate-scope" => {
+                let row = record["rows"][0].clone();
+                record["rows"].as_array_mut().unwrap().push(row);
+            }
+            "duplicate-endpoint" => record["rows"][0]["links"] = serde_json::json!([ENDPOINT,ENDPOINT]),
+            "foreign-field" => record["foreign"] = Value::from(true),
+            "no-root-scope" => record["rows"][0]["scope"] = Value::from("child"),
+            name => panic!("Unknown neutral consumer case {name}"),
+        }
+        assert_eq!(consumer_claim(record.to_string().as_bytes(), &root, generation), case["agree"].as_bool(), "{case}");
+    }
+}
+
 pub fn observe(root: &Path, declarations: &Path, store: impl FnOnce(&str) -> PathBuf, cancelled: &dyn Fn() -> bool) -> std::io::Result<Option<Namespace>> {
     let store = store(STORE);
     let declarations = declarations.to_path_buf();
@@ -189,7 +242,6 @@ fn classify(root: &Path, declarations: &Path, store: &Path) -> Option<Namespace>
         Err(_) => return facts.is_dir().then_some(Namespace::Unmanaged),
     };
 
-    if !DOCUMENTS.iter().all(|declaration| declaration.accepts(declarations)) { return None; }
     let (target, attached) = match endpoint.canonicalize() {
         Ok(target) if target.is_dir() => (target, true),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => (clean_path(&root.join(link)), false),
@@ -202,6 +254,9 @@ fn classify(root: &Path, declarations: &Path, store: &Path) -> Option<Namespace>
     let correct_store = if attached { same_path(candidate, &store.canonicalize().ok()?) }
         else { same_path(&canonical_or_clean(candidate), &canonical_or_clean(&store)) };
     if !allowed_path(&target) || target.file_name()? != ENDPOINT || !hex(shorthand, PREFIX) || !correct_store { return None; }
+    if !DOCUMENTS.iter().all(|declaration| declaration.accepts(declarations)) {
+        return attached.then_some(Namespace::Drifted);
+    }
     if !attached { return Some(Namespace::Detached); }
     let receipt_path = generation.join(RECEIPT);
     if fs::symlink_metadata(&receipt_path).is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound) {
@@ -212,17 +267,53 @@ fn classify(root: &Path, declarations: &Path, store: &Path) -> Option<Namespace>
     if !ready_value(&ready, &schema) || ready["scope"] != "."
         || !ready["generation"].as_str()?.starts_with(shorthand)
     { return None; }
-    let mut matching_binding = false;
+    let consumer_store = store.parent()?;
+    let neutral = |base: &Path| base.join(CONSUMER_DIRECTORY).join(CONSUMER_NEUTRAL).join(ENDPOINT);
+    let canonical_store = canonical_or_clean(consumer_store);
+    let neutral_sources = [neutral(consumer_store), neutral(&canonical_store)];
+    let mut matching_binding = None;
     for binding in ready["bindings"].as_array()? {
         let from = Path::new(binding["sourceDirectory"].as_str()?);
         let to = Path::new(binding["targetDirectory"].as_str()?);
         if !from.is_absolute() || !to.is_absolute() { return None; }
-        if same_path(from, &endpoint) {
-            if matching_binding || !same_path(&to.canonicalize().ok()?, &target) { return None; }
-            matching_binding = true;
+        let direct = same_path(from, &endpoint);
+        let shared = neutral_sources.iter().any(|source| same_path(from, source));
+        if direct || shared {
+            if matching_binding.is_some() || !same_path(&to.canonicalize().ok()?, &target) { return None; }
+            matching_binding = Some(shared);
         }
     }
-    matching_binding.then_some(Namespace::Managed)
+    match matching_binding? {
+        false => Some(Namespace::Managed),
+        true => observe_consumer(root, consumer_store, &ready["generation"]),
+    }
+}
+
+#[cfg(all(test, unix))]
+#[test]
+fn drift_classification_requires_the_owned_attached_endpoint() {
+    use std::os::unix::fs::symlink;
+    let base = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let base = base.join(format!("ns-drift-{}", std::process::id()));
+    fs::create_dir(&base).unwrap();
+    let cases: Vec<Value> = serde_json::from_str(include_str!("🧫️fixtures/drifted.json")).unwrap();
+    let results: Vec<_> = cases.iter().map(|row| {
+        let case = row["case"].as_str().unwrap();
+        let root = base.join(case);
+        fs::create_dir(&root).unwrap();
+        let store = root.join(STORE);
+        let image = if case == "foreign" { root.join("foreign") } else { store.clone() };
+        let generation = if case == "wrong-generation" { "z".repeat(PREFIX) } else { "a".repeat(PREFIX) };
+        let endpoint = if case == "wrong-name" { "elsewhere" } else { ENDPOINT };
+        let target = image.join(generation).join(endpoint);
+        if case != "detached" { fs::create_dir_all(&target).unwrap(); }
+        symlink(&target, root.join(ENDPOINT)).unwrap();
+        classify(&root, &base, &store)
+    }).collect();
+    fs::remove_dir_all(&base).unwrap();
+    for (row, result) in cases.iter().zip(results) {
+        assert_eq!(result, row["drifted"].as_bool().unwrap().then_some(Namespace::Drifted), "{}", row["id"]);
+    }
 }
 
 #[cfg(test)]

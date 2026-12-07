@@ -252,6 +252,12 @@ impl<'ctx> PointerCtx<'ctx> {
 
 //#region ShellActions
 impl<'ctx> PointerCtx<'ctx> {
+    /// 📋 Completes a native Paste against the session and surface that requested the read.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub async fn resume_workspace_paste(&mut self, request: &mut semio_renderer_wgpu_shell_docs::WorkspacePasteRequest) -> Result<(), String> {
+        self.as_actions().resume_workspace_paste(request).await
+    }
+
     pub async fn dispatch_gesture_action(&mut self, action: ActionDescriptor) -> Result<(), String> {
         self.chrome.dispatch_origin = SHELL_DISPATCH_ORIGIN_GESTURE;
         let outcome = self.as_actions().dispatch_action(action).await;

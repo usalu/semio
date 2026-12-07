@@ -35,7 +35,7 @@ test("submission and first observation wait for one real writer handoff without 
         return result;
       };
       const request = {
-        id: "request", agent: "agent", workspace: "workspace", class: "compile", priority: "agent" as const,
+        id: "request", agent: "agent", workspace: "workspace", class: "compile" as const, priority: "agent" as const,
         depth: 0, key: "requested CAD target",
         estimate: { class: "phase:compile", floorMegabytes: 0, learnedPeakMegabytes: 20, limitMegabytes: 20 },
       };
@@ -59,7 +59,7 @@ test("submission and first observation wait for one real writer handoff without 
 test("attaching fences restart before a publication failure",async()=>{
  const base=tmpdir();mkdirSync(base,{recursive:true});
  const directory=mkdtempSync(join(base,"sched-attach-")),inner=createFileSchedulerStoreV1(directory,{...SCHEDULER_POLICY_V1,pollMs:2},{host:()=>({budgetMegabytes:1024})});
- const request={id:"first",agent:"agent",workspace:"workspace",class:"compile",priority:"agent" as const,depth:0,key:"capacity shared child",estimate:{class:"phase:compile",floorMegabytes:0,learnedPeakMegabytes:20,limitMegabytes:20}};
+ const request={id:"first",agent:"agent",workspace:"workspace",class:"compile" as const,priority:"agent" as const,depth:0,key:"capacity shared child",estimate:{class:"phase:compile",floorMegabytes:0,learnedPeakMegabytes:20,limitMegabytes:20}};
  let ready:()=>void=()=>undefined,release:()=>void=()=>undefined,attached=false,runs=0;
  const started=new Promise<void>(resolve=>{ready=resolve;}),held=new Promise<void>(resolve=>{release=resolve;});
  const first=runScheduledV1(inner,request,async()=>{runs++;ready();await held;return{exit:"ok"};});

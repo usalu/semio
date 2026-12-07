@@ -1,0 +1,35 @@
+[package]
+workspace = "../../../../../../../../.."
+name = "semio-s-artifact-layout-layout-clipboard-job"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Retained Layout Clipboard mutation staging"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-pack-json = { workspace = true }
+semio-framework = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-framework-value-sort = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📶️sort/📦️packages/🦀️rust" }
+semio-framework-value-persistent = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
+semio-s-artifact-layout-layout-model = { workspace = true }
+semio-s-artifact-layout-layout-mutations = { workspace = true }
+semio-s-artifact-layout-layout-mutations-frames = { workspace = true }
+semio-s-artifact-layout-layout-clipboard-core = { path = "../../../🧠️core/📦️packages/🦀️rust" }
+
+semio-s-artifact-layout-layout-clipboard-wire = { path = "../../../📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+semio-framework-job = { workspace = true, features = ["testkit"] }

@@ -1,4 +1,18 @@
 {
+  "languages": {
+    "en": {
+      "declined": "declined",
+      "phase": "execution",
+      "fault": "fault",
+      "infrastructure": "Fleet execution infrastructure failed."
+    },
+    "de": {
+      "declined": "abgelehnt",
+      "phase": "Ausführung",
+      "fault": "Fehler",
+      "infrastructure": "Die Flottenausführung ist wegen eines Infrastrukturfehlers fehlgeschlagen."
+    }
+  },
   "rows": [
     {
       "worker": "g1-m00",
@@ -21,8 +35,8 @@
       "reason": "infrastructure",
       "typed": null,
       "detail": "Authorization: Bearer secret-token",
-      "category": "refused",
-      "expected": "execution: infrastructure"
+      "category": null,
+      "expected": ""
     },
     {
       "worker": "g1-m03",

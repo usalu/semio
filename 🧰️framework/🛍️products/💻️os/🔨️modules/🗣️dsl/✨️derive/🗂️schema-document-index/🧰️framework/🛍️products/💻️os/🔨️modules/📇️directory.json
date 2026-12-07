@@ -1,0 +1,13 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/os/directory/document-http/testing/reply-node-bounds/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🔌️client/🌐️document-http/🧪️testing/📤️reply-node-bounds/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/directory/access-policy/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🛡️access-policy/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/directory/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/directory/local-session/broker/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🎫️local-session/🗄️broker/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/directory/session-authority/v1.json": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧬️schema/🪪️session-authority-v1/🧬️.schema.json",
+    "semio.directory.admitted-checkpoint-selection.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧬️schema/🪢️canonical-checkpoint-pair-v1/🔣️.json",
+    "semio.os.document-http-port/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🔌️client/🧬️schema/🔣️.json"
+  }
+}

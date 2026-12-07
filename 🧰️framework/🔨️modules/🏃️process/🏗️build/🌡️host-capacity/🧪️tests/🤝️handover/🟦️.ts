@@ -121,7 +121,7 @@ test("a real process that is not the child of the offering process does not take
  const directory=fresh(),additions=await handover(directory,[],{LANG:"en_US.UTF-8"},{fixedMegabytes:64},true);
  const started=systemAncestryV1(process.platform,process.pid)[0]?.started;
  if(process.platform==="linux")expect(started).toMatch(/^tick:\d+$/u);else expect(started).toBe(spawnSync("ps",["-o","lstart=","-p",String(process.pid)],{encoding:"utf8"}).stdout.trim());
- const unrelated=await run(script,{...additions,HC_DIRECTORY:directory,HC_MODE:"claim",HC_MEGABYTES:"64",HC_TIMEOUT_MS:"4000",LANG:"en_US.UTF-8"},["sh","-c",'"$@"; :',"sh"]);
+ const unrelated=await run(script,{...additions,HC_DIRECTORY:directory,HC_MODE:"claim",HC_MEGABYTES:"64",HC_TIMEOUT_MS:"45000",HC_ABORT_ON:"cannot be taken over",LANG:"en_US.UTF-8"},["sh","-c",'"$@"; :',"sh"]);
  const row=JSON.parse(unrelated.out[0]!);
  expect(unrelated.err).toContain("[capacity] the grant of the command this one replaces cannot be taken over (this process is not the one the grant was offered to): queueing like any other request");
  expect(row.adopted===false||row.failed!==undefined).toBe(true);

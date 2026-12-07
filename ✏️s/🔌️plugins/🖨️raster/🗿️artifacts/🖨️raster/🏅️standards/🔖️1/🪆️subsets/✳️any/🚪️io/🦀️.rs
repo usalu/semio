@@ -96,3 +96,7 @@ pub use semio_s_artifact_raster_raster_io_media_bridge::testing;
 mod taxonomy_mounts;
 pub use taxonomy_mounts::{export, import};
 //#endregion 🪢️TaxonomyMounts
+
+#[path = "🎞️scene-projection/🦀️.rs"]
+mod scene_projection;
+pub use scene_projection::{document_sync_json, assets_json_from_document, raster_readonly_scene};

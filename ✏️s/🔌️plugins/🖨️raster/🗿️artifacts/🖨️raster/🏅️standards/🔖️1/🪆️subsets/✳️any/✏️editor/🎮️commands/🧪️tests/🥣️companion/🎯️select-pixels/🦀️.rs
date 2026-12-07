@@ -158,3 +158,62 @@ fn image_flood_admission_preserves_original_pixels_and_cancellation_custody() {
     close(&mut work);
     caller.finish();
 }
+
+#[test]
+fn semantic_selection_request_derives_geometry() {
+    use semio_framework_value::{DslValue, FromValue};
+    let value = semio_framework_pack_json::from_json_str::<DslValue>(r#"{"layerId":"p","target":"pixels","method":"all"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let request = SelectPixels::from_value(value).unwrap();
+    assert_eq!((request.width, request.height), (0, 0));
+    assert_eq!((request.mode.as_str(), request.path.as_str()), ("replace", "[]"));
+    let mut caller = OriginalWorkFixture::new();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🎯️select-pixels/🧪️tests/fixture.json")).unwrap();
+    let case = &fixture["semanticAll"];
+    let width = case["width"].as_u64().unwrap() as u32;
+    let height = case["height"].as_u64().unwrap() as u32;
+    let base = document(width, height);
+    let config = config(width, height);
+    let mut work = SelectPixelsWork { request: Some(request), ..Default::default() };
+    let mut done = false;
+    for _ in 0..case["maximumTurns"].as_u64().unwrap() {
+        if advance(&mut caller, &mut work, &base, &config).unwrap() { done = true; break; }
+    }
+    assert!(done);
+    assert_eq!(work.coverage.capacity(), 0);
+    let result = work.take_result().unwrap().unwrap();
+    assert_eq!((result.width, result.height), (width, height));
+    let expected_span: [u32; 3] = serde_json::from_value(case["span"].clone()).unwrap();
+    assert_eq!(result.spans.iter().map(|span| [span.start, span.length, span.coverage]).collect::<Vec<_>>(), [expected_span]);
+    assert_eq!(coverage(&result), image::GrayImage::from_pixel(width, height, image::Luma([255])).into_raw());
+    retire(result); close(&mut work); retire(config);
+    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(base);
+    caller.finish();
+}
+
+
+#[test]
+fn action_selection_extents_accept_integral_ui_numbers_and_reject_invalid_values() {
+    use semio_framework_value::{DslValue, ToValue};
+    let input = |width: DslValue, height: DslValue| {
+        let mut value = request("rectangle", "replace", "[[0,0],[4,4]]", 512, 512).to_value();
+        let DslValue::Object(fields) = &mut value else { panic!("selection record") };
+        fields.iter_mut().find(|(key,_)| key == "width").unwrap().1 = width;
+        fields.iter_mut().find(|(key,_)| key == "height").unwrap().1 = height;
+        fields.push(("windowId".into(), DslValue::String("raster-composite".into())));
+        Some(value)
+    };
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🎯️select-pixels/🧪️tests/extents.json")).unwrap();
+    for row in fixture["accepted"].as_array().unwrap() {
+        let expected = row.as_u64().unwrap() as u32;
+        let mut valid = input(DslValue::float(expected as f64), DslValue::float(512.0));
+        let received = SelectPixels::from_original_action_value(&mut valid).unwrap();
+        assert_eq!((received.width, received.height), (expected, 512));
+        retire(received); retire(valid);
+    }
+    let invalids = fixture["rejected"].as_array().unwrap().iter().map(|value| match value.as_f64() { Some(value) => DslValue::float(value), None => DslValue::String(value.as_str().unwrap().into()) }).chain([DslValue::float(f64::NAN), DslValue::float(f64::INFINITY)]);
+    for value in invalids {
+        let mut invalid = input(value, DslValue::float(512.0));
+        assert!(SelectPixels::from_original_action_value(&mut invalid).is_err());
+        retire(invalid);
+    }
+}

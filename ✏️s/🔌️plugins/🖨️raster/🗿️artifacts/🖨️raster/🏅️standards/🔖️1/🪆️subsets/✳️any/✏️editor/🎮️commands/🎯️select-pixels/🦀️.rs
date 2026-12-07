@@ -43,7 +43,7 @@ impl SelectPixels{
         Self::validate_fields(value,false)
     }
     fn validate_fields(value:&semio_framework_value::DslValue,scoped:bool)->Result<(),ValueError>{
-        use semio_framework_value::{DslValue,FromValue};
+        use semio_framework_value::DslValue;
         let DslValue::Object(fields)=value else{return Err(value_refused("selection intent requires an object"));};
         if fields.len()>8+usize::from(scoped){return Err(value_refused("selection intent has unknown fields"));}
         let mut seen=0u16;
@@ -58,11 +58,12 @@ impl SelectPixels{
                 "target"=>value.as_str().is_some_and(|text|matches!(text,"pixels"|"mask")),
                 "method"=>value.as_str().is_some_and(|text|matches!(text,"rectangle"|"ellipse"|"lasso"|"wand"|"all"|"invert"|"none")),
                 "mode"=>value.as_str().is_some_and(|text|matches!(text,"replace"|"add"|"subtract"|"intersect")),
-                _=>matches!(value,DslValue::Number(_))&&u32::from_value(value.clone()).is_ok_and(|value|value<=16_384),
+                _=>selection_extent(value).is_some(),
             };
             if !valid{return Err(value_refused("selection intent field is invalid"));}
         }
-        if seen&251!=251{return Err(value_refused("selection intent is missing fields"));}Ok(())
+        let semantic=seen & !256 == 35 && fields.iter().any(|(key,value)| key=="method" && value.as_str().is_some_and(|method| matches!(method,"all"|"none"|"invert")));
+        if !semantic && seen&251!=251{return Err(value_refused("selection intent is missing fields"));}Ok(())
     }
     /// 🪟️ Payload ownership moves out of its scoped action envelope; unused metadata stays with the ingress retirement owner.
     pub fn from_original_action_value(source:&mut Option<semio_framework_value::DslValue>)->Result<Self,ValueError>{
@@ -70,18 +71,18 @@ impl SelectPixels{
         let Some(semio_framework_value::DslValue::Object(fields))=source.as_mut()else{unreachable!()};Self::take_fields(fields)
     }
     fn take_fields(fields:&mut[(String,semio_framework_value::DslValue)])->Result<Self,ValueError>{
-        use semio_framework_value::{DslValue,FromValue};let mut result=Self::default();
+        use semio_framework_value::DslValue;let mut result=Self::default();
         for(key,source)in fields{if key=="windowId"{continue;}let value=std::mem::replace(source,DslValue::Null);match(key.as_str(),value){
             ("layerId",DslValue::String(text))=>result.layer_id=text,
             ("target",DslValue::String(text))=>result.target=text,
             ("expectedImageKey",DslValue::String(text))=>result.expected_image_key=Some(text),
-            ("width",value)=>result.width=u32::from_value(value)?,
-            ("height",value)=>result.height=u32::from_value(value)?,
+            ("width",value)=>result.width=selection_extent(&value).ok_or_else(||value_refused("selection intent field is invalid"))?,
+            ("height",value)=>result.height=selection_extent(&value).ok_or_else(||value_refused("selection intent field is invalid"))?,
             ("method",DslValue::String(text))=>result.method=text,
             ("mode",DslValue::String(text))=>result.mode=text,
             ("path",DslValue::String(text))=>result.path=text,
             _=>{},
-        }}Ok(result)
+        }}if result.width==0 && result.height==0 && matches!(result.method.as_str(),"all"|"none"|"invert") {result.mode="replace".into();result.path="[]".into();}Ok(result)
     }
 }
 
@@ -91,6 +92,12 @@ impl semio_framework_value::FromValue for SelectPixels{
         Self::validate_original_value(&value)?;
         let DslValue::Object(mut fields)=value else{unreachable!()};Self::take_fields(&mut fields)
     }
+}
+
+fn selection_extent(value:&semio_framework_value::DslValue)->Option<u32>{
+    let semio_framework_value::DslValue::Number(number)=value else{return None};
+    let value=number.as_f64();
+    (value.is_finite()&&(0.0..=16_384.0).contains(&value)&&value.fract()==0.0).then_some(value as u32)
 }
 
 fn refused(message:&'static str)->OriginalTurnFailure{Fault::from(message).into()}
@@ -159,13 +166,13 @@ impl SelectPixelsWork {
         self.snapshot_binding=input as *const RasterSnapshot as usize;self.config_binding=config as *const RasterConfig as usize;
         if request.method=="none"{self.stage=8;return Ok(());}
         if request.layer_id.is_empty()||request.layer_id.chars().take(257).count()>256{return Err(refused("raster-selection-target-invalid"));}
-        semio_framework_pixels::editing::validate_extent(request.width,request.height).map_err(|_|refused("raster-selection-extent-invalid"))?;
+        if request.width!=0 || request.height!=0 || !matches!(request.method.as_str(),"all"|"invert") {semio_framework_pixels::editing::validate_extent(request.width,request.height).map_err(|_|refused("raster-selection-extent-invalid"))?;}
         self.stage=11;Ok(())
     }
     fn initialize_raster(&mut self,tolerance:u8)->Result<(),OriginalTurnFailure>{
         self.vertices=self.points.len();
         let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;
-        if matches!(request.method.as_str(),"all"|"invert"){
+        if request.method == "invert" {
             if !self.points.is_empty(){return Err(refused("raster-selection-path-invalid"));}
             self.shape=Some(PixelSelectionJob::begin(request.width,request.height,SelectionShape::Box {ellipse:false,x:0.0,y:0.0,width:f64::from(request.width),height:f64::from(request.height)}).map_err(|_|refused("raster-selection-shape-invalid"))?);self.stage=3;return Ok(());
         }
@@ -195,12 +202,16 @@ impl SelectPixelsWork {
         let mut receipt=RetainedCloneProgress::default();
         match self.stage {
             0=>self.initialize(snapshot,config)?,
-            1=>if self.path_step(maximum_work,continue_work)?{self.stage=10;},
+            1 => {
+                if self.path_step(maximum_work, continue_work)? {
+                    self.stage = if self.request.as_ref().is_some_and(|request| request.method == "all") { 6 } else { 10 };
+                }
+            }
             11=>{
                 if self.source.is_none(){let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;if let Some((source,progress))=RasterPixelSourceWork::begin(snapshot,&request.layer_id,&request.target,grant)?{receipt=progress;self.source=Some(source);}return Ok((false,receipt));}
                 let source=self.source.as_mut().ok_or_else(||refused("raster-selection-source-missing"))?;
                 let step=source.advance_geometry(snapshot,grant)?;let done=matches!(step,RetainedCloneStep::Complete(_));receipt=step.progress();
-                if done{let descriptor=source.descriptor()?;let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;if !descriptor.visible||descriptor.width!=request.width||descriptor.height!=request.height||descriptor.image_key!=request.expected_image_key{return Err(refused("raster-selection-source-changed"));}self.stage=1;}
+                if done{let descriptor=source.descriptor()?;let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;if !descriptor.visible{return Err(refused("raster-selection-source-changed"));}if request.width==0 && request.height==0 && matches!(request.method.as_str(),"all"|"invert") {let request=self.request.as_mut().unwrap();request.width=descriptor.width;request.height=descriptor.height;request.expected_image_key=descriptor.image_key.clone();}else if descriptor.width!=request.width||descriptor.height!=request.height||descriptor.image_key!=request.expected_image_key{return Err(refused("raster-selection-source-changed"));}self.stage=1;}
             }
             2=>{
                 if self.source.is_none(){let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;if let Some((source,progress))=RasterPixelSourceWork::begin(snapshot,&request.layer_id,&request.target,grant)?{receipt=progress;self.source=Some(source);}return Ok((false,receipt));}
@@ -232,7 +243,7 @@ impl SelectPixelsWork {
             5=>{
                 let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;let count=self.count();let factor=if request.method=="invert"{3}else{2};let chunk=(grant.maximum_copy_bytes.min(32768)/factor).min(maximum_work/factor);if chunk==0{self.cpu_units=0;self.pixel_writes=Some(0);return Ok((false,receipt));}let end=count.min(self.combined+chunk);
                 let next=if let Some(shape)=&self.shape{shape.result()}else{self.flood.as_ref().ok_or_else(||refused("raster-selection-job-missing"))?.result()}.map_err(|_|refused("raster-selection-result-missing"))?;
-                let mode=if matches!(request.method.as_str(),"all"|"invert"){SelectionMerge::Replace}else{match request.mode.as_str(){"add"=>SelectionMerge::Add,"subtract"=>SelectionMerge::Subtract,"intersect"=>SelectionMerge::Intersect,_=>SelectionMerge::Replace}};
+                let mode=if request.method=="invert"{SelectionMerge::Replace}else{match request.mode.as_str(){"add"=>SelectionMerge::Add,"subtract"=>SelectionMerge::Subtract,"intersect"=>SelectionMerge::Intersect,_=>SelectionMerge::Replace}};
                 let inverted:Option<Vec<u8>>=(request.method=="invert").then(||self.coverage[self.combined..end].iter().map(|coverage|255-*coverage).collect());let next=inverted.as_deref().unwrap_or(&next[self.combined..end]);
                 let mut job=SelectionCombineJob::new(Some(&self.coverage[self.combined..end]),next,mode).map_err(|_|refused("raster-selection-combine-invalid"))?;job.advance(32768).map_err(|_|refused("raster-selection-combine-failed"))?;
                 self.temporary_bytes=job.output.capacity()+inverted.as_ref().map_or(0,Vec::capacity);
@@ -242,7 +253,19 @@ impl SelectPixelsWork {
                     if coverage>0&&(index==0||self.coverage[index-1]!=coverage){self.run_count+=1;}self.coverage[index]=coverage;
                 }self.combined=end;if end==count{self.stage=6;}
             }
-            6=>{self.writer=Some(SelectionSpanWriter::new(self.run_count,self.count())?);self.pixel_writes=Some(size_of::<SelectionSpanWriter>());self.stage=7;}
+            6 => {
+                let request = self.request.as_ref().ok_or_else(|| refused("raster-selection-request-missing"))?;
+                let count = self.count();
+                let writer = if request.method == "all" {
+                    semio_framework_pixels::editing::validate_extent(request.width, request.height).map_err(|_| refused("raster-selection-extent-invalid"))?;
+                    SelectionSpanWriter::full(count)?
+                } else {
+                    SelectionSpanWriter::new(self.run_count, count)?
+                };
+                self.writer = Some(writer);
+                self.pixel_writes = Some(size_of::<SelectionSpanWriter>());
+                self.stage = 7;
+            }
             10=>self.initialize_raster(config.fill_tolerance.min(255) as u8)?,
             _=>return Ok((true,receipt)),
         }Ok((self.stage==8,receipt))

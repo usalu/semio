@@ -12,6 +12,7 @@ import {closeBuildOwnerAdmissionV1,createSourceOwnerResolverV1,readBuildGraphSel
 import {observeOwnerFactsMemoizedV1,selectedAdmissionFactsV1} from "../../🟦️.ts";
 import {loadedGraphAdmissionFormatV1} from "../../../🔐️authority/🟦️.ts";
 import {canonicalTestAggregatePolicyV1 as aggregate,deriveCanonicalTestAggregateV1,readCanonicalTestRoutesV1,requireCanonicalTestAggregateV1} from "../../../../../⚡️caching/🗂️suites/🧮️aggregate/🟦️.ts";
+import {concurrentEditOfV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {isOwnerFailureV1,joinOwnerFailuresV1,observeOwnerWithRetryV1,heavyQuestionCancelledV1,ownerFailureDecisionV1,ownerFailureV1,ownerIsolationPolicyV1,registryPendingFailureV1,stableOwnerFailureHoldsV1} from "../🟦️.ts";
 import {isClosedOwnerRegistryInvalidationV1,registryFaultTextV1,withOwnerRegistryCustodyV1} from "../../🧭️registry-follow/🟦️.ts";
 import {revalidatedWithheldOwnersV1,transientWithheldReasonV1,withheldRevalidationV1} from "../🔁️revalidation/🟨️.mjs";
@@ -52,7 +53,7 @@ test("schema: the policy, the failure shape and both languages of every text agr
 const pythonOracle=()=>{
  const python=spawnSync(process.platform==="win32"?"python":"python3",["-I",fileURLToPath(new URL("./🐍️oracle/🐍️.py",import.meta.url))],{input:JSON.stringify(fixture),encoding:"utf8"});
  expect(python.status,python.stderr).toBe(0);
- return JSON.parse(python.stdout) as {retry:unknown;decisions:Record<string,string>;revalidation:Record<string,unknown>};
+ return JSON.parse(python.stdout) as {retry:unknown;decisions:Record<string,string>;revalidation:Record<string,unknown>;churn:Record<string,unknown>};
 };
 
 test("retry decisions equal the hand-stated corpus and an independent Python reading of it",async()=>{
@@ -61,6 +62,18 @@ test("retry decisions equal the hand-stated corpus and an independent Python rea
   const seen=await run(testCase.attempts as Attempt[]);
   expect({outcome:seen.outcome,attempts:seen.attempts},testCase.name).toEqual(testCase.expect);
   expect(oracle[testCase.name],testCase.name).toEqual(testCase.expect);
+ }
+});
+
+test("a failure whose observed rows changed since the cut is churn that names the changed file (exit 75), one on rows that hold stays a defect, equal to Python",async()=>{
+ const oracle=pythonOracle().churn as Record<string,unknown>;
+ for(const testCase of fixture.churnCases){
+  const changed=new Set(testCase.changed),rows=testCase.rows.map(path=>({kind:"file",path,fact:{mtimeMs:0,ctimeMs:0}}));
+  const error=await observeOwnerWithRetryV1({owner:"o",racyMilliseconds:fixture.racyMilliseconds,now:()=>10_000,pause:async()=>{},hold:async checked=>(checked as typeof rows).every(row=>!changed.has(row.path)),attempt:async onFailure=>{onFailure(rows);throw Error("boom");}}).catch(failure=>failure as Error&{path?:string;cause?:unknown});
+  const edit=concurrentEditOfV1(error),seen=edit?{outcome:"churn",path:edit.path,exit:75}:{outcome:"defect",exit:1};
+  expect(seen,testCase.name).toEqual(testCase.expect);expect(oracle[testCase.name],testCase.name).toEqual(testCase.expect);
+  if(edit){expect(edit.rank,testCase.name).toBeLessThan(3);expect(error.message,testCase.name).toContain("Änderungslärm");expect(error.message).toContain("is churn and not a defect");expect(error.message).toContain((testCase.expect as {path?:string}).path!);expect((error.cause as {stable?:boolean}).stable).toBe(false);}
+  else expect(isOwnerFailureV1(error),testCase.name).toBe(true);
  }
 });
 

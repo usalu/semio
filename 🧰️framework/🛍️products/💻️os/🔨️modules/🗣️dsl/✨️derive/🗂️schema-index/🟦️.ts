@@ -1,10 +1,12 @@
-/** 📇️ The schema-document index the mutation derive reads: which production schema document answers each `$id` under every plugin and module directory. */
+/** 📇️ The schema-document index shards the mutation derive reads: per plugin or module directory, which production schema document answers each `$id`. */
 
 import Ajv from "ajv";
 import { readFileSync, readdirSync, type Dirent } from "node:fs";
 import { join, relative, sep } from "node:path";
 
-const SCHEMA_INDEX_SCHEMA = "semio.dsl.mutation-schema-document-index/v1";
+const SCHEMA_INDEX_SCHEMA = "semio.dsl.mutation-schema-document-index-shard/v1";
+/** 🗂️ Workspace-relative directory of the shards; the derive reads the same locator (`MUTATION_SCHEMA_INDEX_DIRECTORY`). */
+export const SCHEMA_INDEX_DIRECTORY = "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index";
 const SCHEMA_INDEX_EXCLUDED = new Set(["target", "node_modules", "dist", "🗑️generated", "📦️packages"]);
 const SCHEMA_INDEX_COLLECTIONS = new Set(["🧫️fixtures", "🧪️fixtures", "🧫️examples", "🧪️examples", "🧪️tests"]);
 
@@ -110,20 +112,51 @@ function schemaIndexRoots(repoRoot: string, ignored: ReadonlySet<string>): strin
   return [...new Set(roots)].sort();
 }
 
-/** 🧬️ The schema-document index the mutation derive reads, validated against `MutationSchemaDocumentIndexV1`. */
-export function mutationSchemaDocumentIndexProjection(repoRoot: string): string {
-  const roots: Record<string, Record<string, string>> = {};
+/** 🧬️ One generated shard: the `$id` documents of one search root, the only index file a derive of that root reads and tracks. */
+export interface SchemaIndexShardV1 { readonly root: string; readonly path: string; readonly text: string }
+
+/** 🗂️ Workspace-relative path of the shard of `root`, mirroring the root under the shard directory. */
+export function schemaIndexShardPathV1(root: string): string {
+  return `${SCHEMA_INDEX_DIRECTORY}/${root}.json`;
+}
+
+/** 🧬️ The shards of every search root that holds documents, in root order, each validated against `MutationSchemaDocumentIndexShardV1`; the bytes of a shard depend on its own root's documents alone. */
+export function mutationSchemaDocumentIndexShardsProjection(repoRoot: string): SchemaIndexShardV1[] {
   const ignored = schemaIndexIgnoredNamesV1(repoRoot);
-  for (const root of schemaIndexRoots(repoRoot, ignored)) {
-    const documents: Record<string, string> = {};
-    for (const [id, path] of [...schemaDocumentIndex(join(repoRoot, root), ignored, repoRoot)].sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)) documents[id] = schemaIndexRelative(repoRoot, path);
-    if (Object.keys(documents).length > 0) roots[root] = documents;
-  }
-  const projection = { schema: SCHEMA_INDEX_SCHEMA, roots };
   const document = JSON.parse(readFileSync(join(import.meta.dirname, "../🧬️schema/🔣️.json"), "utf8"));
   const ajv = new Ajv({ strict: true, allErrors: true });
   ajv.addSchema(document);
-  const validate = ajv.getSchema(`${document.$id}#/$defs/MutationSchemaDocumentIndexV1`)!;
-  if (!validate(projection)) throw new Error(`schema document index is outside its schema: ${JSON.stringify(validate.errors)}`);
-  return `${JSON.stringify(projection, null, 2)}\n`;
+  const validate = ajv.getSchema(`${document.$id}#/$defs/MutationSchemaDocumentIndexShardV1`)!;
+  const shards: SchemaIndexShardV1[] = [];
+  for (const root of schemaIndexRoots(repoRoot, ignored)) {
+    const documents: Record<string, string> = {};
+    for (const [id, path] of [...schemaDocumentIndex(join(repoRoot, root), ignored, repoRoot)].sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)) documents[id] = schemaIndexRelative(repoRoot, path);
+    if (Object.keys(documents).length === 0) continue;
+    const projection = { schema: SCHEMA_INDEX_SCHEMA, root, documents };
+    if (!validate(projection) || Object.values(documents).some((path) => !path.startsWith(`${root}/`))) throw new Error(`schema document index shard ${root} is outside its schema: ${JSON.stringify(validate.errors)}`);
+    shards.push({ root, path: schemaIndexShardPathV1(root), text: `${JSON.stringify(projection, null, 2)}\n` });
+  }
+  return shards;
+}
+
+/** 🧹️ Workspace-relative paths of the shard files on disk, sorted. */
+export function schemaIndexShardFilesV1(repoRoot: string): string[] {
+  const files: string[] = [];
+  const walk = (directory: string): void => {
+    for (const entry of schemaIndexEntries(join(repoRoot, directory))) {
+      const path = `${directory}/${entry.name.normalize("NFC")}`;
+      if (entry.isSymbolicLink()) continue;
+      if (entry.isDirectory()) walk(path);
+      else if (entry.isFile()) files.push(path);
+    }
+  };
+  walk(SCHEMA_INDEX_DIRECTORY);
+  return files.sort();
+}
+
+/** 🧭️ What the shard directory must become: every shard to write and every present file no shard owns. */
+export function schemaIndexShardPlanV1(repoRoot: string): { readonly shards: SchemaIndexShardV1[]; readonly staleRemovals: string[] } {
+  const shards = mutationSchemaDocumentIndexShardsProjection(repoRoot);
+  const expected = new Set(shards.map((shard) => shard.path));
+  return { shards, staleRemovals: schemaIndexShardFilesV1(repoRoot).filter((path) => !expected.has(path)) };
 }

@@ -11,7 +11,8 @@ import {openHostSchedulerStoreV1,scheduledEstimateV1} from "../../🗓️schedul
 import {runScheduledV1,SCHEDULED_JOB_V1,type ScheduledContextV1,type ScheduledResultV1} from "../../🗓️scheduler/🎟️ticket/🟦️.ts";
 import {SCHEDULER_POLICY_V1,schedulerTextV1,type JobMergeV1,type JobRequestV1,type SchedulerLanguageV1,type SchedulerPolicyV1} from "../../🗓️scheduler/🟦️.ts";
 import type {SchedulerStoreV1} from "../../🗓️scheduler/💾️store/🟦️.ts";
-import {cargoScheduledEstimateV1} from "./🏷️work-class/🟦️.ts";
+import {cargoCommandIsLightV1,cargoLightScheduledEstimateV1,cargoScheduledEstimateV1} from "./🏷️work-class/🟦️.ts";
+import {UNIT_CEILING_POLICY_V1,unitGrantMegabytesV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts";
 
 /** 🧬️ The content identity of the work a plan asks for: SHA-256 over the sorted `project:target=key` of every scoped task (the key is the fingerprint of its declaration, its inputs and its dependencies), so two plans of different tree revisions are the same work exactly when every task has the same key; a plan without task keys falls back to its generation. */
 export function planFingerprintV1(plan:Readonly<{keys:Readonly<Record<string,string>>;scoped:Readonly<{tasks:readonly Readonly<{project:string;target:string}>[]}>;generationKey:string}>):string{
@@ -39,6 +40,14 @@ export function commandFingerprintV1(cwd:string,policy:Pick<SchedulerPolicyV1,"f
 
 const CARGO_ENVIRONMENT_V1=/^(?:RUSTFLAGS|RUSTDOCFLAGS|CARGO_ENCODED_RUSTFLAGS|CARGO_BUILD_.*|CARGO_PROFILE_.*|CARGO_TARGET_.*|CARGO_TARGET_DIR|RUSTC_WRAPPER|RUSTUP_TOOLCHAIN)$/u;
 const CARGO_ROOT_FILES_V1=["Cargo.toml","Cargo.lock","rust-toolchain","rust-toolchain.toml",".cargo/config.toml",".cargo/config"];
+
+/** 🧾️ Validates the named environment inputs shared by Cargo fingerprinting and test merging. */
+export function cargoRuntimeInputsV1(environment:NodeJS.ProcessEnv):ReadonlySet<string>|undefined{
+ const names=environment.SEMIO_CARGO_RUNTIME_INPUTS?.split(",")??[];
+ const inputs=new Set(names);
+ if(names.length>32||inputs.size!==names.length||names.some(name=>!(/^[A-Z_][A-Z0-9_]{0,127}$/u.test(name))||environment[name]===undefined))return undefined;
+ return inputs;
+}
 
 /** 🌡️ The Cargo environment that changes what a command compiles (`RUSTFLAGS`, `CARGO_BUILD_*`, `CARGO_PROFILE_*`, ...) plus the named runtime inputs, sorted by name. */
 export function cargoEnvironmentStampV1(environment:NodeJS.ProcessEnv,runtimeInputs:ReadonlySet<string>=new Set()):readonly (readonly [string,string])[]{
@@ -82,11 +91,12 @@ export function cargoClosureSizeV1(args:readonly string[],graph:Pick<RustGraphV1
  return selection.workspace?undefined:cargoReachV1(selection,graph,ownerOfWorkingDirectory)?.size||undefined;
 }
 
-/** 📏️ The reservation of a `repo cargo` command: scaled by the size of the package closure it compiles (see {@link cargoScheduledEstimateV1}); an unreadable graph or selection books the flat compile reservation. */
-export async function scheduledCargoEstimateV1(root:string,cwd:string,args:readonly string[],environment:NodeJS.ProcessEnv,ports:Readonly<{graph?:RustGraphV1}>={}){
+/** 📏️ The class and reservation of a `repo cargo` command: a subcommand that never compiles (`metadata`, `tree`, ...) is a `script` job that books the light class; any other command books a reservation scaled by the size of the package closure it compiles (see {@link cargoScheduledEstimateV1}), and an unreadable graph or selection books the flat compile reservation. */
+export async function scheduledCargoWorkV1(root:string,cwd:string,args:readonly string[],environment:NodeJS.ProcessEnv,ports:Readonly<{graph?:RustGraphV1}>={}):Promise<Readonly<{class?:"script";estimate:Awaited<ReturnType<typeof cargoScheduledEstimateV1>>}>>{
+ if(cargoCommandIsLightV1(args))return{class:"script",estimate:await cargoLightScheduledEstimateV1(environment)};
  let closure:number|undefined;
  try{const graph=ports.graph??rustGraphV1(root);closure=cargoClosureSizeV1(args,graph,()=>rustCrateOfPathV1((isAbsolute(cwd)?relative(root,cwd):cwd).split("\\").join("/"),graph)?.crate);}catch{}
- return cargoScheduledEstimateV1(closure,environment);
+ return{estimate:await cargoScheduledEstimateV1(closure,environment)};
 }
 
 /** 🧬️ The content identity of what a `repo cargo` command compiles, from its real inputs and not from a directory scan: the selected packages (the workspace, `-p` names, or the package of the working directory), the whole command line after `--` (profile, features, target, test selection), the cargo environment that changes the output (`RUSTFLAGS`, \`CARGO_BUILD_*\`, \`CARGO_PROFILE_*\`, ...), the workspace root files (manifest, lock file, toolchain, cargo config) and the Cargo workspace manifest and lock file of those members, and the SHA-256 of every file of every workspace member the selection depends on (the forward closure of the dependency graph of the checkout, `rustCrateFilesV1`, with the source roots mounted for a member from outside its directory). A selection that cannot be resolved, a command without a `--` part or a graph that cannot be read gets a unique fingerprint, so such a command is never merged. Names listed in SEMIO_CARGO_RUNTIME_INPUTS also bind their exact environment values to the scheduled job. Invalid or missing declarations prevent coalescing. */
@@ -94,9 +104,8 @@ export function cargoFingerprintV1(root:string,cwd:string,args:readonly string[]
  const unique=():string=>"unresolved:"+randomUUID(),boundary=args.indexOf("--");
  if(boundary<0)return unique();
  try{
-  const runtimeNames=environment.SEMIO_CARGO_RUNTIME_INPUTS?.split(",")??[];
-  const runtimeInputs=new Set(runtimeNames);
-  if(runtimeNames.length>32||runtimeInputs.size!==runtimeNames.length||runtimeNames.some(name=>!(/^[A-Z_][A-Z0-9_]{0,127}$/u.test(name))||environment[name]===undefined))return unique();
+  const runtimeInputs=cargoRuntimeInputsV1(environment);
+  if(runtimeInputs===undefined)return unique();
   const cargoArguments=args.slice(boundary+1),selection=cargoSelectionV1(cargoArguments),graph=ports.graph??rustGraphV1(root),files=ports.files??rustCrateFilesV1;
   const reach=cargoReachV1(selection,graph,()=>rustCrateOfPathV1((isAbsolute(cwd)?relative(root,cwd):cwd).split("\\").join("/"),graph)?.crate);
   if(reach===undefined)return unique();
@@ -121,21 +130,46 @@ export function scheduledKeyV1(args:readonly string[],fingerprint:string):string
  return label+"#"+createHash("sha256").update(JSON.stringify([normalized,fingerprint])).digest("hex");
 }
 
-/** 🎟️ The explicit reservation of a plain capacity run, excluding unit-sized runs whose host grant may be larger. */
-export function explicitCapacityMemoryV1(args:readonly string[]):number|undefined{
+const capacityRunHeadV1=(args:readonly string[]):readonly string[]|undefined=>{
  if(args[0]!=="capacity"||args[1]!=="run")return undefined;
- const boundary=args.indexOf("--"),head=args.slice(2,boundary<0?undefined:boundary);
- if(head.some(arg=>arg==="--unit"||arg.startsWith("--unit=")))return undefined;
+ const boundary=args.indexOf("--");
+ return args.slice(2,boundary<0?undefined:boundary);
+};
+const capacityRunFlagV1=(head:readonly string[],name:string):string|undefined=>{
  for(let i=0;i<head.length;i++){
-  const arg=head[i]!,value=arg==="--memory"?head[i+1]:arg.startsWith("--memory=")?arg.slice(9):undefined;
-  if(value!==undefined){const memory=Number(value);return Number.isSafeInteger(memory)&&memory>0?memory:undefined;}
+  const arg=head[i]!;
+  if(arg===name)return head[i+1];
+  if(arg.startsWith(name+"="))return arg.slice(name.length+1);
  }
  return undefined;
+};
+
+/** 🎟️ The explicit reservation of a plain capacity run, excluding unit-sized runs whose host grant may be larger. */
+export function explicitCapacityMemoryV1(args:readonly string[]):number|undefined{
+ const head=capacityRunHeadV1(args);
+ if(head===undefined||capacityRunFlagV1(head,"--unit")!==undefined)return undefined;
+ const memory=Number(capacityRunFlagV1(head,"--memory"));
+ return Number.isSafeInteger(memory)&&memory>0?memory:undefined;
 }
 
-/** 📏️ Uses an explicit capacity reservation as its scheduler forecast; other invocations retain their learned forecast. */
-export async function scheduledInvocationEstimateV1<T extends Readonly<{class:string;floorMegabytes:number;limitMegabytes:number}>>(args:readonly string[],fallback:()=>Promise<T>):Promise<T|Readonly<{class:string;floorMegabytes:number;limitMegabytes:number}>>{
- const memory=explicitCapacityMemoryV1(args);
+/** 🏔️ The memory floor of a unit-sized capacity run (`--unit=<crate>|<target>|<final|library>`): the larger of the unit grant of the compile-memory policy and the explicit `--memory`, as the Rust gate sizes it; `undefined` for a run without a valid unit.
+ * @see ../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/🦀️.rs */
+export function unitCapacityFloorV1(args:readonly string[]):number|undefined{
+ const head=capacityRunHeadV1(args),spec=head===undefined?undefined:capacityRunFlagV1(head,"--unit");
+ const [crate,target,kind,...rest]=spec?.split("|")??[];
+ if(head===undefined||!crate||!target||rest.length>0||kind!=="final"&&kind!=="library")return undefined;
+ const memory=Number(capacityRunFlagV1(head,"--memory")),asked=Number.isSafeInteger(memory)&&memory>0?memory:0;
+ return Math.max(asked,unitGrantMegabytesV1(UNIT_CEILING_POLICY_V1,{crate,target,final:kind==="final"}));
+}
+
+/** 📏️ Uses an explicit capacity reservation (the `--memory` of the arguments, else the memory the prepared run was sized to) as its scheduler forecast; a unit-sized run raises the floor of its learned forecast to the unit grant and keeps the larger measured limit; other invocations retain their learned forecast. */
+export async function scheduledInvocationEstimateV1<T extends Readonly<{class:string;floorMegabytes:number;limitMegabytes:number}>>(args:readonly string[],fallback:()=>Promise<T>,sizedMegabytes?:number):Promise<T|Readonly<{class:string;floorMegabytes:number;limitMegabytes:number}>>{
+ const unit=unitCapacityFloorV1(args);
+ if(unit!==undefined){
+  const learned=await fallback(),floor=Math.max(unit,sizedMegabytes??0);
+  return{...learned,floorMegabytes:floor,limitMegabytes:Math.max(floor,learned.limitMegabytes)};
+ }
+ const memory=explicitCapacityMemoryV1(args)??sizedMegabytes;
  return memory===undefined?fallback():{class:"capacity:explicit",floorMegabytes:memory,limitMegabytes:memory};
 }
 

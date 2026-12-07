@@ -1,3 +1,4 @@
+import {createMcpTemporaryOwnerV1} from "./📦️binary/🧹️temporary/🟦️.ts";
 import { MCP_BINARY_NAME, MCP_BINARY_TARGET, MCP_STDIO_BUILD_MODE_V1, mcpBinaryFreshness, requireMcpBinary, resolveMcpBinaryPath, stageMcpBinaryAsync } from "./📦️binary/🟦️.ts";
 import {mcpStagingTargetV1} from "./📦️binary/🎯️staging/🟦️.ts";
 import {type WarmMcpFrame} from "./📡️stdio/🚪️gateway/🟦️.ts";
@@ -27,9 +28,8 @@ import{readFile}from"node:fs/promises";
 
 import { type ChildProcessByStdio, spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { accessSync, chmodSync, constants as fsConstants, copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { basename, join, posix, resolve, win32 } from "node:path";
+import { accessSync, constants as fsConstants, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, posix, resolve, win32 } from "node:path";
 import { createInterface } from "node:readline";
 import { setTimeout as delay } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
@@ -93,26 +93,24 @@ export function serveWarmMcpStdio(repoRoot: string, extra: readonly string[], en
 }
 
 /** 🔭️ What a launch can observe about a previously published server: whether a usable catalog publication exists, a fingerprint of the executable plus catalog publication (`🦀️catalog.json`, `🔌️plugins.json`), and a private copy of the executable the old server runs from while the refresh replaces the publication (`discard` removes every copy). */
-export type McpPublicationProbeV1 = Readonly<{ usable: () => boolean; fingerprint: (binary: string) => string; snapshot: (binary: string) => string; discard: () => void }>;
+export type McpPublicationProbeV1 = Readonly<{ usable: () => boolean; fingerprint: (binary: string) => string; snapshot: (binary: string) => string; discard: () => void; select?: (binary:string)=>void; begin?: (binary:string)=>object|undefined; spawned?: (token:object|undefined,pid:number|undefined)=>void; settled?: (token:object|undefined)=>void }>;
 
 /** 🔭️ Probes the executable and the `SEMIO_PLUGIN_CATALOG` publication named by `env`: the executable is compared by size, modification time and inode, the small catalog files by content hash. */
 export function createMcpPublicationProbeV1(env: NodeJS.ProcessEnv = process.env): McpPublicationProbeV1 {
   const files = (): string[] => env.SEMIO_PLUGIN_CATALOG ? ["🦀️catalog.json", "🔌️plugins.json"].map(name => join(env.SEMIO_PLUGIN_CATALOG!, name)) : [];
   const stamp = (path: string): string => { const facts = statSync(path); return `${path}:${facts.size}:${facts.mtimeMs}:${facts.ino}`; };
-  let directory: string | undefined;
+  const owner=createMcpTemporaryOwnerV1();
   return {
     usable: () => { try { return files().every(path => statSync(path).isFile()); } catch { return false; } },
     fingerprint: binary => {
       try { return [stamp(binary), ...files().map(path => `${path}:${createHash("sha256").update(readFileSync(path)).digest("hex")}`)].join("\n"); } catch { return `unreadable:${randomUUID()}`; }
     },
-    snapshot: binary => {
-      directory ??= mkdtempSync(join(tmpdir(), "semio-mcp-"));
-      const copy = join(mkdtempSync(join(directory, "s-")), basename(binary));
-      copyFileSync(binary, copy, fsConstants.COPYFILE_FICLONE);
-      chmodSync(copy, statSync(binary).mode & 0o777);
-      return copy;
-    },
-    discard: () => { try { if (directory) rmSync(directory, { recursive: true, force: true }); } catch {} directory = undefined; },
+    snapshot: binary => owner.snapshot(binary),
+    select: binary => owner.select(binary),
+    begin: binary => owner.begin(binary),
+    spawned: (token,pid) => owner.spawned(token,pid),
+    settled: token => {try{owner.settled(token);}catch{}},
+    discard: () => {try{owner.discard();}catch{}},
   };
 }
 
@@ -153,7 +151,7 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
    try{
     const next=await admit(binaryHeld,componentsHeld,true),stamp=probe.fingerprint(next.path);
     if(stamp===before&&next.prepared[MCP_COMPONENT_MODELS_ENV]===modelsBefore)return retireNext();
-    selected=env.SEMIO_OS_MCP_BIN?next.path:probe.snapshot(next.path);
+    selected=env.SEMIO_OS_MCP_BIN?next.path:probe.snapshot(next.path);probe.select?.(selected);
     Object.assign(launchEnv,next.prepared);
     before=stamp;
     modelsBefore=launchEnv[MCP_COMPONENT_MODELS_ENV];
@@ -210,7 +208,7 @@ export async function servePublishedMcpStdioV1(repoRoot:string,extra:readonly st
   retirePrevious();
   return launchEnv[MCP_COMPONENT_MODELS_ENV]!==before;
  };
- try{return await serveWarmMcpGateway({expected,models,stage:(progress,signal,serving)=>{stageSignal=signal;preparing=prepare(progress,signal,serving);return preparing;},changed:()=>refreshed,command:()=>selected,args:withMcpHostDriverPolicy(["stdio",...extra]),cwd:repoRoot,env:launchEnv,input:process.stdin,nativeReply,output:process.stdout,onStop:()=>{if(!acquired)stopped.abort(stageSignal?.reason);onStop?.(stageSignal?.reason);}});}
+ try{return await serveWarmMcpGateway({expected,models,onChildBegin:path=>probe?.begin?.(path),onChildSpawn:(token,pid)=>probe?.spawned?.(token as object|undefined,pid),onChildSettled:token=>probe?.settled?.(token as object|undefined),stage:(progress,signal,serving)=>{stageSignal=signal;preparing=prepare(progress,signal,serving);return preparing;},changed:()=>refreshed,command:()=>selected,args:withMcpHostDriverPolicy(["stdio",...extra]),cwd:repoRoot,env:launchEnv,input:process.stdin,nativeReply,output:process.stdout,onStop:()=>{if(!acquired)stopped.abort(stageSignal?.reason);onStop?.(stageSignal?.reason);}});}
  finally{
   release();
   retireComponents();

@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "bare",
+      "args": [
+        "sourcing",
+        "react",
+        "prototype",
+        "--source-cut"
+      ],
+      "request": {
+        "variant": "sourcing",
+        "renderer": "react",
+        "profile": "prototype",
+        "sourceCut": true
+      },
+      "accepted": true
+    },
+    {
+      "id": "digest",
+      "args": [
+        "sourcing",
+        "react",
+        "prototype",
+        "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "request": {
+        "variant": "sourcing",
+        "renderer": "react",
+        "profile": "prototype",
+        "sourceCut": true,
+        "sourceCutDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "accepted": true
+    },
+    {
+      "id": "gis",
+      "args": [
+        "sourcing",
+        "react",
+        "prototype",
+        "--source-cut=gis"
+      ],
+      "request": {
+        "variant": "sourcing",
+        "renderer": "react",
+        "profile": "prototype",
+        "sourceCut": true,
+        "sourceCutComponent": "gis"
+      },
+      "accepted": false
+    },
+    {
+      "id": "wgpu",
+      "args": [
+        "sourcing",
+        "wgpu",
+        "prototype",
+        "--source-cut"
+      ],
+      "request": {
+        "variant": "sourcing",
+        "renderer": "wgpu",
+        "profile": "prototype",
+        "sourceCut": true
+      },
+      "accepted": false
+    },
+    {
+      "id": "release",
+      "args": [
+        "sourcing",
+        "react",
+        "release",
+        "--source-cut"
+      ],
+      "request": {
+        "variant": "sourcing",
+        "renderer": "react",
+        "profile": "release",
+        "sourceCut": true
+      },
+      "accepted": false
+    },
+    {
+      "id": "fresh",
+      "args": [
+        "sourcing",
+        "react",
+        "prototype",
+        "--fresh-lane",
+        "--source-cut"
+      ],
+      "request": {
+        "variant": "sourcing",
+        "renderer": "react",
+        "profile": "prototype",
+        "sourceCut": true,
+        "freshLane": true
+      },
+      "accepted": false
+    },
+    {
+      "id": "emitter",
+      "args": [
+        "sourcing",
+        "react",
+        "prototype",
+        "--published-emitter",
+        "a:b:c",
+        "--source-cut"
+      ],
+      "request": {
+        "variant": "sourcing",
+        "renderer": "react",
+        "profile": "prototype",
+        "sourceCut": true,
+        "publishedEmitter": "a:b:c"
+      },
+      "accepted": false
+    },
+    {
+      "id": "serve-existing",
+      "args": [
+        "sourcing",
+        "react",
+        "prototype",
+        "--serve-existing",
+        "--source-cut"
+      ],
+      "request": {
+        "variant": "sourcing",
+        "renderer": "react",
+        "profile": "prototype",
+        "sourceCut": true,
+        "serveExisting": true
+      },
+      "accepted": false
+    }
+  ]
+}

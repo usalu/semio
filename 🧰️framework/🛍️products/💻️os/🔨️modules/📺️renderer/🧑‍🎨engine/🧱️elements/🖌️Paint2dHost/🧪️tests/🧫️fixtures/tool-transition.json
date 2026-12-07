@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {"utility": null, "tool": "paintBrush", "pending": true, "scene": "paintBrush", "blocked": true},
+    {"utility": null, "tool": "paintEraser", "pending": false, "scene": "paintBrush", "blocked": true},
+    {"utility": null, "tool": "paintEraser", "pending": false, "scene": "paintEraser", "blocked": false},
+    {"utility": "panCanvas", "tool": "paintEraser", "pending": true, "scene": "panCanvas", "blocked": false}
+  ]
+}

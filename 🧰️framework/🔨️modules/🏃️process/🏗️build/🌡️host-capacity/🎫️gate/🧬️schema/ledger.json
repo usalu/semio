@@ -4,6 +4,9 @@
   "title": "Persistent host capacity ledger transaction",
   "const": {
     "version": 1,
+    "writerDirectory": "lock",
+    "writerOwnerFile": "owner",
+    "writerOwnerGraceMilliseconds": 10000,
     "lockFile": "ledger.lock",
     "protocolFile": "ledger.version",
     "protocolText": "repo-capacity-ledger-v1\n",

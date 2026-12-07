@@ -1,0 +1,32 @@
+[
+  {
+    "target": "browser",
+    "manifest": "🌎️hub/Cargo.toml",
+    "package": "semio-hub-sourcing-component",
+    "platform": "wasm32-wasip2"
+  },
+  {
+    "target": "beams",
+    "manifest": "✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪵️beams/Cargo.toml",
+    "package": "semio-s-plugin-sourcing-beams-component",
+    "platform": "wasm32-wasip2"
+  },
+  {
+    "target": "slabs",
+    "manifest": "✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🧱️slabs/Cargo.toml",
+    "package": "semio-s-plugin-sourcing-slabs-component",
+    "platform": "wasm32-wasip2"
+  },
+  {
+    "target": "windows",
+    "manifest": "✏️s/🔌️plugins/🪵️sourcing/🧩️extensions/🪟️windows/Cargo.toml",
+    "package": "semio-s-plugin-sourcing-windows-component",
+    "platform": "wasm32-wasip2"
+  },
+  {
+    "target": "emitter",
+    "manifest": "Cargo.toml",
+    "package": "semio-plugin-describe",
+    "platform": "native"
+  }
+]

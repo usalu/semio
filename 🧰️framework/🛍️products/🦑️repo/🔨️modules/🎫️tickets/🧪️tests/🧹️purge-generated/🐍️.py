@@ -123,6 +123,14 @@ def main(argv):
         print("wrote", len(data["cases"]), "expectations")
         return 0
     failures = []
+    with open(os.path.join(os.path.dirname(CASES), "path-identity.json"), encoding="utf-8") as handle:
+        for case in json.load(handle):
+            try:
+                paths = [name for name in bytes(case["bytes"]).decode("utf-8").split("\0") if name]
+            except UnicodeDecodeError:
+                paths = None
+            if paths != case["paths"]:
+                failures.append("Git path identity differs from the byte fixture")
     for case in data["cases"]:
         if decide(policy, case) != case.get("expect"):
             failures.append(case["id"] + ": expect differs from the model")

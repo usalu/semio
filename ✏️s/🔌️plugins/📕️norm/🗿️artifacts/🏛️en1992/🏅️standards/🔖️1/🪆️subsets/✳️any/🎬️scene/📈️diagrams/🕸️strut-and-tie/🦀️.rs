@@ -102,10 +102,12 @@ pub fn diagrams(input: &SceneInput, layout: &Layout) -> Vec<Diagram2d> {
         }
         for (k, node) in t.nodes.iter().enumerate() {
             let node_bound = node_binding(k);
-            g.markers.push(Marker { id: format!("node-{k}"), at: Vec2::new(node.0, node.1), shape: MarkerShape::Diamond, tone: tone_of(&node_bound), label: loc(&format!("Node {}", k + 1), &format!("Knoten {}", k + 1)), utilisation: node_bound.as_ref().map(|b| b.ratio), bound_check: node_bound.as_ref().map(|b| b.check_id.clone()), binding: None });
+            let bound_check = node_bound.as_ref().map(|b| b.check_id.clone());
+            g.markers.push(Marker { id: super::marker_id(&format!("node-{k}"), &bound_check), at: Vec2::new(node.0, node.1), shape: MarkerShape::Diamond, tone: tone_of(&node_bound), label: loc(&format!("Node {}", k + 1), &format!("Knoten {}", k + 1)), utilisation: node_bound.as_ref().map(|b| b.ratio), bound_check, binding: None });
         }
         let (a, b) = (t.nodes[t.members[0].0], t.nodes[t.members[0].1]);
-        g.markers.push(Marker { id: "tie".into(), at: Vec2::new(0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1)), shape: MarkerShape::Square, tone, label: loc("Tie", "Zugband"), utilisation: binding.as_ref().map(|b| b.ratio), bound_check: binding.as_ref().map(|b| b.check_id.clone()), binding: None });
+        let bound_check = binding.as_ref().map(|b| b.check_id.clone());
+        g.markers.push(Marker { id: super::marker_id("tie", &bound_check), at: Vec2::new(0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1)), shape: MarkerShape::Square, tone, label: loc("Tie", "Zugband"), utilisation: binding.as_ref().map(|b| b.ratio), bound_check, binding: None });
         g.table_twin = DataTable { columns: vec![
             column("Member", "Stab", "1", (0..3).map(|k| k as f64).collect()),
             column("Axial force", "Normalkraft", "kN", t.forces.iter().map(|f| f / 1e3).collect()),

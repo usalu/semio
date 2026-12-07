@@ -87,7 +87,7 @@ impl OriginalJobDecodeOwner{
  pub fn terminal_is_empty(&self)->bool{self.state.terminal_is_empty()&&self.source.is_none()&&self.scope.is_none()}
 }
 impl std::ops::Deref for OriginalJobDecodeOwner{type Target=State;fn deref(&self)->&Self::Target{&self.state}}
-impl Drop for OriginalJobDecodeOwner{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"decoder needs Source retirement")}}
+impl Drop for OriginalJobDecodeOwner{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"decoder needs Source retirement")}}
 
 impl StepContext<'_>{
  /// 🎯️ A quoted scope names the capacity and release its action needs, so a held scope that cannot fund them tops up or waits instead of serving a grant nobody can run.

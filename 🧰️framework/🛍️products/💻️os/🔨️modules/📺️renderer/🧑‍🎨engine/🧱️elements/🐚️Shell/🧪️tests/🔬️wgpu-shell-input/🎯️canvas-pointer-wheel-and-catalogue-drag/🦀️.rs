@@ -1,5 +1,61 @@
 /// 🎯️ Canvas pointer, wheel and catalogue drag: published canvas capture, the renderer canvas pointer sequence, secondary drag, retargeting, wheel bursts, catalogue drops and double click.
 
+fn install_editable_canvas_owner(shell: &mut ShellState, surface: &str) {
+    let mut app = semio_renderer_wgpu_fixtures::shell::test_app(vec![], vec![]);
+    let mut window = app.window_kinds.iter().next().unwrap().clone();
+    window.id = surface.into();
+    let action = semio_framework::ActionDefinition::new_catalog("canvasPointerDown", semio_ui_locale::LocalizedLabel::data("Pointer"), semio_framework::ActionKind::Mutation).input_event();
+    window.actions.push(action.clone());
+    app.actions.push(action);
+    app.window_kinds = semio_framework::WindowKinds::try_from(vec![window]).unwrap();
+    shell.docs.session.as_mut().unwrap().app = app;
+}
+
+#[test]
+fn published_readonly_canvas_does_not_admit_edit_pointer() {
+    let _camera_owner = semio_renderer_wgpu_scene_state::camera_fixture_lease(semio_renderer_wgpu_scene_state::camera_fixture_grant());
+    semio_renderer_wgpu_scene_render::cancel_canvas_pointer_gesture(&mut InputState::default());
+    let mut shell = host_test_shell();
+    let mut app = semio_renderer_wgpu_fixtures::shell::test_app(vec![], vec![]);
+    let mut editor = app.window_kinds.iter().next().unwrap().clone();
+    editor.id = "editor".into();
+    let mut viewer = editor.clone();
+    viewer.id = "viewer".into();
+    let pointer = semio_framework::ActionDefinition::new_catalog("canvasPointerDown", semio_ui_locale::LocalizedLabel::data("Pointer"), semio_framework::ActionKind::Mutation).input_event();
+    editor.actions.push(pointer.clone());
+    app.actions.push(pointer);
+    app.actions.push(semio_framework::ActionDefinition::new_catalog("canvasDrop", semio_ui_locale::LocalizedLabel::data("Drop"), semio_framework::ActionKind::Mutation).input_event());
+    app.window_kinds = semio_framework::WindowKinds::try_from(vec![editor, viewer]).unwrap();
+    let viewer = app.window_kinds.iter().find(|kind| kind.id == "viewer").unwrap();
+    assert!(semio_framework::resolve_window_actions(&app, viewer).iter().any(|action| action.id == "canvasDrop"));
+    assert!(!semio_framework::resolve_window_actions(&app, viewer).iter().any(|action| action.id == "canvasPointerDown"));
+    shell.docs.session.as_mut().unwrap().app = app;
+    let scene = semio_ui_scene_plane::Canvas2dScene::base(0.0, 0.0, 1.0, "[]".into());
+    let mut document = shell.windows.publish_surface_records("viewer", vec![canvas_pointer_record(1, "canvas", &scene)]).unwrap();
+    let mut turns = PointerFixtureTurns::default();
+    let body = Rect::new(17.0, 31.0, 500.0, 400.0);
+    let mut input = paint_component_pointer_documents_in(&mut turns, &mut shell, &[("viewer", "controller.viewer", &document, body)]);
+    let theme = Theme::default();
+    shell.windows.active_window_id = Some("editor".into());
+    semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(body.x + 30.0, body.y + 30.0, true, 0, &mut input, &theme)).unwrap();
+    assert_eq!(shell.windows.active_window_id.as_deref(), Some("viewer"));
+    semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(body.x + 30.0, body.y + 30.0, false, 0, &mut input, &theme)).unwrap();
+    let actions = semio_renderer_wgpu_frame_actions::collect_fixture_actions(&mut input);
+    assert!(actions.iter().all(|action| !action.action.starts_with("canvasPointer")), "read-only window must not admit an edit gesture: {actions:?}");
+    semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(body.x + 30.0, body.y + 30.0, true, 1, &mut input, &theme)).unwrap();
+    assert_eq!(semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_pointer_capture_window(ui_render::PointerId(1)).as_deref(), Some("viewer"));
+    semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(body.x + 30.0, body.y + 30.0, false, 1, &mut input, &theme)).unwrap();
+    let pan_scene = semio_ui_scene_plane::Canvas2dScene::base(0.0, 0.0, 1.0, r#"[{"role":"meta","utility":"transformMove"}]"#.into());
+    let mut pan_document = shell.windows.publish_surface_records("viewer", vec![canvas_pointer_record(1, "canvas", &pan_scene)]).unwrap();
+    input = paint_component_pointer_documents_in(&mut turns, &mut shell, &[("viewer", "controller.viewer", &pan_document, body)]);
+    semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(body.x + 30.0, body.y + 30.0, true, 0, &mut input, &theme)).unwrap();
+    assert_eq!(semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_pointer_capture_window(ui_render::PointerId(1)).as_deref(), Some("viewer"));
+    semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(body.x + 30.0, body.y + 30.0, false, 0, &mut input, &theme)).unwrap();
+    while !document.close_step() {}
+    while !pan_document.close_step() {}
+    turns.finish();
+}
+
 /// ⚖️ LAW: the physical Shell route preserves Canvas2d's full modifier chord and gives every
 /// captured gesture exactly one cancelled terminal action on Escape or a hitless release.
 #[test]
@@ -14,6 +70,7 @@ fn published_canvas_pointer_capture_preserves_modifiers_and_cancels_exactly_once
     let body = Rect::new(17.0, 31.0, width, height);
     let scene = semio_ui_scene_plane::Canvas2dScene::base(0.0, 0.0, 1.0, "[]".into());
     let mut shell = host_test_shell();
+    install_editable_canvas_owner(&mut shell, surface);
     let mut document = shell.windows.publish_surface_records(surface, vec![canvas_pointer_record(1, "canvas", &scene)]).expect("Canvas2d document publishes");
     let mut turns = PointerFixtureTurns::default();
     let mut input = paint_component_pointer_documents_in(&mut turns, &mut shell, &[(surface, controller, &document, body)]);
@@ -79,6 +136,7 @@ fn renderer_escape_aborts_a_live_transform_before_disarming_its_utility() {
     let layers = serde_json::json!([{ "role": "meta", "utility": "transform" }, law["layer"]]);
     let scene = semio_ui_scene_plane::Canvas2dScene::base(0.0, 0.0, 1.0, layers.to_string());
     let mut shell = host_test_shell();
+    install_editable_canvas_owner(&mut shell, surface);
     let mut document = shell.windows.publish_surface_records(surface, vec![canvas_pointer_record(1, "canvas-escape", &scene)]).unwrap();
     let mut turns = PointerFixtureTurns::default();
     let input = paint_component_pointer_documents_in(&mut turns, &mut shell, &[(surface, controller, &document, body)]);
@@ -136,6 +194,7 @@ fn renderer_canvas_pointer_sequence(foreign_cancel: bool) {
     let body = Rect::new(17.0, 31.0, fixture["surface"]["width"].as_f64().unwrap() as f32, fixture["surface"]["height"].as_f64().unwrap() as f32);
     let scene = semio_ui_scene_plane::Canvas2dScene::base(0.0, 0.0, 1.0, "[]".into());
     let mut shell = host_test_shell();
+    install_editable_canvas_owner(&mut shell, surface);
     let mut document = shell.windows.publish_surface_records(surface, vec![canvas_pointer_record(1, "canvas", &scene)]).unwrap();
     let mut turns = PointerFixtureTurns::default();
     let input = paint_component_pointer_documents_in(&mut turns, &mut shell, &[(surface, controller, &document, body)]);
@@ -173,6 +232,7 @@ fn renderer_canvas_secondary_drag_reaches_the_document_gesture_before_opening_it
     let layers = serde_json::json!([{ "role": "meta", "utility": row["activeUtility"] }]).to_string();
     let scene = semio_ui_scene_plane::Canvas2dScene::base(initial["x"].as_f64().unwrap(), initial["y"].as_f64().unwrap(), initial["zoom"].as_f64().unwrap(), layers);
     let mut shell = host_test_shell();
+    install_editable_canvas_owner(&mut shell, surface);
     let mut document = shell.windows.publish_surface_records(surface, vec![canvas_pointer_record(1, "canvas", &scene)]).unwrap();
     let mut turns = PointerFixtureTurns::default();
     let input = paint_component_pointer_documents_in(&mut turns, &mut shell, &[(surface, controller, &document, body)]);
@@ -202,6 +262,7 @@ fn a_published_canvas_hit_cannot_retarget_a_same_key_successor() {
     let body = Rect::new(17.0, 31.0, 100.0, 100.0);
     let point = (body.x + body.w * 0.5, body.y + body.h * 0.5);
     let mut shell = host_test_shell();
+    install_editable_canvas_owner(&mut shell, surface);
     let initial_scene = semio_ui_scene_plane::Canvas2dScene::base(0.0, 0.0, 1.0, "[]".into());
     let mut initial = shell.windows.publish_surface_records(surface, vec![canvas_pointer_record(1, "canvas-owner", &initial_scene)]).unwrap();
     let mut turns = PointerFixtureTurns::default();
@@ -306,6 +367,7 @@ fn retained_catalogue_item_drags_and_drops_into_a_published_canvas() {
     let destination_id = fixture["surface"]["id"].as_str().expect("destination surface");
     let controller = fixture["surface"]["controllerId"].as_str().expect("destination controller");
     let mut shell = host_test_shell();
+    install_editable_canvas_owner(&mut shell, destination_id);
     let mut source_document = published_canvas_catalogue_document(&mut shell, source_id, raw_payload);
     let scene = semio_ui_scene_plane::Canvas2dScene::base(0.0, 0.0, 1.0, "[]".into());
     let mut destination_document = shell.windows.publish_surface_records(destination_id, vec![canvas_pointer_record(1, "canvas", &scene)]).expect("Canvas2d destination publishes");
@@ -350,6 +412,18 @@ fn retained_catalogue_item_drags_and_drops_into_a_published_canvas() {
     assert_eq!(cancelled.iter().map(|action| action.action.as_str()).collect::<Vec<_>>(), ["canvasDragOver", "canvasDragLeave"]);
     assert!(semio_renderer_wgpu_ui_engine::retained_ui_engine::active_retained_drag_sessions().is_empty());
     assert!(semio_renderer_wgpu_ui_engine::retained_ui_engine::retained_pointer_capture_window(ui_render::PointerId(1)).is_none());
+    let app = &mut shell.docs.session.as_mut().unwrap().app;
+    let mut editor = app.window_kinds.iter().next().unwrap().clone();
+    let mut viewer = editor.clone();
+    editor.id = "editor".into();
+    viewer.actions.clear();
+    app.window_kinds = semio_framework::WindowKinds::try_from(vec![editor, viewer]).unwrap();
+    app.actions.push(semio_framework::ActionDefinition::new_catalog("canvasDrop", semio_ui_locale::LocalizedLabel::data("Drop"), semio_framework::ActionKind::Mutation).input_event());
+    semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(source_point.0, source_point.1, true, 0, &mut input, &theme)).unwrap();
+    PointerCtx::of(&mut shell).handle_pointer_move(destination_point.0, destination_point.1, true, &mut input, &theme);
+    semio_framework_async::block_on(ChromeViewCtx::of(&mut shell).handle_pointer_button(destination_point.0, destination_point.1, false, 0, &mut input, &theme)).unwrap();
+    let readonly_actions = semio_renderer_wgpu_frame_actions::collect_fixture_actions(&mut input);
+    assert!(readonly_actions.iter().all(|action| !matches!(action.action.as_str(), "canvasDragOver" | "canvasDrop")), "read-only canvas must not admit catalogue drag: {readonly_actions:?}");
     while !source_document.close_step() {}
     while !destination_document.close_step() {}
     turns.finish();
@@ -369,6 +443,7 @@ fn published_canvas_double_click_emits_once_at_surface_coordinates() {
     let y = body.y + point["y"].as_f64().expect("double click y") as f32;
     let scene = semio_ui_scene_plane::Canvas2dScene::base(0.0, 0.0, 1.0, "[]".into());
     let mut shell = host_test_shell();
+    install_editable_canvas_owner(&mut shell, surface);
     let mut document = shell.windows.publish_surface_records(surface, vec![canvas_pointer_record(1, "canvas", &scene)]).expect("Canvas2d document publishes");
     let mut turns = PointerFixtureTurns::default();
     let mut input = paint_component_pointer_documents_in(&mut turns, &mut shell, &[(surface, controller, &document, body)]);

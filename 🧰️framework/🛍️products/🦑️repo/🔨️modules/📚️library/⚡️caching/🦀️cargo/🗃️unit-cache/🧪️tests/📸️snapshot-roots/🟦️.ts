@@ -71,6 +71,11 @@ test("equal inputs give equal unit keys in two snapshots and in the live tree",(
  for(const crate of crates){expect(a.get(crate.name)).toBe(b.get(crate.name));expect(a.get(crate.name)).toBe(l.get(crate.name));}
 });
 
+test("the build root is no key input: any layout of any checkout on any machine gives the keys of the live tree",()=>{
+ const live0=keysIn(live,{}),roots=["/Users/dev/semio/.l/3f08/c/0123456789ab","/Users/dev/semio/.cache/s/0123456789ab","/home/ci/.l/9a1b/c/0123456789ab","/mnt/work/other checkout/.cache/c/fedcba987654","/tmp/x/y/z"];
+ for(const root of roots){const rows=keysIn(root,{});for(const crate of crates)expect(rows.get(crate.name)).toBe(live0.get(crate.name));}
+});
+
 test("with one changed crate only it and the crates consuming its artifact get new keys",()=>{
  const before=keysIn(snapshotA,{}),after=keysIn(snapshotB,{mid:"mid-v2"});
  const changed=crates.filter(crate=>before.get(crate.name)!==after.get(crate.name)).map(crate=>crate.name).sort();

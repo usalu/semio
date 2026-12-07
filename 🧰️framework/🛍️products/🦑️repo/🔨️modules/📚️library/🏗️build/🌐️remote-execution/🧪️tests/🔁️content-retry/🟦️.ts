@@ -128,3 +128,53 @@ test("cancelling a pending diagnostic read releases the producer",async()=>{
  expect(cancelled).toBe(true);
  expect(body.locked).toBe(false);
 });
+
+test("refused downloads release the body across repeated worker requests",async()=>{
+ for(const method of ["read","stream","readActionResult"] as const){
+  let cancelled=0;
+  const transport=Object.assign(async()=>new Response(new ReadableStream({
+   cancel(){cancelled++;},
+  }),{status:403}),{preconnect:fetch.preconnect});
+  const content=httpRemoteExecutionContentV1({endpoint:"http://store.invalid",fetch:transport});
+  const worker=new AbortController();
+  for(let i=0;i<64;i++){
+   const error=await (method==="readActionResult"?content[method]("",HASH,worker.signal):content[method]("",{hash:HASH,size:1},worker.signal)).catch(e=>e);
+   expect(error).toMatchObject({status:403});
+  }
+  expect(cancelled).toBe(64);
+ }
+});
+
+test("completed requests release deadline links even when the worker keeps running",async()=>{
+ const worker=new AbortController();
+ const transport=Object.assign(async(_input:RequestInfo|URL,init?:RequestInit)=>{
+  expect(init?.signal?.aborted).toBe(false);
+  signals.push(init!.signal!);
+  return new Response(null);
+ },{preconnect:fetch.preconnect});
+ const signals:AbortSignal[]=[];
+ const content=httpRemoteExecutionContentV1({endpoint:"http://store.invalid",fetch:transport});
+ for(let i=0;i<256;i++)expect(await content.has("",HASH,worker.signal)).toBe(true);
+ worker.abort();
+ expect(signals.filter(signal=>signal.aborted)).toHaveLength(0);
+});
+
+test("stream custody ends on discard before the first read, or on owner cancellation during a read",async()=>{
+ for(const discard of [true,false]){
+  let cancelled=0;
+  const body=new ReadableStream<Uint8Array>({cancel(){cancelled++;}},{highWaterMark:0});
+  const transport=Object.assign(async()=>new Response(body),{preconnect:fetch.preconnect});
+  const worker=new AbortController();
+  const content=httpRemoteExecutionContentV1({endpoint:"http://store.invalid",fetch:transport});
+  const stream=(await content.stream("",{hash:HASH,size:1},worker.signal))!;
+  if(discard)await stream.return(undefined);
+  else{
+   const next=stream.next();
+   const reason=new Error("worker stopping");
+   worker.abort(reason);
+   await expect(next).rejects.toBe(reason);
+  }
+  expect(cancelled).toBe(1);
+  expect(body.locked).toBe(false);
+ }
+});

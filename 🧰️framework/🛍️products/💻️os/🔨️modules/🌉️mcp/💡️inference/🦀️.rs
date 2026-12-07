@@ -2,7 +2,7 @@
 
 use semio_os_kernel::os_directory::DocumentScope;
 use std::sync::Arc;
-use crate::jobs::{GuestInferenceJob, InferenceService, capability_argument_ids, commit_capability, guest_job, guest_page, guest_proposal, hub_events_page, hub_receipt_page, retain_guest_job, select_inference_service, update_guest_job};
+use crate::jobs::{GuestInferenceJob, InferenceService, capability_argument_ids, commit_capability, guest_job, guest_page, guest_proposal, hub_events_page, hub_receipt_page, retain_guest_job, retain_inference_result, retained_inference_result, select_inference_service, update_guest_job};
 use semio_os_mcp_capabilities::capability_declarations::{inference_approve_capability, inference_cancel_capability, inference_events_capability, inference_get_capability, inference_list_capability, inference_run_capability, inference_submit_capability};
 use semio_os_mcp_catalog::capability_tools::tool_from_capability;
 use semio_os_mcp_catalog::catalog::{CapabilityDefinition, Catalog};

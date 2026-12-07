@@ -25,7 +25,7 @@ pub(crate) fn pattern(value: &str, pattern: &str) -> bool {
     }
 }
 
-pub(crate) fn validates(value: &Value, rule: &Value, document: &Value) -> bool {
+pub fn validates(value: &Value, rule: &Value, document: &Value) -> bool {
     if let Some(reference) = rule["$ref"].as_str() {
         return reference.strip_prefix('#').and_then(|pointer| document.pointer(pointer)).is_some_and(|rule| validates(value, rule, document));
     }
@@ -78,7 +78,7 @@ pub(crate) fn validates(value: &Value, rule: &Value, document: &Value) -> bool {
     }
 }
 
-pub(crate) fn address_parts(address: &str) -> Option<(&str, &str)> {
+pub fn address_parts(address: &str) -> Option<(&str, &str)> {
     let (tree, id) = address.split_once('.')?;
     (pattern(tree, "^[0-9a-f]{12}$") && pattern(id, "^[a-z][a-z0-9]{0,11}$")).then_some((tree, id))
 }

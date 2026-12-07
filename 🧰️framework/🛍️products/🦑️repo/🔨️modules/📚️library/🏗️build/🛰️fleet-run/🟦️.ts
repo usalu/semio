@@ -9,6 +9,8 @@ import {landRemoteFleetV1,type LandRemotePortV1} from "../🚉️land/🛰️rem
 import typecheckTexts from "../🔬️typecheck/📖️texts/🔣️.json" with {type:"json"};
 import {readTypecheckPolicyV1,validateTypecheckDocumentV1,type TypecheckResultV1,type TypecheckTouchedV1} from "../🔬️typecheck/🟦️.ts";
 import {fleetRunTextV1,type FleetRunLanguageV1} from "./📖️texts/🟦️.ts";
+import {bumpOffloadCountersV1} from "../🌐️remote-execution/🚀️offload/📊️counters/🟦️.ts";
+import {unreadableAnswerCauseV1} from "./🔎️answer-cause/🟦️.ts";
 
 /** 📐️ The closed policy of the fleet-by-default commands.
  * @see ./🧬️schema/🔣️.json */
@@ -100,8 +102,9 @@ export async function typecheckViaFleetV1(input:Readonly<{root:string;environmen
   ports.notice?.(fleetRunTextV1(input.language,"progress.asking",{command:"typecheck"}));
   const done=await remote({gate:{kind:"typecheck",paths:files},changeset,language:input.language,...ports.notice?{notice:ports.notice}:{},...ports.signal?{signal:ports.signal}:{}});
   if(done.kind==="unavailable")return local(done.reason,done.detail);
-  const result=parseTypecheckTailV1(done.tail??done.lines.join("\n"));
-  if(result===undefined||(result.status==="passed")!==done.passed)return local("unreadable-result",done.worker);
+  const tail=done.tail??done.lines.join("\n"),result=parseTypecheckTailV1(tail),totals=tail.split("\n").some(line=>match(line.trimEnd(),ROW.passed)!==undefined||match(line.trimEnd(),ROW.failed)!==undefined);
+  const cause=unreadableAnswerCauseV1({tail,passed:done.passed,totals,parsed:result===undefined?"invalid":(result.status==="passed")===done.passed?"agrees":"disagrees"});
+  if(result===undefined||cause!==undefined){const named=cause??"schema-invalid";bumpOffloadCountersV1(input.root,{},"unreadable-"+named);return local("unreadable-result",named+" "+done.worker);}
   return {ran:{where:"fleet",worker:done.worker,seconds:done.seconds,reason:"auto",detail:""},result};
  }catch(error){return local("fault",String((error as Error)?.message??error));}
 }

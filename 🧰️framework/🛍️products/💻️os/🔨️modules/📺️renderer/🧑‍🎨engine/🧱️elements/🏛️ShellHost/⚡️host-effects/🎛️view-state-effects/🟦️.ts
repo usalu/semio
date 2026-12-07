@@ -7,26 +7,24 @@ import { type ActiveSession } from "../../../🐚️Shell/📦️program-session
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
 
 /** 🧰️ Mirrors a program's utility switch into the host registers and the follow-up view state. */
-export function applySetActiveUtilityEffect({ writeUtilityRegister, activeToolIdRef, writeToolRegister, activeWindowIdRef, effect, nextViewState }: Pick<ShellCoreAfterSpawnedSession, "writeUtilityRegister" | "activeToolIdRef" | "writeToolRegister" | "activeWindowIdRef"> & {
+export function applySetActiveUtilityEffect({ writeUtilityRegister, activeWindowIdRef, effect, nextViewState }: Pick<ShellCoreAfterSpawnedSession, "writeUtilityRegister" | "activeWindowIdRef"> & {
   readonly effect: Extract<Effect, Readonly<Record<"setActiveUtility", unknown>>>;
   readonly nextViewState: ActiveSession["viewState"];
 }) {
   const { windowId, utilityId } = effect.setActiveUtility;
   writeUtilityRegister(windowId, utilityId || null, null);
-  if (utilityId && activeToolIdRef.current) writeToolRegister(null, null);
-  if (windowId === activeWindowIdRef.current) nextViewState = { ...nextViewState, activeUtilityId: utilityId || undefined, activeToolId: utilityId ? undefined : nextViewState.activeToolId };
+  if (windowId === activeWindowIdRef.current) nextViewState = { ...nextViewState, activeUtilityId: utilityId || undefined };
   return nextViewState;
 }
 
 /** 🛠️ Mirrors a program's tool switch into the host registers and the follow-up view state. */
-export function applySetActiveToolEffect({ writeToolRegister, clearAllWindowUtilities, effect, nextViewState }: Pick<ShellCoreAfterSpawnedSession, "writeToolRegister" | "clearAllWindowUtilities"> & {
+export function applySetActiveToolEffect({ writeToolRegister, effect, nextViewState }: Pick<ShellCoreAfterSpawnedSession, "writeToolRegister"> & {
   readonly effect: Extract<Effect, Readonly<Record<"setActiveTool", unknown>>>;
   readonly nextViewState: ActiveSession["viewState"];
 }) {
   const { toolId } = effect.setActiveTool;
   writeToolRegister(toolId || null, null);
-  if (toolId) clearAllWindowUtilities();
-  nextViewState = { ...nextViewState, activeToolId: toolId || undefined, activeUtilityId: toolId ? undefined : nextViewState.activeUtilityId };
+  nextViewState = { ...nextViewState, activeToolId: toolId || undefined };
   return nextViewState;
 }
 

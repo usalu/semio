@@ -1,8 +1,8 @@
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
-import {existsSync,mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
-import {bootstrapSeedArgumentsV1} from "../🟨️.mjs";
+import {bootstrapSeedArgumentsV1,replaceableBootstrapExecutableV1} from "../🟨️.mjs";
 import {prepareBootstrapWorkspaceV1} from "../🔗️workspace.mjs";
 import fixture from "./🔣️.json" with {type:"json"};
 
@@ -37,4 +37,22 @@ test("the pristine source namespace resolves its package and refuses foreign con
   expect(()=>prepareBootstrapWorkspaceV1(root,()=>{})).toThrow("Foreign workspace package");
   expect(existsSync(join(owned,"untouched"))).toBe(true);
  }finally{rmSync(root,{recursive:true});}
+});
+
+test("bootstrap only replaces file entries owned by the installation directory",()=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"publication-")),bin=join(root,"bin"),db=new Database(":memory:");
+ try{
+  mkdirSync(join(bin,"artifacts"),{recursive:true});
+  writeFileSync(join(bin,"artifacts","repo"),"previous seed");
+  writeFileSync(join(root,"foreign"),"external file");
+  for(const row of fixture.publication){
+   const path=join(bin,row.name);
+   if(row.kind==="file")writeFileSync(path,"current seed");
+   if(row.kind==="directory")mkdirSync(path);
+   if(row.target)symlinkSync(row.target,path,row.kind==="directory-link"?"dir":"file");
+   const expected=db.query("select case when ?1 in ('missing','file') then 1 when ?1='link' and ?2='artifacts/repo' then 1 else 0 end ok").get(row.kind,row.target??"") as {ok:number};
+   expect(Boolean(expected.ok)).toBe(row.replaceable);
+   expect(replaceableBootstrapExecutableV1(path),row.name).toBe(row.replaceable);
+  }
+ }finally{db.close();rmSync(root,{recursive:true,force:true});}
 });

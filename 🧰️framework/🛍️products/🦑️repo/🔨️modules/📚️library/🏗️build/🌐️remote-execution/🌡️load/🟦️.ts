@@ -209,3 +209,11 @@ if(lastFailure!==""){lastFailure="";options.onEvent?.({stage:"sent",detail:"reac
   await sleepUnlessAborted(options.intervalSeconds*1000,options.signal);
  }
 }
+
+/** 🧮️ Resamples the physical free memory this machine reports through its host capacity view, honoring cancellation before and after the read. See {@link readRemoteExecutionHostViewV1}. */
+export async function remoteExecutionAvailableMegabytesV1(environment:Readonly<Record<string,string|undefined>>,signal:AbortSignal):Promise<number>{
+ signal.throwIfAborted();
+ const view=await readRemoteExecutionHostViewV1(environment);
+ signal.throwIfAborted();
+ return view.host.availableMegabytes;
+}

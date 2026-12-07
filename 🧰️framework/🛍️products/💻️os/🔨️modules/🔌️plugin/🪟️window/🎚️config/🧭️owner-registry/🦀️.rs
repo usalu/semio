@@ -162,6 +162,15 @@ impl WindowConfigOwnerRegistry {
         let Some(owner)=self.owners.get_mut(window.window_kind_id.as_str())else{return Ok(true)};owner.ensure_partition(id,cx)
     }
 
+    /// 🎯️ Pumps the explicitly targeted Window partition after validating its roster identity.
+    pub fn ensure_for_target(&mut self, view: Option<&ViewModel>, id: &str, kind: &str, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        let view = view.ok_or_else(|| ValueError::literal(ValueRefusalKind::InvalidValue, "declared Window config target requires a ViewModel roster"))?;
+        let window = view.window_instances.iter().find(|window| window.id == id).ok_or_else(|| ValueError::literal(ValueRefusalKind::InvalidValue, "declared Window config target is absent from its roster"))?;
+        if window.window_kind_id != kind { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "declared Window config target has the wrong kind").into()); }
+        let owner = self.owners.get_mut(kind).ok_or_else(|| ValueError::literal(ValueRefusalKind::UnsupportedOwner, "declared Window config target has no registered owner"))?;
+        owner.ensure_partition(id, cx)
+    }
+
     /// 🪺️ Pumps the native partition birth of every mounted Window in the roster, so a Window nobody has addressed yet still owns the config authority its surface renders and mounted readers resolve.
     pub fn ensure_for_roster(&mut self,view_state:Option<&ViewModel>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         let Some(view)=view_state else{return Ok(true)};

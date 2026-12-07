@@ -37,6 +37,7 @@ fn guest_utility_assignments_preserve_armed_tools_and_window_scope() {
     let fixture: Value = serde_json::from_str(include_str!("../../🧰️utility-assignment/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     for case in fixture["cases"].as_array().unwrap() {
         let mut shell = split_pane_shell();
+        shell.docs.session.as_mut().unwrap().view_state.active_tool_id = Some("paintBrush".into());
         let session = shell.docs.session.clone().unwrap();
         for step in case["steps"].as_array().unwrap() {
             let window = step["windowId"].as_str().unwrap();
@@ -46,6 +47,7 @@ fn guest_utility_assignments_preserve_armed_tools_and_window_scope() {
             } else {
                 shell.windows.toggle_active_utility(window, utility, &mut shell.chrome, &mut shell.docs);
             }
+            assert_eq!(shell.docs.session.as_ref().unwrap().view_state.active_tool_id.as_deref(), Some("paintBrush"));
             for window in fixture["windowIds"].as_array().unwrap() {
                 let window = window.as_str().unwrap();
                 let expected = step["expected"][window].as_str();
@@ -57,6 +59,41 @@ fn guest_utility_assignments_preserve_armed_tools_and_window_scope() {
                 assert_eq!(pressed, expected.into_iter().map(String::from).collect::<Vec<_>>());
             }
         }
+    }
+}
+
+/// 🛠️ Tool branches in the dispatch and guest-effects paths own one app register.
+#[test]
+fn app_tool_transitions_preserve_window_utilities() {
+    let fixture: Value = serde_json::from_str(include_str!("../../🧰️utility-assignment/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let mut shell = split_pane_shell();
+    let controller_id = shell.docs.session.as_ref().unwrap().app.controller_id.clone();
+    shell.plugins.plugins.clear();
+    let window = fixture["windowIds"][0].as_str().unwrap();
+    let utility = fixture["cases"][0]["steps"][0]["utilityId"].as_str().unwrap();
+    shell.windows.set_active_utility(window, Some(utility), &mut shell.chrome, &mut shell.docs);
+    for step in fixture["toolTransitions"].as_array().unwrap() {
+        let tool_id = step["toolId"].as_str().unwrap();
+        if step["kind"] == "set" {
+            let captured = shell.docs.session.clone();
+            let effects = vec![semio_framework::kernel::Effect::SetActiveTool { tool_id: tool_id.into() }];
+            assert!(matches!(shell.docs.host_effect_earned_scope(&effects), UiDirtyScope::Partial { tools: true, .. }));
+            WindowActionsCtx::of(&mut shell).queue_host_effects(&controller_id, effects);
+            let _ = semio_framework_async::block_on(ActionsCtx::of(&mut shell).apply_ops_inner(&[], true, UiDirtyScope::None, captured));
+        } else {
+            let action = ActionDescriptor {
+                controller_id: controller_id.clone(),
+                action: semio_framework::SET_ACTIVE_TOOL_ACTION_ID.into(),
+                args: semio_renderer_wgpu_host_base::action_args_json!({ "toolId": tool_id }),
+            };
+            let result = semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(action));
+            assert_eq!(result.unwrap_err(), "action program missing");
+        }
+        let session = shell.docs.session.as_ref().unwrap();
+        assert_eq!(session.view_state.active_tool_id.as_deref(), step["expected"].as_str());
+        assert_eq!(shell.windows.active_utility_for_window(window), Some(utility));
+        let other = fixture["windowIds"][1].as_str().unwrap();
+        assert_eq!(shell.windows.active_utility_for_window(other), None);
     }
 }
 

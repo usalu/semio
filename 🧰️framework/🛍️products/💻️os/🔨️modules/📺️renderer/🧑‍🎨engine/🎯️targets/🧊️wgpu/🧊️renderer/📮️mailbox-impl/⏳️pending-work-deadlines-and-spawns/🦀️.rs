@@ -197,6 +197,14 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
+    pub fn spawn_workspace_paste_reserved(&self, cursor: RuntimeDispatchCursor, interaction: AppInteractionState) {
+        let mailbox = self.clone();
+        let revision = mailbox.0.next_revision.fetch_add(1, Ordering::Relaxed);
+        let owner = RuntimeDispatchReturn::new(mailbox, revision, cursor, interaction);
+        spawn_app_task(owner.run_workspace_paste());
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn try_spawn_frame_deferred_reserved(&self, owner: FrameDeferredExecutionOwner) -> Result<(), FrameDeferredExecutionOwner> {
         let Some(generation) = owner.generation() else { return Err(owner) };
         let cell = Arc::new(FrameExecutionOwnerCell::new(owner));
@@ -233,7 +241,15 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
                             semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut interaction.shell).dispatch_gesture_action(action.descriptor).await
                         };
                         match result {
-                            Ok(()) => receipt_owner.settle(semio_renderer_wgpu_engine_text::text_editor::TextEditorActionOutcome::Accepted),
+                            Ok(()) => {
+                                let Some(owner) = execution.owner_mut() else { return };
+                                if owner.interaction.as_ref().is_some_and(|interaction| interaction.shell.docs.workspace_paste.is_some()) {
+                                    let Some(cursor) = owner.cursor.as_mut() else { return };
+                                    cursor.workspace_paste_receipt = Some(receipt_owner);
+                                } else {
+                                    receipt_owner.settle(semio_renderer_wgpu_engine_text::text_editor::TextEditorActionOutcome::Accepted);
+                                }
+                            }
                             Err(error) => {
                                 receipt_owner.settle(semio_renderer_wgpu_engine_text::text_editor::TextEditorActionOutcome::Refused(&error));
                                 let Some(owner) = execution.owner_mut() else { return };
@@ -247,6 +263,30 @@ impl<R: MailboxRuntime> RuntimeMailbox<R> {
                                     interaction.shell.prefs.note_dispatch_fault(&error, &mut interaction.shell.chrome);
                                 }
                             }
+                        }
+                    }
+                }
+                FrameDeferredWork::WorkspacePaste => {
+                    let Some(owner) = execution.owner_mut() else { return };
+                    let Some(interaction) = owner.interaction.as_mut() else { return };
+                    owner.workspace_paste_resume = interaction.shell.docs.workspace_paste.take();
+                    let Some(request) = owner.workspace_paste_resume.as_mut() else { return };
+                    let mut receipt = owner.cursor.as_mut().and_then(|cursor| cursor.workspace_paste_receipt.take());
+                    match semio_renderer_wgpu_shell_pointer::PointerCtx::of(&mut interaction.shell).resume_workspace_paste(request).await {
+                        Ok(()) => {
+                            if let Some(receipt) = receipt.as_mut() {
+                                receipt.settle(semio_renderer_wgpu_engine_text::text_editor::TextEditorActionOutcome::Accepted);
+                            }
+                        }
+                        Err(error) => {
+                            if let Some(receipt) = receipt.as_mut() {
+                                let correlation = receipt.receipt.filter(|receipt| receipt.abort_correlation_on_error);
+                                receipt.settle(semio_renderer_wgpu_engine_text::text_editor::TextEditorActionOutcome::Refused(&error));
+                                if let (Some(cursor), Some(correlation)) = (owner.cursor.as_mut(), correlation) {
+                                    cursor.actions.cancel_correlation(correlation.token);
+                                }
+                            }
+                            interaction.shell.prefs.note_dispatch_fault(&error, &mut interaction.shell.chrome);
                         }
                     }
                 }

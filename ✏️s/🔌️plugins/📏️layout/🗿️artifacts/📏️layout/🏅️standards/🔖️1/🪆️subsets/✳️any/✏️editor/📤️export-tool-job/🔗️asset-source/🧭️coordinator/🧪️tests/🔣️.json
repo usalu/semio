@@ -1,0 +1,50 @@
+{
+  "sources": [
+    {
+      "text": "hello",
+      "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+      "address": "blake3:ea8f163db38682925e4491c5e58d4bb3506ef8c14eb78a86e908c5624a67200f"
+    },
+    {
+      "text": "world",
+      "sha256": "486ea46224d1bb4fb680f34f7c9ad96a8f24ec88be73ea8e5a6c65260e9cb8a7",
+      "address": "blake3:d7894ae9716d38d2dfad0ec55424ca321ee12453d51f1b3adeb77d0475ed988c"
+    }
+  ],
+  "linkToMember": [
+    0,
+    0,
+    1,
+    null,
+    null
+  ],
+  "scopedOwnerChecks": {
+    "original": true,
+    "differentParent": false,
+    "differentProvider": false,
+    "differentReloan": false,
+    "sameHeldSourceAfterLinkChange": true
+  },
+  "addressCases": [
+    {
+      "name": "recorded original",
+      "address": "blake3:ea8f163db38682925e4491c5e58d4bb3506ef8c14eb78a86e908c5624a67200f",
+      "accepted": true
+    },
+    {
+      "name": "same length with different content",
+      "address": "blake3:d7894ae9716d38d2dfad0ec55424ca321ee12453d51f1b3adeb77d0475ed988c",
+      "accepted": false
+    },
+    {
+      "name": "missing source address",
+      "address": "",
+      "accepted": false
+    },
+    {
+      "name": "descriptive SHA-256 without a storage address",
+      "address": "sha256:2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+      "accepted": false
+    }
+  ]
+}

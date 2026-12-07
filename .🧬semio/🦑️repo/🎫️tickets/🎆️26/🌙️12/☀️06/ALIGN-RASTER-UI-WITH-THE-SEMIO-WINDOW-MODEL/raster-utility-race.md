@@ -1,0 +1,11 @@
+# Raster Utility Activation Race
+
+The shell synchronously writes the authoritative utility register before awaiting the guest. The interpreter supplies `WindowActiveUtilityContext` from a rendered `windowUtilityId` snapshot, so it can lag behind that register. The pixel editing overlay captures the old tool in pointer handlers and may commit a stroke before the updated scene arrives.
+
+A complete fix should expose a per-window live register read and its generation through the scene-host contract, resolve the tool at pointer down, and abort a gesture if its generation changes before streaming or commit. The same live read must route underlying Paint2dHost input, including a transition from a non-intercepting overlay. The host window identifier must be used for spawned windows. Regression coverage should exercise delayed guest publication, changes during an active stroke, failed guest publication, and independent windows.
+
+The scene-host contract now exposes the window register and an input-submission gate. Raster blocks pointer-down while the Pan scene projection is pending and cancels in-progress gestures when the register generation or submission revision changes. The gate is released when the action settles, including refusal. Navigator and pixel-editing tests passed on the revised source (7 and 55 tests); an additional interpreter/paged-surface context integration test is being verified. The typecheck timed out awaiting repository capacity. Browser reproduction remained inconclusive because the browser did not load the current diagnostic attributes despite the canonical transform containing them.
+
+The fresh preview exposed a real shell assembly error: `useFocusAndInput` created the utility cell accessor but omitted it from its returned stage object. Both shell dispatch and window rendering therefore received `undefined`; the accessor is now returned, and the fresh preview is being retested.
+
+The preview then exposed a second missing handoff in `usePanelHosting`: the accessor was not forwarded into `useModeWindows`. The forwarding is restored. The interpreter/paged-surface regression passed 8/8 before these final assembly changes; the earlier pixel-editing suite passed 55/55.

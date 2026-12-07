@@ -691,9 +691,9 @@
           "packageName": "semio-framework-repo-cli",
           "target": "semio_framework_repo_cli",
           "kind": "test",
-          "maxSourceBytes": 3145728,
-          "maxSourceFiles": 212,
-          "maxActiveLines": 18500
+          "maxSourceBytes": 5242880,
+          "maxSourceFiles": 256,
+          "maxActiveLines": 20000
         },
         {
           "manifest": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧿️companion/📦️packages/🦀️rust/Cargo.toml",

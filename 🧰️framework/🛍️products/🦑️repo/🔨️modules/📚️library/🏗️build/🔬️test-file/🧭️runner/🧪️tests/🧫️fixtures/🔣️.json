@@ -564,14 +564,21 @@
    "crates/a/🧪️original/🧪️tests/🦀️.rs": "#[path = \"../../🧪️tests/included.rs\"]\nmod included;\n#[path = \"../../🧪️tests/shared.rs\"] mod shared;\n#[path = \"../../🧪️tests/🦀️.rs\"] mod explicit;\n/*\n#[path = \"../../🧪️tests/comment.rs\"] mod comment;\n*/\nconst DECOY: &str = r#\"\n#[path = \"../../🧪️tests/string.rs\"] mod string;\n\"#;\nmod nested { #[path = \"../../🧪️tests/nested.rs\"] mod child; }\n#[cfg(feature = \"extra\")] #[path = \"../../🧪️tests/conditional.rs\"] mod conditional;\n",
    "crates/a/🧪️tests/🦀️.rs": "#[path = \"shared.rs\"] mod shared;\n",
    "crates/c/Cargo.toml": "[package]\nname = \"semio-c\"\n[lib]\npath = \"lib.rs\"\n",
-   "crates/c/deep/er/Cargo.toml": "[workspace]\nmembers = []\n"
+   "crates/c/deep/er/Cargo.toml": "[workspace]\nmembers = []\n",
+   "crates/d/Cargo.toml": "[package]\nname = \"semio-d\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[lib]\npath = \"source/lib.rs\"\n",
+   "crates/d/source/lib.rs": "#[path = \"facade/entry.rs\"] mod facade;\n",
+   "crates/d/source/facade/entry.rs": "#[path = \"help.rs\"] pub mod help;\n#[path = \"standalone.rs\"] mod standalone;\n#[path = \"ordinary.rs\"] mod ordinary;\n",
+   "crates/d/source/facade/help.rs": "#[cfg(test)] mod tests { #[test] fn help() {} }\n",
+   "crates/d/source/facade/standalone.rs": "#[test] fn selected() {}\n",
+   "crates/d/source/facade/ordinary.rs": "const DECOY: &str = \"#[test] fn ordinary() {}\";\n"
   },
   "uncertainModuleOwners": {
    "crates/a/🧪️original/🧪️tests/🦀️.rs": ["crates/a/🧪️tests/conditional.rs"]
   },
   "moduleOwners": {
    "crates/a/🧪️original/🧪️tests/🦀️.rs": ["crates/a/🧪️tests/included.rs", "crates/a/🧪️tests/shared.rs", "crates/a/🧪️tests/🦀️.rs"],
-   "crates/a/🧪️tests/🦀️.rs": ["crates/a/🧪️tests/shared.rs"]
+   "crates/a/🧪️tests/🦀️.rs": ["crates/a/🧪️tests/shared.rs"],
+   "crates/d/source/lib.rs": ["crates/d/source/facade/help.rs", "crates/d/source/facade/standalone.rs"]
   },
   "cases": [
    {
@@ -609,6 +616,18 @@
    {
     "id": "library-tests-of-nearest-crate",
     "file": "crates/c/deep/er/tests/x.rs"
+   },
+   {
+    "id": "reachable-library-test-module",
+    "file": "crates/d/source/facade/help.rs"
+   },
+   {
+    "id": "reachable-library-test-item",
+    "file": "crates/d/source/facade/standalone.rs"
+   },
+   {
+    "id": "reachable-library-production-file",
+    "file": "crates/d/source/facade/ordinary.rs"
    },
    {
     "id": "no-manifest",

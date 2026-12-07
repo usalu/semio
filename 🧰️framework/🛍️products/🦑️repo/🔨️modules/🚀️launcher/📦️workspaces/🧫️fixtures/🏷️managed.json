@@ -1,11 +1,78 @@
 [
-  { "id": "projected-provider", "mutation": "none", "accepted": true },
-  { "id": "wrong-generation", "mutation": "generation", "accepted": false },
-  { "id": "wrong-source", "mutation": "binding-source", "accepted": false },
-  { "id": "wrong-target", "mutation": "binding-target", "accepted": false },
-  { "id": "wrong-purpose", "mutation": "purpose", "accepted": false },
-  { "id": "wrong-version", "mutation": "version", "accepted": false },
-  { "id": "forged-authority", "mutation": "unknown-field", "accepted": false },
-  { "id": "missing-shape", "mutation": "missing-members", "accepted": false },
-  { "id": "foreign-path", "mutation": "path", "accepted": false }
+  {
+    "id": "projected-provider",
+    "mutation": "none",
+    "accepted": true
+  },
+  {
+    "id": "wrong-generation",
+    "mutation": "generation",
+    "accepted": false
+  },
+  {
+    "id": "wrong-source",
+    "mutation": "binding-source",
+    "accepted": false
+  },
+  {
+    "id": "wrong-target",
+    "mutation": "binding-target",
+    "accepted": false
+  },
+  {
+    "id": "wrong-purpose",
+    "mutation": "purpose",
+    "accepted": false
+  },
+  {
+    "id": "wrong-version",
+    "mutation": "version",
+    "accepted": false
+  },
+  {
+    "id": "forged-authority",
+    "mutation": "unknown-field",
+    "accepted": false
+  },
+  {
+    "id": "missing-shape",
+    "mutation": "missing-members",
+    "accepted": false
+  },
+  {
+    "id": "foreign-path",
+    "mutation": "path",
+    "accepted": false,
+    "outcome": "refused"
+  },
+  {
+    "id": "neutral-root",
+    "mutation": "neutral",
+    "accepted": true
+  },
+  {
+    "id": "neutral-wrong-root",
+    "mutation": "neutral-wrong",
+    "accepted": false
+  },
+  {
+    "id": "neutral-wrong-target",
+    "mutation": "neutral-target",
+    "accepted": false
+  },
+  {
+    "id": "neutral-duplicate",
+    "mutation": "neutral-duplicate",
+    "accepted": false
+  },
+  {
+    "id": "neutral-linked-store",
+    "mutation": "neutral-linked",
+    "accepted": true
+  },
+  {
+    "id": "neutral-linked-store-foreign",
+    "mutation": "neutral-linked-wrong",
+    "accepted": false
+  }
 ]

@@ -1,4 +1,7 @@
 //! 🎟️ Paid Source input, scalar crossings and cold protocol continuation.
+#[cfg(test)]
+/// 🧮️ Turns a fixture caller funds: one full encode loop plus one full retirement loop of the law's maximum slices.
+pub(crate) const FIXTURE_TURN_BOUND:usize=2*4096;
 use crate::{SourceJsonEncoder,GuestRelayOutputHome,GuestRelayNativeHome};
 #[path="🦀️.rs"]
 mod borrowed;

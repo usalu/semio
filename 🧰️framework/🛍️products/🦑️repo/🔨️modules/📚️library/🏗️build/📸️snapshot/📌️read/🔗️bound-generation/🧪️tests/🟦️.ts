@@ -1,4 +1,4 @@
-/** 🔗️ Contract: binding the dependencies of a snapshot lane never replaces a `node_modules` link a dependency install bound to a generation of the lane's own, so a snapshot run binds once and keeps that generation across graph reads and restarts; a lane without folder or with a link to the live generation is bound to the live generation as before. */
+/** 🔗️ Contract: binding the dependencies of a snapshot lane never replaces a resolving `node_modules` link of the lane, whether it names a generation of its own or the one the live checkout shares (generations are checkout-neutral), so a snapshot run binds once and keeps that generation across graph reads and restarts; a lane without a folder is bound to the live generation as before. */
 import {afterAll,expect,test} from "bun:test";
 import {mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";

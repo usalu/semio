@@ -82,7 +82,7 @@ impl<'ctx, A: ArtifactApp, M: store::ReferenceSpaceMember + MemberFactory + 'sta
         let canonical_base_revision = self.stores.store.content_revision();
         let view = meta.view_state.as_deref();
         let verb = A::command_id(command).await;
-        let target = A::retained_window_config_target(verb, view)?;
+        let target = A::retained_typed_window_config_target(verb, command, view)?;
         if target.is_some() && !self.tools.app_registration(verb).or_else(|| self.tools.framework_registration(verb)).is_some_and(|registration| registration.publication_lanes.contains(&semio_plugin_decl_app::tool_contract::ArtifactToolPublicationLane::WindowConfig)) {
             return Err(plugin_sdk_fault("declared window config target requires its publication lane"));
         }

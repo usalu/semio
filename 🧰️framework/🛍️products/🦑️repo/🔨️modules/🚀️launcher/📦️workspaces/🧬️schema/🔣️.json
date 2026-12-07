@@ -11,6 +11,7 @@
         "maximumManifestBytes": 1048576,
         "managed": {
           "sourceSchema": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🧬️schema/📥️install.json",
+          "consumerSchema": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔗️consumers/🧬️schema/🔣️.json",
           "managerDirectory": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers",
           "budgetPolicy": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json",
           "nativeSchema": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️.json"
@@ -34,13 +35,13 @@
       "type": "object", "additionalProperties": false,
       "required": ["kind", "authority", "readiness", "contentObserved"],
       "properties": {
-        "kind": { "enum": ["cold", "unmanaged", "managed", "detached"] },
+        "kind": { "enum": ["cold", "unmanaged", "managed", "detached", "drifted"] },
         "authority": { "const": false }, "readiness": { "const": false }, "contentObserved": { "const": false }
       }
     },
     "ManagedCase": {
       "type": "object", "additionalProperties": false, "required": ["id", "mutation", "accepted"],
-      "properties": { "id": { "type": "string" }, "mutation": { "enum": ["none", "generation", "binding-source", "binding-target", "purpose", "version", "unknown-field", "missing-members", "path"] }, "accepted": { "type": "boolean" } }
+      "properties": { "id": { "type": "string" }, "outcome": { "enum": ["drifted", "refused"] }, "mutation": { "enum": ["none", "neutral", "neutral-wrong", "neutral-target", "neutral-duplicate", "neutral-linked", "neutral-linked-wrong", "generation", "binding-source", "binding-target", "purpose", "version", "unknown-field", "missing-members", "path"] }, "accepted": { "type": "boolean" } }
     },
     "DetachedCase": {
       "type": "object", "additionalProperties": false, "required": ["id", "mutation", "accepted"],

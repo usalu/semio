@@ -8,6 +8,7 @@ import expected from "./💬️expected.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import Ajv from "ajv";
 import {runCacheLedgerCommandV1} from "../../../🧹️cache-gc/⌨️command/🟦️.ts";
+import {cacheRunnerPortsV1} from "../../../🧹️cache-gc/🏃️runner/🟦️.ts";
 import type {CasPartitionV1} from "../../🌡️partition/🟦️.ts";
 
 const valid = new Ajv().compile(schema);
@@ -34,7 +35,7 @@ for (const row of fixture.cases) test(row.name, async () => {
         const oracle = expected[row.name as keyof typeof expected];
         expect({...fields,root:"/cas"}).toEqual(oracle.json);
         output.length = 0;
-        expect(await runCacheLedgerCommandV1(["cas","status"], {...source,environment:{...source.environment,SEMIO_LANGUAGE:row.language},write:line=>output.push(line)}, ports as Parameters<typeof runCacheLedgerCommandV1>[2])).toBe(0);
+        expect(await runCacheLedgerCommandV1(["cas","status"], {...source,environment:{...source.environment,SEMIO_LANGUAGE:row.language},write:line=>output.push(line)}, cacheRunnerPortsV1({...ports,exclusive:async()=>({release:()=>{}})}))).toBe(0);
         expect(output[0]?.replace(root,"/cas")).toBe(oracle.text);
     } finally { now.mockRestore(); rmSync(directory, {recursive:true,force:true}); }
 });

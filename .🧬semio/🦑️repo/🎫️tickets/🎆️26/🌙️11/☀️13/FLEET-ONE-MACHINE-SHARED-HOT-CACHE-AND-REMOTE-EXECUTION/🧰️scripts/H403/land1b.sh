@@ -1,4 +1,6 @@
 #!/bin/zsh
+export PATH="/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION/🧰️scripts/repo-door:$PATH"
+setopt NO_BG_NICE
 # usage: land1b.sh logdir queuefile solofile id stage after   one `repo land` of a single stage, crash-safe like land-batch2.sh (ledger $D/inflight/<id>.q, END rc=130 and a requeue at the queue head on cancel).
 cd /Users/ueli/Documents/semio
 LOG=$1; Q=$2; SOLO=$3; id=$4; stage=$5; after=$6
@@ -14,7 +16,7 @@ trap interrupt INT TERM HUP
 trap finish EXIT
 echo "$(date +%H:%M:%S) GATE-BEFORE $id" >> $LOG/train.log
 echo "$(date +%H:%M:%S) START $id: repo land --rebase $stage --lang=en" >> $LOG/train.log
-SEMIO_LAND_CACHE=$HOME/.l-H403 SEMIO_WORKSPACE_ROOT=/Users/ueli/Documents/semio SEMIO_LAND_LANE=H403 SEMIO_LAND_WAVE="Wave 1206 H403" nice -n 10 repo land --rebase "$stage" --lang=en > $LOG/land-$id.txt 2>&1 &
+SEMIO_LAND_CACHE=$HOME/.l-H403 SEMIO_WORKSPACE_ROOT=/Users/ueli/Documents/semio SEMIO_LAND_LANE=H403 SEMIO_LAND_WAVE="Wave 1206 H403" repo land --rebase "$stage" --lang=en > $LOG/land-$id.txt 2>&1 &
 child=$!
 wait $child
 rc=$?

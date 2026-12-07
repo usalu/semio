@@ -207,11 +207,13 @@ pub async fn canonical_test_app_id(slug: &str) -> String {
     }
 
     #[semio_framework_async_macros::async_test]
-    async fn build_definition_auto_injects_history_actions_and_keybindings() {
+    async fn build_definition_auto_injects_history_commands_and_keybindings() {
         let definition = minimal_app("history-app").await.build_definition();
         let history_ids: HashSet<&str> = declared_actions(&definition).map(|c| c.id.as_str()).collect();
-        assert!(history_ids.contains("undo"));
-        assert!(history_ids.contains("redo"));
+        for verb in ["undo", "redo"] {
+            assert!(!history_ids.contains(verb), "history command is not a window action");
+            assert!(definition.commands.iter().any(|command| command.id == verb && command.kind == ActionKind::History));
+        }
         assert!(history_ids.contains("commitCheckpoint"));
         assert!(history_ids.contains("createAlternative"));
         assert!(history_ids.contains("switchAlternative"));
@@ -219,6 +221,9 @@ pub async fn canonical_test_app_id(slug: &str) -> String {
         let undo_binding = definition.keybindings.iter().find(|binding| binding.keys == "mod+z").expect("undo keybinding auto-injected");
         assert_eq!(undo_binding.action.action, "undo");
         assert_eq!(undo_binding.action.controller_id, canonical_test_app_id("history-app").await);
+        for chord in ["mod+shift+z", "mod+y"] {
+            assert!(definition.keybindings.iter().any(|binding| binding.keys == chord && binding.action.action == "redo"));
+        }
     }
 
     /// 👁️ One app of `slug`'s test dialect in `role`, otherwise [`minimal_app`].
@@ -251,7 +256,11 @@ pub async fn canonical_test_app_id(slug: &str) -> String {
             assert!(!viewer_ids.contains(verb), "a viewer never moves the shared head: {verb}");
         }
         assert!(viewer_ids.contains("copy"), "a viewer still copies");
-        for verb in ["undo", "redo", "commitCheckpoint", "createAlternative", "switchAlternative", "checkoutCheckpoint", "copy", "cut", "paste"] {
+        for verb in ["undo", "redo"] {
+            assert!(editor.commands.iter().any(|command| command.id == verb));
+            assert!(viewer.commands.iter().all(|command| command.id != verb));
+        }
+        for verb in ["commitCheckpoint", "createAlternative", "switchAlternative", "checkoutCheckpoint", "copy", "cut", "paste"] {
             assert!(editor_ids.contains(verb), "the editor keeps {verb}");
         }
     }

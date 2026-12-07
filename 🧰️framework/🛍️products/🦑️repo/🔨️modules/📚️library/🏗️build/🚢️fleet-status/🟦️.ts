@@ -294,9 +294,12 @@ export function summarizeFleetV1(facts:FleetFactsV1,language:FleetLanguageV1):Fl
   if(row.swapUsedMegabytes!==null&&row.totalMegabytes!==null&&row.swapUsedMegabytes*10000>row.totalMegabytes*policy.findings.workerSwapWarnBasisPoints)say("worker-swap-high","warn",origin,{origin,swap:row.swapUsedMegabytes,percent:Math.floor(row.swapUsedMegabytes*100/row.totalMegabytes),total:row.totalMegabytes});
   if(row.overhead!==null&&row.overhead.cpuBasisPoints>policy.findings.wardenOverheadBasisPoints)say("worker-warden-overhead","warn",origin,{origin,percent:Math.floor(row.overhead.cpuBasisPoints/100),tick:Math.floor(row.overhead.tickMillisecondsP95+0.5),resident:Math.floor(row.overhead.residentMegabytes+0.5)});
  }
+ const memoryIncomplete=facts.sources.some(source=>source.id==="memory"&&!source.ok);
  if(facts.memory!==undefined)for(const worker of facts.workers?.rows??[]){
   if(worker.liveness!=="working"&&worker.liveness!=="ready"&&worker.liveness!=="idle")continue;
-  const row=wardens.get(worker.origin),reason=row===undefined?fleetTextV1(language,"workers.warden.missing"):row.absent?fleetTextV1(language,"workers.warden.absent"):row.ageSeconds>staleSeconds?fleetTextV1(language,"workers.warden.stale",{age:fleetDurationV1(language,row.ageSeconds)}):null;
+  const row=wardens.get(worker.origin);
+  if(row===undefined&&memoryIncomplete)continue;
+  const reason=row===undefined?fleetTextV1(language,"workers.warden.missing"):row.absent?fleetTextV1(language,"workers.warden.absent"):row.ageSeconds>staleSeconds?fleetTextV1(language,"workers.warden.stale",{age:fleetDurationV1(language,row.ageSeconds)}):null;
   if(reason!==null)say("worker-warden-absent","warn",worker.origin,{origin:worker.origin,reason});
  }
  for(const row of facts.backlog?.over??[])say("replica-backlog","warn",row.origin,{origin:row.origin,events:row.events,bound:row.bound,source:row.source,share:row.share});

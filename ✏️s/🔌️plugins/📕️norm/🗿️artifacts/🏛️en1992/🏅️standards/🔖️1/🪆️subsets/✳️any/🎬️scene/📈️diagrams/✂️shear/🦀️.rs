@@ -133,7 +133,7 @@ fn strut_tie_diagram(m: &RcMember, s: &ShearBasis, path: &str, kind: EntityKind)
     let model = strut_and_tie(s, m.span);
     let (half, z) = (0.5 * m.span, s.z);
     let line = |id: &str, en: &str, de: &str, points: [[f64; 2]; 2], style: Stroke| Series::Polyline { id: id.into(), label: loc(en, de), points: points.iter().map(|p| Vec2::new(p[0], p[1])).collect(), style };
-    let nodes = [("node-a", 0.0, 0.0, "CCT"), ("node-b", half, z, "CCC"), ("node-c", m.span, 0.0, "CCT")];
+    let nodes = [("reference:node-a", 0.0, 0.0, "CCT"), ("node-b", half, z, "CCC"), ("reference:node-c", m.span, 0.0, "CCT")];
     let ratio = model.strut_stress / model.strut_limit;
     Diagram2d {
         id: format!("strut-and-tie:{}", m.id),

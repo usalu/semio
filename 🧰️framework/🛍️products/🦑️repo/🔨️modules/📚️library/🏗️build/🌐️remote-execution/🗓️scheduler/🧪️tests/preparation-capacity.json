@@ -1,0 +1,7 @@
+{
+  "maximumPreparing": 2,
+  "accepted": ["one", "two"],
+  "refused": ["three", "four", "five"],
+  "exhaustedCode": 8,
+  "completedProbeCode": 9
+}

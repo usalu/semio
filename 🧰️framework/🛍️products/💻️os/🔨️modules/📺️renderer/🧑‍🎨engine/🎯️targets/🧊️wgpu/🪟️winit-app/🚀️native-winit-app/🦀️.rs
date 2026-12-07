@@ -55,6 +55,10 @@ pub(super) mod native {
         #[cfg(not(target_arch = "wasm32"))]
         services:Vec<semio_os_kernel::os_directory::client::InstalledServiceContributionV1>,
         window: Option<Arc<Window>>,
+        #[cfg(target_os = "linux")]
+        x11_clipboard_focus: Option<semio_ui_wgpu_hosting::host::x11_clipboard_focus::X11FocusOwner>,
+        #[cfg(target_os = "linux")]
+        x11_clipboard_display: Option<semio_ui_wgpu_hosting::host::linux_clipboard_read::display::X11FocusedDisplay>,
         /// ♿️ The window's platform accessibility adapter, attached before the window was first shown.
         #[cfg(not(target_arch = "wasm32"))]
         accessibility: Option<semio_renderer_wgpu_native_platform::native_accessibility::NativeAccessibilityBridge>,
@@ -93,6 +97,10 @@ pub(super) mod native {
                 #[cfg(not(target_arch = "wasm32"))]
                 services,
                 window: None,
+                #[cfg(target_os = "linux")]
+                x11_clipboard_focus: None,
+                #[cfg(target_os = "linux")]
+                x11_clipboard_display: None,
                 #[cfg(not(target_arch = "wasm32"))]
                 accessibility: None,
                 host: None,
@@ -108,6 +116,40 @@ pub(super) mod native {
         }
     }
 
+
+    #[cfg(target_os = "linux")]
+    fn x11_clipboard_window(window: &Window) -> Option<u32> {
+        use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        match window.window_handle().ok()?.as_raw() {
+            RawWindowHandle::Xlib(handle) => u32::try_from(handle.window).ok().filter(|window| *window != 0),
+            RawWindowHandle::Xcb(handle) => Some(handle.window.get()),
+            _ => None,
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    fn x11_clipboard_display(window: &Window, reader: semio_ui_wgpu_hosting::host::x11_clipboard_focus::X11FocusReader) -> Option<semio_ui_wgpu_hosting::host::linux_clipboard_read::display::X11FocusedDisplay> {
+        use winit::raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle};
+        let display = window.display_handle().ok()?;
+        let window_handle = window.window_handle().ok()?;
+        match (display.as_raw(), window_handle.as_raw()) {
+            (RawDisplayHandle::Xlib(display), RawWindowHandle::Xlib(_)) => unsafe { semio_ui_wgpu_hosting::host::linux_clipboard_read::display::X11FocusedDisplay::from_winit(reader, display.display?.as_ptr(), false) },
+            (RawDisplayHandle::Xcb(display), RawWindowHandle::Xcb(_)) => unsafe { semio_ui_wgpu_hosting::host::linux_clipboard_read::display::X11FocusedDisplay::from_winit(reader, display.connection?.as_ptr(), true) },
+            _ => None,
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    impl WinitApp {
+        /// 👁️ Returns a read-only lease source for this winit-owned X11 window, if present.
+        pub fn x11_clipboard_focus(&self) -> Option<semio_ui_wgpu_hosting::host::x11_clipboard_focus::X11FocusReader> {
+            self.x11_clipboard_focus.as_ref().map(|owner| owner.reader())
+        }
+        /// 🖥️ Returns the socket peer and focus authority from this same winit window.
+        pub fn x11_clipboard_display(&self) -> Option<semio_ui_wgpu_hosting::host::linux_clipboard_read::display::X11FocusedDisplay> {
+            self.x11_clipboard_display.clone()
+        }
+    }
 
     fn pointer_info_for_mouse(app: &mut WinitApp, device: winit::event::DeviceId) -> PointerInfo {
         #[cfg(not(target_arch = "wasm32"))]
@@ -360,6 +402,11 @@ pub(super) mod native {
                 attributes = attributes.with_inner_size(winit::dpi::LogicalSize::new(1280.0, 800.0)).with_visible(false);
             }
             let window = Arc::new(event_loop.create_window(attributes).expect("create window"));
+            #[cfg(target_os = "linux")]
+            {
+                self.x11_clipboard_focus = x11_clipboard_window(&window).and_then(semio_ui_wgpu_hosting::host::x11_clipboard_focus::X11FocusOwner::new);
+                self.x11_clipboard_display = self.x11_clipboard_focus.as_ref().and_then(|owner| x11_clipboard_display(&window, owner.reader()));
+            }
             #[cfg(not(target_arch = "wasm32"))]
             {
                 let proxy = self.proxy.clone();
@@ -449,6 +496,12 @@ pub(super) mod native {
         /// 🚫️async: U1 — sync per winit's own `ApplicationHandler` trait.
         fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
             let Some(window) = self.window.clone() else { return };
+            #[cfg(target_os = "linux")]
+            if _id == window.id() {
+                if let Some(focus) = self.x11_clipboard_focus.as_mut() {
+                    match &event { WindowEvent::Focused(focused) => focus.set_focused(*focused && !self.close_pending), WindowEvent::Destroyed => focus.revoke(), _ => {} }
+                }
+            }
             #[cfg(not(target_arch = "wasm32"))]
             if let Some(bridge) = self.accessibility.as_mut() {
                 bridge.process_window_event(&window, &event);
@@ -461,6 +514,8 @@ pub(super) mod native {
                     let _=self.frame_caller.observe_event();
                     let requested = self.host.as_mut().is_some_and(|host| host.close_requested());
                     if requested {
+                        #[cfg(target_os = "linux")]
+                        if let Some(focus) = self.x11_clipboard_focus.as_mut() { focus.revoke(); }
                         self.close_pending=true;
                         event_loop.set_control_flow(winit::event_loop::ControlFlow::wait_duration(std::time::Duration::from_millis(1)));
                     } else if let Some(host) = self.host.as_mut() {
@@ -527,7 +582,14 @@ pub(super) mod native {
                         if !self.frame_caller.ready()||self.frame_caller.finishing(){self.pending_reason=Some(reason);self.recompute_control_flow(event_loop);return;}
                         if let Some(host) = self.host.as_mut() {
                             let call=self.frame_caller.dispatch_step(|cx|host.redraw_on_original_caller(cx));
-                            match call{Ok(original)=>{if original.result.is_err(){self.close_pending=true;}},Err(_)=>{self.pending_reason=Some(reason);window.request_redraw();}}
+                            match call {
+                                Ok(original) => if original.result.is_err() {
+                                    self.close_pending = true;
+                                    #[cfg(target_os = "linux")]
+                                    if let Some(focus) = self.x11_clipboard_focus.as_mut() { focus.revoke(); }
+                                },
+                                Err(_) => { self.pending_reason = Some(reason); window.request_redraw(); }
+                            }
                         }
                     }
                     self.recompute_control_flow(event_loop);
@@ -552,6 +614,8 @@ pub(super) mod native {
         /// ♿️ The platform tree follows the latest presented publication; every assistive-technology action is
         /// handed to the shell as the accessibility event it is, exactly like a browser mirror event.
         fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+            #[cfg(target_os = "linux")]
+            if self.close_pending { if let Some(focus) = self.x11_clipboard_focus.as_mut() { focus.revoke(); } }
             if self.frame_caller.finishing(){let _=self.frame_caller.finish_event_step();self.recompute_control_flow(event_loop);return;}
             if !self.frame_caller.terminal_is_empty()&&!self.frame_caller.ready(){
                 let _=self.frame_caller.admit_step();
@@ -559,6 +623,8 @@ pub(super) mod native {
                 return;
             }
             if semio_renderer_wgpu_shell_window_actions::take_host_close_approval(){self.close_pending=true;}
+            #[cfg(target_os = "linux")]
+            if self.close_pending { if let Some(focus) = self.x11_clipboard_focus.as_mut() { focus.revoke(); } }
             if self.close_pending&&self.host.is_some(){
                 let returned=self.frame_caller.dispatch_cleanup_step(|cx|OsHost::try_into_retirement(&mut self.host,cx));
                 if let Ok(original)=returned{
@@ -580,6 +646,8 @@ pub(super) mod native {
                 if complete&&self.frame_caller.terminal_is_empty(){
                     #[cfg(not(target_arch="wasm32"))]
                     {self.accessibility=None;}
+                    #[cfg(target_os = "linux")]
+                    { self.x11_clipboard_focus = None; self.x11_clipboard_display = None; }
                     self.window=None;event_loop.exit();
                 }else{event_loop.set_control_flow(winit::event_loop::ControlFlow::wait_duration(std::time::Duration::from_millis(1)));}
                 return;

@@ -19,7 +19,7 @@ pub(crate) mod raw_picker;
 pub(crate) mod raw_picker_pack;
 
 pub use command_owner::OriginalMediaFormatInput;
-pub use guest::{OriginalGuestMediaInput, OriginalMediaPickerIntent};
+pub use guest::{OriginalGuestMediaInput, OriginalMediaPickerIntent, PickerPagedRead};
 pub use ingress::{OriginalMediaLoan, ORIGINAL_MEDIA_PAGE_BYTES};
 pub use raw_picker::{Ack, Control, FormatReceipt, FormatResult, Phase, RawPicker, ResultCode, Transport};
 pub use raw_picker_pack::{DecodedLoan, picker_args};

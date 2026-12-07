@@ -53,7 +53,7 @@ pub struct TutorialState {
 pub struct DeferredHostEffects {
     pub session: Option<(String, u32)>,
     pub controller_id: String,
-    pub effects: Vec<semio_framework::kernel::Effect>,
+    pub effects: std::vec::IntoIter<semio_framework::kernel::Effect>,
 }
 
 /// 🪪️ A host document load's original operation and owning app instance.
@@ -134,6 +134,7 @@ pub enum DeferredDocumentLoad {
 pub struct SettleState {
     pub deferred_actions: Vec<ActionDescriptor>,
     pub deferred_document_load: Option<DeferredDocumentLoad>,
+    pub held_host_continuation: Option<DeferredHostEffects>,
     pub held_host_effects: VecDeque<DeferredHostEffects>,
     pub document_load_operations: DocumentLoadOperations,
     /// 🖐️ Touch gestures the frame recognised on its own clock (a held finger reached its long-press deadline): offered to the plugin and answered on the settle lane, because the frame build cannot await.

@@ -1,0 +1,23 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/📡️replication",
+  "documents": {
+    "framework.replication.mutation.diff.v1": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🔺️diff/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/replication/apply-refusal/schema.json": "🧰️framework/🔨️modules/📡️replication/🚧️apply-refusal/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/replication/mutation/canonical/authority/fixture.json": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧵️canonical/🛂️authority/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/replication/mutation/foreign/schema.json": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🌐️foreign/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/replication/mutation/map/schema.json": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🗂️map/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/replication/mutation/source-authority-domains.json": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧬️schema/🛂️mutation-source-authority/🧭️domains.json",
+    "https://json.schemas.assets.semio-tech.com/framework/replication/wire/local-interaction/root/retirement/schema.json": "🧰️framework/🔨️modules/📡️replication/📡️wire/🏠️local-interaction/🌳️root/♻️retirement/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/replication/wire/local-interaction/schema.json": "🧰️framework/🔨️modules/📡️replication/📡️wire/🏠️local-interaction/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/replication/wire/local-interaction/transport/schema.json": "🧰️framework/🔨️modules/📡️replication/📡️wire/🏠️local-interaction/📡️transport/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/replication/mutation/schema.json": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/replication/outcome-code.json": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧬️schema/🔣️outcome-code/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/replication/replay-report.json": "🧰️framework/🔨️modules/📡️replication/⚔️conflict/🧬️schema/🔣️replay-report/🔣️.json",
+    "https://semio.tech/framework/replication/retained-field-close-axes": "🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧳️retained/🪡️field/🧬️schema/🎟️close-axes/🔣️.json",
+    "semio.history.fold-backing-birth/v1": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🔀️transition/🔁️fold/🏗️birth/🧬️schema/🔣️.json",
+    "semio.history.invariants.v1": "🧰️framework/🔨️modules/📡️replication/🔗️causal/🧬️schema/🪪️history-invariants/🔣️.json",
+    "semio.protocol.original-history-read-limits.v1": "🧰️framework/🔨️modules/📡️replication/⚙️codec/🎟️history-limits/🧬️schema/🔣️.json",
+    "semio:original-wire-bytes": "🧰️framework/🔨️modules/📡️replication/⚙️codec/🛬️retained/📦️bytes/🧬️schema/🔣️.json"
+  }
+}

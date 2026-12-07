@@ -4,12 +4,17 @@ extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 extern crate semio_framework_value_derive as value_derive;
 
-/// ✏️ Revision-bound ordinary cell and array formula commands from the editor grid.
+/// ✏️ Native worksheet grid actions and workbook commands.
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned)]
 pub enum XlsxEditorCommand {
     SetCell { sheet_name: String, row: u32, column: u32, revision: String, value: String },
     SetArrayFormula { sheet_name: String, row: u32, column: u32, revision: String, value: String, range: String },
     CreateArrayFormula { sheet_name: String, range: String, value: String },
+    AddWorksheet { sheet_name: String },
+    RenameWorksheet { sheet_name: String, new_name: String },
+    MoveWorksheet { sheet_name: String, position: u32 },
+    RemoveWorksheet { sheet_name: String },
+    SetWorksheetPin { relationship_id: Option<String> },
 }
 
 #[path = "../📨️array-input/🦀️.rs"]
@@ -29,6 +34,11 @@ impl XlsxEditorCommand {
             Self::SetCell { .. } => "set-cell",
             Self::SetArrayFormula { .. } => "set-array-formula",
             Self::CreateArrayFormula { .. } => "create-array-formula",
+            Self::AddWorksheet { .. } => "add-worksheet",
+            Self::RenameWorksheet { .. } => "rename-worksheet",
+            Self::MoveWorksheet { .. } => "move-worksheet",
+            Self::RemoveWorksheet { .. } => "remove-worksheet",
+            Self::SetWorksheetPin { .. } => "set-worksheet-pin",
         }
     }
 }
@@ -52,13 +62,20 @@ pub fn xlsx_native_edit_encoded_size(command: &semio_s_artifact_stdio_contract::
         }
         XlsxEditorCommand::CreateArrayFormula { sheet_name, range, value } =>
             [sheet_name, range, value].into_iter().try_fold(header, |size, text| text_bytes(size, text)),
+        XlsxEditorCommand::AddWorksheet { sheet_name } | XlsxEditorCommand::RemoveWorksheet { sheet_name } =>
+            text_bytes(header, sheet_name),
+        XlsxEditorCommand::RenameWorksheet { sheet_name, new_name } =>
+            text_bytes(text_bytes(header, sheet_name)?, new_name),
+        XlsxEditorCommand::MoveWorksheet { sheet_name, position } =>
+            text_bytes(header + varint(u64::from(*position)), sheet_name),
+        XlsxEditorCommand::SetWorksheetPin { relationship_id } => text_bytes(header, relationship_id.as_deref().unwrap_or_default()),
     }
 }
 
-/// 🧺 Quotes maximum Store rows before native XLSX array creation can discover affected caches.
+/// 🧺 Quotes maximum Store rows before a native XLSX edit can discover affected Store rows.
 pub fn xlsx_native_edit_work_items(tool_id: &str) -> usize {
     use store::os_store::one_item::{ARTIFACT_STORE_ONE_ITEM_INVERTIBLE_WORK_ITEMS, ARTIFACT_STORE_ONE_ITEM_MAXIMUM_WORK_ITEMS};
-    if tool_id == "create-array-formula" {
+    if matches!(tool_id, "create-array-formula" | "rename-worksheet" | "move-worksheet" | "remove-worksheet") {
         ARTIFACT_STORE_ONE_ITEM_MAXIMUM_WORK_ITEMS
     } else {
         ARTIFACT_STORE_ONE_ITEM_INVERTIBLE_WORK_ITEMS
@@ -89,6 +106,28 @@ impl protocol::OpBinary for XlsxEditorCommand {
                 out.push(2);
                 for text in [sheet_name, range, value] { write_text(&mut out, text); }
             }
+            Self::AddWorksheet { sheet_name } => {
+                out.push(3);
+                write_text(&mut out, sheet_name);
+            }
+            Self::RenameWorksheet { sheet_name, new_name } => {
+                out.push(4);
+                write_text(&mut out, sheet_name);
+                write_text(&mut out, new_name);
+            }
+            Self::MoveWorksheet { sheet_name, position } => {
+                out.push(5);
+                write_text(&mut out, sheet_name);
+                store::pack_rt::write_varint_u64(&mut out, u64::from(*position));
+            }
+            Self::RemoveWorksheet { sheet_name } => {
+                out.push(6);
+                write_text(&mut out, sheet_name);
+            }
+            Self::SetWorksheetPin { relationship_id } => {
+                out.push(7);
+                write_text(&mut out, relationship_id.as_deref().unwrap_or_default());
+            }
         }
         Ok(out)
     }
@@ -110,21 +149,33 @@ impl protocol::OpBinary for XlsxEditorCommand {
             String::from_utf8(bytes.to_vec()).map_err(|error| malformed(what, reader.position(), error.to_string()))
         };
         let kind = reader.read_u8().map_err(|error| malformed("command kind", reader.position(), error.to_string()))?;
-        if kind > 2 { return Err(malformed("command kind", 1, format!("unsupported kind {kind}"))); }
+        if kind > 7 { return Err(malformed("command kind", 1, format!("unsupported kind {kind}"))); }
         let sheet_name = read_text(&mut reader, "op worksheet")?;
-        let command = if kind == 2 {
-            Self::CreateArrayFormula { sheet_name, range: read_text(&mut reader, "op array range")?, value: read_text(&mut reader, "op value")? }
-        } else {
-            let row = read_number(&mut reader, "op row")?;
-            let column = read_number(&mut reader, "op column")?;
-            let revision = read_text(&mut reader, "op revision")?;
-            let value = read_text(&mut reader, "op value")?;
-            if kind == 0 { Self::SetCell { sheet_name, row, column, revision, value } }
-            else { Self::SetArrayFormula { sheet_name, row, column, revision, value, range: read_text(&mut reader, "op array range")? } }
+        let command = match kind {
+            2 => Self::CreateArrayFormula { sheet_name, range: read_text(&mut reader, "op array range")?, value: read_text(&mut reader, "op value")? },
+            3 => Self::AddWorksheet { sheet_name },
+            4 => Self::RenameWorksheet { sheet_name, new_name: read_text(&mut reader, "op new worksheet name")? },
+            5 => Self::MoveWorksheet { sheet_name, position: read_number(&mut reader, "op worksheet position")? },
+            6 => Self::RemoveWorksheet { sheet_name },
+            7 => Self::SetWorksheetPin { relationship_id: (!sheet_name.is_empty()).then_some(sheet_name) },
+            _ => {
+                let row = read_number(&mut reader, "op row")?;
+                let column = read_number(&mut reader, "op column")?;
+                let revision = read_text(&mut reader, "op revision")?;
+                let value = read_text(&mut reader, "op value")?;
+                if kind == 0 { Self::SetCell { sheet_name, row, column, revision, value } }
+                else { Self::SetArrayFormula { sheet_name, row, column, revision, value, range: read_text(&mut reader, "op array range")? } }
+            }
         };
         if reader.position() != bytes.len() { return Err(malformed("op payload", reader.position(), "trailing data".into())); }
         Ok(command)
     }
 }
-semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(XlsxEditorCommand, ["set-cell", "set-array-formula", "create-array-formula"]);
+semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(XlsxEditorCommand, ["set-cell", "set-array-formula", "create-array-formula", "add-worksheet", "rename-worksheet", "move-worksheet", "remove-worksheet", "set-worksheet-pin"]);
 //#endregion 🔖️OpBinaryCodec
+
+#[path = "🔖️revision/🦀️.rs"]
+pub mod array_anchor_revision;
+
+#[path = "📨️wire/🦀️.rs"]
+pub mod array_creation_wire;

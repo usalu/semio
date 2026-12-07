@@ -1,0 +1,22 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/📓️print",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/print/native-controls/schema.json": "🧰️framework/🛍️products/📓️print/🧬️schema/✅️native-controls/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/print/print-font-catalog/schema.json": "🧰️framework/🛍️products/📓️print/🔨️modules/🔤print-font-catalog/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/print/schema.json": "🧰️framework/🛍️products/📓️print/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/print/tectonic-template-compilation/bundle/schema.json": "🧰️framework/🛍️products/📓️print/🔨️modules/🖨️tectonic-template-compilation/📚️bundle/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/print/tectonic-template-compilation/catalog/schema.json": "🧰️framework/🛍️products/📓️print/🔨️modules/🖨️tectonic-template-compilation/📇️catalog/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/print/tectonic-template-compilation/toolchain/schema.json": "🧰️framework/🛍️products/📓️print/🔨️modules/🖨️tectonic-template-compilation/🔧️toolchain/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/print/visualization-gallery/testing/measurement/schema.json": "🧰️framework/🛍️products/📓️print/🔨️modules/📊️visualization-gallery/🧪️testing/📏️measurement/🧬️schema/🔣️.json",
+    "https://semio.tech/print/assignment.schema.json": "🧰️framework/🛍️products/📓️print/🧾️template/📝️assignment/🧬️schema/🔣️.json",
+    "https://semio.tech/print/font-metrics.schema.json": "🧰️framework/🛍️products/📓️print/🔨️modules/🔤print-font-catalog/📏️metrics/🧬️schema/🔣️.json",
+    "https://semio.tech/print/thesis.schema.json": "🧰️framework/🛍️products/📓️print/🧾️template/🎓️thesis/🧬️schema/🔣️.json",
+    "https://semio.tech/schema/print/chart/diff": "🧰️framework/🛍️products/📓️print/🧬️schema/🔀️diff/🔣️.json",
+    "https://semio.tech/schema/print/chart/inference": "🧰️framework/🛍️products/📓️print/🧬️schema/💡️inferences/🔣️.json",
+    "https://semio.tech/schema/print/chart/mutation": "🧰️framework/🛍️products/📓️print/🧬️schema/🧬️mutations/🔣️.json",
+    "https://semio.tech/schema/print/chart/snapshot": "🧰️framework/🛍️products/📓️print/🧬️schema/📸️snapshot/🔣️.json",
+    "https://semio.tech/schema/print/chart/specification": "🧰️framework/🛍️products/📓️print/🧬️schema/📸️snapshot/📊️chart/🔣️.json",
+    "semio://framework/print/chart/color": "🧰️framework/🛍️products/📓️print/🧬️schema/📸️snapshot/📊️chart/🎨️color/🔣️.json"
+  }
+}

@@ -1,6 +1,7 @@
 import {randomBytes} from "node:crypto";
-import {mkdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
-import {dirname,join} from "node:path";
+import {mkdirSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
+import {dirname,join,resolve} from "node:path";
+import {uncoveredChangePathV1,type ChangeCoverageV1} from "../coverage.ts";
 import {
  CHANGE_JOURNAL_FILES_V1,CHANGE_JOURNAL_POLICY_V1,changeAffectsV1,changeHeadV1,changeHeartbeatAgeV1,changeRootExcludedV1,lostAffectsV1,mergeChangeRowsV1,readChangeRecordsAfterV1,readChangeStateV1,touchChangeFileV1,
  type ChangeCursorV1,type ChangeJournalPolicyV1,type ChangeRecordV1,type ChangeRefusalV1,type ChangeRefusedV1,type ChangeRowV1,type ChangeStateV1,
@@ -21,8 +22,12 @@ export interface ChangeJournalClientV1{
  excluder():(path:string)=>boolean;
  /** 📍️ The cursor after every change made before this call. */
  cursor(signal?:AbortSignal):Promise<ChangeCursorV1|ChangeRefusedV1>;
- /** 🔎️ The paths under `roots` ("" is the whole workspace) that may have changed after `from`, and the cursor after every change made before this call. */
+ /** 🧷️ Takes a starting fence only when all projection scopes have proven coverage. */
+ cursorCovered?(roots:readonly string[],coverage:ChangeCoverageV1,signal?:AbortSignal):Promise<ChangeCursorV1|ChangeRefusedV1>;
+ /** 🔎️ Changes under the selected roots and a fresh fence. Projection callers supply the exclusions their model proves opaque. */
  since(from:ChangeCursorV1,roots:readonly string[],signal?:AbortSignal):Promise<ChangeAnswerV1>;
+ /** 🛡️ Reads only when the journal covers every path the projection can observe. */
+ sinceCovered?(from:ChangeCursorV1,roots:readonly string[],coverage:ChangeCoverageV1,signal?:AbortSignal):Promise<ChangeAnswerV1>;
 }
 
 /** 🎚️ The switch `SEMIO_REPO_CHANGES=on|off` (default on); anything else is a refusal in both languages. */
@@ -93,6 +98,63 @@ export function createChangeJournalClientV1(options:ChangeJournalClientOptionsV1
   return undefined;
  };
 
+ const physical=()=>{try{const facts=statSync(root,{bigint:true});return facts.isDirectory()?facts.dev+":"+facts.ino+":"+facts.birthtimeNs:undefined;}catch{return undefined;}};
+ const guardCoverage=(state:ChangeStateV1,roots:readonly string[],coverage:ChangeCoverageV1,identity:string|undefined):ChangeRefusedV1|undefined=>{
+  const missing=uncoveredChangePathV1(state.exclude,roots,coverage,insensitive);
+  if(missing!==undefined)return refuse("excluded",{path:missing||"."});
+  const excluded=roots.find(scope=>changeRootExcludedV1(state,scope,insensitive));
+  if(excluded!==undefined)return refuse("excluded",{path:excluded});
+  if(identity===undefined||resolve(state.root)!==resolve(root))return refuse("untrusted",{detail:"projection root"});
+ };
+ const recheckCoverage=(state:ChangeStateV1,identity:string|undefined):ChangeRefusedV1|undefined=>{
+  const current=live();
+  if(current===undefined)return refuse("stale");
+  if(!current.ready||current.trust!=="exact"||current.epoch!==state.epoch||current.instance!==state.instance
+     ||current.root!==state.root||current.fence!==state.fence||physical()!==identity
+     ||JSON.stringify(current.exclude)!==JSON.stringify(state.exclude))return refuse("untrusted",{detail:"projection coverage changed"});
+ };
+
+ async function readCursor(signal?:AbortSignal,roots?:readonly string[],coverage?:ChangeCoverageV1):Promise<ChangeCursorV1|ChangeRefusedV1>{
+  const state=await gate(signal);
+  if("exact" in state)return state;
+  const identity=coverage===undefined?undefined:physical();
+  if(coverage!==undefined){const missing=guardCoverage(state,roots??[],coverage,identity);if(missing)return missing;}
+  const from=changeHeadV1(directory,state.epoch,policy.tailChunkBytes);
+  if(from===undefined)return refuse("gap");
+  const result=await fenced(state,from,signal);
+  if("exact" in result)return result;
+  return recheck(state)??(coverage===undefined?undefined:recheckCoverage(state,identity))??Object.freeze({epoch:state.epoch,seq:result.fence});
+ }
+
+ async function readSince(from:ChangeCursorV1,roots:readonly string[],signal?:AbortSignal,coverage?:ChangeCoverageV1):Promise<ChangeAnswerV1>{
+   const state=await gate(signal);
+   if("exact" in state)return state;
+   if(from.epoch!==state.epoch)return refuse("epoch");
+   const names=roots.map(root=>root.replace(/^\/+|\/+$/gu,""));
+   const identity=coverage===undefined?undefined:physical();
+   if(coverage!==undefined){const missing=guardCoverage(state,roots,coverage,identity);if(missing)return missing;}
+   for(const root of names)if(changeRootExcludedV1(state,root,insensitive))return refuse("excluded",{path:root});
+   const result=await fenced(state,from.seq,signal);
+   if("exact" in result)return result;
+   const refused=recheck(state);
+   if(refused)return refused;
+   if(coverage!==undefined){const changed=recheckCoverage(state,identity);if(changed)return changed;}
+   const rows:ChangeRowV1[]=[];
+   for(const record of result.records){
+    if(record.lost){
+     if(lostAffectsV1(record.lost[1],names,insensitive))return refuse("lost",{path:record.lost[1]||".",detail:record.lost[0]});
+     continue;
+    }
+    for(const row of record.rows??[]){
+     if(row[2]===state.fence||row[2].startsWith(state.fence+"/"))continue;
+     if(coverage!==undefined&&row[0]==="n"||names.some(root=>changeAffectsV1(row,root,insensitive)))rows.push(row);
+    }
+   }
+   const merged=mergeChangeRowsV1(rows);
+   if(merged.length>policy.maximumRowsPerAnswer)return refuse("overflow",{count:policy.maximumRowsPerAnswer});
+   return Object.freeze({exact:true as const,cursor:Object.freeze({epoch:state.epoch,seq:result.fence}),rows:merged});
+ }
+
  return{
   excluder(){
    const state=readChangeStateV1(directory);
@@ -104,39 +166,9 @@ export function createChangeJournalClientV1(options:ChangeJournalClientOptionsV1
     return(cut>0&&parent(clean.slice(0,cut)))||names.has(key(name))||rooted.has(key(clean));
    };
   },
-  async cursor(signal){
-   const state=await gate(signal);
-   if("exact" in state)return state;
-   const from=changeHeadV1(directory,state.epoch,policy.tailChunkBytes);
-   if(from===undefined)return refuse("gap");
-   const result=await fenced(state,from,signal);
-   if("exact" in result)return result;
-   return recheck(state)??Object.freeze({epoch:state.epoch,seq:result.fence});
-  },
-  async since(from,roots,signal){
-   const state=await gate(signal);
-   if("exact" in state)return state;
-   if(from.epoch!==state.epoch)return refuse("epoch");
-   const names=roots.map(root=>root.replace(/^\/+|\/+$/gu,""));
-   for(const root of names)if(changeRootExcludedV1(state,root,insensitive))return refuse("excluded",{path:root});
-   const result=await fenced(state,from.seq,signal);
-   if("exact" in result)return result;
-   const refused=recheck(state);
-   if(refused)return refused;
-   const rows:ChangeRowV1[]=[];
-   for(const record of result.records){
-    if(record.lost){
-     if(lostAffectsV1(record.lost[1],names,insensitive))return refuse("lost",{path:record.lost[1]||".",detail:record.lost[0]});
-     continue;
-    }
-    for(const row of record.rows??[]){
-     if(row[2]===state.fence||row[2].startsWith(state.fence+"/"))continue;
-     if(names.some(root=>changeAffectsV1(row,root,insensitive)))rows.push(row);
-    }
-   }
-   const merged=mergeChangeRowsV1(rows);
-   if(merged.length>policy.maximumRowsPerAnswer)return refuse("overflow",{count:policy.maximumRowsPerAnswer});
-   return Object.freeze({exact:true as const,cursor:Object.freeze({epoch:state.epoch,seq:result.fence}),rows:merged});
-  },
+  cursor:readCursor,
+  cursorCovered:(roots,coverage,signal)=>readCursor(signal,roots,coverage),
+  since:readSince,
+  sinceCovered:(from,roots,coverage,signal)=>readSince(from,roots,signal,coverage),
  };
 }

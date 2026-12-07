@@ -44,5 +44,9 @@ for rel in files:
             os.unlink(cur_out)
         os.makedirs(cur_out, exist_ok=True)
     assert os.path.realpath(os.path.dirname(os.path.join(out, rel))).startswith(out)
-    shutil.copyfile(os.path.join(tree, rel), os.path.join(out, rel))
+    dest = os.path.join(out, rel)
+    if os.path.islink(dest):
+        os.unlink(dest)
+    assert not os.path.islink(dest) and os.path.realpath(os.path.dirname(dest)).startswith(out)
+    shutil.copyfile(os.path.join(tree, rel), dest)
 print(len(files), "files overlaid at", out)

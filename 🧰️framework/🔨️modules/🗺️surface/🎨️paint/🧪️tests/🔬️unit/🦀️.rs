@@ -2,6 +2,23 @@
 use super::*;
 
 #[test]
+fn sample_color_reads_selected_layer_pixels_in_intrinsic_coordinates() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎯️selection/sample-color.json")).unwrap();
+    let mut host = RasterHost::new();
+    host.set_size(100, 100, 1.0);
+    host.sync_document_json(&serde_json::json!({"schema":"raster.document","layers":[{"kind":"pixel","id":"p","imageKey":"source","width":8,"height":8,"transform":{"x":0,"y":0,"a":1,"b":0,"c":0,"d":1}}]}).to_string()).unwrap();
+    let mut image = semio_framework_pixels::RasterImage::new(8, 8);
+    let pixel: Vec<u8> = serde_json::from_value(fixture["pixel"].clone()).unwrap();
+    image.pixels[(4 * 8 + 4) * 4..(4 * 8 + 4) * 4 + 4].copy_from_slice(&pixel);
+    host.upload_raster_image_key("source", &semio_framework_pixels::encode_png(&image).unwrap()).unwrap();
+    host.sync_interaction(&["p".into()], None);
+    let inside: [f64; 2] = serde_json::from_value(fixture["inside"].clone()).unwrap();
+    let outside: [f64; 2] = serde_json::from_value(fixture["outside"].clone()).unwrap();
+    assert_eq!(host.sample_color_screen(inside[0], inside[1]), Some(pixel.try_into().unwrap()));
+    assert_eq!(host.sample_color_screen(outside[0], outside[1]), None);
+}
+
+#[test]
 fn pixel_selection_intent_uses_intrinsic_coordinates_and_pins_target_revision(){
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🎯️selection/🔣️.json")).unwrap();
     let mut host=RasterHost::new();host.set_size(100,100,1.0);
@@ -437,6 +454,19 @@ fn set_show_selection_chrome_toggles_flag() {
 // #endregion 🖱️ RasterHost lifecycle
 
 // #region ✋️ Pointer / paint interaction
+#[test]
+fn primary_pan_canvas_moves_camera_without_painting() {
+    let mut host = RasterHost::new();
+    host.set_camera(10.0, 20.0, 2.0);
+    host.set_active_utility("panCanvas");
+    host.pointer_down_screen(100.0, 100.0, 0);
+    host.pointer_move_screen(120.0, 90.0);
+    assert_eq!((host.camera.x, host.camera.y), (0.0, 25.0));
+    assert!(host.paint_edit().is_none());
+    host.pointer_up_screen(120.0, 90.0);
+    assert!(!host.panning);
+}
+
 #[test]
 fn pointer_down_button1_pans_on_move() {
     let mut host = RasterHost::new();
@@ -1004,6 +1034,21 @@ fn keyboard_host(utility: &str) -> RasterHost {
 
 fn press(host: &mut RasterHost, key: &str, shift: bool) -> PixelKeyOutcome {
     host.pixel_key_down(&PixelKeyInput { key, shift, ..Default::default() }, "en", true)
+}
+
+#[test]
+fn keyboard_sample_color_respects_readiness_repeats_and_mask_target() {
+    let mut host = keyboard_host("sampleColor");
+    assert_eq!(press(&mut host, "ArrowRight", false), PixelKeyOutcome::Consumed);
+    let cursor = host.keyboard().cursor.unwrap();
+    let expected = host.sample_color_local(f64::from(cursor.x) + 0.5, f64::from(cursor.y) + 0.5).unwrap();
+    let enter = PixelKeyInput { key: "Enter", ..Default::default() };
+    assert_eq!(host.pixel_key_down(&enter, "en", false), PixelKeyOutcome::Consumed);
+    assert_eq!(host.pixel_key_down(&PixelKeyInput { repeat: true, ..enter }, "en", true), PixelKeyOutcome::Consumed);
+    assert_eq!(host.pixel_key_down(&enter, "en", true), PixelKeyOutcome::Sample(expected));
+    assert_eq!(host.pixel_key_down(&PixelKeyInput { alt: true, ..enter }, "en", true), PixelKeyOutcome::Ignored);
+    host.set_paint_target(PaintTarget::Mask);
+    assert!(matches!(press(&mut host, "ArrowRight", false), PixelKeyOutcome::Camera(_)));
 }
 
 /// 🖋️ Arrow keys move the pixel cursor and announce it; Enter stamps the pixel center as a whole two-point stroke.

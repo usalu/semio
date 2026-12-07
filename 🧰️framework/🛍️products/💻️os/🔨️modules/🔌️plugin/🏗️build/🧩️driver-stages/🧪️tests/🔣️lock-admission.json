@@ -1,0 +1,6 @@
+[
+  {"plan":"selected","fails":false,"scope":"selected","calls":1},
+  {"plan":"jobs","fails":false,"scope":"all","calls":1},
+  {"plan":"unresolved","fails":false,"scope":"all","calls":1},
+  {"plan":"selected","fails":true,"scope":"selected","calls":1}
+]

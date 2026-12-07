@@ -57,13 +57,13 @@ test("a mounted image that can return its blocks in place is reclaimed by the ki
  let exclusive=0,detached=0,kicks=0;
  const ports={
   process:{platform:"darwin"},join,nativeImageReclaimMechanismV1,imageRecoverySkipReasonV1,ResourceLeaseTimeoutErrorV1,imageSlack:IMAGE_SLACK_V1,
-  requireIssuedResourceControlInvocationV1:()=>undefined,checkResourceLeaseControl:()=>stop.signal.throwIfAborted(),callerRepositoryRootV1:()=>"/repo",
+  requireIssuedResourceControlInvocationV1:()=>undefined,checkResourceLeaseControl:()=>stop.signal.throwIfAborted(),callerOriginalRootV1:()=>"/repo",requireNativeStorageRootCapabilityV1:(root:string)=>({root}),
   repositoryCacheBudgetV1:()=>({partitions:{rust:{directory}}}),repositoryLeaseDirectoryV1:()=>"/leases",nativeRecomputableRetirementPendingV1:()=>false,
   repositoryPartitionReclaimDueV1:()=>true,acquireResourceLease:async()=>{exclusive++;return{release(){}};},nativeImageRootV1:()=>directory+"/m",
   existsSync:()=>true,createNativeImageReclaimPortV1:()=>{detached++;return{};},reclaimNativeImageV1:async()=>{detached++;return{beforeBytes:0,afterBytes:0,settled:false};},
   kickRepositoryImageOnlineV1:async(given:{image:string;resource:string})=>{kicks++;expect(given).toMatchObject({image:directory+"/fixed.dmg",resource:"native-fixed-image:"+directory});return{beforeBytes:50*GIB,afterBytes:27*GIB,settled:true};},
  };
- const run=loadProductFunctionsSyncV1(new URL("../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts",import.meta.url),["reclaimImageIfQuiescentV1"],ports).reclaimImageIfQuiescentV1;
+ const run=loadProductFunctionsSyncV1(new URL("../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts",import.meta.url),["reclaimImageIfQuiescentV1"],ports).reclaimImageIfQuiescentV1;
  expect(readImageReclaimReceiptV1(await run({},{signal:stop.signal},"rust"),"rust")).toEqual({kind:"reclaimed"});
  expect([kicks,exclusive,detached]).toEqual([1,0,0]);
 });
@@ -82,7 +82,7 @@ test("the pressured planner and non-waiting executor agree on current mounted sl
   const ports={
    process:{platform:"darwin"},join,nativeImageReclaimMechanismV1,imageRecoverySkipReasonV1,ResourceLeaseTimeoutErrorV1,
    imageSlack:IMAGE_SLACK_V1,requireIssuedResourceControlInvocationV1:()=>undefined,checkResourceLeaseControl:()=>stop.signal.throwIfAborted(),
-   callerRepositoryRootV1:()=>"/repo",repositoryCacheBudgetV1:()=>({partitions:{rust:{directory}}}),repositoryLeaseDirectoryV1:()=>"/leases",
+   callerOriginalRootV1:()=>"/repo",requireNativeStorageRootCapabilityV1:(root:string)=>({root}),repositoryCacheBudgetV1:()=>({partitions:{rust:{directory}}}),repositoryLeaseDirectoryV1:()=>"/leases",
    nativeRecomputableRetirementPendingV1:()=>held&&sample.retiring,repositoryPartitionReclaimDueV1:()=>{
     routine++;return nativeImageReclaimDueV1(repositoryPartitionReclaimRuleV1("rust"),allocated*GIB,used*GIB,free*GIB);
    },
@@ -103,7 +103,7 @@ test("the pressured planner and non-waiting executor agree on current mounted sl
     return{beforeBytes:allocated*GIB,afterBytes:used*GIB,settled:true};
    },
   };
-  const run=loadProductFunctionsSyncV1(new URL("../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts",import.meta.url),["reclaimImageIfQuiescentV1"],ports).reclaimImageIfQuiescentV1;
+  const run=loadProductFunctionsSyncV1(new URL("../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts",import.meta.url),["reclaimImageIfQuiescentV1"],ports).reclaimImageIfQuiescentV1;
   const invoke=async(id:string)=>readImageReclaimReceiptV1(await run({},control,id,undefined,pressure?{version:1,device:4,requiredFreeBytes:24*GIB}:undefined),id);
    const expectedOutcome=sample.effect?{kind:"reclaimed"}:{kind:"skipped",reason:sample.reason};
    let observed:ImageReclaimOutcomeV1|undefined;

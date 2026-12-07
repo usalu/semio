@@ -408,10 +408,7 @@
     "files",
     "sizes",
     "oversized",
-    "ticketRoots",
-    "ignoredMap",
-    "asciiRoots",
-    "asciiMap"
+    "ticketRoots"
    ],
    "properties": {
     "files": {
@@ -460,30 +457,6 @@
      "type": "array",
      "items": {
       "type": "string"
-     }
-    },
-    "ignoredMap": {
-     "type": "object",
-     "additionalProperties": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     }
-    },
-    "asciiRoots": {
-     "type": "array",
-     "items": {
-      "type": "string"
-     }
-    },
-    "asciiMap": {
-     "type": "object",
-     "additionalProperties": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
      }
     }
    }

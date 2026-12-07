@@ -215,8 +215,7 @@ pub struct TypedOperationScan {
     pub runnable: bool,
     pub contended: bool,
 }
-/// ⏱️ Wall milliseconds one turn may spend driving typed-operation units — the reactor executor's
-/// own slice, so the continuation phase and the executor phase cost an interactive turn the same.
+/// ⏱️ Floor, in wall milliseconds, of the slice one turn may spend driving typed-operation units — the reactor executor's own slice on a frame-sized turn; a longer turn scales it through [`TypedOperationGrant::slice_deadline_us`].
 pub const TYPED_OPERATION_SLICE_MS: u64 = 8;
 pub use semio_plugin_reactor_lifecycle::result_publication::{TYPED_OPERATION_PAGES_PER_TURN_MAXIMUM, TYPED_OPERATION_UNITS_PER_TURN};
 /// 🔁️ What one turn may spend continuing typed operations, and what stops it early.
@@ -252,9 +251,9 @@ impl TypedOperationGrant {
             clock:cx.clock_source(),
         }
     }
-    /// ⏱️ The wall instant a turn stops driving silent typed-operation units: [`TYPED_OPERATION_SLICE_MS`] after `now_us`, never later than the turn's own `turn_deadline_us`. A lost clock keeps the turn deadline.
+    /// ⏱️ The wall instant a turn stops driving silent typed-operation units: [`TYPED_OPERATION_SLICE_MS`], or the shared nested-step share of what the turn has left when that is more (`semio_framework_trace::scaled_step_budget_us`), after `now_us`, never later than the turn's own `turn_deadline_us`. A lost clock keeps the turn deadline.
     pub fn slice_deadline_us(now_us: Option<u64>, turn_deadline_us: u64) -> u64 {
-        now_us.map_or(turn_deadline_us, |now_us| now_us.saturating_add(TYPED_OPERATION_SLICE_MS.saturating_mul(1_000)).min(turn_deadline_us))
+        now_us.map_or(turn_deadline_us, |now_us| now_us.saturating_add(semio_framework_trace::scaled_step_budget_us(TYPED_OPERATION_SLICE_MS.saturating_mul(1_000), turn_deadline_us.saturating_sub(now_us))).min(turn_deadline_us))
     }
     /// 🛑️ Whether the collected output has reached what one turn may carry. An EMPTY collection
     /// never counts as reached, so a budget declaring zero frames still drives units rather than
@@ -652,9 +651,10 @@ pub fn media_export_handle_into_wire(handle:ArtifactMediaExportHandle)->protocol
 mod slice_deadline_laws {
     use super::{TypedOperationGrant, TYPED_OPERATION_SLICE_MS};
     #[test]
-    fn a_silent_typed_operation_run_is_bounded_by_the_executor_slice_and_never_by_the_whole_turn() {
+    fn a_silent_typed_operation_run_is_bounded_by_the_scaled_slice_and_never_by_the_whole_turn() {
         let slice = TYPED_OPERATION_SLICE_MS * 1_000;
-        assert_eq!(TypedOperationGrant::slice_deadline_us(Some(1_000), 5_000_000), 1_000 + slice);
+        assert_eq!(TypedOperationGrant::slice_deadline_us(Some(1_000), 5_000_000), 1_000 + 4_999_000 / 16);
+        assert_eq!(TypedOperationGrant::slice_deadline_us(Some(1_000), 20_000), 1_000 + slice);
         assert_eq!(TypedOperationGrant::slice_deadline_us(Some(4_999_000), 5_000_000), 5_000_000);
         assert_eq!(TypedOperationGrant::slice_deadline_us(None, 5_000_000), 5_000_000);
         assert_eq!(TypedOperationGrant::slice_deadline_us(Some(u64::MAX), 7), 7);

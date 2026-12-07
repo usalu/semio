@@ -1,0 +1,11 @@
+# Dashboard Task Stop Discoverability
+
+A keyboard launch focuses its output pane as soon as the task enters Pending. The output pane accepts the configured Stop binding immediately, including while the launch is awaiting acknowledgement. The repository dashboard formerly omitted that binding from both the ordinary output footer and the armed prefix footer. An offline launch could incidentally explain its binding through a waiting notice. An online launch had no such notice.
+
+The Rust terminal derives the Stop hint from the same selected task and keymap used by the control action. Pending and Running output now advertise Stop whether the task has keyboard input or the user is navigating the dashboard. The armed prefix uses the short binding. Stopping and Exited hide it. Stop precedes generic controls so it fits in the tested 80-column layout even when a long connection notice reserves footer space. Group stop, ready actions, and the task control protocol retain their existing behavior.
+
+The new vector covers 24 combinations of two languages, four states, and three keyboard modes. Node readline independently decoded both control sequences and agreed with the vector. The Rust law starts an ordinary repository test via the keyboard into an in-memory online link, observes each task state, and exercises the displayed binding against the actual task ID. A prior headless actor passed 126 laws with one ignored in 2.14 seconds, including launcher start, launch delivery, reconnect cancellation, keyboard passthrough, visible elapsed time, the customized keymap, and Open Ready. That actor predates the new hint. A fresh Rust run for the changed source was registered in session 9136 and was still in scheduler admission at the time of this report.
+
+The physical authored source audit passed for macOS ARM64, Linux ARM64, and Windows x64. Each audit measured 218,341 bytes and 3,514 active lines in the seven-file terminal package, and 202,382 bytes and 2,781 active lines in the thirteen-file laws package. These checks cover source limits.
+
+No operator session, terminal service, or enrolled worker was started. This isolates the built-in view and its typed protocol messages. Real worker availability and earlier public terminal qualifications are recorded separately. [Task and fleet qualification](dashboard-task-fleet-public-qualification.md)

@@ -26,8 +26,6 @@ use semio_plugin_decl_app::tool_contract::ToolOwnerWitness;
 use semio_plugin_decl_app::tool_contract::TypedOperationResultLane;
 use serde_json::Value;
 use semio_framework_value::ValueError;
-use semio_plugin_reactor_app::addressed_action_view;
-use semio_plugin_reactor_app::admit_addressed_action_view;
 use semio_plugin_testing_laws::artifact_app_laws;
 use semio_plugin_plugin_program::plugin_runtime;
 use semio_os_kernel as protocol;

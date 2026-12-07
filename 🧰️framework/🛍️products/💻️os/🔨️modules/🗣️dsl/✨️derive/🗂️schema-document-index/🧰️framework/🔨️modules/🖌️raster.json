@@ -1,0 +1,7 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/🖌️raster",
+  "documents": {
+    "urn:semio:framework:raster:svg-video-request:v1": "🧰️framework/🔨️modules/🖌️raster/🎥️video/🖋️svg-export/🧬️schema/🔣️.json"
+  }
+}

@@ -38,6 +38,18 @@
       "value": "fake-1.2.3"
     },
     {
+      "name": "installed-dynamic",
+      "expression": "(await import(\"fake-pkg\")).default.value",
+      "outcome": "ok",
+      "value": "fake-1.2.3"
+    },
+    {
+      "name": "installed-absolute-without-resolution",
+      "expression": "await import(join(root, \"node_modules/fake-pkg/index.js\"))",
+      "outcome": "refused",
+      "code": "import"
+    },
+    {
       "name": "installed-load",
       "expression": "req(\"fake-pkg\").value",
       "outcome": "ok",

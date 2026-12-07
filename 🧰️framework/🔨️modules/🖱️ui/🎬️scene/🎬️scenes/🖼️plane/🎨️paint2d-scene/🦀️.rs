@@ -118,12 +118,35 @@ pub struct Paint2dScene {
     pub editing_options:Paint2dEditingOptions,
     #[serde(skip_serializing_if="Option::is_none")]
     pub selection_cancellation:Option<Paint2dSelectionCancellation>,
+    /// 🎯️ The addressed editing window's default pixel selection merge.
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "read_selection_merge")]
+    pub selection_merge: Option<String>,
+    /// 👁️ `viewer` renders the composite with camera-only interaction; `navigator` links a composite.
     pub view_mode: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub composite_viewport_json: Option<String>,
+    /// 🎯️ The linked Composite window Navigator commands address.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub composite_window_id: Option<String>,
+    /// 📷️ The linked Composite camera used to draw Navigator's viewport outline.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub composite_camera_json: Option<String>,
     /// 🚚️ The spine's lane manifest — see [`Paint2dSceneLane`].
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lanes: Vec<SceneLaneRef>,
+}
+
+fn selection_merge_supported(value: &str) -> bool {
+    matches!(value, "replace" | "add" | "subtract" | "intersect")
+}
+
+fn read_selection_merge<'de, D: serde::Deserializer<'de>>(input: D) -> Result<Option<String>, D::Error> {
+    let value = Option::<String>::deserialize(input)?;
+    if value.as_deref().is_none_or(selection_merge_supported) {
+        Ok(value)
+    } else {
+        Err(serde::de::Error::custom("unsupported pixel selection merge"))
+    }
 }
 
 impl SceneDoc for Paint2dScene {
@@ -248,8 +271,11 @@ impl ToValue for Paint2dScene {
         value_push(&mut entries, "fillTolerance", &self.fill_tolerance);
         value_push(&mut entries,"editingOptions",&self.editing_options);
         value_push_option(&mut entries,"selectionCancellation",&self.selection_cancellation);
+        value_push_option(&mut entries, "selectionMerge", &self.selection_merge);
         value_push(&mut entries, "viewMode", &self.view_mode);
         value_push_option(&mut entries, "compositeViewportJson", &self.composite_viewport_json);
+        value_push_option(&mut entries, "compositeWindowId", &self.composite_window_id);
+        value_push_option(&mut entries, "compositeCameraJson", &self.composite_camera_json);
         value_push_if_nonempty(&mut entries, "lanes", &self.lanes);
         DslValue::Object(entries)
     }
@@ -258,6 +284,10 @@ impl ToValue for Paint2dScene {
 impl FromValue for Paint2dScene {
     fn from_value(value: DslValue) -> Result<Self, ValueError> {
         let entries = value.into_object()?;
+        let selection_merge: Option<String> = value_decode_option(&entries, "selectionMerge")?;
+        if selection_merge.as_deref().is_some_and(|value| !selection_merge_supported(value)) {
+            return Err(editing_error("unsupported pixel selection merge"));
+        }
         Ok(Self {
             document_sync_json: value_decode(&entries, "documentSyncJson")?,
             assets_json: value_decode(&entries, "assetsJson")?,
@@ -275,8 +305,11 @@ impl FromValue for Paint2dScene {
             fill_tolerance: value_decode(&entries, "fillTolerance")?,
             editing_options:value_decode(&entries,"editingOptions")?,
             selection_cancellation:value_decode_option(&entries,"selectionCancellation")?,
+            selection_merge,
             view_mode: value_decode(&entries, "viewMode")?,
             composite_viewport_json: value_decode_option(&entries, "compositeViewportJson")?,
+            composite_window_id: value_decode_option(&entries, "compositeWindowId")?,
+            composite_camera_json: value_decode_option(&entries, "compositeCameraJson")?,
             lanes: value_decode_default(&entries, "lanes", Vec::new)?,
         })
     }

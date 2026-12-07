@@ -2,7 +2,7 @@
 use super::{MountedXlsx, XlsxEditor, mounted_dispatch, mounted_edits, mounted_laws, mounted_load_workbook, mounted_settle, mounted_xlsx};
 use calamine::Reader;
 use semio_plugin::{ArtifactEditor, MountedOwnerPolicyV1, PluginApp, ViewModel, app::TypedOperationResultLane};
-use semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::windows::main::BODY_KEY;
+use semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::activity;
 use semio_ui_locale::{Locale, Terminology};
 use serde_json::{Value, json};
 
@@ -18,9 +18,11 @@ fn cancellation_binding(node: &Value) -> Option<&Value> {
     }
 }
 
-async fn render_worksheet(app: &mut MountedXlsx) -> Value {
-    let source = mounted_laws::render_registered_fixture_app(&mut app.0, BODY_KEY, &ViewModel::new(Locale::En, Terminology::Native), app.1.cx()).await.expect("mounted worksheet render and retirement");
-    serde_json::from_str(&source).expect("mounted worksheet tree")
+async fn render_activity(app: &mut MountedXlsx) -> Value {
+    let view = ViewModel::new(Locale::En, Terminology::Native);
+    let source = mounted_laws::render_registered_fixture_app(&mut app.0, activity::BODY_KEY, &view, app.1.cx())
+        .await.expect("mounted activity render with no worksheet windows");
+    serde_json::from_str(&source).expect("mounted activity tree")
 }
 
 async fn advance_operation(app: &mut MountedXlsx, turns: usize) -> (mounted_laws::TypedOperationFixtureReceipt, bool) {
@@ -73,8 +75,8 @@ async fn registered_array_cancel_preserves_workbook_and_allows_identical_retry()
     }
     let progress = progress.expect("registered array must perform multiple retained progress units");
     assert_eq!(app.0.snapshot().unwrap(), before);
-    let rendered = render_worksheet(&mut app).await;
-    let binding = cancellation_binding(&rendered).expect("worksheet exposes cancellation for the live operation");
+    let rendered = render_activity(&mut app).await;
+    let binding = cancellation_binding(&rendered).expect("the app exposes cancellation for the live operation");
     assert_eq!(binding["action"]["scope"].as_str(), Some(super::create_xlsx_editor().controller_id.as_str()));
     let exact = json!({ "operationId": format!("{:016x}", progress.operation_id), "generation": format!("{:016x}", progress.generation) });
     assert_eq!(binding["args"], exact);
@@ -103,7 +105,7 @@ async fn registered_array_cancel_preserves_workbook_and_allows_identical_retry()
     assert_eq!(app.0.stores.store.outstanding_snapshot_read_count(), outstanding);
     assert_eq!(mounted_edits(&mut app).await, edits);
     assert_eq!(app.0.snapshot().unwrap(), before);
-    assert!(cancellation_binding(&render_worksheet(&mut app).await).is_none());
+    assert!(cancellation_binding(&render_activity(&mut app).await).is_none());
     for _ in 0..case["lateTurns"].as_u64().unwrap() {
         let cx = app.1.cx();
         let grant = cx.retained_grant().restricted_by(mounted_laws::fixture_mounted_policy().preparation);

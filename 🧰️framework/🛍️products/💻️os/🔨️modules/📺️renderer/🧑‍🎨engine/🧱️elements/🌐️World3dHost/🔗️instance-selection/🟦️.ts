@@ -140,9 +140,7 @@ export type LeftoverWorldSelectionOverlayV1 = {
  * INSTANCE that resolved them (wave B9), so one pane arming Brush must never read back in another. */
 const LEFTOVER_WORLD_WINDOW_FIELDS = ["hoveredId", "hoveredDomain", "activeUtility"] as const;
 
-/** 🪟️ Where ONE leftover publication has authority: a single pane, the document's shared fields only,
- * or every pane at once — the last is what a mode-level tool activation is (it clears every window's
- * utility, `🏛️ShellHost`'s `clearAllWindowUtilities`). */
+/** 🪟️ An overlay publication can address one window, shared app fields, or every window in a full replacement. */
 export type LeftoverWorldOverlayScopeV1 = { readonly kind: "window"; readonly windowId: string } | { readonly kind: "document" } | { readonly kind: "allWindows" };
 
 const leftoverWorldOverlayByWindow = new Map<string, LeftoverWorldSelectionOverlayV1>();

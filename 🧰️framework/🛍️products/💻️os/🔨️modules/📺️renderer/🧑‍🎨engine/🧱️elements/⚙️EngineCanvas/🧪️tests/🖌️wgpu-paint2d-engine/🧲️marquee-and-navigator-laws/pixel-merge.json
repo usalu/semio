@@ -1,0 +1,38 @@
+[
+  {
+    "fallback": "add",
+    "shift": false,
+    "subtract": false,
+    "expected": "add"
+  },
+  {
+    "fallback": "subtract",
+    "shift": false,
+    "subtract": false,
+    "expected": "subtract"
+  },
+  {
+    "fallback": "intersect",
+    "shift": false,
+    "subtract": false,
+    "expected": "intersect"
+  },
+  {
+    "fallback": "subtract",
+    "shift": true,
+    "subtract": false,
+    "expected": "add"
+  },
+  {
+    "fallback": "add",
+    "shift": false,
+    "subtract": true,
+    "expected": "subtract"
+  },
+  {
+    "fallback": "replace",
+    "shift": true,
+    "subtract": true,
+    "expected": "intersect"
+  }
+]

@@ -24,7 +24,7 @@ impl<J:InteractiveJob> WorkerJobSource<J>{
   unsafe{self.original.assume_init_drop();}self.present=false;semio_framework_value::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,..Default::default()})),work:1}
  }
 }
-impl<J> Drop for WorkerJobSource<J>{fn drop(&mut self){assert!(std::thread::panicking()||self.is_empty(),"worker job slot abandoned its original carrier");}}
+impl<J> Drop for WorkerJobSource<J>{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.is_empty(),"worker job slot abandoned its original carrier");}}
 
 
 

@@ -25,6 +25,7 @@ type WorkspaceLinksPolicy struct {
 	ReservedNamePattern  string `json:"reservedNamePattern"`
 	Managed              struct {
 		SourceSchema     string `json:"sourceSchema"`
+		ConsumerSchema   string `json:"consumerSchema"`
 		ManagerDirectory string `json:"managerDirectory"`
 		BudgetPolicy     string `json:"budgetPolicy"`
 		NativeSchema     string `json:"nativeSchema"`
@@ -270,7 +271,7 @@ func PrepareWorkspacePackageLinks(ctx context.Context, root string, policy Works
 	if err != nil {
 		return err
 	}
-	if namespace.Kind == "managed" || namespace.Kind == "detached" {
+	if namespace.Kind == "managed" || namespace.Kind == "detached" || namespace.Kind == "drifted" {
 		return ctx.Err()
 	}
 	var manifest struct {

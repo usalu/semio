@@ -1,0 +1,18 @@
+{
+  "title": "Align Raster UI with the Semio Window Model",
+  "emoji": "🖨️",
+  "status": "open",
+  "description": "Align Raster UI with Semio scopes. Tools and cross-window commands are app-wide. Utilities, single-window actions and view options belong to their window. Each window has one content purpose. Preserve and verify all Raster workflows across supported renderers.",
+  "goal": "🎯runningframework🎯runningproducts🎯runningos🎯runnings",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-06 02:29:36",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "3093924cda3538e4d54896214669c2e5bb972271",
+      "prompt": "Align Raster UI with Semio scopes. Tools and cross-window commands are app-wide. Utilities, single-window actions and view options belong to their window. Each window has one content purpose. Preserve and verify all Raster workflows across supported renderers."
+    }
+  ]
+}

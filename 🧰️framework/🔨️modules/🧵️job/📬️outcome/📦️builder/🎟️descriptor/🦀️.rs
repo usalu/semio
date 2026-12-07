@@ -41,7 +41,7 @@ impl<A> OriginalOutcomeDescriptor<A>{
  /// 🔔️ See `README.md`.
  pub fn acknowledge(&mut self,grant:RetainedCloneGrant)->RetainedWorkOutcome{if self.acknowledged{return RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(Default::default())),work:0}}if grant.maximum_items==0||grant.maximum_depth==0{return RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0}}self.acknowledged=true;RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:0,..Default::default()})),work:1}}
 }
-impl<A> Drop for OriginalOutcomeDescriptor<A>{fn drop(&mut self){assert!(std::thread::panicking()||self.acknowledged,"original semantic descriptor requires funded acknowledgement before resumption or closure");}}
+impl<A> Drop for OriginalOutcomeDescriptor<A>{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.acknowledged,"original semantic descriptor requires funded acknowledgement before resumption or closure");}}
 impl<A> OriginalOutcomeView<'_,A>{
  pub fn admission(&self)->&A{match self{Self::Yield{admission}|Self::PreviewReady{admission,..}|Self::CheckpointReady{admission,..}|Self::Complete{admission,..}|Self::Cancelled{admission}|Self::Fault{admission,..}=>admission}}
  pub fn is_terminal(&self)->bool{matches!(self,Self::Complete{..}|Self::Cancelled{..}|Self::Fault{..})}
@@ -62,5 +62,5 @@ impl<A> OriginalOutcomeDescriptorSlot<A>{
   unsafe{self.original.assume_init_drop();}self.present=false;RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:0,..Default::default()})),work:1}
  }
 }
-impl<A> Drop for OriginalOutcomeDescriptorSlot<A>{fn drop(&mut self){assert!(std::thread::panicking()||self.is_empty(),"exclusive worker semantic descriptor requires original paid acknowledgement and removal");}}
+impl<A> Drop for OriginalOutcomeDescriptorSlot<A>{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.is_empty(),"exclusive worker semantic descriptor requires original paid acknowledgement and removal");}}
 

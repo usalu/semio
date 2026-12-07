@@ -1,6 +1,6 @@
 import {cursorResults} from "./verify-mcp-cursor-wire.mjs";
 import {readFileSync} from "node:fs";
-import {join} from "node:path";
+import {dirname,join} from "node:path";
 import {execFileSync} from "node:child_process";
 import {CallToolResultSchema} from "@modelcontextprotocol/sdk/types.js";
 import assert from "node:assert/strict";
@@ -8,6 +8,13 @@ import {Client} from "@modelcontextprotocol/sdk/client/index.js";
 import {StdioClientTransport} from "@modelcontextprotocol/sdk/client/stdio.js";
 
 const [binary, root] = process.argv.slice(2);
+const catalogueRoot = process.env.SEMIO_PROOF_MCP_CATALOGUE_SOURCE ?? root;
+if (catalogueRoot !== root) {
+    const source = JSON.parse(readFileSync(join(catalogueRoot, ".snapshot.json"), "utf8"));
+    const release = JSON.parse(readFileSync(join(dirname(binary), "release-source.json"), "utf8"));
+    assert.equal(source.origin, root);
+    assert.equal(source.digest, release.source);
+}
 const agent = "repo-sdk-" + process.pid;
 let session;
 const client = new Client({name:"repo-sdk-contract", version:"1"});
@@ -44,7 +51,7 @@ try {
     assert(tools.find(t=>t.name==="tools_list").execution.taskSupport==="optional");
     const listing = await client.readResource({uri:"repo://build-surface"});
     const build = JSON.parse(listing.contents[0].text);
-    const owner=join(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp");
+    const owner=join(catalogueRoot,"🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp");
     const vectors=JSON.parse(readFileSync(join(owner,"🧪️tests/🧫️fixtures/🏗️build-surface.json"),"utf8"));
     for(const result of await cursorResults(client,root)){
         assert.equal(result.code,result.expected,JSON.stringify(result));

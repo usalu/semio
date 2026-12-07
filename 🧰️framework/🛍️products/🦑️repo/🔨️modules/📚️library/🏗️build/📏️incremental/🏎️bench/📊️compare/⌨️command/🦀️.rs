@@ -1,6 +1,6 @@
 //! ⌨️ Runs native benchmark comparison against files or the host's bench history.
 
-use super::{build_queries, entrypoint, host_profile, latency, machine_state, run_record::Run, script_runtime, version};
+use super::{build_queries, entrypoint, host_profile, latency, run_record::Run, script_runtime, version};
 use semio_framework_repo_bench_comparison::{self as bench, ReportError, StoredReport};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};

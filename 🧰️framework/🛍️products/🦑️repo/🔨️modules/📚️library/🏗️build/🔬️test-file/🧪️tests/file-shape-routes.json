@@ -1,40 +1,179 @@
 {
-  "shapes": [
-    {"id": "in-source-owned-by-config", "file": "pkg/src/a.ts", "text": "export const a = 1;\nif (import.meta.vitest) {\n  const { it } = import.meta.vitest;\n  it('a', () => {});\n}\n", "owner": "config", "config": "node", "expected": {"runner": "vitest", "environment": "node", "declaration": "vitest-config"}},
-    {"id": "registrar-namespace-import-owned-by-config", "file": "pkg/tests/registrar.ts", "text": "import * as vitestRuntime from \"vitest\";\nexport async function registerTests1(vitest: unknown) {}\nawait registerTests1(vitestRuntime);\n", "owner": "config", "config": "node", "expected": {"runner": "vitest", "environment": "node", "declaration": "vitest-config"}},
-    {"id": "registrar-exports-only-owned-by-config-dom", "file": "pkg/tests/registrar.ts", "text": "export async function registerTests1() {}\n", "owner": "config", "config": "dom", "expected": {"runner": "vitest", "environment": "dom", "declaration": "vitest-config"}},
-    {"id": "named-vitest-import-owned-by-config", "file": "pkg/tests/b.ts", "text": "import { describe, it } from \"vitest\";\n", "owner": "config", "config": "node", "expected": {"runner": "vitest", "environment": "node", "declaration": "vitest-config"}},
-    {"id": "extension-test-named-entry-not-dot-test", "file": "ext/tests/unit/🟦️.ts", "text": "import * as vitestRuntime from \"vitest\";\n", "owner": "config", "config": "node", "expected": {"runner": "vitest", "environment": "node", "declaration": "vitest-config"}},
-    {"id": "bun-import-owned-by-config-stays-bun", "file": "pkg/tests/c.ts", "text": "import { test } from \"bun:test\";\n", "owner": "config", "config": "dom", "expected": {"runner": "bun-test", "environment": "node", "declaration": "bun-test"}},
-    {"id": "no-import-no-config-is-refused", "file": "pkg/src/d.ts", "text": "export const d = 1;\n", "owner": "nobody", "expected": {"refusal": "runner.undeclared"}},
-    {"id": "in-source-no-config-is-refused", "file": "pkg/src/e.ts", "text": "if (import.meta.vitest) { import.meta.vitest.it('e', () => {}); }\n", "owner": "nobody", "expected": {"refusal": "runner.undeclared"}},
-    {"id": "in-source-in-string-is-no-in-source", "file": "pkg/src/f.ts", "text": "export const f = \"import.meta.vitest\";\n", "owner": "nobody", "expected": {"refusal": "runner.undeclared"}}
-  ],
-  "batches": [
-    {
-      "id": "one-refused-file-does-not-hide-the-others",
-      "files": {
-        "pkg/a/🟦️.ts": "import { test } from \"bun:test\";\n",
-        "pkg/b/🟦️.ts": "import * as vitestRuntime from \"vitest\";\n",
-        "pkg/c/🟦️.ts": "export const c = 1;\n",
-        "pkg/d/🟦️.ts": "if (import.meta.vitest) {}\n",
-        "pkg/e/🟦️.ts": "if (import.meta.vitest) {}\n"
-      },
-      "owners": {
-        "pkg/b/🟦️.ts": {"root": "pkg", "config": "vitest.config.ts", "environment": "node"},
-        "pkg/e/🟦️.ts": {"root": "pkg", "config": "vitest.config.ts", "environment": "node"}
-      },
-      "expected": {
-        "routes": [
-          {"file": "pkg/a/🟦️.ts", "mode": "plain", "runner": "bun-test"},
-          {"file": "pkg/b/🟦️.ts", "mode": "vitest", "runner": "vitest"},
-          {"file": "pkg/e/🟦️.ts", "mode": "vitest", "runner": "vitest"}
-        ],
-        "refusals": [
-          {"file": "pkg/c/🟦️.ts", "key": "runner.undeclared"},
-          {"file": "pkg/d/🟦️.ts", "key": "runner.in-source-unowned"}
-        ]
-      }
+ "shapes": [
+  {
+   "id": "in-source-owned-by-config",
+   "file": "pkg/src/a.ts",
+   "text": "export const a = 1;\nif (import.meta.vitest) {\n  const { it } = import.meta.vitest;\n  it('a', () => {});\n}\n",
+   "owner": "config",
+   "config": "node",
+   "expected": {
+    "runner": "vitest",
+    "environment": "node",
+    "declaration": "vitest-config"
+   }
+  },
+  {
+   "id": "registrar-namespace-import-owned-by-config",
+   "file": "pkg/tests/registrar.ts",
+   "text": "import * as vitestRuntime from \"vitest\";\nexport async function registerTests1(vitest: unknown) {}\nawait registerTests1(vitestRuntime);\n",
+   "owner": "config",
+   "config": "node",
+   "expected": {
+    "runner": "vitest",
+    "environment": "node",
+    "declaration": "vitest-config"
+   }
+  },
+  {
+   "id": "registrar-exports-only-owned-by-config-dom",
+   "file": "pkg/tests/registrar.ts",
+   "text": "export async function registerTests1() {}\n",
+   "owner": "config",
+   "config": "dom",
+   "expected": {
+    "runner": "vitest",
+    "environment": "dom",
+    "declaration": "vitest-config"
+   }
+  },
+  {
+   "id": "named-vitest-import-owned-by-config",
+   "file": "pkg/tests/b.ts",
+   "text": "import { describe, it } from \"vitest\";\n",
+   "owner": "config",
+   "config": "node",
+   "expected": {
+    "runner": "vitest",
+    "environment": "node",
+    "declaration": "vitest-config"
+   }
+  },
+  {
+   "id": "extension-test-named-entry-not-dot-test",
+   "file": "ext/tests/unit/🟦️.ts",
+   "text": "import * as vitestRuntime from \"vitest\";\n",
+   "owner": "config",
+   "config": "node",
+   "expected": {
+    "runner": "vitest",
+    "environment": "node",
+    "declaration": "vitest-config"
+   }
+  },
+  {
+   "id": "bun-import-owned-by-config-stays-bun",
+   "file": "pkg/tests/c.ts",
+   "text": "import { test } from \"bun:test\";\n",
+   "owner": "config",
+   "config": "dom",
+   "expected": {
+    "runner": "bun-test",
+    "environment": "node",
+    "declaration": "bun-test"
+   }
+  },
+  {
+   "id": "no-import-no-config-is-refused",
+   "file": "pkg/src/d.ts",
+   "text": "export const d = 1;\n",
+   "owner": "nobody",
+   "expected": {
+    "refusal": "runner.undeclared"
+   }
+  },
+  {
+   "id": "in-source-no-config-is-refused",
+   "file": "pkg/src/e.ts",
+   "text": "if (import.meta.vitest) { import.meta.vitest.it('e', () => {}); }\n",
+   "owner": "nobody",
+   "expected": {
+    "refusal": "runner.undeclared"
+   }
+  },
+  {
+   "id": "in-source-in-string-is-no-in-source",
+   "file": "pkg/src/f.ts",
+   "text": "export const f = \"import.meta.vitest\";\n",
+   "owner": "nobody",
+   "expected": {
+    "refusal": "runner.undeclared"
+   }
+  }
+ ],
+ "batches": [
+  {
+   "id": "one-refused-file-does-not-hide-the-others",
+   "files": {
+    "pkg/a/🟦️.ts": "import { test } from \"bun:test\";\n",
+    "pkg/b/🟦️.ts": "import * as vitestRuntime from \"vitest\";\n",
+    "pkg/c/🟦️.ts": "export const c = 1;\n",
+    "pkg/d/🟦️.ts": "if (import.meta.vitest) {}\n",
+    "pkg/e/🟦️.ts": "if (import.meta.vitest) {}\n"
+   },
+   "owners": {
+    "pkg/b/🟦️.ts": {
+     "root": "pkg",
+     "config": "vitest.config.ts",
+     "environment": "node"
+    },
+    "pkg/e/🟦️.ts": {
+     "root": "pkg",
+     "config": "vitest.config.ts",
+     "environment": "node"
     }
-  ]
+   },
+   "expected": {
+    "routes": [
+     {
+      "file": "pkg/a/🟦️.ts",
+      "mode": "plain",
+      "runner": "bun-test"
+     },
+     {
+      "file": "pkg/b/🟦️.ts",
+      "mode": "vitest",
+      "runner": "vitest"
+     },
+     {
+      "file": "pkg/e/🟦️.ts",
+      "mode": "vitest",
+      "runner": "vitest"
+     }
+    ],
+    "refusals": [
+     {
+      "file": "pkg/c/🟦️.ts",
+      "key": "runner.undeclared"
+     },
+     {
+      "file": "pkg/d/🟦️.ts",
+      "key": "runner.in-source-unowned"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a-rust-module-in-a-bun-suite-tree-is-never-a-suite-route",
+   "files": {
+    "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs": "pub fn x() {}\n",
+    "pkg/a/🟦️.ts": "import { test } from \"bun:test\";\n"
+   },
+   "owners": {},
+   "expected": {
+    "routes": [
+     {
+      "file": "pkg/a/🟦️.ts",
+      "mode": "plain",
+      "runner": "bun-test"
+     }
+    ],
+    "refusals": [
+     {
+      "file": "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs",
+      "key": "runner.cargo-manifest"
+     }
+    ]
+   }
+  }
+ ]
 }

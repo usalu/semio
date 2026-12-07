@@ -44,7 +44,7 @@ fn store_attaches_without_overwriting_capability_or_open_event() {
     assert_eq!(reattached["anchors"], json!([{"pid":23,"started":""},{"pid":24,"started":""}]));
     assert_eq!(reattached["capability"], record["capability"]);
     assert_eq!(reattached["budget"]["weight"], 4);
-    assert_eq!(attach(&registry, &format!("{tree}.{id}"), 3000, None), Some(reattached));
+    assert_eq!(attach(&registry, &format!("{tree}.{id}"), 3000, None).as_ref(), Some(&reattached));
     assert_eq!(attach(&registry, &format!("{tree}.{id}"), 3000, Some("someone-else")), None);
     assert!(attach(&registry, &format!("{tree}.{id}"), 3000, reattached["agent"]["id"].as_str()).is_some());
     assert_eq!(fs::read_to_string(registry.join(tree).join("ledger.jsonl")).unwrap().lines().count(), 1);

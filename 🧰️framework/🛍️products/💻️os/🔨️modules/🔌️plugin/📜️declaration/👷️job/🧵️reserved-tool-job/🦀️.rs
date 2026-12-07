@@ -116,6 +116,7 @@ pub struct ArtifactReservedToolJobRequest<A: ArtifactApp> {
     /// 🧾️ Exact immutable store authority for retained reserved-route source traversal.
     pub snapshot_read: store::os_store::snapshot_read::SnapshotRead<A::Snapshot>,
     pub config: std::sync::Arc<A::Config>,
+    pub window_config: Option<semio_plugin_window_config::WindowConfigAuthority>,
     pub history: std::sync::Arc<HistoryView>,
     /// 🧩️ The parent's composed children, the same view `ArtifactView` hands the synchronous
     /// `A::import_media`. A composing app's LIVE scene is its children, not its own snapshot

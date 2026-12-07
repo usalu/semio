@@ -1,0 +1,18 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/🔲️pixels",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/pixels/compositing.json": "🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/pixels/compositing/frames.json": "🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/📐️frames/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/pixels/compositing/frames/components.json": "🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/📐️frames/🧬️schema/🎛️components.json",
+    "https://json.schemas.assets.semio-tech.com/framework/pixels/compositing/layers.json": "🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/🗂️layers/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/pixels/editing.json": "🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/pixels/selection/component.json": "🧰️framework/🔨️modules/🔲️pixels/🎯️selection/🧬️schema/🔣️.json",
+    "https://semio.tech/framework/pixels/affine-sampling": "🧰️framework/🔨️modules/🔲️pixels/🎨️sampling/↗️affine/🧬️schema/🔣️.json",
+    "https://semio.tech/framework/pixels/image-decoding": "🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧬️schema/🔣️.json",
+    "https://semio.tech/framework/pixels/jpeg/decode": "🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🧬️schema/🔣️.json",
+    "https://semio.tech/framework/pixels/png-decoding": "🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🧬️schema/🔣️.json",
+    "https://semio.tech/framework/pixels/retained-leaf-close": "🧰️framework/🔨️modules/🔲️pixels/♻️retirement/🧬️schema/🔣️.json",
+    "schema://framework/pixels/FloodRegionTurn": "🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🧬️schema/🔣️.json"
+  }
+}

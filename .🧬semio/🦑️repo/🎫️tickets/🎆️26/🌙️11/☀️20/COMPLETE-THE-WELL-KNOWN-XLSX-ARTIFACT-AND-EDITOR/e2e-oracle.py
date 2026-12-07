@@ -8,6 +8,8 @@ import re
 import sys
 import tempfile
 import zipfile
+from pathlib import Path
+from xml.etree import ElementTree
 
 import openpyxl
 
@@ -15,13 +17,14 @@ import openpyxl
 STRICT = {"http://purl.oclc.org/ooxml/spreadsheetml/main": "http://schemas.openxmlformats.org/spreadsheetml/2006/main", "http://purl.oclc.org/ooxml/officeDocument/relationships": "http://schemas.openxmlformats.org/officeDocument/2006/relationships", "http://purl.oclc.org/ooxml/officeDocument/relationships/": "http://schemas.openxmlformats.org/officeDocument/2006/relationships/"}
 
 
-def transitional_copy(path):
+def transitional_copy(path, scratch):
     """Third-party readers do not read ISO Strict namespaces: rewrites them into a Transitional temporary copy and reports whether the source was Strict."""
     with zipfile.ZipFile(path) as source:
-        strict = "purl.oclc.org" in source.read("xl/workbook.xml").decode()
+        workbook = ElementTree.fromstring(source.read("xl/workbook.xml"))
+        strict = workbook.tag == "{http://purl.oclc.org/ooxml/spreadsheetml/main}workbook"
         if not strict:
             return path, False
-        copy = tempfile.NamedTemporaryFile(suffix=".xlsx", delete=False).name
+        copy = Path(scratch) / "transitional.xlsx"
         with zipfile.ZipFile(copy, "w", zipfile.ZIP_DEFLATED) as target:
             for item in source.infolist():
                 data = source.read(item.filename)
@@ -84,12 +87,13 @@ def recalculate(path):
 
 if __name__ == "__main__":
     original = sys.argv[1]
-    path, strict = transitional_copy(original)
-    result = describe(path)
-    result["strict"] = strict
-    result["sheetXml"] = sheet_xml(original)
-    try:
-        result["recalculated"] = recalculate(path)
-    except Exception as error:
-        result["recalculated"] = {"error": repr(error)[:300]}
-    print(json.dumps(result, default=str))
+    with tempfile.TemporaryDirectory(prefix="oracle-", dir=Path(original).resolve().parent) as scratch:
+        path, strict = transitional_copy(original, scratch)
+        result = describe(path)
+        result["strict"] = strict
+        result["sheetXml"] = sheet_xml(original)
+        try:
+            result["recalculated"] = recalculate(path)
+        except Exception as error:
+            result["recalculated"] = {"error": repr(error)[:300]}
+        print(json.dumps(result, default=str))

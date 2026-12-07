@@ -5,7 +5,7 @@ use super::*;
 //#region ⚙️Scene
 pub static LAYOUT_SANS: &[u8] = include_bytes!("../../../../../../../../../../../../../🧰️framework/🔨️modules/🖼️canvas/🖼️assets/🔤️MapLabelSans.ttf");
 
-pub(super) static TEXT_FONTS: OnceLock<TextFontSet<'static>> = OnceLock::new();
+pub static TEXT_FONTS: OnceLock<TextFontSet<'static>> = OnceLock::new();
 
 /// 🚫️ Why a host's built-in text fonts were refused by [`install_text_fonts`] and its doors.
 #[derive(Debug)]

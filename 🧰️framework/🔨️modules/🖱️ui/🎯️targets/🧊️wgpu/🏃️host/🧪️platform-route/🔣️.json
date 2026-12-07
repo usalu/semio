@@ -1,0 +1,10 @@
+[
+  {"platform":"windows","registered":false,"resident":false,"read":false},
+  {"platform":"windows","registered":true,"resident":false,"read":true},
+  {"platform":"windows","registered":false,"resident":true,"read":true},
+  {"platform":"macos","registered":false,"resident":false,"read":false},
+  {"platform":"macos","registered":true,"resident":false,"read":true},
+  {"platform":"macos","registered":false,"resident":true,"read":true},
+  {"platform":"linux","registered":false,"resident":false,"read":false},
+  {"platform":"linux","registered":true,"resident":true,"read":false}
+]

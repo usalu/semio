@@ -1,0 +1,8 @@
+[
+  {"name":"empty","chunks":[""],"limit":0,"valid":true},
+  {"name":"ascii-boundary","chunks":["61626364"],"limit":4,"valid":true},
+  {"name":"split-utf8","chunks":["e282","ac"],"limit":3,"valid":true},
+  {"name":"oversize","chunks":["6162636465"],"limit":4,"valid":false},
+  {"name":"invalid-utf8","chunks":["c080"],"limit":4,"valid":false},
+  {"name":"unfinished-utf8","chunks":["e282"],"limit":4,"valid":false}
+]

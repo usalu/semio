@@ -219,7 +219,7 @@ fn receive(
     let ledger = control.ledger_identity();
     let identity = control.retirement_recipient_identity();
     let (mut receiver, _) = semio_framework_pack_json::OriginalJsonReceiving::<DrawingMutation>::admit(
-        projection, issuer, b"op", |m| m, control, GRANT,
+        projection, issuer, b"op", |m| m, semio_framework_pack_json::JsonInputPolicy::Canonical, control, GRANT,
     ).map_err(|(error, _)| error).unwrap();
 
     let mut acknowledged = false;

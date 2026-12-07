@@ -1,0 +1,15 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/🎒️pack",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/pack/intrinsic/retained/schema.json": "🧰️framework/🔨️modules/🎒️pack/🌱️intrinsic/🎮️retained/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/pack/value/encode/borrowed/cursor/schema.json": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/pack/value/schema.json": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧬️schema/🔣️.json",
+    "https://schemas.semio.tech/json/member-policy/v1": "🧰️framework/🔨️modules/🎒️pack/🔤️json/🧬️schema/🧩️members/🔣️.json",
+    "https://semio.dev/framework/pack/error/cause/kind": "🧰️framework/🔨️modules/🎒️pack/⚠️error/🧬️schema/🧭️cause/🪪️kind/🔣️.json",
+    "semio.pack.original-value-stack-storage": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🎟️storage/🧬️schema/🔣️.json",
+    "semio.pack.value.tooling-boundary.v1": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🧭️tooling/🧬️schema/🔣️.json",
+    "semio:framework:pack:json:read-source-capabilities:v1": "🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧪️testing/📥️invocation/🧬️schema/🔣️.json",
+    "semio:framework:pack:original-record-receiving": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🧬️schema/🔣️.json"
+  }
+}

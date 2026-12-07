@@ -1,0 +1,30 @@
+[
+  {
+    "name": "unreadable registry skips collection",
+    "initial": null,
+    "afterPin": [],
+    "pins": 0
+  },
+  {
+    "name": "consumer already binds generation",
+    "initial": [
+      "candidate"
+    ],
+    "afterPin": [],
+    "pins": 0
+  },
+  {
+    "name": "consumer binds while the pin is acquired",
+    "initial": [],
+    "afterPin": [
+      "candidate"
+    ],
+    "pins": 1
+  },
+  {
+    "name": "registry becomes unreadable while the pin is acquired",
+    "initial": [],
+    "afterPin": null,
+    "pins": 1
+  }
+]

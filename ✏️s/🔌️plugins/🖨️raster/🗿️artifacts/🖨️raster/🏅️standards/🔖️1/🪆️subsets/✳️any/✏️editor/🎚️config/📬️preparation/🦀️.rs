@@ -54,8 +54,6 @@ impl ConfigApplyMutation<RasterConfig> for RasterConfigMutation {
             Self::SetFilterOptions(edit)=>{swap(&mut edit.filter,&mut post.filter_kind);swap(&mut edit.amount,&mut post.filter_amount);},
             Self::SetImageGrid(grid)=>swap(grid,&mut post.image_grid),
             Self::SetPixelSelection(edit)=>swap(&mut edit.selection,&mut post.pixel_selection),
-            Self::SetCompositeViewport(edit)=>swap(&mut edit.viewport,&mut post.composite_viewport),
-            Self::SetCamera(edit)=>swap(&mut edit.camera,&mut post.camera),
         }
         Ok(self)
     }

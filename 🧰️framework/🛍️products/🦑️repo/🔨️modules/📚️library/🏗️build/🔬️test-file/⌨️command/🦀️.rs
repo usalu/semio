@@ -39,6 +39,11 @@ const SUITE_SCHEMA_PATH: &str = "🧰️framework/🔨️modules/🏃️process/
 const SUITE_SCHEMA: &str = include_str!("../../../../../../../🔨️modules/🏃️process/🧪️testing/🗂️suites/🧬️schema/🔣️.json");
 const MAXIMUM_METADATA: u64 = 256 * 1024;
 static POLICY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(POLICY_SOURCE).expect("test-file policy"));
+/// 🦀 Supplies the authored Cargo ingress prefix to the execution owner.
+pub fn cargo_test_ingress_arguments() -> impl Iterator<Item = &'static str> {
+    POLICY["native"]["cargo"]["arguments"].as_array().expect("authored Cargo ingress")
+        .iter().map(|value| value.as_str().expect("authored Cargo argument"))
+}
 static TEXTS: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(TEXT_SOURCE).expect("test-file language"));
 static TABLE: LazyLock<Option<OwnedJsonSchemaValidator>> = LazyLock::new(|| {
     let mut schema: Value = serde_json::from_str(SUITE_SCHEMA).ok()?;
@@ -488,6 +493,10 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
         return Some(Outcome::EmptyRun { output: empty_run(options.bail, options.json, language)?, notices: std::mem::take(notices), json: options.json });
     }
     let mut rejected = false;
+    let mut refuse_file = |message| {
+        notices.push(message);
+        rejected = true;
+    };
     let mut declared_files = HashSet::new();
     let mut suite_planner = suites::Planner::new(root, &workspace, cancelled);
     let mut cargo_evidence = runner::workspace::Evidence::default();
@@ -500,7 +509,8 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
         }
         if is_oracle(&file) {
             let Some(owner) = oracle_owner(&file, |path| metadata(&workspace, path, cancelled))? else {
-                return Some(Outcome::Refused(text(language, "oracle.orphan", &[("file", &file)])));
+                refuse_file(text(language, "oracle.orphan", &[("file", &file)]));
+                continue;
             };
             if declared_files.insert(owner.clone()) {
                 let runner = oracle["runner"].as_str()?;
@@ -525,10 +535,10 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
         }) {
             match table_ownership(table, module) {
                 TableOwnership::Helper => {
-                    notices.push(text(language, "file.helper", &[("file", &file), ("table", owner["id"].as_str()?)]));
-                    rejected = true;
+                    refuse_file(text(language, "file.helper", &[("file", &file), ("table", owner["id"].as_str()?)]));
                     continue;
                 }
+                TableOwnership::Suite(_) if file.ends_with(".rs") || file.ends_with(".go") => {}
                 TableOwnership::Suite(rows) => {
                     let source = metadata(&workspace, &file, cancelled)??;
                     output.files.extend(suite_planner.plan(&file, module, &source, owner, &rows)?.into_iter().map(PlannedRoute::Suite));
@@ -571,20 +581,23 @@ fn plan(root:&Path,cwd:&Path,args:&[String],language:&str,cancelled:&dyn Fn()->b
             }));
             continue;
         }
-        let unresolved=|reason|Some(Outcome::Refused(text(language,reason,&[("file",&file)])));
+        let unresolved = |reason| text(language, reason, &[("file", &file)]);
         let mut read=|name:&str|metadata(&workspace,name,cancelled);
         let (mode,runner,preparation,selection)=if file.ends_with(".go"){
-            let Some(selection)=runner::go(&file,POLICY["native"]["go"]["manifest"].as_str()?,&mut read)? else {return unresolved("runner.go-module");};
+            let Some(selection)=runner::go(&file,POLICY["native"]["go"]["manifest"].as_str()?,&mut read)? else {refuse_file(unresolved("runner.go-module")); continue;};
             ("go","go-test",None,selection)
         }else if file.ends_with(".rs"){
             let rules=&POLICY["native"]["cargo"];
-            if rules["uncompiled"].as_array()?.iter().any(|path|path==&file) {return unresolved("runner.cargo-uncompiled");}
+            if rules["uncompiled"].as_array()?.iter().any(|path|path==&file) {refuse_file(unresolved("runner.cargo-uncompiled")); continue;}
             let selection = match runner::cargo(&file,rules,&mut read,&|path| fs::symlink_metadata(root.join(path)).is_err_and(|e| e.kind()==std::io::ErrorKind::NotFound),cancelled) {
                 Some(Some(selection)) => selection,
-                Some(None) => return unresolved("runner.cargo-manifest"),
+                Some(None) => { refuse_file(unresolved("runner.cargo-manifest")); continue; }
                 None => match cargo_evidence.select(&file,rules,&mut read,&mut |path| cargo_directory(&workspace,path,cancelled),cancelled)? {
                     runner::workspace::Ownership::Selected(selection) => selection,
-                    runner::workspace::Ownership::Refused { code, targets } => return Some(Outcome::Refused(text(language,code,&[("file",&file),("targets",&targets)]))),
+                    runner::workspace::Ownership::Refused { code, targets } => {
+                        refuse_file(text(language,code,&[("file",&file),("targets",&targets)]));
+                        continue;
+                    }
                 },
             };
             ("cargo","cargo-test",rules["maximumFundedMs"].as_u64(),selection)

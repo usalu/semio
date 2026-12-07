@@ -35,8 +35,37 @@ export function useAppCatalogue(): AppCatalogue {
  * host can't otherwise tell which pane it is; provided per-pane around each `<InterpretedUiNode>` call. */
 export const WindowInstanceIdContext = createContext<string | null>(null);
 
-/** 🎚️ The shell utility register scoped to the owning window's surface, including explicit deactivation. */
-export const WindowActiveUtilityContext = createContext<Readonly<{ surfaceId: string; utilityId: string | null | undefined }> | null>(null);
+/** 🧮️ One versioned register's value as an input surface reads it: the register's value and generation, how many inputs were ever submitted against it, and whether any of them is still unsettled. */
+export type ActiveInputReadV1<T> = Readonly<{ value: T; generation: number; revision: number; pending: boolean }>;
+
+/** 🗃️ Any register cell whose committed value an input gate reads. */
+export type ActiveInputCellV1<T> = { read(): { readonly value: T; readonly generation: number } };
+
+const activeInputs = new WeakMap<object, { revision: number; open: number }>();
+
+/** 🚪️ Opens one submitted input against `cell` and answers its idempotent settle: the cell reads pending until every opened input settled; see {@link readActiveInput}. */
+export function beginActiveInput<T>(cell: ActiveInputCellV1<T>): () => void {
+  const entry = activeInputs.get(cell) ?? { revision: 0, open: 0 };
+  activeInputs.set(cell, entry);
+  entry.revision += 1;
+  entry.open += 1;
+  let settled = false;
+  return () => {
+    if (settled) return;
+    settled = true;
+    entry.open -= 1;
+  };
+}
+
+/** 🔭️ Reads `cell` together with its submitted-input revision and whether an input opened by {@link beginActiveInput} is still unsettled. */
+export function readActiveInput<T>(cell: ActiveInputCellV1<T>): ActiveInputReadV1<T> {
+  const { value, generation } = cell.read();
+  const entry = activeInputs.get(cell);
+  return { value, generation, revision: entry?.revision ?? 0, pending: (entry?.open ?? 0) > 0 };
+}
+
+/** 🎚️ The shell utility register scoped to the owning window's surface, including explicit deactivation, plus the gated reads of the window's utility and tool registers. */
+export const WindowActiveUtilityContext = createContext<Readonly<{ surfaceId: string; utilityId: string | null | undefined; read?: () => ActiveInputReadV1<string | null>; readTool?: () => ActiveInputReadV1<string | null> }> | null>(null);
 
 export function parseSceneJsonField<T>(encoded: string): T {
   if (encoded.startsWith("pk:")) return decodeScenePackField(encoded) as T;

@@ -15,6 +15,7 @@ const direct=process.env.SEMIO_PROOF_AUTHORED_DIRECT==="1";
 const projectQuery=process.env.SEMIO_PROOF_AUTHORED_PROJECT==="1";
 if(direct&&projectQuery)throw Error("Ordinary project fixture requires the normal public build entry");
 const language=process.env.SEMIO_PROOF_AUTHORED_LANGUAGE==="de"?"de":"en";
+const warm=process.env.SEMIO_PROOF_WARM_INPUTS;
 const asJson=(value:unknown)=>JSON.stringify(value);
 
 test(projectQuery?"public fresh project infers the declared owner":"public fresh selected Inputs infer authored targets and physical dependencies",async()=>{
@@ -103,11 +104,21 @@ test(projectQuery?"public fresh project infers the declared owner":"public fresh
  const query=Bun.spawn([gate,"--repo",root,"--lang="+language,"--tool=semio",...request],{
   cwd:root,env:environment,stdout:"pipe",stderr:"pipe",
  });
- const timer=setTimeout(()=>query.kill("SIGTERM"),direct?45000:115000);
+ const timer=setTimeout(()=>query.kill("SIGTERM"),direct?45000:warm!==undefined?175000:115000);
  try{
   const diagnostic=async()=>{let content="";for await(const text of query.stderr.pipeThrough(new TextDecoderStream())){process.stderr.write(text);content+=text;}return content;};
   const [code,stdout,stderr]=await Promise.all([query.exited,query.stdout.text(),diagnostic()]);
   const queryFinished=performance.now();
+  if(code!==precision.status){
+   const {hostEndpointsV1}=await from("🏗️build/🏡️resident/📨️protocol/📍️endpoint/🏠️host/🟨️.mjs");
+   const {directory}=hostEndpointsV1("0".repeat(64),environment,process.platform,undefined,root);
+   const {readdir}=await import("node:fs/promises");
+   const names:string[]=await readdir(directory).catch(()=>[]);
+   for(const name of names.filter(name=>/^host-[0-9a-f]{12}\.log$/u.test(name))){
+    const log=Bun.file(join(directory,name)),tail=await log.slice(Math.max(0,log.size-32768)).text();
+    console.error(asJson({failedHost:name,tail}));
+   }
+  }
   expect(code,stderr).toBe(precision.status);
   if(precision.status!==0){
    expect(stdout).toBe("");
@@ -133,6 +144,7 @@ test(projectQuery?"public fresh project infers the declared owner":"public fresh
    expect(stdout).not.toContain((mutated?"fresh-lib":"fresh-alt")+"/index.ts");
   }
   let proofLog=stderr;
+  let hostLogPath:string|undefined;
   if(!direct){
    const status=Bun.spawn([gate,"--repo",root,"--lang="+language,"service","host","status","--json"],{
     cwd:root,env:environment,stdout:"pipe",stderr:"pipe",signal:AbortSignal.timeout(10000),
@@ -141,11 +153,118 @@ test(projectQuery?"public fresh project infers the declared owner":"public fresh
    expect(statusCode,notes).toBe(0);
    const {identity}=JSON.parse(report);
    expect(identity.root).toBe(root);
-   proofLog+=await readFile(identity.log,"utf8");
+   hostLogPath=identity.log;
+   const hostLog=await readFile(identity.log,"utf8");
+   proofLog+=hostLog;
+   console.log(asJson({coldHostPid:identity.pid,hostLogBytes:Buffer.byteLength(hostLog),
+    authoredPhases:[...new Set(proofLog.match(/graph[.]native-authored-owner[.][a-z-]+/gu)??[])],
+    relatedDiagnostics:hostLog.split("\n").filter(line=>/authored.owner|failed|fallback|refused/iu.test(line)).slice(-20).map(line=>line.slice(0,350))}));
+  }
+  if(warm!==undefined&&!direct&&!projectQuery){
+   const {readdir}=await import("node:fs/promises");
+   const snapshots=[];
+   for(const relative of await readdir(runtime,{recursive:true})){
+    if(!/(?:^|[/\\])plans-[^/\\]+[/\\][a-f0-9]{64}\.json$/u.test(relative))continue;
+    const value=JSON.parse(await readFile(join(runtime,relative),"utf8"));
+    if(value.graph?.admission?.selection)snapshots.push({name:relative,selected:value.graph.admission.selection,
+     generationPin:typeof value.generationPin==="string",projects:Object.keys(value.graph.projects??{}).length});
+   }
+   console.log(asJson({selectedHandoff:snapshots}));
+   const compare=async(binary:string,locale:string,policy:"current"|"default",selected:boolean)=>{
+    const args=["inputs","fresh-app:build",...(policy==="current"?["--graph-policy=current"]:[])];
+    const logStart=hostLogPath===undefined?0:(await stat(hostLogPath)).size;
+    const start=performance.now();
+    const child=Bun.spawn([binary,"--repo",root,"--lang="+locale,"--tool=semio",...args],{
+     cwd:root,env:{...environment,SEMIO_REPO_BINARY:binary},stdout:"pipe",stderr:"pipe",signal:AbortSignal.timeout(warm==="baseline"?55000:85000),
+    });
+    const [exit,document,notes]=await Promise.all([child.exited,child.stdout.text(),child.stderr.text()]);
+    const elapsedMs=performance.now()-start;
+    const phases=notes.split("\n").filter(line=>/^\d+\t/u.test(line));
+    const hostDelta=hostLogPath===undefined?"":await Bun.file(hostLogPath).slice(logStart).text();
+    const hostTrace=hostDelta.split("\n").filter(Boolean).slice(-80).map(line=>line.slice(0,400));
+    const progress=notes.split("\n").filter(line=>line && !/^#|^\d+\t/u.test(line)).slice(-50);
+    console.log(asJson({warmInputs:policy,actor:binary,language:locale,selected,exit,elapsedMs,hostTrace,progress,stdoutBytes:Buffer.byteLength(document),
+     sha256:new Bun.CryptoHasher("sha256").update(document).digest("hex"),phases}));
+    expect(exit,notes).toBe(0);
+    expect(document).toBe(stdout);
+    expect(notes).toContain("door.runtime");
+    expect(notes.includes("inputs.resident-slice.served"),notes).toBe(selected);
+    if(selected){
+     expect(notes).toContain("graph.native-resident-inputs");
+     expect(notes).not.toContain("source.materialize.native");
+    }
+   };
+   if(warm==="paired"){
+    const predecessor=process.env.SEMIO_PROOF_WARM_INPUTS_PREDECESSOR;
+    if(!predecessor)throw Error("Exact retained Inputs comparator required");
+    expect(snapshots.some(row=>row.selected.kind==="tasks"&&row.selected.tasks?.length===1)).toBe(true);
+    await compare(predecessor,"en","current",false);
+    await compare(gate,"en","current",true);
+    await compare(gate,"de","current",true);
+    await compare(predecessor,"de","current",false);
+   }else if(warm==="candidate"){
+    await compare(gate,"en","current",true);
+    await compare(gate,"de","current",true);
+   }else{
+    await compare(gate,language,"current",false);
+    await compare(gate,language,"default",false);
+   }
+   if(warm==="paired"||warm==="candidate"){
+    expect(stderr).not.toContain("inputs.resident-slice.served");
+    const interrupted=Bun.spawn([gate,"--repo",root,"--lang=en","--tool=semio","inputs","fresh-app:build","--graph-policy=current"],{
+     cwd:root,env:environment,stdout:"pipe",stderr:"pipe",signal:AbortSignal.timeout(20000),
+    });
+    let signalAt:number|undefined;
+    const observeInterrupt=async()=>{
+     let notes="";
+     for await(const text of interrupted.stderr.pipeThrough(new TextDecoderStream())){
+      notes+=text;
+      if(signalAt===undefined&&(notes.includes("Checking the imports of the command implementation")||notes.includes("Command implementation unchanged since the last complete import check."))){
+       signalAt=performance.now();
+       interrupted.kill("SIGINT");
+      }
+     }
+     return notes;
+    };
+    const [exit,document,notes]=await Promise.all([interrupted.exited,interrupted.stdout.text(),observeInterrupt()]);
+    expect(signalAt,notes).toBeDefined();
+    expect(exit,notes).toBe(130);
+    expect(document).toBe("");
+    expect(notes).not.toContain("inputs.resident-slice.served");
+    console.log(asJson({cancelledInputs:true,exit,durationMs:performance.now()-signalAt!}));
+
+    const sdk=join(process.env.SEMIO_PROOF_AUTHORED_TOOL_CHECKOUT!,"node_modules/@modelcontextprotocol/sdk");
+    const [{Client},{StdioClientTransport}]=await Promise.all([
+     import(pathToFileURL(join(sdk,"dist/esm/client/index.js")).href),
+     import(pathToFileURL(join(sdk,"dist/esm/client/stdio.js")).href),
+    ]);
+    const client=new Client({name:"resident-selected-inputs-proof",version:"1"});
+    let session:string|undefined;
+    try{
+     await client.connect(new StdioClientTransport({command:gate,args:["mcp","codex","--repo",root],cwd:root,
+      env:{...environment,SEMIO_BUILD_GRAPH_POLICY:"current"}}));
+     const answer=await client.callTool({name:"inputs",arguments:{target:"fresh-app:build",agent:"resident-selected-inputs",language:"de",tool:"semio"}},undefined,{timeout:65000});
+     const body=answer.structuredContent;
+     session=body?.agent?.session;
+     expect(body?.ok,asJson(body)).toBe(true);
+     expect(body?.data).toEqual(output);
+     expect(body?.stderr).toContain("inputs.resident-slice.served");
+     expect(body?.stderr).not.toContain("source.materialize.native");
+     console.log(asJson({mcp:"inputs",language:"de",durationMs:body?.durationMs}));
+    }finally{
+     await client.close();
+     if(session){
+      const ended=Bun.spawnSync([gate,"--repo",root,"--lang=en","session","close",session,"--json"],{
+       cwd:root,env:environment,stdout:"pipe",stderr:"pipe",timeout:15000,
+      });
+      expect(ended.exitCode,ended.stderr.toString()).toBe(0);
+     }
+    }
+   }
   }
   expect(proofLog.includes("graph.native-authored-owner.targets")).toBe(native);
   expect(proofLog.includes("graph.native-authored-owner.imports")).toBe(native);
   if(native)expect(proofLog).toContain("fresh-app");
   console.log(asJson({language,native,direct,precision:precision.mode,mutation:proof,elapsedMs:performance.now()-started,fixtureSetupMs:queryStarted-started,queryMs:queryFinished-queryStarted,verificationMs:performance.now()-queryFinished,stdout}));
  }finally{clearTimeout(timer);if(query.exitCode===null){query.kill();await query.exited;}}
-},130000);
+},warm==="paired"?480000:warm==="candidate"?340000:warm==="baseline"?295000:130000);

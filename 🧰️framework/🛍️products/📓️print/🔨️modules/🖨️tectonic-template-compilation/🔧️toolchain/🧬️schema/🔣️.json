@@ -5,6 +5,41 @@
   "description": "Pinned tectonic release downloaded per platform.",
   "$ref": "#/$defs/PrintToolchainManifest",
   "$defs": {
+    "VerificationCustody": {
+      "const": {
+        "version":1,
+        "environment":"SEMIO_PRINT_VERIFY_CUSTODY",
+        "prefix":"semio.print.verify.custody ",
+        "ready":"ready",
+        "release":"release",
+        "settled":"settled",
+        "maximumLineBytes":16384,
+        "tokenCharacters":32,
+        "maximumElapsedMilliseconds":1800000,
+        "probeArgument":"--version",
+        "versionPrefix":"Tectonic ",
+        "failure":{"en":"The prepared Tectonic toolchain could not be verified.","de":"Die vorbereitete Tectonic-Toolchain konnte nicht geprüft werden."}
+      }
+    },
+    "CustodyToken":{"type":"string","pattern":"^[a-f0-9]{32}$"},
+    "CustodyPath":{"type":"string","minLength":1,"maxLength":256},
+    "CustodyReady":{
+      "type":"object","additionalProperties":false,
+      "required":["version","kind","token","program","directory","temporary"],
+      "properties":{
+        "version":{"const":1},"kind":{"const":"ready"},"token":{"$ref":"#/$defs/CustodyToken"},
+        "program":{"$ref":"#/$defs/CustodyPath"},"directory":{"$ref":"#/$defs/CustodyPath"},
+        "temporary":{"type":"object","additionalProperties":false,
+          "required":["TMPDIR","TMP","TEMP","SEMIO_DIAGNOSTIC_DIRECTORY"],
+          "properties":{"TMPDIR":{"$ref":"#/$defs/CustodyPath"},"TMP":{"$ref":"#/$defs/CustodyPath"},
+            "TEMP":{"$ref":"#/$defs/CustodyPath"},"SEMIO_DIAGNOSTIC_DIRECTORY":{"$ref":"#/$defs/CustodyPath"}}}
+      }
+    },
+    "CustodyTerminal":{
+      "type":"object","additionalProperties":false,
+      "required":["version","kind","token"],
+      "properties":{"version":{"const":1},"kind":{"enum":["release","settled"]},"token":{"$ref":"#/$defs/CustodyToken"}}
+    },
     "TectonicReceipt": {
       "type": "object",
       "additionalProperties": false,

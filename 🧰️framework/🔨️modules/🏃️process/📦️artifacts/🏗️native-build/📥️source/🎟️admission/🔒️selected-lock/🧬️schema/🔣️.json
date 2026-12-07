@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "changed",
+    "accepted"
+  ],
+  "properties": {
+    "changed": {
+      "enum": [
+        "live",
+        "selected"
+      ]
+    },
+    "accepted": {
+      "type": "boolean"
+    }
+  }
+}

@@ -125,6 +125,13 @@ test("a stale running record of a machine that went away is offline, a live one 
   expect(by("g1-m01")).toMatchObject({liveness:"working",platform:"macos",stage:"workspace",stageIndex:5,recordAgeSeconds:5,heartbeatAgeSeconds:3});
   expect(by("g1-m12")).toMatchObject({liveness:"silent",refusal:{code:"stage-timeout"}});
   expect(by("g1-m09")).toMatchObject({liveness:"absent",recorded:null,recordAgeSeconds:null,heartbeatAgeSeconds:null});
+  for(const selected of [by("g1-m01"),by("g1-m09"),by("g1-m12")]){
+   const observed=await collectReadyWorkersV1({store,nowMs:now,onlyOrigin:selected.origin,publish:()=>{}});
+   expect(observed).toEqual([selected]);
+  }
+  for(const selected of ["g1-server","missing","../origins"]){
+   expect(await collectReadyWorkersV1({store,nowMs:now,onlyOrigin:selected,publish:()=>{}})).toEqual([]);
+  }
   expect(rows.some(row=>row.origin==="g1-server")).toBe(false);
   expect(READY_OFFLINE_SECONDS_V1).toBe(P.offlineMilliseconds/1000);
  }finally{rmSync(store,{recursive:true,force:true});}

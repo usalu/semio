@@ -1,10 +1,10 @@
-import {statSync} from "node:fs";
+import {existsSync,statSync} from "node:fs";
 import {isDeepStrictEqual} from "node:util";
 import {basename,dirname,isAbsolute,relative,resolve,sep} from "node:path";
 import {blake3Hex} from "../../../../../🔏️hash/🟦️.ts";
 import {cargoDepInfoChecksumsV1} from "../../🧾️receipt/🟦️.ts";
 import {watchCargoSourceDriftV1,type CargoSourceDriftV1} from "../../📥️source/👁️drift/🟦️.ts";
-import {cargoLockStaleFailureV1} from "../../../../🦀️cargo-workspace/🟦️.ts";
+import {cargoLockStaleFailureV1,cargoLockStaleOutputV1} from "../../../../🦀️cargo-workspace/🟦️.ts";
 import policy from "./🔣️.json" with {type:"json"};
 import {concurrentEditOfV1,concurrentEditV1,type ConcurrentEditErrorV1} from "../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 
@@ -16,13 +16,17 @@ const defaultModifiedMs=(path:string):number|undefined=>{try{return statSync(pat
 type CompilerSourceSpanV1=Readonly<{file_name?:unknown;is_primary?:unknown;expansion?:Readonly<{span?:CompilerSourceSpanV1}>|null}>;
 
 /** 📍️ Resolves Cargo's package-version paths and watches the outer call site of a macro expansion in the failing package. */
-export function failedCompilerMessageFilesV1(message:Readonly<{package_id?:unknown;manifest_path?:unknown;target?:Readonly<{src_path?:unknown}>;message?:Readonly<{spans?:readonly CompilerSourceSpanV1[]}>}>,cwd:string,cargoWorkspace:string,primarySpansOnly=false):readonly string[]{
+export function failedCompilerMessageFilesV1(message:Readonly<{package_id?:unknown;manifest_path?:unknown;target?:Readonly<{src_path?:unknown}>;message?:Readonly<{spans?:readonly CompilerSourceSpanV1[]}>}>,cwd:string,cargoWorkspace:string,primarySpansOnly=false,exists:(path:string)=>boolean=existsSync):readonly string[]{
  const root=resolve(cwd),manifest=typeof message.manifest_path==="string"&&message.manifest_path?resolve(root,message.manifest_path):undefined;
- const repositoryFile=(path:string)=>{const distance=relative(root,path);return distance!==""&&distance!==".."&&!distance.startsWith(".."+sep)&&!isAbsolute(distance);};
+ const workspace=resolve(cargoWorkspace);
+ const under=(base:string,path:string)=>{const distance=relative(base,path);return distance!==""&&distance!==".."&&!distance.startsWith(".."+sep)&&!isAbsolute(distance);};
+ const repositoryFile=(path:string)=>under(root,path);
  const files=new Set<string>();
  if(!primarySpansOnly&&manifest&&repositoryFile(manifest))files.add(manifest);
  const target=typeof message.target?.src_path==="string"&&message.target.src_path?resolve(root,message.target.src_path):undefined;
  if(!primarySpansOnly&&target&&repositoryFile(target))files.add(target);
+ const sourceAnchors=[target,manifest].filter((path):path is string=>path!==undefined&&repositoryFile(path));
+ const externalFolders=sourceAnchors.map(dirname).filter(folder=>folder!==root&&folder!==workspace&&!under(workspace,folder));
  const identity=typeof message.package_id==="string"?message.package_id.split("#")[1]:undefined;
  const pkg=manifest&&dirname(manifest);
  const packageInWorkspace=pkg&&relative(root,pkg).split(sep).join("/");
@@ -36,7 +40,16 @@ export function failedCompilerMessageFilesV1(message:Readonly<{package_id?:unkno
   const remapped=pkg&&prefix&&name.startsWith(prefix);
   if(manifest&&!repositoryFile(manifest)&&!remapped&&!isAbsolute(name))continue;
   const sourceName=remapped?name.slice(prefix.length):name;
-  const base=remapped?(packageInWorkspace&&sourceName.startsWith(packageInWorkspace+"/")?root:pkg):cargoWorkspace;
+  const repositoryPath=resolve(root,sourceName);
+  const workspacePath=resolve(workspace,sourceName);
+  const first=sourceName.split(/[\\/]/u)[0];
+  const rootHead=first&&first!=="."&&first!==".."?resolve(root,first):undefined;
+  const workspaceHead=first&&first!=="."&&first!==".."?resolve(workspace,first):undefined;
+  const rootPresent=!remapped&&!isAbsolute(sourceName)&&repositoryFile(repositoryPath)&&exists(repositoryPath);
+  const workspacePresent=!remapped&&!isAbsolute(sourceName)&&exists(workspacePath);
+  const rootOwned=!remapped&&!isAbsolute(sourceName)&&rootHead!==undefined&&workspaceHead!==undefined&&rootHead!==workspaceHead&&exists(rootHead)&&!exists(workspaceHead);
+  const repositoryRelative=sourceAnchors.includes(repositoryPath)||externalFolders.some(folder=>under(folder,repositoryPath))||(!workspacePresent&&(rootPresent||rootOwned));
+  const base=remapped?(packageInWorkspace&&sourceName.startsWith(packageInWorkspace+"/")?root:pkg):repositoryRelative?root:workspace;
   const path=resolve(base,sourceName);
   if(repositoryFile(path))files.add(path);
  }
@@ -149,6 +162,26 @@ export function classifyCargoGraphObservationFailureV1(error:unknown,manifest:st
   const edit=concurrentEditV1("input",manifest,"Cargo lockfile changed before unit graph observation","build");
   Object.defineProperty(edit,"cause",{value:error,configurable:true,writable:true});
   return edit;
+}
+
+/** 🔒️ Tells whether a graph observation failed only because a peer edited a manifest and left the live Cargo.lock behind it. */
+export function cargoGraphLockDriftV1(error:unknown):boolean{return concurrentEditOfV1(error)!==undefined&&cargoLockStaleFailureV1((error as Error).cause);}
+
+/** ♻️ Observes a Cargo graph and, when a peer edit left the live lock stale, settles the lock through its owner and observes again, a bounded number of times, so compiled units and the held plan survive the edit. */
+export async function observeCargoGraphSettlingLockV1<Graph>(observe:()=>Promise<Graph>,settle:()=>Promise<unknown>,maximum:number=policy.maximumLockRefreshes):Promise<Graph>{
+ for(let refreshes=0;;refreshes++){
+  try{return await observe();}
+  catch(error){if(refreshes>=maximum||!cargoGraphLockDriftV1(error))throw error;await settle();}
+ }
+}
+
+/** 🔁️ Repeats a finished compile pass whose Cargo stderr says a peer edit left the live lock behind its manifests, after the lock owner settles it, a bounded number of times; Cargo reuses every unit already compiled in the target directory. */
+export async function recompileSettlingCargoLockV1<Outcome extends Readonly<{exit:number|null;stderrTail:readonly string[]}>>(compile:()=>Promise<Outcome>,settle:()=>Promise<unknown>,maximum:number=policy.maximumLockRefreshes):Promise<Outcome>{
+ for(let refreshes=0;;refreshes++){
+  const outcome=await compile();
+  if(outcome.exit===0||refreshes>=maximum||!cargoLockStaleOutputV1(outcome.stderrTail.join("\n")))return outcome;
+  await settle();
+ }
 }
 
 /** 🕸️ Admits the locked retry selection between equal Cargo graph observations. */

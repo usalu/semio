@@ -1,1 +1,1 @@
-{"version":1,"profile":"build","reason":"input","eligibleVerdict":"stale","scope":"host"}
+{"version":1,"profile":"build","reason":"input","eligibleVerdicts":["stale","incompatible"],"scope":"host"}

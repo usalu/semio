@@ -13,6 +13,9 @@
     {"name": "1 GiB partition lifts both to the floor share", "volumeBytes": 1073741824, "share": {"softBasisPoints": 1500, "targetBasisPoints": 2500, "softFloorBytes": 2147483648, "targetFloorBytes": 4294967296}, "softAvailableBytes": 241591909, "targetAvailableBytes": 402653184}
   ],
   "followers": [
+    {"name":"room suppresses a recent finished scan","availableAfterWaitGiB":8,"stampAgeMilliseconds":31000,"restored":false,"cancelled":false,"outcome":"cooling","collections":0,"releases":1},
+    {"name":"room cooldown expires at two minutes","availableAfterWaitGiB":8,"stampAgeMilliseconds":120000,"restored":false,"cancelled":false,"outcome":"nothing","collections":1,"releases":1},
+    {"name":"the same stamp is stale after falling below room","availableAfterWaitGiB":5,"stampAgeMilliseconds":31000,"restored":false,"cancelled":false,"outcome":"nothing","collections":1,"releases":1},
     {
       "name": "fresh holder stamp",
       "stampAgeMilliseconds": 0,

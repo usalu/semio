@@ -13,17 +13,17 @@ function outputPath(raw,project){
 }
 
 function dependsOnIds(entry,project,dependencies,graph){
- const exists=(owner,target)=>graph.projects[owner]?.targets?.[target]!==undefined;
+ const exists=(owner,target)=>Object.hasOwn(graph.projects,owner)&&Object.hasOwn(graph.projects[owner].targets??{},target);
  const own=target=>exists(project.name,target)?[project.name+":"+target]:[];
- const deps=target=>dependencies.get(project.name)?.filter(dep=>exists(dep,target)).map(dep=>dep+":"+target)??[];
+ const deps=target=>dependencies.filter(dep=>exists(dep,target)).map(dep=>dep+":"+target);
  if(typeof entry==="string")return entry.startsWith("^")?deps(entry.slice(1)):own(entry);
  if(entry&&typeof entry==="object"&&typeof entry.target==="string"){
   const out=[];
-  if(entry.dependencies===true)out.push(...deps(entry.target));
+  if(entry.dependencies===true)for(const id of deps(entry.target))out.push(id);
   const projects=entry.projects===undefined?(entry.dependencies===true?[]:["self"]):Array.isArray(entry.projects)?entry.projects:[entry.projects];
   for(const name of projects){
    if(name==="self")out.push(...own(entry.target));
-   else if(name==="dependencies")out.push(...deps(entry.target));
+   else if(name==="dependencies")for(const id of deps(entry.target))out.push(id);
    else if(exists(name,entry.target))out.push(name+":"+entry.target);
   }
   return out;
@@ -34,18 +34,19 @@ function dependsOnIds(entry,project,dependencies,graph){
 /** 🗺 Builds the state configuration from a neutral graph: owners with direct dependencies and tasks with dependsOn ids, outputs and cacheability. */
 export function stateConfigurationFromBuildGraphV1(graph,{environmentPaths=[],environmentPrefixes=[]}={}){
  const dependencies=new Map();
- for(const edge of graph.dependencies??[])if(graph.projects[edge.source]&&graph.projects[edge.target]&&edge.source!==edge.target){
-  const list=dependencies.get(edge.source)??[];if(!list.includes(edge.target))list.push(edge.target);dependencies.set(edge.source,list);
+ for(const edge of graph.dependencies??[])if(edge.source!==edge.target&&Object.hasOwn(graph.projects,edge.source)&&Object.hasOwn(graph.projects,edge.target)){
+  if(!dependencies.has(edge.source))dependencies.set(edge.source,new Set());
+  dependencies.get(edge.source).add(edge.target);
  }
  const owners=[];
  for(const name of Object.keys(graph.projects).sort()){
-  const project=graph.projects[name],tasks=[];
+  const project=graph.projects[name],direct=[...(dependencies.get(name)??[])].sort(),tasks=[];
   for(const target of Object.keys(project.targets??{}).sort()){
    const definition=project.targets[target],ids=new Set();
-   for(const entry of definition.dependsOn??[])for(const id of dependsOnIds(entry,project,dependencies,graph))if(id!==name+":"+target)ids.add(id);
+   for(const entry of definition.dependsOn??[])for(const id of dependsOnIds(entry,project,direct,graph))if(id!==name+":"+target)ids.add(id);
    tasks.push({name:target,command:[canonicalJsonV1({execution:definition.execution,configurations:definition.configurations??null})],dependsOn:[...ids].sort(),outputs:(definition.outputs??[]).map(raw=>outputPath(raw,project)).filter(Boolean).sort(),cacheable:definition.cache!==false&&definition.continuous!==true});
   }
-  owners.push({name,root:project.root==="."?"":project.root.replace(/\/+$/u,""),deps:[...(dependencies.get(name)??[])].sort(),tasks});
+  owners.push({name,root:project.root==="."?"":project.root.replace(/\/+$/u,""),deps:direct,tasks});
  }
  return{owners,env:{paths:environmentPaths,prefixes:environmentPrefixes}};
 }

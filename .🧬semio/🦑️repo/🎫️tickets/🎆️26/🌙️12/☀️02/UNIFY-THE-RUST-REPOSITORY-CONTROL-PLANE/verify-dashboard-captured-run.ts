@@ -176,6 +176,15 @@ test(cacheSelection?"ordinary Semio run reuses a retained cache key through nati
     if(JSON.parse(await readFile(packagePath,"utf8")).version!==version)throw Error("Exact physical parser pin required: "+name+"@"+version);
    }
   }
+  if(process.env.SEMIO_PROOF_DASHBOARD_REPLAY_EVIDENCE||process.env.SEMIO_PROOF_DASHBOARD_PRECHECK==="1"){
+   const pins=[];
+   for(const [name,version] of Object.entries(devDependencies).sort(([a],[b])=>a.localeCompare(b))){
+    const bytes=await readFile(join(staged,name,"package.json"));
+    expect(JSON.parse(bytes.toString("utf8")).version,name).toBe(version);
+    pins.push({name,version,manifestSha256:createHash("sha256").update(bytes).digest("hex")});
+   }
+   console.log("dashboard-fixture-dependencies "+JSON.stringify(pins));
+  }
   await mkdir(join(staged,"@semio-tech"),{recursive:true});
   for(const [path,manifest] of localPackages){const name=String(manifest.name).slice("@semio-tech/".length);await symlink(join(root,path),join(staged,"@semio-tech",name),"dir");}
  }else if(!singleRun||process.env.SEMIO_PROOF_CAPTURED_RUN_REUSE!=="1"){
@@ -360,6 +369,16 @@ appendFileSync(process.env.SEMIO_NATIVE_TASK_PROOF_TRACE!,JSON.stringify({name,v
      console.log("delegated-observed-child "+JSON.stringify(rows[1]));
      return;
     }
+    if(process.env.SEMIO_PROOF_DASHBOARD_PRECHECK==="1"){
+     const child=Bun.spawn([binary,"--repo",root,"--lang=en",...request],{cwd:root,env:{...env,SEMIO_NATIVE_TASK_PROOF_TRACE:trace},stdout:"pipe",stderr:"pipe"});
+     const timer=setTimeout(()=>child.kill("SIGINT"),90000);
+     const [status,out,err]=await Promise.all([child.exited,child.stdout.text(),child.stderr.text()]).finally(()=>clearTimeout(timer));
+     expect(status,out+"\n"+err).toBe(0);
+     const observed=(await readFile(trace,"utf8")).trim().split("\n").map(line=>JSON.parse(line).name);
+     expect(observed).toEqual(["app-other","app"]);
+     console.log("dashboard-precheck "+JSON.stringify({root,graph:pin.digest,observed}));
+     return;
+    }
     const standalone=process.env.SEMIO_PROOF_DASHBOARD!;
     const projectPath=join(root,"📋️project.json"),project=JSON.parse(await readFile(projectPath,"utf8"));
     project.metadata={semio:{dashboard:{tools:[{id:"captured-run",verb:"run",command:[binary,"--repo",root,"--lang=en",...request],env:{SEMIO_BUILD_REUSE_GRAPH:"true",SEMIO_BUILD_GRAPH_PATH:pin.path,SEMIO_BUILD_GRAPH_DIGEST:pin.digest,SEMIO_NATIVE_TASK_PROOF_TRACE:trace,...process.env.SEMIO_PROOF_HOLD_BODY?{SEMIO_NATIVE_TASK_PROOF_HOLD:"1"}:{},SEMIO_MACHINE_STATE_DIRECTORY:join(root,".cache"),SEMIO_RUNTIME_CACHE:runtimeCache,SEMIO_OFFLOAD:"never",SEMIO_REPO_CHANGES:"off"}}]}}};
@@ -371,6 +390,14 @@ appendFileSync(process.env.SEMIO_NATIVE_TASK_PROOF_TRACE!,JSON.stringify({name,v
     if(process.env.SEMIO_PROOF_DASHBOARD_PTY){
      const list=()=>{const r=Bun.spawnSync([standalone,"tasks","--json","--root",root],{cwd:root,env:dashEnv,stdout:"pipe",stderr:"pipe",timeout:15000});if(r.exitCode!==0)throw Error("Dashboard task receipt unavailable: "+r.stderr.toString());return JSON.parse(r.stdout.toString()) as any[];};
      const previous=new Set(list().map(row=>row.session));
+     const replayEvidence=process.env.SEMIO_PROOF_DASHBOARD_REPLAY_EVIDENCE;
+     const journey:unknown[]=[];
+     const replaySessions:string[]=[];
+     const dashboard=(...args:string[])=>{
+      const child=Bun.spawnSync([standalone,...args,"--root",root],{cwd:root,env:dashEnv,stdout:"pipe",stderr:"pipe",timeout:15000});
+      if(child.exitCode!==0)throw Error(child.stderr.toString());
+      return child.stdout.toString();
+     };
      let primaryFailure:unknown;
      try{for(const language of (process.env.SEMIO_PROOF_DASHBOARD_LANGS??"en,de").split(",")){
       await writeFile(trace,"");
@@ -400,6 +427,14 @@ appendFileSync(process.env.SEMIO_NATIVE_TASK_PROOF_TRACE!,JSON.stringify({name,v
        for(let i=0;i<100;i++){receipt=list().find(row=>row.commandId==="tool:watch-fixture/captured-run"&&!previous.has(row.session)&&row.status==="exited");if(receipt)break;await Bun.sleep(200);}
        expect(receipt).toBeDefined();if(hold){expect(receipt.code).not.toBe(0);const pids=JSON.parse(await readFile(trace+".pids","utf8"));await Bun.sleep(21000);for(const pid of [pids.parent,pids.child])expect(()=>process.kill(pid,0)).toThrow();expect(await lstat(trace+".late").then(()=>true,()=>false)).toBe(false);}else if(queued){expect(receipt.code).not.toBe(0);expect(()=>process.kill(receipt.pid,0)).toThrow();}else expect(receipt.code).toBe(0);previous.add(receipt.session);
        console.log("dashboard-task-receipt "+JSON.stringify(receipt));
+       if(replayEvidence){
+        const matching=list().filter(row=>row.commandId==="tool:watch-fixture/captured-run");
+        expect(matching.map(row=>row.session).sort()).toEqual([...replaySessions,receipt.session].sort());
+        expect(receipt.code).toBe(130);
+        const pids=JSON.parse(await readFile(trace+".pids","utf8"));
+        replaySessions.push(receipt.session);
+        journey.push({language,receipt,pids,trace:lines});
+       }
       }finally{
        clearTimeout(timer);
        for(const row of list().filter(row=>row.commandId==="tool:watch-fixture/captured-run"&&!previous.has(row.session)&&row.status!=="exited")){
@@ -407,6 +442,20 @@ appendFileSync(process.env.SEMIO_NATIVE_TASK_PROOF_TRACE!,JSON.stringify({name,v
         if(stopped.exitCode!==0)throw Error("Own dashboard task stop failed: "+stopped.stderr.toString());
        }
       }
+     }
+     if(replayEvidence){
+      const retained=()=>({receipts:list().filter(row=>replaySessions.includes(row.session)).sort((a,b)=>a.session.localeCompare(b.session)),
+       logs:replaySessions.map(session=>dashboard("logs",session,"--raw"))});
+      const online=retained();
+      expect(online.receipts).toHaveLength(replaySessions.length);
+      for(const output of online.logs){expect(output).toContain("real child ready for cancellation");expect(output).toContain("body stdout app:probe");}
+      dashboard("daemon","stop");
+      const offline=retained();
+      expect(offline).toEqual(online);
+      dashboard("daemon","start");
+      const restarted=retained();
+      expect(restarted).toEqual(online);
+      await writeFile(replayEvidence,JSON.stringify({root,sourceDigest:physicalWitness,graphDigest:pin.digest,journey,online,offline,restarted},null,2)+"\n");
      }
      }catch(error){primaryFailure=error;throw error;}finally{
       try{if(list().every(row=>row.status==="exited")){

@@ -78,10 +78,47 @@ struct BuildRoute<'a> {
 #[serde(rename_all = "camelCase")]
 struct RouteInventory<'a> { version: u8, global_flags: Vec<&'a str>, examples: &'a Value, operations: Vec<BuildRoute<'a>> }
 
+fn write_workspace_help(source: &mut String, registry: &Value) {
+    use std::fmt::Write as _;
+    source.push_str("pub(super) fn workspace_help_page(command: &str, language: &str) -> Option<&'static str> { match (command, language) {\n");
+    for row in registry["commands"].as_array().expect("workspace commands") {
+        let command = row["id"].as_str().expect("workspace command");
+        if command == "repo" { continue; }
+        for language in registry["languages"].as_array().expect("workspace languages").iter().map(|value| value.as_str().unwrap()) {
+            let label = |name: &str| registry["labels"][name][language].as_str().expect("workspace help label");
+            let requires = |row: &Value| label(match row["requires"].as_str().expect("workspace prerequisite") {
+                "none" => "requiresNone", "dependencies" => "requiresDependencies", "staged" => "requiresStaged",
+                other => panic!("unknown workspace prerequisite {other}"),
+            });
+            let default_synopsis = format!("{command} [arguments]");
+            let synopsis = row["synopsis"].as_str().unwrap_or(&default_synopsis);
+            let summary = row["summary"][language].as_str().expect("workspace summary");
+            let mut page = format!("{command} - {summary}\n\n{}:\n  repo ./📜️script.ts {synopsis}\n\n{}: {}", label("usage"), label("requires"), requires(row));
+            for route in row["routes"].as_array().into_iter().flatten() {
+                let segments = route["segments"].as_array().expect("route segments").iter().map(|word| word.as_str().unwrap()).collect::<Vec<_>>();
+                write!(page, "\n  {command} {}: {}", segments.join(" "), requires(route)).unwrap();
+            }
+            writeln!(source, "    ({command:?}, {language:?}) => Some({page:?}),").unwrap();
+        }
+    }
+    source.push_str("    _ => None,\n} }\n");
+}
+
 fn write_native_dispatch(out: &Path, routes: &[BuildRoute<'_>], catalogue: &Value) {
     use std::fmt::Write as _;
     let names: Vec<_> = routes.iter().map(|row| row.operation).collect();
     let mut source = format!("const BUILD_VERBS: &[&str] = &{names:?};\n");
+    let registry = read("../../../📚️library/🎛️commands/🗂️registry/🔣️.json");
+    let tree = read("../../🧭️repo-cli/🌳️command-tree/root.json");
+    let roots = tree.as_array().expect("native commands").iter().map(|row| {
+        row["usage"].as_str().expect("native command usage").split_ascii_whitespace().next().expect("native command name")
+    }).collect::<std::collections::BTreeSet<_>>();
+    let workspace = registry["commands"].as_array().expect("workspace commands").iter()
+        .map(|row| row["id"].as_str().expect("workspace command name"))
+        .filter(|name| !names.contains(name) && !matches!(*name, "mcp" | "dashboard") && !roots.contains(name))
+        .collect::<Vec<_>>();
+    writeln!(source, "const WORKSPACE_COMMANDS: &[&str] = &{workspace:?};").unwrap();
+    write_workspace_help(&mut source, &registry);
     println!("cargo:rerun-if-changed=../../../📚️library/🏗️build/🚪️door/🔣️.json");
     let policy: Value = serde_json::from_str(include_str!("../../🚪️door/🔣️.json")).expect("parse build door policy");
     source.push_str("const BUILD_ALIASES: &[BuildAlias] = &[\n");

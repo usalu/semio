@@ -32,7 +32,11 @@ export function requirePreparedRendererCutV1(value:unknown,invocation:ScriptInvo
 }
 
 /** 🎯️ Requires an exact declared component package of the prepared source plan. */
-export function requirePreparedComponentCutDeclarationV1(value:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl,manifest:string,packageName:string):void{requirePreparedComponentCutV1(value,invocation,control);const scope=scopes.get(value as object)!;if(!scope.declarations.includes(JSON.stringify([manifest,packageName])))throw Error("Prepared component declaration required");}
+export function requirePreparedComponentCutDeclarationV1(value:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl,manifest:string,packageName:string){
+ const cut=requirePreparedComponentCutV1(value,invocation,control),scope=scopes.get(value as object)!;
+ if(!scope.declarations.includes(JSON.stringify([manifest,packageName])))throw Error("Prepared component declaration required");
+ return cut;
+}
 /** 🧭️ Projects a selected subset and verifies its prepared declarations. */
 function projectPreparedComponentCutPlanV1(scope:Scope,cut:ReturnType<typeof requirePreparedComponentCutV1>,invocation:ScriptInvocation,pluginIds:ReadonlySet<string>){
  const selection=new Set(pluginIds);

@@ -132,3 +132,7 @@ See section 2. `footprint -p 19613`: 5,891 MB footprint, 5,868 MB dirty, phys_fo
 - `repo fleet status` and `repo doctor` ran with a 120 s bound; both completed. A recursive grep over ~/Library/Caches/semio and ~/.cache/semio was started by me and moved to background (task bgjv3hpjd); it is read-only and writes only to the scratchpad. I did not kill it.
 - Server log is 18,063 lines (UTC timestamps). Per-hour refusal sums are summed window counts, so they are approximate.
 - No repository file was edited. No process was killed.
+
+## Addendum: background grep result (bgjv3hpjd, completed)
+
+The recursive grep for HTTP 413/503/507 over ~/Library/Caches/semio and ~/.cache/semio matched only two warden files (warden.log, alarms.jsonl). It found no 413, 503 or 507 evidence there, so the cache-server log in section 2 remains the only source for refusal counts. The same output shows the warden cannot read `footprint` for process trees on darwin ("Command failed: footprint -f bytes --noCategories -p 28195") and falls back to resident set size, which can overstate what a process holds. This is a capacity-model caveat for blocker 6 and 5 above.

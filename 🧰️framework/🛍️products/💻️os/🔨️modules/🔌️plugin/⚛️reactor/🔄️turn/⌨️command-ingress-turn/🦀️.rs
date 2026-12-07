@@ -1,11 +1,27 @@
 //! ⌨️ Command ingress phase of the reactor turn: the retained ingress owner, its cancellation by instance close, its resumption and the admission of one inbound command page. See [`super`].
 
 use super::*;
-use semio_plugin_reactor_lifecycle::command_stall::{command_stalled, command_turn_is_quiet, note_command_turn, COMMAND_STALLED_FAULT_CODE};
+use semio_plugin_reactor_lifecycle::command_stall::{command_stalled, note_command_turn, CommandTurnLedger, COMMAND_STALLED_FAULT_CODE};
 use semio_plugin_reactor_app::PluginApp;
 use semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime;
 use semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority;
 use semio_framework::kernel::{CommandIngressStatus, CommandPageCursor, CommandPageSet, FixedCommandPage};
+
+/// 🍽️ The consecutive turns a retained generic command stays unapplied before the live cleanup repeats its step inside every turn: what the command waits for may only be freed by maintenance, and a maintenance step is a whole job session of about 46 turns.
+const COMMAND_MAINTENANCE_WAIT_TURNS:u32=8;
+
+thread_local!{
+    static COMMAND_PENDING_TURNS:std::cell::Cell<(u32,u64,u32)>=const{std::cell::Cell::new((0,0,0))};
+}
+
+/// 📏️ Counts one more turn of the retained generic command `seq` of `instance` that ends unapplied; another command restarts the count.
+fn note_pending_command_turn(instance:u32,seq:u64){COMMAND_PENDING_TURNS.with(|slot|{let (i,s,n)=slot.get();slot.set((instance,seq,if (i,s)==(instance,seq){n.saturating_add(1)}else{1}))})}
+
+/// 🏁️ Ends the count of the retained generic command that completed.
+fn end_pending_command_turns(){COMMAND_PENDING_TURNS.with(|slot|slot.set((0,0,0)))}
+
+/// 🍽️ Whether the retained generic command has waited for [`COMMAND_MAINTENANCE_WAIT_TURNS`] consecutive turns, so this turn's live cleanup repeats its step while each step still moves retained stock.
+pub(super) fn retained_command_waits_for_maintenance()->bool{COMMAND_PENDING_TURNS.with(|slot|slot.get().2>=COMMAND_MAINTENANCE_WAIT_TURNS)}
 
 /// ⌨️ The command ingress status, retained owner and exact lifetime one turn carries between its ingress steps.
 pub(super) struct CommandIngressTurn<'a> {
@@ -104,6 +120,8 @@ fn resume_lane(state:std::pin::Pin<&ReactorTurnState>,loan:&mut CommandIngressLo
 }
 
 impl CommandIngressTurn<'_> {
+    const FAILED_SOURCE_DRAIN_UNITS_PER_TURN:usize=16;
+
     /// 🔁️ Takes the retained owner of the live slot and marks its instance for cancellation when its lifetime is no longer the exact retained one.
     fn resume<PA:PluginApp>(&mut self,runtime:&PluginRuntime<PA>,allow_empty:bool,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
         let lent=resume_lane(self.state,&mut self.loan,allow_empty,cx,|key,cx|runtime.guest_lifetimes.try_borrow().map_err(|_|reactor_close_fault("command Source lifetime is busy"))?.get(key.instance()).ok_or_else(||reactor_close_fault("retained command Source lifetime is missing"))?.command_origin.validate(cx))?;
@@ -149,34 +167,43 @@ impl CommandIngressTurn<'_> {
         route_exchange_output(cursor.instance,output,effects,cx)
     }
 
-    /// 🔓️ Returns the command scope lease of the original caller once its command source has retired, so the next command never queues behind a refused or finished one.
-    async fn release_command_lease<PA:PluginApp>(runtime:&PluginRuntime<PA>,instance:u32,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{
-        semio_plugin_runtime_instances::inst_wire_frames::with_instances_turn_mut(runtime,|list|{let mut cell=semio_plugin_runtime_ops::ops_wire_limits::find_instance(list,instance)?;cell.app.release_command_lease(cx);Ok(())}).await
+    /// 🧹️ Drains the instance-owned sources of a failed command (typed command, tool tags, reservations, action parser, command lease) under the failed command's own grant, so the next command never waits for the background maintenance pump to return them; `true` once the original caller owns none.
+    fn drain_failed_command_sources<PA:PluginApp>(runtime:&PluginRuntime<PA>,instance:u32,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+        let Some(cell)=runtime.instances.try_borrow().ok().and_then(|instances|instances.get(instance).cloned())else{return Ok(true)};
+        for _ in 0..Self::FAILED_SOURCE_DRAIN_UNITS_PER_TURN{
+            if cx.should_yield(){return Ok(false)}
+            match semio_plugin_reactor_lifecycle::life_cleanup_pumps::runtime_drain_maintenance_source(&cell,cx)?{
+                semio_plugin_ownership::bounded_ownership::PluginLifecycleStep::Complete(_)=>return Ok(true),
+                semio_plugin_ownership::bounded_ownership::PluginLifecycleStep::Progress(receipt) if receipt!=Default::default()=>{}
+                _=>return Ok(false),
+            }
+        }
+        Ok(false)
     }
 
     /// 🔁️ Retries the retained generic command with the instance that owns it.
     async fn exchange_generic<PA:PluginApp>(&mut self,runtime:&PluginRuntime<PA>,effects:&mut Vec<Effect>,identity:&mut EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{
         if self.loan.state().is_none_or(|owner|!owner.exchange_may_run(&self.close_instances)){return Ok(())}
-        let Some(CommandIngressOwner::Generic{cursor,command,exchange,exchange_close,output,..})=self.loan.state_mut()else{return Ok(())};let cursor=cursor.clone();
+        let Some(CommandIngressOwner::Generic{cursor,command,exchange,exchange_close,output,..})=self.loan.state_mut()else{return Ok(())};let cursor=cursor.clone();note_pending_command_turn(cursor.instance,cursor.seq);
         self.status=match advance_command_cursor(cursor.clone()){Ok(terminal)=>CommandIngressStatus::CommandPending(terminal),Err(cursor)=>CommandIngressStatus::Fault{cursor,fault:b"plugin.command-page-index-exhausted".to_vec()}};
         if matches!(command.as_ref(), Some((_, semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::FailedDecoded { .. }))) {
-            let retired=retire_command_ingress(self.loan.state_slot().expect("failed command retains its original ingress lane"), cx);
-            if retired.is_ok()&&self.loan.state().is_none(){Self::release_command_lease(runtime,cursor.instance,cx).await?}
-            return retired
+            if !Self::drain_failed_command_sources(runtime,cursor.instance,cx)?{return Ok(())}
+            return retire_command_ingress(self.loan.state_slot().expect("failed command retains its original ingress lane"), cx);
         }
-        if output.is_none(){let state=exchange.as_mut().expect("retained Source exchange state precedes command execution");loop{let before=(cx.fuel_remaining(),cx.retained_progress());match plugin_exchange_turn(runtime,cursor.instance,command,state,identity,cx).await{
+        if output.is_none(){let state=exchange.as_mut().expect("retained Source exchange state precedes command execution");let mut ledger=CommandTurnLedger::new();loop{let before=(cx.fuel_remaining(),cx.retained_progress());match plugin_exchange_turn(runtime,cursor.instance,command,state,identity,cx).await{
             Ok(produced)=>{if state.applied{let mut produced=produced;if let Err(refusal)=collect_original_publication_receipts(&mut produced,cx){return Err(retain_refused_publication(cursor.instance,produced,refusal,cx))}*output=Some(produced);break}else{
                 let after=cx.retained_progress();let cost=[before.0.saturating_sub(cx.fuel_remaining()),after.copied_items.saturating_sub(before.1.copied_items)as u64,after.copied_bytes.saturating_sub(before.1.copied_bytes)as u64,after.retained_capacity_bytes.saturating_sub(before.1.retained_capacity_bytes)as u64,after.released_bytes.saturating_sub(before.1.released_bytes)as u64];
-                let quiet=command_turn_is_quiet(cursor.instance,cursor.seq,produced.frames.is_empty()&&produced.effects.is_empty()&&produced.events.is_empty(),cost);
-                let streak=note_command_turn(cursor.instance,cursor.seq,quiet);
+                let paid=ledger.step(produced.frames.is_empty()&&produced.effects.is_empty()&&produced.events.is_empty(),cost);
                 let host_bound=effects.len();
                 let routed=route_exchange_output(cursor.instance,produced,effects,cx);
+                if routed.is_ok()&&paid&&quiet_slice_open(effects.len()!=host_bound,cx.should_yield(),guest_turn_executing_us()){continue}
+                let (_,streak)=std::mem::replace(&mut ledger,CommandTurnLedger::new()).settle(cursor.instance,cursor.seq);
                 if command_stalled(streak)&&matches!(command.as_ref(),Some((_,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Decoded(_)))){
                     let fault=semio_framework::Fault::new(semio_framework::FaultOrigin::Framework,semio_framework::FaultCode::new(COMMAND_STALLED_FAULT_CODE),format!("{COMMAND_STALLED_FAULT_CODE}: command {} of instance {} stayed pending for {streak} turns without consuming work or moving retained stock",cursor.seq,cursor.instance));
                     note_command_turn(cursor.instance,cursor.seq,false);
                     semio_plugin_runtime_exchange::exch_plugin_exchange::retain_decoded_exchange_failure(command,Some(fault.into()),(cx.operation(),cx.generation()),None);
                 }
-                if routed.is_err()||quiet||command_stalled(streak)||!quiet_slice_open(effects.len()!=host_bound,cx.should_yield(),guest_turn_executing_us()){return routed}
+                return routed
             }},
             Err(failure)=>{
                 if matches!(command.as_ref(),Some((_,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Decoded(_)))){semio_plugin_runtime_exchange::exch_plugin_exchange::retain_decoded_exchange_failure(command,Some(failure),(cx.operation(),cx.generation()),None);return Ok(())}return Err(failure)}
@@ -184,8 +211,7 @@ impl CommandIngressTurn<'_> {
         if !step_until_slice(cx,|cx|close_exchange_owner(exchange,exchange_close,cx))?{return Ok(())}
         if let Some((_,semio_plugin_runtime_ops::ops_ingress::PluginCommandIngress::Decoded(owner)))=command.as_mut(){if !step_until_slice(cx,|cx|cx.with_original_retirement(|cx|owner.close_original_step(cx)))?{return Ok(())}}
         if command.is_some(){let bytes=std::mem::size_of_val(command);let grant=cx.retained_grant();if cx.retirement_should_yield()||cx.fuel_remaining()==0||grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return Ok(())}command.take();cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})?;cx.consume_fuel(1);}
-        Self::release_command_lease(runtime,cursor.instance,cx).await?;
-        let mut produced=output.take().expect("actual semantic output survives controlled input retirement");self.status=terminal_command_ingress(cursor.clone(),produced.command_terminal_fault.take());self.loan.put_state(None);route_exchange_output(cursor.instance,produced,effects,cx)
+        end_pending_command_turns();let mut produced=output.take().expect("actual semantic output survives controlled input retirement");self.status=terminal_command_ingress(cursor.clone(),produced.command_terminal_fault.take());self.loan.put_state(None);route_exchange_output(cursor.instance,produced,effects,cx)
     }
 
     /// 📄️ Admits one inbound command page against the retained owner: invalid, superseded, presence, first generic page or assembly continuation.
@@ -283,6 +309,28 @@ impl CommandIngressTurn<'_> {
     /// 🏁️ Reports the status while an owner is retained and parks the owner in the live slot with its exact lifetime.
     fn finish(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<CommandIngressStatus,semio_framework_job::OriginalTurnFailure>{
         let status=std::mem::replace(&mut self.status,CommandIngressStatus::Idle);let status=command_ingress_while_owned(status,self.loan.state().map(command_ingress_owner_cursor));self.loan.clear_empty_entry(cx)?;self.loan.restore()?;Ok(status)
+    }
+}
+
+#[cfg(test)]
+mod maintenance_wait_tests {
+    use super::*;
+
+    /// 🍽️ LAW: a retained generic command that ends [`COMMAND_MAINTENANCE_WAIT_TURNS`] consecutive turns unapplied makes the live cleanup repeat its step; another command or the completion restarts the count.
+    #[test]
+    fn a_waiting_command_requests_repeated_cleanup_until_it_completes_or_another_command_arrives() {
+        end_pending_command_turns();
+        assert!(!retained_command_waits_for_maintenance());
+        for _ in 0..COMMAND_MAINTENANCE_WAIT_TURNS-1{note_pending_command_turn(1,7)}
+        assert!(!retained_command_waits_for_maintenance(),"one turn short of the wait does not request repeats");
+        note_pending_command_turn(1,7);
+        assert!(retained_command_waits_for_maintenance(),"the waiting turn requests repeats");
+        note_pending_command_turn(1,8);
+        assert!(!retained_command_waits_for_maintenance(),"another command restarts the count");
+        for _ in 0..COMMAND_MAINTENANCE_WAIT_TURNS{note_pending_command_turn(1,8)}
+        assert!(retained_command_waits_for_maintenance());
+        end_pending_command_turns();
+        assert!(!retained_command_waits_for_maintenance(),"the completion ends the count");
     }
 }
 

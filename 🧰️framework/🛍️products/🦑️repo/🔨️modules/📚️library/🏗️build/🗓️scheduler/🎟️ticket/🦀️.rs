@@ -30,6 +30,13 @@ impl TicketRequest {
         next["id"]=format!("{}~{attempt}",self.id()).into();
         Self::parse(&next.to_string())
     }
+    fn split(&self)->io::Result<Self> {
+        let mut next=self.0.clone();
+        next.as_object_mut().expect("validated request").remove("merge");
+        next["id"]=format!("{}~split",self.id()).into();
+        Self::parse(&next.to_string())
+    }
+    fn may_split(&self)->bool { self.0.get("merge").is_some() }
 }
 
 #[derive(Clone,Copy,Debug,Eq,PartialEq)]
@@ -42,6 +49,15 @@ impl Exit {
     fn read(value:&Value)->io::Result<Self> {
         [Self::Ok,Self::Failed,Self::Cancelled,Self::MemoryExceeded,Self::RunnerLost,Self::Expired].into_iter()
             .find(|exit|value==exit.as_str()).ok_or_else(||invalid("scheduler exit"))
+    }
+}
+
+#[derive(Clone,Copy,Debug,Eq,PartialEq)]
+pub enum PartExit { Ok, Failed, Split }
+
+impl PartExit {
+    fn as_str(self)->&'static str {
+        match self { Self::Ok=>"ok",Self::Failed=>"failed",Self::Split=>"split" }
     }
 }
 
@@ -72,4 +88,4 @@ pub use transition::{Action, Reply, Ticket, Position};
 
 #[path="lifecycle.rs"]
 mod lifecycle;
-pub use lifecycle::{run, Error, Ledger, Notice, TicketOutcome, TicketPorts, WorkContext, WorkDone};
+pub use lifecycle::{run, run_merged, Error, Ledger, MergedWorkDone, Notice, TicketOutcome, TicketPorts, WorkContext, WorkDone};

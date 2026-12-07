@@ -355,7 +355,7 @@ fn attachment_heartbeat_commits_only_the_measured_roster() {
     let identity = GrantIdentity::from_grant(&row).unwrap();
     let attach = |pid| {
         let process = GrantProcessAttachment { pid, start_ms: 3, boot_at_ms: sample.boot_at_ms };
-        assert!(acquire(&root).attach_process(receipt.id(), identity, process, timing().stale, |_| false).unwrap());
+        assert!(acquire(&root).attach_process(receipt.id(), identity.clone(), process, timing().stale, |_| false).unwrap());
     };
     let read = || acquire(&root).read_grant(receipt.id()).unwrap().unwrap();
     attach(101);

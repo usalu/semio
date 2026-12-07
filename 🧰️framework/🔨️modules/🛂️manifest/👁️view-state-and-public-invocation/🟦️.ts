@@ -24,8 +24,7 @@ export type PluginViewState = {
   readonly activeUtilityId?: string;
   /** 🖥️ Host-owned active utility per window instance (never a document field, never a VCS operation). */
   readonly activeUtilityByWindowId?: Readonly<Record<string, string | null>>;
-  /** 🛠️ Host-owned active tool of the active mode (never a document field, never a VCS operation) — mutually
-   * exclusive with `activeUtilityId`: activating one clears the other. */
+  /** 🛠️ Host-owned tool of the app's active mode. Each window retains its own active utility. */
   readonly activeToolId?: string;
   /** 📌️ Host-owned panel state, opaque to the guest. Registry
    * contributions are not a view-state field: they are installed into the guest by the paged

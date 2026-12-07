@@ -1,8 +1,6 @@
 import {capturedCommandLineFitsV1,capturedLoaderArgumentsV1} from "../../📥️source/🔏️closure/🍞️bun/🚚️launch/🟨️.mjs";
 import{prepareRepoCpuProfileArgumentsV1}from"../../⏱️profile/📊️cpu/🟨️.mjs";
 import{withDependencyReadmissionV1}from"../../📥️source/🔏️closure/🔁️dependencies/🟦️.ts";
-import{answerLiveCurrentGraphQueryV1}from"../../📥️source/🔏️closure/🚪️command/🌱️live/🟦️.ts";
-import{executeCapturedBuildSourceV1}from"../../📥️source/🔏️closure/🚪️command/🏃️execute/🟦️.ts";
 import closureSchema from"../../📥️source/🔏️closure/🧬️schema/🔣️.json"with{type:"json"};
 import{profileMarkV1}from"../../⏱️profile/🟨️.mjs";
 import{runOwnedCommand,writeOwnedCommandOutputV1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
@@ -10,22 +8,29 @@ import{requireIssuedResourceControlInvocationV1,requireIssuedScriptInvocationV1,
 import type{ResourceLeaseControl}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import{relative}from"node:path";
 import{fileURLToPath}from"node:url";
-import{implementationModeV1,readSealedLoaderV1,readSealedPointerV1,readSealedReceiptV1,readSealedSnapshotV1,sealedEntryOfV1,sealedLanguagesV1,sealedPolicyV1,sealedTextV1}from"../🟦️.ts";
-import{readPartitionPinV1}from"../🔀️partition/📌️retention/🟦️.ts";
+import{readSealedLoaderV1,readSealedPointerV1,readSealedReceiptV1,readSealedSnapshotV1,sealedEntryOfV1,sealedLanguagesV1,sealedPolicyV1,sealedTextV1}from"../🟦️.ts";
+import{partitionDigestVariableV1,readPartitionPinV1,releasePartitionPinV1,repinPartitionGroupV1}from"../🔀️partition/📌️retention/🟦️.ts";
 export{implementationProcessEnvironmentV1}from"../../📥️source/🔏️closure/🚪️command/🟦️.ts";
 import{implementationProcessEnvironmentV1}from"../../📥️source/🔏️closure/🚪️command/🟦️.ts";
 
-/** 🚦️ Runs one command of the build tool from the implementation its mode selects: `live` captures the live tree for this command exactly as before (the opt-in of the agent that edits the tool), anything else runs the stored snapshot the front-door trampoline promoted (the same snapshot, digest and loader the front door itself runs from). A store without a readable snapshot says so in both languages and runs the live tree, so the sealed layer is never the reason a command does not run.
+/** 🚦️ Runs one command of the build tool from the snapshot of the partition its front door pinned (the same snapshot, digest and loader the front door itself runs from): the live tree is never captured for a command, so a peer's edit during the run reaches no command, task or child that inherits the pin. A pin that vanished while the command waited is pinned again from the exact group digest it inherited (the same snapshots, never a moving pointer); a command that cannot restore it is refused with an actionable bilingual text.
  * @see ../🚦️trampoline/🟦️.ts who promotes, ../🟦️.ts the policy and the store */
 async function executeImplementationOnceV1(workspace:string,entry:string,args:readonly string[],original:ScriptInvocation,control:ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>=process.env):Promise<void>{
  requireIssuedScriptInvocationV1(original);requireIssuedResourceControlInvocationV1(control,original);
- if(implementationModeV1(environment)==="live"){const live=await answerLiveCurrentGraphQueryV1(workspace,entry,args,original,control,environment);return live.answered?undefined:executeCapturedBuildSourceV1(workspace,entry,args,original,control,environment,live.catalogueData);}
- const pin=environment.SEMIO_SEALED_PARTITION_PIN,group=pin?readPartitionPinV1(workspace,pin):undefined,store=sealedEntryOfV1(workspace,entry),pointer=group?.kernels.find(value=>value.entry===entry),text=pointer&&readSealedSnapshotV1(store,pointer),loader=pointer&&readSealedLoaderV1(store,pointer);
- if(!pointer||text===undefined||loader===undefined)throw Error("Authenticated command partition is unavailable");
- if(!group||group.door.digest!==environment.SEMIO_SEALED_DOOR_DIGEST)throw Error("Authenticated door and command pin disagree");
+ const pin=environment.SEMIO_SEALED_PARTITION_PIN,wanted=environment[partitionDigestVariableV1];
+ let group=pin?readPartitionPinV1(workspace,pin):undefined,lease:string|undefined;
+ if(!group&&wanted){const again=repinPartitionGroupV1(workspace,wanted);if(again){group=again.group;lease=again.token;}}
+ if(!group)throw Error(sealedTextV1(sealedLanguagesV1(environment),pin?"pinLost":"pinAbsent"));
+ try{await runPinnedImplementationV1(workspace,entry,args,original,control,lease?{...environment,SEMIO_SEALED_PARTITION_PIN:lease}:environment,group);}finally{if(lease)releasePartitionPinV1(workspace,lease);}
+}
+/** 🚀️ Starts the command from the exact snapshot and loader its pinned group holds for the entry; a group without them, or one another door pinned, is refused in both languages. */
+async function runPinnedImplementationV1(workspace:string,entry:string,args:readonly string[],original:ScriptInvocation,control:ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>,group:NonNullable<ReturnType<typeof readPartitionPinV1>>):Promise<void>{
+ const languages=sealedLanguagesV1(environment),store=sealedEntryOfV1(workspace,entry),pointer=group.kernels.find(value=>value.entry===entry),text=pointer&&readSealedSnapshotV1(store,pointer),loader=pointer&&readSealedLoaderV1(store,pointer);
+ if(!pointer||text===undefined||loader===undefined)throw Error(sealedTextV1(languages,"partitionIncomplete",{entry}));
+ if(group.door.digest!==environment.SEMIO_SEALED_DOOR_DIGEST)throw Error(sealedTextV1(languages,"pinDisagrees"));
  profileMarkV1("source.served","sealed:"+pointer.digest.slice(0,12));
  const argv=[...prepareRepoCpuProfileArgumentsV1(environment),...capturedLoaderArgumentsV1(loader,[pointer.digest,...args])];
- if(Buffer.byteLength(text)>closureSchema.definitions.Policy.const.maximumSnapshotBytes||!capturedCommandLineFitsV1(process.execPath,argv,sealedPolicyV1.maximumCommandLineCharacters))throw Error(sealedTextV1(sealedLanguagesV1(environment),"commandPublicationBounded"));
+ if(Buffer.byteLength(text)>closureSchema.definitions.Policy.const.maximumSnapshotBytes||!capturedCommandLineFitsV1(process.execPath,argv,sealedPolicyV1.maximumCommandLineCharacters))throw Error(sealedTextV1(languages,"commandPublicationBounded"));
  requireIssuedResourceControlInvocationV1(control,original);
  await withIssuedResourceOperationV1(control,()=>runOwnedCommand(process.execPath,argv,process.cwd(),"repository:command",scriptInvocationBudget(original,0),{control,signal:control.signal,env:implementationProcessEnvironmentV1(args,scriptResourceProcessEnvironmentV1(control,environment),environment),auxiliaryInput:{version:1,text},outputStyle:"stream-without-prefixes",onProgress:line=>writeOwnedCommandOutputV1(process.stderr,line+"\n",control)}));
  requireIssuedResourceControlInvocationV1(control,original);

@@ -100,7 +100,7 @@ impl OwnedSchemaTokenCursor {
     }
 
     pub(super) fn diagnostic(&self, code: &'static str, offset: usize) -> OwnedSchemaDecodeDiagnostic {
-        OwnedSchemaDecodeDiagnostic { code, offset: offset as u64, line: self.line, column: self.column, path: OwnedSchemaPath::ROOT , refusal_kind: semio_framework_value::ValueRefusalKind::InvariantViolated, retained_progress: RetainedCloneProgress::default() }
+        OwnedSchemaDecodeDiagnostic { code, offset: offset as u64, line: self.line, column: self.column, path: OwnedSchemaPath::ROOT , refusal_kind: schema_diagnostic::refusal_of(code), retained_progress: RetainedCloneProgress::default() }
     }
 
     fn advance(&mut self, byte: u8) {

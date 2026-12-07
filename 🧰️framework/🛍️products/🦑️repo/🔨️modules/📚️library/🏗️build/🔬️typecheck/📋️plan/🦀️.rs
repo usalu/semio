@@ -196,11 +196,7 @@ pub fn touched(
     Ok(Touched { files: sorted(files), pairs })
 }
 
-struct IndexRow {
-    millis: f64,
-    bytes: u64,
-    keys: Vec<String>,
-}
+type IndexRow = (f64, u64, Vec<String>);
 
 pub fn read_bounded(path: &Path, maximum: usize, cancelled: &dyn Fn() -> bool) -> Result<Vec<u8>, Refusal> {
     let file = File::open(path).map_err(|_| read_failure(path))?;
@@ -220,10 +216,11 @@ pub fn read_bounded(path: &Path, maximum: usize, cancelled: &dyn Fn() -> bool) -
 
 fn read_index(path: &Path, maximum: usize, cancelled: &dyn Fn() -> bool) -> HashMap<String, IndexRow> {
     let Ok(bytes) = read_bounded(path, maximum, cancelled) else { return HashMap::new(); };
+    if let Ok(document) = serde_json::from_slice::<HashMap<String, IndexRow>>(&bytes) { return document; }
     let Ok(document) = serde_json::from_slice::<HashMap<String, Value>>(&bytes) else { return HashMap::new(); };
     document.into_iter().filter_map(|(name, row)| {
         let keys = row[2].as_array()?.iter().map(|value| value.as_str().map(str::to_owned)).collect::<Option<_>>()?;
-        Some((name, IndexRow { millis: row[0].as_f64()?, bytes: row[1].as_u64()?, keys }))
+        Some((name, (row[0].as_f64()?, row[1].as_u64()?, keys)))
     }).collect()
 }
 
@@ -287,23 +284,25 @@ fn importers(root: &Path, wanted: &[String], cache: &Path, policy: &Value, cance
             };
             let bytes = facts.len();
             let known = index.remove(&name);
-            let row = if let Some(known) = known.filter(|known| known.bytes == bytes && known.millis == millis) {
+            let row = if let Some(known) = known.filter(|known| known.1 == bytes && known.0 == millis) {
                 known
             } else {
                 changed = true;
                 let content = read_bounded(&path, maximum_source, cancelled)?;
-                IndexRow { millis, bytes, keys: imports(&name, &String::from_utf8_lossy(&content), cancelled).ok_or_else(|| Refusal::new("cancelled", Value::Null))? }
+                (millis, bytes, imports(&name, &String::from_utf8_lossy(&content), cancelled).ok_or_else(|| Refusal::new("cancelled", Value::Null))?)
             };
-            if !wanted.contains(key(&name)) && row.keys.iter().any(|key| wanted.contains(key.as_str())) {
+            if !wanted.contains(key(&name)) && row.2.iter().any(|key| wanted.contains(key.as_str())) {
                 found.push(name.clone());
             }
-            next.insert(name, json!([row.millis,row.bytes,row.keys]));
+            next.insert(name, row);
             Ok(())
         })?;
     }
     check(cancelled)?;
     if changed || !index.is_empty() {
-        let _ = publish_index(&index_path, &Value::Object(next.into_iter().collect()), maximum_index, cancelled);
+        if let Ok(document) = serde_json::to_value(next) {
+            let _ = publish_index(&index_path, &document, maximum_index, cancelled);
+        }
     }
     Ok(sorted(found))
 }
@@ -385,6 +384,18 @@ mod tests {
             SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()));
         fs::create_dir(&path).unwrap();
         path
+    }
+
+    #[test]
+    fn import_index_preserves_neutral_cache_vectors() {
+        let fixture: Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/import-index.json")).unwrap();
+        let root = scratch();
+        let path = root.join("imports.json");
+        for row in fixture.as_array().unwrap() {
+            fs::write(&path, serde_json::to_vec(&row["input"]).unwrap()).unwrap();
+            assert_eq!(serde_json::to_value(read_index(&path, 65536, &|| false)).unwrap(), row["expected"]);
+        }
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

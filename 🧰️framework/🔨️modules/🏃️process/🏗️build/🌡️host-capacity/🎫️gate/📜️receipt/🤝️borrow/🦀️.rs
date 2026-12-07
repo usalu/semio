@@ -68,6 +68,7 @@ impl BorrowedAdmission {
             if remaining.is_zero() { return Err(io::ErrorKind::TimedOut.into()); }
             std::thread::sleep(remaining.min(policy.poll).min(Duration::from_millis(25)));
         };
+        field(&admitted,"revision")?;
         let pid = field(&admitted,"pid")?;
         if pid == u64::from(std::process::id()) || !stable_reservation(&admitted, &admitted) || admitted.get("handover").is_some()
             || !borrowable_scope(&admitted) || admitted.get("holder").is_some() { return Err(invalid()); }

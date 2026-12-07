@@ -42,17 +42,17 @@ impl<E:ArtifactEditor> EditorClipboardWork<E>{
     let Some(fragment)=args.as_ref().and_then(|args|args.get("fragment")).and_then(|value|ClipboardFragment::from_value(value.clone()).ok()) else{return Err(paste_empty_refusal())};
     let Some(args)=args.as_ref() else{return Err(paste_empty_refusal())};
     let placement=PastePlacement::from_action_args(args).map_err(|error|Fault::from(error.to_string()))?;
-    let config=ConfigView{snapshot:request.config.as_ref(),window:None};
+    let config=ConfigView{snapshot:request.config.as_ref(),window:request.window_config.as_ref().map(|authority| &authority.snapshot)};
     let hover=InteractionHoverState::default();
     let view=InteractionView::new(interaction.get(),&hover,&PeerPresenceRoot::EMPTY,empty_draft_references());
-    let placement=E::paste_placement(&document,&view,placement);
+    let placement=E::paste_placement(&document,&config,&view,placement);
     E::paste_emit(&document,&config,&fragment,&placement).map_err(paste_refusal)
    },
    tool=>{
-    let config=ConfigView{snapshot:request.config.as_ref(),window:None};
+    let config=ConfigView{snapshot:request.config.as_ref(),window:request.window_config.as_ref().map(|authority| &authority.snapshot)};
     let hover=InteractionHoverState::default();
     let view=InteractionView::new(interaction.get(),&hover,&PeerPresenceRoot::EMPTY,empty_draft_references());
-    let fragment=E::copy_fragment(&document,&config,&view).map_err(copy_refusal)?;
+    let fragment=if tool=="cut"{E::cut_fragment(&document,&config,&view)}else{E::copy_fragment(&document,&config,&view)}.map_err(copy_refusal)?;
     let mut emit=Emit::effect(Effect::ClipboardWrite{fragment});
     if tool=="cut"{let cut=E::cut_emit(&document,&config,&view);emit.artifact_mutations=cut.artifact_mutations;emit.config_mutations=cut.config_mutations}
     Ok(emit)
@@ -96,6 +96,15 @@ pub fn viewer_copy_emit<V:ArtifactViewer>(document:&ArtifactView<'_,V::Snapshot>
  Ok(Emit::effect(Effect::ClipboardWrite{fragment}))
 }
 
+/// 🧵️ Admits or resumes the editor Clipboard producer beside another reserved producer.
+pub fn admit_editor_clipboard<E: ArtifactEditor>(source: &mut Option<ArtifactReservedToolJobRequest<EditorApp<E>>>, body: &mut Option<Box<dyn semio_plugin_decl_app::tool_contract::ArtifactReservedJob + Send>>, construction: &mut semio_framework_job::OriginalConstructionAdmission, cx: &mut StepContext<'_>) -> Result<Option<bool>, OriginalTurnFailure> {
+    use semio_plugin_decl_app::tool_contract::{ArtifactReservedRequestJob, admit_reserved_work};
+    let resumed = body.as_ref().is_some_and(|job| (&**job as &dyn std::any::Any).is::<ArtifactReservedRequestJob<EditorApp<E>, EditorClipboardWork<E>>>());
+    let requested = source.as_ref().is_some_and(|request| matches!(request.tool_id.as_str(), "copy" | "cut" | "paste") && matches!(request.input, Some(ArtifactReservedToolInput::Action { .. })));
+    if !resumed && !requested { return Ok(None); }
+    admit_reserved_work::<EditorApp<E>, EditorClipboardWork<E>>(source, body, construction, cx).map(Some)
+}
+
 /// 📋️ Completes one reserved `copy` of a viewer: the viewer's own clipboard hook writes the framework interaction selection onto the workspace clipboard, and a viewer declaring no clipboard media type settles with the empty emission instead of refusing for want of a producer. It never emits a document mutation.
 pub(crate) struct ViewerClipboardWork<V:ArtifactViewer>{rejected:Option<ArtifactToolCompletionRejection<ViewerApp<V>>>,retirement:RetainedCloneClose,completed:bool,closing:bool}
 impl<V:ArtifactViewer> Default for ViewerClipboardWork<V>{fn default()->Self{Self{rejected:None,retirement:Default::default(),completed:false,closing:false}}}
@@ -105,7 +114,7 @@ impl<V:ArtifactViewer> ViewerClipboardWork<V>{
   let Some(ArtifactReservedToolInput::Action{interaction,..}) = request.input.as_ref() else{return Err(Fault::from("the clipboard requires an action input"))};
   let operation=AppOperationContext{app_instance_id:request.app_instance_id,parent_document_id:request.parent_document_id.clone(),operation_id:0,generation:0,canonical_base_revision:request.canonical_base_revision,retained:request.retained,authoring_seed:request.authoring_seed.clone()};
   let document=ArtifactView::with_operation(request.snapshot.as_ref(),request.history.as_ref(),operation);
-  let config=ConfigView{snapshot:request.config.as_ref(),window:None};
+  let config=ConfigView{snapshot:request.config.as_ref(),window:request.window_config.as_ref().map(|authority| &authority.snapshot)};
   viewer_copy_emit::<V>(&document,&config,interaction.get())
  }
  fn step_value<'a>(&'a mut self,request:&mut ArtifactReservedToolJobRequest<ViewerApp<V>>,cx:&mut StepContext<'_>)->Result<Option<JobOutcomeBorrow<'a>>,OriginalTurnFailure>{

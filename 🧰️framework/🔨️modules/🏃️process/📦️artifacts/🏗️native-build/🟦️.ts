@@ -1,3 +1,5 @@
+import {cargoProvenanceAncestorRootsV1} from "./🧾️receipt/🧭️ancestor/🟦️.ts";
+import {cargoSelectedWorkspaceLockV1,requireAdmittedCargoSelectionV1,type AdmittedCargoSelectionV1} from "./📥️source/🎟️admission/🟦️.ts";
 import {machOSignatureDefectV1} from "./🔏️signature/🟦️.ts";
 import type {CargoCompilationUnitV1} from "./🕸️units/🟦️.ts";
 import {recheckCargoGraphFailureV1} from "./🕸️units/📥️capture/🔁️recheck/🟦️.ts";
@@ -55,7 +57,7 @@ import { homedir } from "node:os";
 import { createInterface } from "node:readline";
 import {copyFile,lstat,mkdir,open,rename,rm,type FileHandle} from "node:fs/promises";
 import type { FileObservationControlV1 } from "../../../📁️filesystem/🧾️observation/🟦️.ts";
-import {CURRENT_PHYSICAL_CONCURRENCY_V1,CurrentPhysicalFilesV1,CurrentPhysicalOwnerV1,mapBoundedV1,memoizedPhysicalFilesV1,type CurrentPhysicalEntryV1,type CurrentPhysicalPortV1} from "../../../📁️filesystem/🧾️observation/📁️current/🟦️.ts";
+import {CURRENT_PHYSICAL_CONCURRENCY_V1,CurrentPhysicalFilesV1,CurrentPhysicalOwnerV1,mapBoundedV1,type CurrentPhysicalEntryV1,type CurrentPhysicalPortV1} from "../../../📁️filesystem/🧾️observation/📁️current/🟦️.ts";
 import {ConcurrentEditErrorV1,concurrentEditErrorOfV1,concurrentEditV1,retryOnConcurrentEditV1,type ChurnOptionsV1} from "../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
 import {
   CARGO_PROVENANCE_RECEIPT_MAX_BYTES_V1,
@@ -238,7 +240,7 @@ export function requireCargoCompilerPathEnvelopeV1(manifest:string,args:readonly
 /** 📦️ Captures Cargo's declared deliverables, including link dependencies, without copying compiler state.
  * `sourcesRecord` names a {@link CargoBinarySourcesV1} file staged beside the selected executable, in
  * the same atomic publication, so a consumer can tell a stale executable from a fresh one without
- * running Cargo. Cargo's stderr is piped and forwarded, never inherited: Bun marks its own stderr
+ * running Cargo. `stagedRecords` maps plain file names to caller-authored texts staged the same way (for example a host-guest contract identity). Cargo's stderr is piped and forwarded, never inherited: Bun marks its own stderr
  * `O_NONBLOCK` once written, an inherited pipe shares that flag, and a Cargo burst (replayed warnings
  * of fresh units) then fails with `EAGAIN` as soon as a slow reader lets the 64 KiB pipe fill — the
  * build dies with its diagnostics cut mid-line (ticket 26/09/23 W4, `wp-w4/w4-nonblock-probe.ts`). */
@@ -257,7 +259,7 @@ export function cargoObservationOutputV1(value:unknown,buildDirectory:string):st
  return directory;
 }
 
-export type CargoArtifactBuildOptionsV1 = { readonly scheduler?:string; readonly ledgerWorkspace?:string; readonly withCargoInputs?:CargoCompilerInputsPortV1; readonly consume:(capture:CapturedCargoArtifactsV1)=>Promise<void>;readonly maximumObservationBytes:number;readonly retainCompilationBytes?:number;readonly retainConsumedSources?:boolean;readonly pinWorkspaceLock?:true;readonly liveSourceOrigin?:Readonly<{workspace:string;control:ResourceLeaseControl}>;readonly control: CompilerAdmissionControl; readonly storage:NativeStorageReservationV1; readonly sourceBoundary:CargoSourceBoundaryPolicyV1; readonly planningPort?:CargoCompilerPlanningPortV1; readonly sourcePort?:CargoSourceAdmissionPortV1; readonly sourceMemo?:CargoSourceAdmissionMemoV1; readonly observationOutput?: CargoObservationOutputV1; readonly renewObservationOutput?:()=>CargoObservationOutputV1; readonly command?: "build" | "rustc"; readonly deliverables?: readonly string[]; readonly output?: string; readonly diagnostic?:(line:string)=>void; readonly sourcesRecord?: string; readonly validate?: (files: ReadonlyMap<string, string>) => void; readonly environment?: Readonly<Record<string,string|undefined>>; readonly commandPort?: Readonly<{ command: string; args: readonly string[]; compilerIdentity:string; toolchainIdentity:string }>; readonly provenance?: (receiptPath: string) => void };
+export type CargoArtifactBuildOptionsV1 = { readonly scheduler?:string; readonly ledgerWorkspace?:string; readonly withCargoInputs?:CargoCompilerInputsPortV1; readonly consume:(capture:CapturedCargoArtifactsV1)=>Promise<void>;readonly maximumObservationBytes:number;readonly retainCompilationBytes?:number;readonly retainConsumedSources?:boolean;readonly pinWorkspaceLock?:true;readonly liveSourceOrigin?:Readonly<{workspace:string;control:ResourceLeaseControl}>;readonly control: CompilerAdmissionControl; readonly storage:NativeStorageReservationV1; readonly sourceBoundary:CargoSourceBoundaryPolicyV1; readonly planningPort?:CargoCompilerPlanningPortV1; readonly sourcePort?:CargoSourceAdmissionPortV1; readonly sourceMemo?:CargoSourceAdmissionMemoV1; readonly observationOutput?: CargoObservationOutputV1; readonly renewObservationOutput?:()=>CargoObservationOutputV1; readonly command?: "build" | "rustc"; readonly deliverables?: readonly string[]; readonly output?: string; readonly diagnostic?:(line:string)=>void; readonly sourcesRecord?: string; readonly stagedRecords?: Readonly<Record<string,string>>; readonly validate?: (files: ReadonlyMap<string, string>) => void | Promise<void>; readonly environment?: Readonly<Record<string,string|undefined>>; readonly commandPort?: Readonly<{ command: string; args: readonly string[]; compilerIdentity:string; toolchainIdentity:string }>; readonly provenance?: (receiptPath: string) => void };
 
 
 /** 📣️ Sends artifact observations through the caller-owned diagnostic lane. */
@@ -611,8 +613,8 @@ export function portProvenanceCustodyV1(port: CurrentPhysicalPortV1, continuatio
  * many invocations name it and rechecked once at the end; every actual invocation owner retains and rechecks its original directory rosters and absent paths through final consumption. */
 const sharedProvenanceFilesV1=new WeakMap<CargoProvenanceCustodyV1,Readonly<{files:CurrentPhysicalFilesV1;control:()=>FileObservationControlV1;structures:(keep?:(path:string)=>boolean)=>Promise<void>}>>();
 
-export function sharedProvenanceCustodyV1(root: string, control: () => FileObservationControlV1, memoDirectory?: string): CargoProvenanceCustodyV1 & Readonly<{ files: CurrentPhysicalFilesV1 }> {
-  const files = memoDirectory===undefined?new CurrentPhysicalFilesV1():memoizedPhysicalFilesV1(memoDirectory),owners=new Set<CurrentPhysicalOwnerV1>(),structures=(keep?:(path:string)=>boolean)=>mapBoundedV1([...owners],CURRENT_PHYSICAL_CONCURRENCY_V1,owner=>owner.recheckStructureContinuedV1(control(),keep)).then(()=>undefined);
+export function sharedProvenanceCustodyV1(root: string, control: () => FileObservationControlV1): CargoProvenanceCustodyV1 & Readonly<{ files: CurrentPhysicalFilesV1 }> {
+  const files = new CurrentPhysicalFilesV1(),owners=new Set<CurrentPhysicalOwnerV1>(),structures=(keep?:(path:string)=>boolean)=>mapBoundedV1([...owners],CURRENT_PHYSICAL_CONCURRENCY_V1,owner=>owner.recheckStructureContinuedV1(control(),keep)).then(()=>undefined);
   const custody=Object.freeze({ files, invocation: () => { if(owners.size>=captureSourceSchema.properties.maximumEntries.const)throw Error("Finite retained provenance invocation owners required");const owner = new CurrentPhysicalOwnerV1(root, control(), files);owners.add(owner);return Object.freeze({ port: owner, settle: () => owner.recheckStructureContinuedV1(control()) }); }, recheck: async() => {await files.recheck(control);await structures();} });sharedProvenanceFilesV1.set(custody,Object.freeze({files,control,structures}));return custody;
 }
 
@@ -907,11 +909,11 @@ export class CargoProvenanceSessionV1 {
 
   /** 🔏️ Observes one completed invocation under the session's physical authority and stages its receipt (and its build-directory ledger copy) for publication
    * when the session closes. Resolves with the unit and build-resource records the receipt holds, the rows a caller derives provenance leaves from. */
-  write(receiptPath: string, invocation: CargoInvocationSourceV1, stagedPaths: ReadonlyMap<string, CargoStagedArtifactPathV1>, cargoHome: string,control?:CompilerAdmissionControl): Promise<CargoProvenanceStagedV1> {
-    if(this.state!=="open"||this.writing.size>=captureSourceSchema.properties.maximumPendingOperations.const)return Promise.reject(Error("Live finite Cargo provenance writes required"));const pending=this.writeInvocation(receiptPath,invocation,stagedPaths,cargoHome,control);this.writing.add(pending);void pending.then(()=>this.writing.delete(pending),error=>{this.writing.delete(pending);if(!this.writeFailed){this.writeFailed=true;this.writeFailure=error;}});return pending;
+  write(receiptPath: string, invocation: CargoInvocationSourceV1, stagedPaths: ReadonlyMap<string, CargoStagedArtifactPathV1>, cargoHome: string,control?:CompilerAdmissionControl,selection?:AdmittedCargoSelectionV1): Promise<CargoProvenanceStagedV1> {
+    if(this.state!=="open"||this.writing.size>=captureSourceSchema.properties.maximumPendingOperations.const)return Promise.reject(Error("Live finite Cargo provenance writes required"));const pending=this.writeInvocation(receiptPath,invocation,stagedPaths,cargoHome,control,selection);this.writing.add(pending);void pending.then(()=>this.writing.delete(pending),error=>{this.writing.delete(pending);if(!this.writeFailed){this.writeFailed=true;this.writeFailure=error;}});return pending;
   }
 
-  private async writeInvocation(receiptPath: string, invocation: CargoInvocationSourceV1, stagedPaths: ReadonlyMap<string, CargoStagedArtifactPathV1>, cargoHome: string,control?:CompilerAdmissionControl): Promise<CargoProvenanceStagedV1> {
+  private async writeInvocation(receiptPath: string, invocation: CargoInvocationSourceV1, stagedPaths: ReadonlyMap<string, CargoStagedArtifactPathV1>, cargoHome: string,control?:CompilerAdmissionControl,selection?:AdmittedCargoSelectionV1): Promise<CargoProvenanceStagedV1> {
     if (this.state !== "open") throw Error("Cargo provenance session is closed");
     const lease = this.custody.invocation(), observe = this.observer(lease.port), physical = lease.port, policy = physical.control, path = observe.path;
     path(receiptPath);
@@ -1115,11 +1117,12 @@ export class CargoProvenanceSessionV1 {
       const inputPaths = new Set<string>(manifests);
       const ancestorInputs = ["Cargo.toml", ".cargo/config.toml", ".cargo/config", "rust-toolchain.toml", "rust-toolchain"];
       if (!this.resolverLock) {
-        if(this.selectedWorkspace)inputPaths.add(join(this.selectedWorkspace.root,"Cargo.lock"));
+        if(selection){if(!control)throw Error("Actual Cargo selection control required");inputPaths.add(cargoSelectedWorkspaceLockV1(requireAdmittedCargoSelectionV1(selection,invocation.cwd,invocation.manifest,control)));}
+        else if(this.selectedWorkspace)inputPaths.add(join(this.selectedWorkspace.root,"Cargo.lock"));
         else ancestorInputs.push("Cargo.lock");
       }
       const visited = new Set<string>();
-      for (let file of [invocation.cwd, ...[...manifests].map((value) => dirname(value))])
+      for (let file of cargoProvenanceAncestorRootsV1(invocation.cwd,manifests,cargoHome))
         for (;;) {
           if (visited.has(file)) break;
           visited.add(file);
@@ -1527,7 +1530,7 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
   async function observeCompleted(publish=false):Promise<string|ConcurrentEditErrorV1>{
     if(!status)throw Error("Actual Cargo compiler terminal observation required");
     observationAttempted=true;
-    const physicalOwner=()=>new CurrentPhysicalOwnerV1(policy.cwd,cargoProvenancePhysicalControlV1({cancelled:()=>options.control.signal.aborted,remainingMs:()=>checkResourceLeaseControl(options.control),onProgress:cargoProvenanceProgressSinkV1(cargoProvenanceConsoleSinkV1("provenance",options.environment??process.env,line=>writeCargoArtifactDiagnosticV1(options,line)))}),memoizedPhysicalFilesV1(policy.buildDirectory));
+    const physicalOwner=()=>new CurrentPhysicalOwnerV1(policy.cwd,cargoProvenancePhysicalControlV1({cancelled:()=>options.control.signal.aborted,remainingMs:()=>checkResourceLeaseControl(options.control),onProgress:cargoProvenanceProgressSinkV1(cargoProvenanceConsoleSinkV1("provenance",options.environment??process.env,line=>writeCargoArtifactDiagnosticV1(options,line)))}));
     const receipt=join(provenanceRoot??join(policy.buildDirectory,"semio-cargo-provenance"),`cargo-unit-provenance-${basename(capture)}.json`);
     const invocation={manifest:path,cwd:policy.cwd,command:commandPort.command,args:[...commandPort.args,options.command??"build","--locked","--manifest-path",path,...cargoArgs,"--message-format=json-render-diagnostics",...compilerArgs],buildDirectory:policy.buildDirectory,builtAtMs,status:await status,cancelled,units,buildScripts};
     const cargoHome=resolve(options.environment!.CARGO_HOME!),churn={signal:options.control.signal};
@@ -1546,7 +1549,7 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
       if(liveSource)issuedLiveCargoSourcesV1.add(liveSource);
       const session=retainedBytes===undefined
         ?new CargoProvenanceSessionV1(portProvenanceCustodyV1(physical,()=>continueCargoProvenancePhysicalControlV1(physical.control)),undefined,undefined,resolverLock,liveSource,selectedWorkspace)
-        :new CargoProvenanceSessionV1(sharedProvenanceCustodyV1(policy.cwd,()=>physical.control,policy.buildDirectory),{workspace:policy.cwd,mode:policy.mode,buildDirectory:policy.buildDirectory,targetDirectory,cargoHome,directory,maximumBytes:retainedBytes-(sourceWitness?.retainedBytes??0),storage:options.storage,control:options.control},sourceWitness,resolverLock,liveSource,selectedWorkspace);
+        :new CargoProvenanceSessionV1(sharedProvenanceCustodyV1(policy.cwd,()=>physical.control),{workspace:policy.cwd,mode:policy.mode,buildDirectory:policy.buildDirectory,targetDirectory,cargoHome,directory,maximumBytes:retainedBytes-(sourceWitness?.retainedBytes??0),storage:options.storage,control:options.control},sourceWitness,resolverLock,liveSource,selectedWorkspace);
       try{
         const staged=await measureV1("provenance:observe",()=>session.write(receipt,invocation,stagedPaths,cargoHome,options.control));
         await measureV1("provenance:seal",()=>session.seal());
@@ -1593,7 +1596,14 @@ async function captureCargoArtifacts(manifest: string, args: string[], policy: C
         writeFileSync(captured,bytes,{flag:"wx"});
         files.set(options.sourcesRecord, captured);
       }
-      options.validate?.(files);
+      for(const [name,text] of Object.entries(options.stagedRecords??{})){
+        if(files.has(name)||!/^[A-Za-z0-9._-]+$/u.test(name))throw Error("Staged record conflicts with a compiler deliverable or is not a plain file name");
+        const captured=join(capture,name),bytes=Buffer.from(text,"utf8");
+        expected.set(name,createHash("sha256").update(bytes).digest("hex"));
+        writeFileSync(captured,bytes,{flag:"wx"});
+        files.set(name,captured);
+      }
+      await options.validate?.(files);
       checkResourceLeaseControl(options.control);
       await measureV1("stage",()=>stageVerifiedArtifactsV1(staging,owner,files,expected,{control:options.control,signal:churn.signal,leaseDirectory:policy.leaseDirectory,...proof?{beforeCommit:()=>recheckCargoLiveOriginV1(proof,options.control,receiptSha256!)}:{}}));
       checkResourceLeaseControl(options.control);

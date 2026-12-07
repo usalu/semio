@@ -187,8 +187,23 @@ fn topmost_hit<'a>(
     top.map(|(_, frame)| frame)
 }
 
-pub fn page_margin_guides(page: &Page) -> Vec<DisplayGuide> {
-    vec![DisplayGuide { rect: LayoutRect { x: page.margins.left, y: page.margins.top, width: page.width - page.margins.left - page.margins.right, height: page.height - page.margins.top - page.margins.bottom }, kind: "margin".into() }]
+/// 📏 Returns the margin, one authored guide, or one column in page paint order.
+pub(crate) fn page_guide_at(page: &Page, index: usize) -> Option<(&'static str, LayoutRect)> {
+    let width = page.width - page.margins.left - page.margins.right;
+    let height = page.height - page.margins.top - page.margins.bottom;
+    if index == 0 {
+        return Some(("margin", LayoutRect { x: page.margins.left, y: page.margins.top, width, height }));
+    }
+    let index = index - 1;
+    if let Some(guide) = page.guides.get(index) {
+        return Some(("guide", guide.clone()));
+    }
+    let column = index - page.guides.len();
+    let count = page.columns.count as usize;
+    if column >= count { return None; }
+    let width = (width - page.columns.gutter * (count - 1) as f64) / count as f64;
+    let x = page.margins.left + column as f64 * (width + page.columns.gutter);
+    Some(("column", LayoutRect { x, y: page.margins.top, width, height }))
 }
 
 pub fn bounds_to_display_rect(object_id: &str, bounds: &LayoutBounds, inherited: bool, selected: bool, hovered: bool, fill: Option<[f32; 4]>, stroke: Option<[f32; 4]>) -> DisplayRect {

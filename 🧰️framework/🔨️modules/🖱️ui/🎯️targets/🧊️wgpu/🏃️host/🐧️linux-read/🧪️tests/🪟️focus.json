@@ -1,0 +1,21 @@
+{
+  "window": 73,
+  "events": [
+    {
+      "focused": true,
+      "available": true
+    },
+    {
+      "focused": false,
+      "available": false
+    },
+    {
+      "focused": true,
+      "available": true
+    },
+    {
+      "focused": false,
+      "available": false
+    }
+  ]
+}

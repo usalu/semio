@@ -117,7 +117,8 @@ test("a background job is not starved: aging lifts it above a stream of fresh in
 test("admission is preemption-free: nothing is stopped, a blocked aged head drains the host before smaller jobs backfill past it",()=>{
  const jobs=[job("run","a",{peakMegabytes:3000,durationMs:5000}),job("big","b",{peakMegabytes:3000,at:100,durationMs:1000}),job("small","c",{peakMegabytes:500,at:200,durationMs:1000})];
  expect(run({agingMs:100000},jobs,4000)).toEqual(["run","small","big"]);
- expect(run({agingMs:50},[jobs[0]!,jobs[1]!,{...jobs[2]!,at:160}],4000),"between the aging bound and twice it the head reserves strictly").toEqual(["run","big","small"]);
+ expect(run({agingMs:50},[jobs[0]!,jobs[1]!,{...jobs[2]!,at:160}],4000),"between the aging bound and twice it the head reserves strictly against compiles that are not light").toEqual(["run","small","big"]);
+ expect(run({agingMs:50,backfillMaxMegabytes:0},[jobs[0]!,jobs[1]!,{...jobs[2]!,at:160}],4000),"with no light size the head reserves strictly").toEqual(["run","big","small"]);
  expect(run({agingMs:50},[jobs[0]!,jobs[1]!,{...jobs[2]!,at:300}],4000),"past twice the aging bound a job that fits beside the head runs ahead of it, the head starts when `run` ends").toEqual(["run","small","big"]);
 });
 
@@ -334,14 +335,14 @@ test("the scheduler budget is the memory the host-capacity gate may give out (to
  expect("hostBudgetMegabytes" in schema.definitions.Policy.const,"the second authority is gone from the scheduler policy").toBe(false);
 });
 
-test("a job marked top starts before every other band, is never overtaken by a smaller job while it waits for memory and a reset returns it to its band",()=>{
+test("a job marked top starts before every other band, is overtaken only by a light job that leaves it room while it waits for memory and a reset returns it to its band",()=>{
  const policy=policyOf({maxConcurrent:2,agingMs:100000,heartbeatTimeoutMs:1e9}),state=emptySchedulerStateV1(),host={budgetMegabytes:4000};
  const submit=(id:string,over:Partial<Scenario["jobs"][number]>)=>replaySchedulerV1(policy,decideSubmitV1(policy,state,requestOf(job(id,id,over)),0).events,state);
  submit("run",{peakMegabytes:3000});replaySchedulerV1(policy,decideTickV1(policy,state,0,host),state);
  submit("big",{peakMegabytes:3000,priority:"background"});submit("small",{peakMegabytes:500,priority:"interactive",depth:9});
  replaySchedulerV1(policy,[{type:"prioritized",at:1,jobId:"big",priority:"top"}],state);
  expect(state.jobs.big!.top).toBe(true);expect(state.jobs.big!.priority).toBe("background");
- expect(decideTickV1(policy,state,2,host)).toEqual([]);
+ expect(decideTickV1({...policy,backfillMaxMegabytes:0},state,2,host)).toEqual([]);
  const snapshot=schedulerSnapshotV1(policy,state,2,host);expect(snapshot.queued.map(row=>row.jobId)).toEqual(["big","small"]);expect(snapshot.queued[0]!.top).toBe(true);
  expect(formatSchedulerSnapshotV1("en",snapshot).join("\n")).toContain("big [top]");expect(formatSchedulerSnapshotV1("de",snapshot).join("\n")).toContain("big [Vorrang]");
  expect(validator("Snapshot")(snapshot)).toBe(true);
@@ -472,6 +473,20 @@ test("head backfill: a head that does not fit is backfilled before it aged, rese
  expect(starts.get("fat"),"a job that does not fit beside the head waits behind it").toBeGreaterThanOrEqual(starts.get("big")!);
  const top=scenario("aged-top-head-never-backfilled"),after=new Map(simulate(top));
  expect(after.get("late"),"a top head is never overtaken").toBeGreaterThanOrEqual(after.get("big")!);
+});
+
+test("light backfill: script, test and small jobs start beside a running compile ahead of a blocked top head up to backfillMaxRunning, never take room the head needs once the compiles end, and the starts equal the oracle",()=>{
+ const row=scenario("light-backfill-beside-blocked-top-head"),starts=new Map(simulate(row)),limit=SCHEDULER_POLICY_V1.backfillMaxRunning;
+ expect(starts.get("run")).toBe(0);
+ for(const id of["meta","lint","scriptA","scriptB"])expect(starts.get(id),id+" runs beside the compile ahead of the blocked head").toBeLessThan(1000);
+ expect(limit,"the policy bound under test").toBe(4);
+ expect(starts.get("scriptC"),"the fifth light job waits for a light slot").toBeGreaterThanOrEqual(700);
+ expect(starts.get("head"),"the head starts the moment the compile ends").toBe(100000);
+ expect(starts.get("rival"),"a compile is never backfilled").toBeGreaterThanOrEqual(starts.get("head")!);
+ const late=scenario("light-backfill-never-delays-head"),after=new Map(simulate(late));
+ expect(after.get("light1")).toBeLessThan(1000);
+ expect(after.get("head"),"light jobs do not delay the head").toBe(100000);
+ expect(after.get("light2"),"a light job that would not leave room for the head waits behind it").toBeGreaterThanOrEqual(after.get("head")!);
 });
 
 test("shedding: while the warden sheds nothing starts beside a running job, a start with nothing running is still allowed, and the wait ends with the window; the starts equal the oracle",()=>{

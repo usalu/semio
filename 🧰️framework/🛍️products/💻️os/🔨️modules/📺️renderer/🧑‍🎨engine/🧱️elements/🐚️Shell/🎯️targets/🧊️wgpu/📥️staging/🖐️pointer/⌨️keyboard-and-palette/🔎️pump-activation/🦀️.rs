@@ -157,11 +157,12 @@ impl<'ctx> PointerCtx<'ctx> {
         let Some(drag) = self.input.tree_drag.take() else {
             return Ok(());
         };
-        if self.input.finish_canvas2d_catalogue_drop(x, y, &drag.drag_data, input) {
+        if self.canvas_edit_allowed_at(x, y, input) && self.input.finish_canvas2d_catalogue_drop(x, y, &drag.drag_data, input) {
             semio_renderer_wgpu_engine_graph::node_graph::node_graph_clear_all_ghost_widgets();
             self.surfaces.clear_world3d_catalogue_drop_previews();
             return Ok(());
         }
+        semio_renderer_wgpu_scene_render::cancel_canvas_catalogue_drag(input);
         let surfaces = self.surfaces.node_graph_states.iter().map(|(id, surface)| (id.as_str(), surface.bounds, surface.controller_id.as_str())).collect::<Vec<_>>();
         if let Some(action) = semio_renderer_wgpu_engine_graph::node_graph::node_graph_flow_widget_drop_action(x, y, &drag.drag_data, &surfaces) {
             semio_renderer_wgpu_engine_graph::node_graph::node_graph_clear_all_ghost_widgets();
@@ -310,6 +311,9 @@ impl<'ctx> PointerCtx<'ctx> {
         let (target_kind, target_window_id) = match route_app_keybinding_v1(&session.plugin_id, &session.app, session.view_state.active_mode_id.as_deref(), &mounted, focused.as_deref(), &descriptor.action, false) {
             AppKeybindingRouteV1::Suppressed => return Ok(false),
             AppKeybindingRouteV1::Command => {
+                if matches!(descriptor.action.as_str(), "copy" | "cut" | "paste") {
+                    if let Some(window) = focused.as_deref().filter(|id| mounted.iter().any(|entry| entry.id == *id)) { scope_action_to_window(&mut descriptor, window); }
+                }
                 self.as_actions().dispatch_action(descriptor).await?;
                 return Ok(true);
             }

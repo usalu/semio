@@ -24,11 +24,11 @@ type MutationDomainOperations = Vec<(String, String)>;
 /// 🪪️ Schema id the projection must declare (`MutationSourceAuthorityProjectionV1` in `🧬️schema/🔣️.json`).
 #[doc(hidden)] pub const MUTATION_AUTHORITY_SCHEMA: &str = "semio.dsl.mutation-source-authority/v1";
 
-/// 🗂️ Workspace-relative locator of the generated schema-document index (`repo run @semio-tech/dsl-derive-rs:generate-schema-index`).
-#[doc(hidden)] pub const MUTATION_SCHEMA_INDEX_LOCATOR: &str = "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index.json";
+/// 🗂️ Workspace-relative locator of the directory of generated schema-document index shards (`repo run @semio-tech/dsl-derive-rs:generate-schema-index`): one `<search root>.json` per plugin or module, so a derive reads and tracks only the shard of its own search root.
+#[doc(hidden)] pub const MUTATION_SCHEMA_INDEX_DIRECTORY: &str = "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index";
 
-/// 🪪️ Schema id the index must declare (`MutationSchemaDocumentIndexV1` in `🧬️schema/🔣️.json`).
-pub(super) const MUTATION_SCHEMA_INDEX_SCHEMA: &str = "semio.dsl.mutation-schema-document-index/v1";
+/// 🪪️ Schema id every shard must declare (`MutationSchemaDocumentIndexShardV1` in `🧬️schema/🔣️.json`).
+pub(super) const MUTATION_SCHEMA_INDEX_SCHEMA: &str = "semio.dsl.mutation-schema-document-index-shard/v1";
 
 #[derive(Debug)]
 #[doc(hidden)]

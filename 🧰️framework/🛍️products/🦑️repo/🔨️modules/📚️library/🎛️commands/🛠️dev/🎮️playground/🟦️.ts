@@ -1,8 +1,8 @@
 import {ensureInfiniteFontPublicationV1} from "../../../../../../💻️os/🔨️modules/♾️infinite/🔤️fonts/🛠️preparation/🟦️.ts";
-import { lstatSync, readFileSync } from "node:fs";
+import { lstatSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
-import { BundleScript, withContainedScriptInvocationV1, type ScriptCommand, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { BundleScript, createRequestedIssuedResourceControlV1, withContainedScriptInvocationV1, type ScriptCommand, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { advanceScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🟦️.ts";
 import { scriptCompilerAdmissionControlV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import type { ResourceLeaseControl } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
@@ -28,9 +28,11 @@ import { fontAssetPublicationRootV1 } from "../../../../../../../🔨️modules/
 import { repositoryCachePartitionRootDataV1 } from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts";
 import { rootDevPlaygroundRequestV1 } from "../🌱️birth/📨️playground-request/🟦️.ts";
 import { playgroundActivationRequiredV1, playgroundComponentPassesV1, runPlaygroundComponentPassesV1 } from "./🧮️passes/🟦️.ts";
-import { nativeHostFilesystemViewV1, nativeHostTaskV1 } from "../../../🎮️playground/🖥️native-host/🟦️.ts";
+import { nativeHostFilesystemViewV1, nativeHostTaskV1, playgroundNativeHostArtifactV1 } from "../../../🎮️playground/🖥️native-host/🟦️.ts";
 import { createNativeHostSourceEditReceiverV1 } from "../../../🎮️playground/🖥️native-host/🔁️churn/🟦️.ts";
 import { issueStoreReceiptV1, settleStoreReceiptV1 } from "../../../🏗️build/🧾️store-receipt/🟨️.mjs";
+import { judgeNativeServeExistingPairV1, planNativeServeExistingV1, requireNativeServeExistingV1, type NativeServeExistingFactsV1 } from "./🚀️serve-existing/🟦️.ts";
+import { HOST_GUEST_CONTRACT_RECORD_FILE, encodeHostGuestContractIdentityV1, hostGuestContractIdentityV1, readHostGuestContractIdentityV1 } from "../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🤝️host-guest-contract/🟦️.ts";
 import { nativeCallerPhaseV1, readNativeCallerAuthorityV1 } from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
 import { runOwnedCommand } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️owned-execution/🟦️.ts";
 
@@ -493,6 +495,7 @@ async function buildPlaygroundNativeHost(workspace: string, invocation: ScriptIn
     return;
   }
   const recipe = nativeHostTaskV1(host, mode, nativeHostFilesystemViewV1(workspace));
+  const sourceRoot = readNativeCallerAuthorityV1(invocation.capabilities).sourceRoot, identity = await hostGuestContractIdentityV1(sourceRoot, invocation.control.signal);
   const declaration = { workspaceRoot: workspace, projectRoot: recipe.host.cratePath, target: recipe.host.target, outputs: recipe.outputs };
   const issued = issueStoreReceiptV1(declaration), startedAtMs = Date.now();
   const label = "playground:native-host";
@@ -503,7 +506,11 @@ async function buildPlaygroundNativeHost(workspace: string, invocation: ScriptIn
     await phase.advance(label);
     await runOwnedCommand(process.execPath, [join(workspace, recipe.script), ...recipe.arguments], join(workspace, recipe.host.cratePath), label, 0, { ...phase.options(environment), deadline: phase.leaseControl, onLine: sourceEdit.observe });
     phase.budget();
+    if ((await hostGuestContractIdentityV1(sourceRoot, invocation.control.signal)).digest !== identity.digest) throw Error("Host-guest contract sources changed during the native host build");
     await settleStoreReceiptV1(declaration, issued, { succeeded: true, startedAtMs });
+    const binary = playgroundNativeHostArtifactV1(workspace, host, mode);
+    if (binary === undefined) throw Error("Native host artifact absent after its build");
+    writeFileSync(join(dirname(binary), HOST_GUEST_CONTRACT_RECORD_FILE), encodeHostGuestContractIdentityV1(identity));
   } catch (error) {
     await settleStoreReceiptV1(declaration, issued, { succeeded: false, startedAtMs }).catch(secondary => {
       throw new AggregateError([error, secondary], "Native host build and receipt retirement failed");
@@ -527,12 +534,25 @@ async function prepareNativeRuntimeAssets(workspace: string, invocation: ScriptI
   }
 }
 
-async function runNativePlayground(workspace: string, invocation: ScriptInvocation, variant: string, mode: "prototype" | "release", generated: readonly (readonly string[])[], freshLane = false, sourceRoot = workspace): Promise<void> {
-  const { withPlaygroundSessionV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/👓️reading/🟦️.ts");
+async function retainedNativeModelDirectoryV1(products: string, mode: "prototype" | "release", entry: { pluginId: string; cratePath: string }): Promise<{ directory: string } | "absent" | "incomplete"> {
   const { componentModelLayoutV1, componentModelGenerationPathV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📦️model/📋️contract/🟦️.ts");
   const { readComponentModelHeadFileV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📦️model/🧭️head/🟦️.ts");
-  const { readComponentSourceVerdictV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts");
   const { default: modelSchema } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📦️model/🧬️schema/🔣️.json", { with: { type: "json" } });
+  const layout = componentModelLayoutV1(products, { version: 1, mode, pluginId: entry.pluginId, cratePath: entry.cratePath });
+  const head = await readComponentModelHeadFileV1(layout.head);
+  if (!head) return "absent";
+  const directory = componentModelGenerationPathV1(layout, head.generation);
+  return publicationMissing(directory, [".semio-artifact.json", ...Object.values(modelSchema.definitions.Protocol.const)]) ? "incomplete" : { directory };
+}
+
+async function retainedNativeModelStateV1(products: string, mode: "prototype" | "release", entry: { pluginId: string; cratePath: string }, sourceRoot: string): Promise<NativeServeExistingFactsV1["models"][number]["state"]> {
+  const { readComponentSourceVerdictV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts");
+  const retained = await retainedNativeModelDirectoryV1(products, mode, entry);
+  return typeof retained === "string" ? retained : readComponentSourceVerdictV1(retained.directory, sourceRoot).kind;
+}
+
+async function runNativePlayground(workspace: string, invocation: ScriptInvocation, variant: string, mode: "prototype" | "release", generated: readonly (readonly string[])[], freshLane = false, sourceRoot = workspace): Promise<void> {
+  const { withPlaygroundSessionV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/👓️reading/🟦️.ts");
   const products = repositoryCachePartitionRootDataV1(workspace, "products");
   const { missing, host } = await withPlaygroundSessionV1(workspace, invocation, variant, async (session, projection) => {
     const row = projection.playgrounds.find(playground => playground.variant === variant);
@@ -541,11 +561,7 @@ async function runNativePlayground(workspace: string, invocation: ScriptInvocati
     for (const { pluginId } of session.plugins) {
       const entry = projection.entries.find(candidate => candidate.pluginId === pluginId);
       if (!entry) throw Error(`Missing Native component declaration: ${pluginId}`);
-      const layout = componentModelLayoutV1(products, { version: 1, mode, pluginId, cratePath: entry.cratePath });
-      const head = await readComponentModelHeadFileV1(layout.head);
-      if (!head) { missing.add(pluginId); continue; }
-      const directory = componentModelGenerationPathV1(layout, head.generation);
-      if (publicationMissing(directory, [".semio-artifact.json", ...Object.values(modelSchema.definitions.Protocol.const)]) || readComponentSourceVerdictV1(directory, sourceRoot).kind !== "current") missing.add(pluginId);
+      if (await retainedNativeModelStateV1(products, mode, entry, sourceRoot) !== "current") missing.add(pluginId);
     }
     return { missing, host: row.nativeHost };
   });
@@ -561,16 +577,103 @@ async function runNativePlayground(workspace: string, invocation: ScriptInvocati
   await runRunScript({ root: join(workspace, WGPU_RENDERER, "⌨️native-entrypoint"), repoRoot: workspace, invocation }, [variant, mode]);
 }
 
+/** 🚀️ Launches the last published native model and renderer without any build, or refuses with a typed message; stale evidence follows the build route's SEMIO_DEV_STALE_COMPONENT_POLICY.
+ * @see ../🎮️playground/🚀️serve-existing/🧬️schema/🔣️.json */
+async function serveExistingNativePlaygroundV1(workspace: string, invocation: ScriptInvocation, variant: string, mode: "prototype" | "release"): Promise<void> {
+  const { staleComponentPolicyV1 } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🟦️.ts");
+  const { withPlaygroundSessionV1, retainedPlaygroundSessionProjectionV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/👓️reading/🟦️.ts");
+  const { catalogReceiptCurrentV1 } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🧾️catalog-receipt/🟦️.ts");
+  const { registryCatalogInputView } = await import("../../../📦️packages/🟦️typescript/📇️inventory/🟦️.ts");
+  const { TAXONOMY } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🔎️discovery/🟦️.ts");
+  const policy = staleComponentPolicyV1(process.env), sourceRoot = readNativeCallerAuthorityV1(invocation.capabilities).sourceRoot;
+  const owner = await selectPlaygroundCatalogProviderV1(workspace, runtimeCatalogProjectionRootV1());
+  const catalogRoot = join(workspace, owner.publication.outputRoot);
+  const catalogFiles = [GENERATED_PLUGINS_PROJECTION, GENERATED_PLAYGROUNDS_PROJECTION, "📣️publication.json", "🦀️catalog.json"];
+  const catalog = publicationMissing(catalogRoot, catalogFiles) ? "missing" : catalogReceiptCurrentV1(workspace, catalogRoot, registryCatalogInputView(workspace, TAXONOMY)) ? "current" : "stale";
+  const facts = { policy, catalog, session: "missing", models: [], renderer: "absent", pair: { state: "unattested", subjects: [] } } as { -readonly [K in keyof NativeServeExistingFactsV1]: NativeServeExistingFactsV1[K] };
+  const refuse = () => requireNativeServeExistingV1(planNativeServeExistingV1(facts));
+  if (catalog === "missing") refuse();
+  process.env.SEMIO_PLUGIN_CATALOG = catalogRoot;
+  const sessionRoot = join(playgroundSessionsRootV1(workspace, mode), variant);
+  if (!publicationMissing(sessionRoot, [".semio-artifact.json"]) && await retainedPlaygroundSessionProjectionV1(workspace, invocation, variant)) facts.session = "retained";
+  if (facts.session === "missing") refuse();
+  const products = repositoryCachePartitionRootDataV1(workspace, "products");
+  const directories = new Map<string, string>();
+  const host = await withPlaygroundSessionV1(workspace, invocation, variant, async (session, projection) => {
+    const row = projection.playgrounds.find(playground => playground.variant === variant);
+    if (!row) throw Error(`Missing native playground ${variant}`);
+    facts.models = await Promise.all(session.plugins.map(async ({ pluginId }) => {
+      const entry = projection.entries.find(candidate => candidate.pluginId === pluginId);
+      if (!entry) throw Error(`Missing Native component declaration: ${pluginId}`);
+      const retained = await retainedNativeModelDirectoryV1(products, mode, entry);
+      if (typeof retained !== "string") directories.set(pluginId, retained.directory);
+      return { pluginId, state: await retainedNativeModelStateV1(products, mode, entry, sourceRoot) };
+    }));
+    return row.nativeHost;
+  });
+  const renderer = await nativeRendererContractIdentityV1(workspace, invocation, mode, host);
+  facts.renderer = renderer === undefined ? "absent" : "published";
+  if (renderer !== undefined && !facts.models.some(model => model.state === "absent" || model.state === "incomplete" || model.state === "unattested")) {
+    const models = await Promise.all([...directories].map(async ([pluginId, directory]) => ({ pluginId, digest: (await readHostGuestContractIdentityV1(directory))?.digest ?? null })));
+    facts.pair = judgeNativeServeExistingPairV1({ renderer: renderer.digest, models });
+  }
+  for (const warning of refuse()) console.warn(`--serve-existing serves stale ${warning} by SEMIO_DEV_STALE_COMPONENT_POLICY=serve`);
+  const { publishNativePlaygroundRuntimeV1 } = await import("../../../../../../💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/📦️modules/🟦️.ts");
+  await publishNativePlaygroundRuntimeV1(workspace, invocation, variant, invocation.control.signal);
+  const { runRunScript } = await import("../../../../../../💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/🟦️.ts");
+  await runRunScript({ root: join(workspace, WGPU_RENDERER, "⌨️native-entrypoint"), repoRoot: workspace, invocation }, [variant, mode]);
+}
+
+async function nativeRendererContractIdentityV1(workspace: string, invocation: ScriptInvocation, mode: "prototype" | "release", host: unknown): Promise<Readonly<{ digest: string | null }> | undefined> {
+  const recorded = async (binary: string) => Object.freeze({ digest: (await readHostGuestContractIdentityV1(dirname(binary)))?.digest ?? null });
+  if (host !== undefined) {
+    try { const binary = playgroundNativeHostArtifactV1(workspace, host, mode); return binary !== undefined && physicalKind(binary) === "file" ? await recorded(binary) : undefined; } catch { return undefined; }
+  }
+  const [{ withNativeRendererBinaryV1 }, { createIssuedResourceControlV1, PublishedArtifactAbsentV1 }] = await Promise.all([
+    import("../../../../../../💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏗️compiler/🦀️native/📜️script.ts"),
+    import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),
+  ]);
+  try {
+    return await withNativeRendererBinaryV1(join(workspace, WGPU_RENDERER, "📦️packages/🦀️rust"), mode, workspace, invocation, createIssuedResourceControlV1(invocation, "playground:native-renderer-published", 0, invocation.control.signal), async path => recorded(path));
+  } catch (error) {
+    if (error instanceof PublishedArtifactAbsentV1) return undefined;
+    throw error;
+  }
+}
+
 /** 🎮️ Prepares and runs the publications required by the original playground request. */
 export async function serveRootPlaygroundV1(workspace: string, invocation: ScriptInvocation, argv: readonly string[]): Promise<void> {
   const request = rootDevPlaygroundRequestV1(argv);
-  if (!request) throw Error("usage: dev playground <variant> <react|wgpu|native> <prototype|release> [--published-emitter <binary:receipt:index> for React prototype] [--fresh-lane]");
+  if (!request) throw Error("usage: dev playground <variant> <react|wgpu|native> <prototype|release> [--published-emitter <binary:receipt:index> for React prototype] [--fresh-lane] [--serve-existing for React or native]");
   const original = readOwnedBuildInvocationV1(workspace, invocation, argv);
   if (original.buildMode !== request.profile) throw Error("Playground profile must match the original native request");
   issueRepositoryScriptProvidersV1(process.env);
   const previousCatalog = process.env.SEMIO_PLUGIN_CATALOG;
-  process.env.SEMIO_PLUGIN_CATALOG = await ensurePlaygroundCatalogV1(workspace, invocation);
+  if (request.serveExisting && request.renderer === "native") {
+    try { await serveExistingNativePlaygroundV1(workspace, invocation, request.variant, request.profile); }
+    finally { if (previousCatalog === undefined) delete process.env.SEMIO_PLUGIN_CATALOG; else process.env.SEMIO_PLUGIN_CATALOG = previousCatalog; }
+    return;
+  }
   try {
+    if (request.serveExisting) {
+      const owner = await selectPlaygroundCatalogProviderV1(workspace, runtimeCatalogProjectionRootV1());
+      const catalogRoot = join(workspace, owner.publication.outputRoot);
+      if (publicationMissing(catalogRoot, [GENERATED_PLUGINS_PROJECTION, GENERATED_PLAYGROUNDS_PROJECTION, "📣️publication.json", "🦀️catalog.json"])) {
+        throw Error("--serve-existing requires a published playground catalog");
+      }
+      process.env.SEMIO_PLUGIN_CATALOG = catalogRoot;
+      const bundle = join(workspace, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript");
+      const lane = [request.variant, "react", request.profile];
+      const outcome = await withContainedScriptInvocationV1(invocation, async current => {
+        const { ActivationScript } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🏃️execution/🟦️.ts");
+        const { ServeScript } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🌐️serve/🟦️.ts");
+        await new ActivationScript(bundle, workspace, current).run(lane);
+        await new ServeScript(bundle, workspace, current).runExisting(lane);
+      });
+      if (outcome.status === "failed") throw outcome.error;
+      return;
+    }
+    process.env.SEMIO_PLUGIN_CATALOG = await ensurePlaygroundCatalogV1(workspace, invocation);
     const sessionRoot = join(playgroundSessionsRootV1(workspace, request.profile), request.variant);
     await advanceScriptInvocation(invocation, "playground:catalog-projection", "loading");
     const { refreshPlaygroundSessionPublicationV1, stagePlaygroundSession } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/🟦️.ts");
@@ -611,8 +714,21 @@ export async function serveRootPlaygroundV1(workspace: string, invocation: Scrip
     const { componentIds, restaged } = await ensureBootComponents(workspace, invocation, request.variant, request.profile, generated, emitterPin, request.freshLane === true, componentPassStrategy);
     await ensurePlaygroundEngines(workspace, invocation, request.variant);
     const activationRoot = join(developmentRuntimeRoot(workspace, request.variant, request.profile, request.renderer), "activation");
-    const activationRequired = restaged || sessionRefreshed || playgroundActivationRequiredV1(request.variant, request.profile, componentIds,
-      publicationMissing(activationRoot, [ACTIVATION_RECEIPT_FILE]) ? undefined : readActivationReceipt(activationRoot));
+    const receipt = publicationMissing(activationRoot, [ACTIVATION_RECEIPT_FILE]) ? undefined : readActivationReceipt(activationRoot);
+    let activationRequired = restaged || sessionRefreshed || playgroundActivationRequiredV1(request.variant, request.profile, componentIds, receipt);
+    if (!activationRequired && receipt) {
+      const { activationComponentDigestV1, activationFilesDigest, activationReceiptArtifactsCurrentV1 } = await import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/♻️activation/🔖️identity/🟦️.ts");
+      const { artifactFiles } = await import("../../../../../../💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts");
+      const { withInfiniteFontArtifactV1 } = await import("../../../../../../💻️os/📦️packages/🟦️typescript/🔨️modules/♾️infinite/🔤️fonts/👓️reading/🟦️.ts");
+      const modules = builtPluginModulesRootIn(workspace, request.profile), support = new Map<string, string>();
+      for (const directory of [PREVIEW2_VENDOR_RELATIVE, MODULE_SHARD_DIRECTORY]) for (const [name, file] of artifactFiles(join(modules, directory))) support.set(join(directory, name), file);
+      const control = createRequestedIssuedResourceControlV1(scriptCompilerAdmissionControlV1(invocation, "playground:activation-digest", 60000), 0, invocation.control.signal);
+      activationRequired = !await withInfiniteFontArtifactV1(workspace, request.profile, invocation, control, async artifact => {
+        support.set(FONT_ASSET, join(artifact.path, FONT_ASSET));
+        const digest = await activationFilesDigest(support, control.signal);
+        return activationReceiptArtifactsCurrentV1(receipt.plugins, digest, id => activationComponentDigestV1(join(modules, moduleDirectoryName(id, runtimeCatalogBuildInventoryV1().moduleDirectories)), control.signal));
+      });
+    }
     if (request.renderer === "wgpu") {
       const required: Parameters<typeof serveWgpuPlayground>[5] = request.variant === "generation3d" ? {componentIds, generated, hostId: playgroundCatalog().find(row => row.variant === request.variant)?.pluginId ?? request.variant, freshLane: request.freshLane === true, strategy: componentPassStrategy, ...(emitterPin === undefined ? {} : {emitterPin})} : undefined;
       await serveWgpuPlayground(workspace, invocation, request.variant, request.profile, activationRequired, required);

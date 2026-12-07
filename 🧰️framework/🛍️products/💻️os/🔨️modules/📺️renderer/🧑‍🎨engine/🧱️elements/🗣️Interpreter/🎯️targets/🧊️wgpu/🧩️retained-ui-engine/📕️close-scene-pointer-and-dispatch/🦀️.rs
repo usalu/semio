@@ -136,7 +136,7 @@ pub fn retained_paint2d_key(target:&ScenePointerTarget,key:semio_renderer_wgpu_e
         let engine=cell.borrow();
         let Some(retained)=engine.tree(&target.window_id).and_then(|tree|tree.node(target.node)) else{return Ok(false);};
         let UiNode::ComponentScene(scene)=&retained.spec.0 else{return Ok(false);};
-        semio_renderer_wgpu_engine_board::paint2d::paint2d_key_into(scene,key,locale,input)
+        semio_renderer_wgpu_engine_board::paint2d::paint2d_key_into(scene,&target.window_id,key,locale,input)
     })
 }
 
@@ -145,6 +145,17 @@ pub fn retained_scene_target_at(window_id: &str, x: f32, y: f32) -> Option<Scene
         let engine = cell.borrow();
         let node = engine.scene_at(window_id, x, y)?.node;
         retained_scene_target_in(&engine, window_id, node)
+    })
+}
+
+pub fn retained_canvas_pan_utility_at(window_id: &str, x: f32, y: f32) -> bool {
+    UI_ENGINE.with(|cell| {
+        let engine = cell.borrow();
+        let Some(node) = engine.scene_at(window_id, x, y).map(|scene| scene.node) else { return false };
+        let Some(retained) = engine.tree(window_id).and_then(|tree| tree.node(node)) else { return false };
+        let UiNode::ComponentScene(scene) = &retained.spec.0 else { return false };
+        scene.component_kind == semio_ui_declaration::ui::SurfaceKind::Canvas2d
+            && semio_renderer_wgpu_scene_state::canvas_active_utility(scene).as_deref() == Some("transformMove")
     })
 }
 
@@ -187,6 +198,17 @@ fn candidate_scene_target_in(engine: &semio_ui_wgpu_engine::Ui, window_id: &str,
 }
 
 /// 🔒️ A replacement key, kind, document generation, or component mount cannot inherit a captured gesture.
+/// 🖌️ Reads the effective tool of the exact retained composite surface.
+pub fn retained_paint2d_composite_utility(target: &ScenePointerTarget) -> Option<String> {
+    if !scene_pointer_target_is_live(target) { return None; }
+    UI_ENGINE.with(|cell| {
+        let engine = cell.borrow();
+        let UiNode::ComponentScene(scene) = &engine.tree(&target.window_id)?.node(target.node)?.spec.0 else { return None };
+        let paint = scene.paint_2d.as_ref()?;
+        (paint.view_mode == "composite").then(|| paint.active_utility.clone())
+    })
+}
+
 pub fn scene_pointer_target_is_live(target: &ScenePointerTarget) -> bool {
     if ui_document_close_pending_for(&target.window_id) || semio_renderer_wgpu_scene_state::scene_host_retiring(&target.host_id) {
         return false;

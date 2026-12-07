@@ -1,0 +1,15 @@
+{
+  "files": [
+    "src/lib.rs",
+    "tests/flat.rs",
+    "tests/nested/main.rs",
+    "tests/helper/mod.rs",
+    "tests/.hidden.rs"
+  ],
+  "package": "example-crate",
+  "library": "custom_crate",
+  "expected": [
+    "flat",
+    "nested"
+  ]
+}

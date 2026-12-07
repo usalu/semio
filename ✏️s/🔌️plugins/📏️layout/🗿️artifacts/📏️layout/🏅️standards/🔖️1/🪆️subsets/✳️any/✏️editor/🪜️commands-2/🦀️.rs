@@ -22,10 +22,6 @@ pub mod canvas_drag_leave;
 pub mod canvas_pointer_up;
 #[path = "../🎮️commands/🗑️delete-selection/🦀️.rs"]
 pub mod delete_selection;
-#[path = "../🎮️commands/🧭️engagement-input/🦀️.rs"]
-pub mod engagement_input;
-#[path = "../🎮️commands/📤️engagement-submit/🦀️.rs"]
-pub mod engagement_submit;
 #[path = "../🎮️commands/📦️export-package/🦀️.rs"]
 pub mod export_package;
 #[path = "../🎮️commands/📕️export-pdf/🦀️.rs"]

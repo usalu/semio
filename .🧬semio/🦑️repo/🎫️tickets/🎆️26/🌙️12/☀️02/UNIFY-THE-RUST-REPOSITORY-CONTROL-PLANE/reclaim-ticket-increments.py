@@ -4,7 +4,8 @@ from contextlib import ExitStack
 from pathlib import Path
 g=Path(__file__).resolve().parent/'🗑️generated'
 goal=(int(sys.argv[1]) if len(sys.argv)>1 else 6)*1024**3
-for profile in [g/'entry/x86_64-pc-windows-gnu/debug',g/'entry/aarch64-unknown-linux-musl/debug',g/'entry/debug']:
+profiles = sorted(p.parent for p in (g/'entry').glob('*/debug/incremental') if not p.is_symlink() and p.is_dir())
+for profile in [*profiles, g/'entry/debug']:
     if shutil.disk_usage(g).free>=goal:break
     if not profile.is_dir() or profile.resolve()!=profile:continue
     with ExitStack() as guards:
@@ -23,7 +24,7 @@ for profile in [g/'entry/x86_64-pc-windows-gnu/debug',g/'entry/aarch64-unknown-l
         before=shutil.disk_usage(g).free
         rows=[]
         for folder in inc.iterdir():
-            if not folder.is_dir() or folder.is_symlink():continue
+            if not folder.is_dir() or folder.is_symlink() or any(folder.rglob("*-working")):continue
             files=[f.stat() for f in folder.rglob('*') if f.is_file()]
             rows.append((max((f.st_mtime for f in files),default=folder.stat().st_mtime),sum(f.st_blocks*512 for f in files),folder))
         removed=[]

@@ -1,0 +1,34 @@
+--- 🧰️framework/🔨️modules/⏱️trace/📏️ceilings-and-diagnostics/🦀️.rs
++++ 🧰️framework/🔨️modules/⏱️trace/📏️ceilings-and-diagnostics/🦀️.rs
+@@ -78,6 +78,17 @@
+     floor_us.max(turn_remaining_us / NESTED_STEP_TURN_SHARE)
+ }
+ 
++/// 🔂️ The guest turns a value refreshed once per turn must outlive, so one slow turn never expires it.
++pub const REFRESH_TTL_TURNS: u64 = 2;
++
++/// ⌛️ The time to live, in milliseconds, of a value the guest refreshes once per turn: `floor_ms`, or [`REFRESH_TTL_TURNS`] turns of `turn_us` (never above [`GUEST_LIFECYCLE_TURN_CEILING_US`]) when that is more. A frame-sized turn keeps the floor; a seconds-long interpreted turn no longer outlives what it refreshes. Cases: `🔣️.json`.
++pub const fn turn_scaled_ttl_ms(floor_ms: u64, turn_us: u64) -> u32 {
++    let turn_us = if turn_us > GUEST_LIFECYCLE_TURN_CEILING_US { GUEST_LIFECYCLE_TURN_CEILING_US } else { turn_us };
++    let turns_ms = turn_us / 1_000 * REFRESH_TTL_TURNS;
++    let ms = if turns_ms > floor_ms { turns_ms } else { floor_ms };
++    if ms > u32::MAX as u64 { u32::MAX } else { ms as u32 }
++}
++
+ #[cfg(test)]
+ mod step_budget_laws {
+     use super::*;
+@@ -88,6 +99,13 @@
+             assert_eq!(scaled_step_budget_us(row["floorUs"].as_u64().unwrap(), row["turnRemainingUs"].as_u64().unwrap()), row["budgetUs"].as_u64().unwrap(), "{}", row["id"]);
+         }
+     }
++    #[test]
++    fn the_turn_ttl_matches_the_language_agnostic_rows() {
++        let rows: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).expect("budget rows");
++        for row in rows["ttlRows"].as_array().expect("ttl rows") {
++            assert_eq!(turn_scaled_ttl_ms(row["floorMs"].as_u64().unwrap(), row["turnUs"].as_u64().unwrap()), row["ttlMs"].as_u64().unwrap() as u32, "{}", row["id"]);
++        }
++    }
+ }
+ //#endregion 🔖️Step budgets
+ 

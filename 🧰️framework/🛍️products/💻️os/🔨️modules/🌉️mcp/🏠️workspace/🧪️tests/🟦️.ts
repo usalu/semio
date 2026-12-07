@@ -3,6 +3,8 @@ import Ajv from "ajv";
 import {Database} from "bun:sqlite";
 import schema from "../🧬️schema/folder-custody.json" with {type:"json"};
 import fixture from "./🧫️fixtures/folder-custody.json" with {type:"json"};
+import portSchema from "../🧬️schema/natural-file-ports.json" with {type:"json"};
+import portFixture from "./🧫️fixtures/natural-file-ports.json" with {type:"json"};
 import "../📨️plugin-artifact-channel/🔁️native-poll/🧪️tests/scheduling.test.ts";
 
 test("folder custody vectors match independent SQLite guarded append and ownership",()=>{
@@ -61,5 +63,14 @@ test("folder durability and latest-format vectors match independent SQLite trans
  for(const row of fixture.flush){db.exec("delete from snapshots;delete from failures;insert into snapshots(root,format) values('old','pair');begin;insert into snapshots(root,format) values('new','pair');rollback");db.query("insert into failures values(?)").run("original");if(row.persistent==="1")db.query("insert into failures values(?)").run("rollback");
  const current=db.query<{root:string},[]>("select root from snapshots order by seq desc limit 1").get()!,uncertain=db.query<{uncertain:number},[]>("select exists(select 1 from failures where phase='rollback') uncertain").get()!;expect(current.root,row.id).toBe(row.current);expect(String(uncertain.uncertain),row.id).toBe(row.uncertain);}
  db.exec("delete from snapshots");for(const row of fixture.archive){db.query("insert into snapshots(root,format) values(?,?)").run(row.root,row.format);const current=db.query<{root:string;recursive:number},[]>("select root,case format when 'archive' then 1 else 0 end recursive from snapshots order by seq desc limit 1").get()!;expect(current.root,row.id).toBe(row.current);expect(String(current.recursive),row.id).toBe(row.recursive);}
+ }finally{db.close();}
+});
+
+test("natural file port rows match an independent SQLite ordering",()=>{
+ const validate=new Ajv({strict:true}).compile(portSchema);expect(validate(portFixture),JSON.stringify(validate.errors)).toBe(true);
+ const db=new Database(":memory:");try{db.exec("create table p(pos integer,id text)");const insert=db.query("insert into p values(?,?)");
+ for(const row of portFixture.rows){db.exec("delete from p");row.declared.forEach((id,pos)=>insert.run(pos,id));
+ if(row.commands.includes("saveArtifactFile"))insert.run(row.declared.length,"artifact:native");insert.run(row.declared.length+1,"artifact:out");
+ const ports=db.query<{id:string},[]>("select id from p group by id order by min(pos)").all().map(entry=>entry.id);expect(ports,row.id).toEqual(row.ports);}
  }finally{db.close();}
 });

@@ -1,0 +1,8 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/⏱️trace",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/guest-memory/schema.json": "🧰️framework/🔨️modules/⏱️trace/🧮️memory/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/trace-record/schema.json": "🧰️framework/🔨️modules/⏱️trace/📝️record/🧬️schema/🔣️.json"
+  }
+}

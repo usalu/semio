@@ -310,6 +310,35 @@ pub fn project_snapshot_workbook(snapshot: &XlsxSnapshot) -> Result<XlsxWorkbook
     workbook_from_snapshot(snapshot, true)
 }
 
+/// 🗂️ Reads worksheet relationship IDs and names in workbook order directly from the workbook part.
+pub fn project_worksheet_index(snapshot: &XlsxSnapshot) -> Result<Vec<(String, String)>, XlsxError> {
+    let path = snapshot.workbook_part_path().ok_or(XlsxError::MissingWorkbookRelationship)?;
+    let document = &snapshot.xml_part(&path).ok_or_else(|| XlsxError::MissingPart(path.clone()))?.document;
+    Ok(workbook_sheets_from_xml(document, &path)?.into_iter().map(|sheet| (sheet.r_id, sheet.name)).collect())
+}
+
+/// 📊️ Projects one workbook worksheet and its shared strings without reading other worksheet parts.
+pub fn project_selected_worksheet(snapshot: &XlsxSnapshot, relationship_id: &str) -> Result<(XlsxSheet, Vec<String>), XlsxError> {
+    let workbook_path = snapshot.workbook_part_path().ok_or(XlsxError::MissingWorkbookRelationship)?;
+    let workbook_xml = &snapshot.xml_part(&workbook_path).ok_or_else(|| XlsxError::MissingPart(workbook_path.clone()))?.document;
+    let sheet = workbook_sheets_from_xml(workbook_xml, &workbook_path)?.into_iter().find(|sheet| sheet.r_id == relationship_id)
+        .ok_or_else(|| XlsxError::Malformed(format!("unknown worksheet relationship id {relationship_id}")))?;
+    let relationships = snapshot.opc.relationships_for(&workbook_path);
+    let (shared_strings, sst_len) = match relationships.iter().find(|rel| rel.rel_type == REL_TYPE_SHARED_STRINGS || rel.rel_type == REL_TYPE_SHARED_STRINGS_STRICT) {
+        Some(rel) => {
+            let path = opc::resolve_relationship_target(&workbook_path, &rel.target);
+            let document = &snapshot.xml_part(&path).ok_or_else(|| XlsxError::MissingPart(path.clone()))?.document;
+            shared_strings_from_xml(document, &path, true)?
+        }
+        None => (Vec::new(), 0),
+    };
+    let relationship = relationships.iter().find(|rel| rel.id == sheet.r_id).ok_or_else(|| XlsxError::Malformed(format!("sheet {:?} references unknown relationship id {}", sheet.name, sheet.r_id)))?;
+    let path = opc::resolve_relationship_target(&workbook_path, &relationship.target);
+    let document = &snapshot.xml_part(&path).ok_or_else(|| XlsxError::MissingPart(path.clone()))?.document;
+    let cells = worksheet_cells_from_xml(document, sst_len, &path, true)?;
+    Ok((XlsxSheet { name: sheet.name, cells }, shared_strings))
+}
+
 /// 🔬️ Runs workbook interpretation and validation without retaining worksheet cells.
 pub(crate) fn workbook_from_snapshot(snapshot: &XlsxSnapshot, collect: bool) -> Result<XlsxWorkbook, XlsxError> {
     let workbook_path = snapshot.opc.resolve_relationship("", REL_TYPE_OFFICE_DOCUMENT).or_else(|| snapshot.opc.resolve_relationship("", REL_TYPE_OFFICE_DOCUMENT_STRICT)).ok_or(XlsxError::MissingWorkbookRelationship)?;

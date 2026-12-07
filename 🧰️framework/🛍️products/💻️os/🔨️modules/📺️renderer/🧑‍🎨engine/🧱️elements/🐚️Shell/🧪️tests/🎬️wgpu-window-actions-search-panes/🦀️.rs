@@ -288,42 +288,20 @@ fn an_armed_gating_utility_disables_every_app_row_but_not_the_frameworks_own() {
 }
 
 #[test]
-fn an_armed_gating_utility_keeps_reserved_paste_form_executable() {
+fn paste_is_an_app_command_not_a_window_action_form() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
-    let fixture: Value = serde_json::from_str(include_str!("📋️paste-gate.json")).expect("paste gate fixture");
+    let fixture: Value = serde_json::from_str(include_str!("📋️paste-gate.json")).expect("paste fixture");
     let action_id = fixture["action"].as_str().expect("action");
-    let utility = fixture["utility"].as_str().expect("utility");
-    for row in fixture["cases"].as_array().expect("gate cases") {
-        assert_eq!(semio_renderer_wgpu_shell_window_actions::utility_gates_window_action(row["gated"].as_bool().expect("gate"), row["action"].as_str().expect("action")), row["disabled"].as_bool().expect("disabled"));
-    }
     let mut shell = actions_shell();
     let session = shell.docs.session.as_mut().expect("session");
-    let paste = semio_framework::clipboard_action_definitions().into_iter().find(|action| action.id == action_id).expect("paste");
+    let paste = semio_framework::clipboard_command_definitions().into_iter().find(|command| command.id == action_id).expect("paste");
     assert_eq!(paste.args.iter().find(|arg| arg.id == "anchor").and_then(|arg| arg.default.as_ref()).and_then(|value| value.as_str()), fixture["anchor"].as_str());
-    session.app.window_kinds.first_mut().actions.push(paste);
-    session.app.utilities.push(UtilityDefinition { id: utility.into(), label: LocalizedLabel::data("Gate"), icon_id: "lock".into(), group: None, keys: None, cursor: None, category: None, allows_actions_while_active: false, run: None });
-    shell.windows.active_utility_by_window.insert("pane-top".into(), utility.into());
-    shell.windows.action_panel_expanded.insert("pane-top".into(), action_id.into());
-    let node = WindowActionsCtx::of(&mut shell).build_window_actions_ui("pane-top").expect("actions");
-    let UiNode::Stack(stack) = &node else { panic!("stack") };
-    for (control, disabled) in fixture["controls"].as_object().expect("form controls") {
-        let suffix = format!(".action.{action_id}.{control}");
-        let button = stack.children.iter().find_map(|child| match child {
-            UiNode::Button(button) if button.id.as_deref().is_some_and(|id| id.ends_with(suffix.as_str())) => Some(button),
-            _ => None,
-        }).expect("form button");
-        assert_eq!(matches!(button.presence.state, semio_ui_layout::layout::UiState::Disabled), disabled.as_bool().expect("disabled"), "{control}");
-    }
-    let paste_result = semio_framework_async::block_on(ActionsCtx::of(&mut shell).execute_staged_action("pane-top", action_id));
-    assert_eq!(paste_result.expect_err("the fixture session has no mounted guest program"), fixture["dispatchRefusal"].as_str().expect("dispatch refusal"));
-    let blocked_action = fixture["blockedAction"].as_str().expect("utility-blocked action");
-    let blocked_result = semio_framework_async::block_on(ActionsCtx::of(&mut shell).execute_staged_action("pane-top", blocked_action));
-    assert_eq!(blocked_result, Ok(()));
+    session.app.commands.push(paste);
+    assert!(session.app.window_kinds.iter().all(|kind| kind.actions.iter().all(|action| action.id != action_id)));
+    assert!(session.app.commands.iter().any(|command| command.id == action_id));
+    assert_eq!(semio_framework_async::block_on(ActionsCtx::of(&mut shell).execute_staged_action("pane-top", action_id)), Ok(()));
 }
 
-/// 🔎️ **The search pane pin.** The line is published under the ENGAGEMENT's own input id, the
-/// possibles chevron under React's `ui.windowSearch.suggestions`, and an engagement with no input
-/// publishes no body at all — React's `if (!hasInput) return null`.
 #[test]
 fn the_search_pane_publishes_reacts_input_and_suggestion_ids() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
@@ -808,4 +786,31 @@ fn a_press_on_an_arg_carrying_row_republishes_the_pane_with_its_staged_form() {
     assert_eq!(published(&shell), closed, "the second press republishes the folded list");
     let mut faults = Vec::new();
     WindowActionsCtx::of(&mut shell).refresh_window_action_panes(&[], &mut faults).expect("the pane documents retire");
+}
+
+#[test]
+fn retain_draft_only_for_the_same_window_input() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let fixture = pane_fixture();
+    for row in fixture["draftIdentity"].as_array().unwrap() {
+        let mut shell = actions_shell();
+        let mut faults = Vec::new();
+        let install = |shell: &mut ShellState, faults: &mut Vec<_>, id: Option<&str>, sequence| {
+            let input = id.map(|id| serde_json::json!({"id": id, "value": ""}));
+            let section = serde_json::json!({
+                "pane-top": {"input": input},
+                "pane-perspective": {"input": {"id": "independent", "value": ""}}
+            });
+            shell.windows.install_window_engagements_section(
+                engagements_section_document(&section, sequence), faults, &mut shell.docs,
+            ).unwrap();
+        };
+        install(&mut shell, &mut faults, row["before"].as_str(), 45);
+        shell.windows.engagement_inputs.insert("pane-top".into(), "edited".into());
+        shell.windows.engagement_inputs.insert("pane-perspective".into(), "other".into());
+        install(&mut shell, &mut faults, row["after"].as_str(), 46);
+        assert!(faults.is_empty());
+        assert_eq!(shell.windows.engagement_inputs.get("pane-top").map(String::as_str), row["keepsDraft"].as_bool().unwrap().then_some("edited"));
+        assert_eq!(shell.windows.engagement_inputs.get("pane-perspective").map(String::as_str), Some("other"));
+    }
 }

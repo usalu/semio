@@ -16,7 +16,6 @@ import {
 // #endregion 🔌️Adapters
 import { panelTabChildren, type PanelTabNode } from "@semio-tech/ui-react";
 import { builtNodeToSnapshot, UiDocumentStore } from "../../📃️UiDocumentStore/🟦️.tsx";
-import type { ViewModel } from "../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
 import { flattenPanelTabLeaves } from "../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { shellLabel } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { isPluginInstanceRetiredV1 } from "../../🔌️PluginRuntime/🟦️.tsx";
@@ -194,5 +193,5 @@ export function tellSyncAttachFailureV1(notice: (message: string, kind?: Severit
  * caller awaits the same `done`, and a newer refresh never discards an older one's result. The owed pass is always the
  * NEWEST `refreshSpawnedUiPass` (read through a ref), so a pass owed across a language switch renders in the new
  * language instead of the one the first caller's closure held (ticket 26/09/23 U5 §12-2, §12-3). */
-export type SpawnedRefreshSlotV1 = { viewState: ViewModel; again: boolean; done: Promise<void> };
+
 //#endregion FrameworkOsShell

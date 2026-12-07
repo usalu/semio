@@ -2,35 +2,133 @@
 use super::*;
 use super::metadata::{LayoutExportMetadataCursor,LayoutExportMetadataInput,PreparedLayoutExportMetadata};
 use semio_plugin::retained_command::{ArtifactCommandWork,ArtifactCommandInputs,ArtifactCommandWorkStep};
-use semio_framework_value::{ValueError,ValueRefusalKind,RetirementDemand,RetainedCloneProgress};
+use semio_framework_value::{ValueError,RetirementDemand,RetainedCloneProgress};
 use semio_framework_value::retirement::controlled::ControlledRetirement;
 use semio_framework_job::OriginalTurnFailure;
-#[path="🧩️drawing.rs"]pub(crate) mod drawing;
-use drawing::{OriginalExportDrawingRead,ParentSource,ordinal};
+use semio_s_artifact_layout_layout_export_sources::{drawing, invalid, paid, sum};
+use drawing::{MAX_DRAWING_SOURCES, OriginalExportDrawingRead, ParentSource, ordinal};
+#[path="🔗️asset.rs"]mod asset;
 type WorkInput<'a>=ArtifactCommandInputs<'a,EditorApp<LayoutPlayApp>>;
 type WorkStep=ArtifactCommandWorkStep<EditorApp<LayoutPlayApp>>;
-const MAX_DRAWING_SOURCES:usize=semio_s_artifact_layout_layout_engine_export::MAX_LAYOUT_EXPORT_PAGES+1;
 #[derive(semio_framework_value::RetireOwned)]struct ExportOwners{drawings:Vec<OriginalExportDrawingRead>,parent:Option<ParentSource>,original:Option<store::os_store::snapshot_read::SnapshotRead<LayoutSnapshot>>,sealing:store::os_store::snapshot_read::SnapshotReadSourceStaging<LayoutSnapshot>,metadata:Option<PreparedLayoutExportMetadata>,chunks:Option<ArtifactOutputChunks>}
-pub(crate) struct LayoutOriginalExportWork{kind:LayoutExportKind,operation:Operation,owners:ControlledRetirement<ExportOwners>,metadata:Option<LayoutExportMetadataCursor>,inner:Option<LayoutExportJob>,sources:[usize;MAX_DRAWING_SOURCES],output_received:bool,closing:bool,completed:bool}
-fn invalid(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,message)}
-fn sum(a:RetirementDemand,b:RetirementDemand)->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{copy_bytes:a.copy_bytes.checked_add(b.copy_bytes).ok_or_else(||invalid("export original copy quote overflow"))?,capacity_bytes:a.capacity_bytes.checked_add(b.capacity_bytes).ok_or_else(||invalid("export original capacity quote overflow"))?,release_bytes:a.release_bytes.checked_add(b.release_bytes).ok_or_else(||invalid("export original release quote overflow"))?,depth:a.depth.max(b.depth)})}
-fn paid<T>(cx:&mut StepContext<'_>,result:Result<T,ValueError>,progress:impl FnOnce(&T)->RetainedCloneProgress)->Result<T,OriginalTurnFailure>{match result{Ok(value)=>{cx.consume_retained(progress(&value))?;Ok(value)},Err(error)=>{cx.consume_retained(error.retained_progress())?;Err(error.into())}}}
-fn page_id<'a>(kind:LayoutExportKind,input:&'a WorkInput<'_>)->Result<Option<&'a str>,ValueError>{let explicit=match input.command{LayoutCommand::ExportPng(payload)=>payload.page_id.as_deref(),LayoutCommand::ExportSvg(payload)=>payload.page_id.as_deref(),LayoutCommand::ExportPdf(payload)=>payload.page_id.as_deref(),LayoutCommand::ExportStep(payload)=>payload.page_id.as_deref(),LayoutCommand::ExportIdml(_)|LayoutCommand::ExportPackage(_)=>None,_=>return Err(invalid("export original command does not name an export"))};if explicit.is_some()||!matches!(kind,LayoutExportKind::Png|LayoutExportKind::Svg|LayoutExportKind::Step){return Ok(explicit)}let configured=input.context.and_then(|context|context.window_config.as_ref()).and_then(|snapshot|match snapshot.window_kind_id(){blueprint::LAYOUT_PLAY_WINDOW_BLUEPRINT=>snapshot.get::<blueprint::config::LayoutBlueprintWindowConfigOwner>(),preview::LAYOUT_PLAY_WINDOW_PREVIEW=>snapshot.get::<blueprint::config::LayoutPreviewWindowConfigOwner>(),_=>None}).map(|config|config.active_page_id.as_str());Ok(configured.or_else(||input.snapshot.pages.first().map(|page|page.id.as_str())))}
-fn metadata_input<'a>(kind:LayoutExportKind,input:&'a WorkInput<'_>)->Result<LayoutExportMetadataInput<'a>,ValueError>{Ok(LayoutExportMetadataInput{kind,name:&input.snapshot.name,page_id:page_id(kind,input)?,document_id:&input.operation.parent_document_id,revision:&input.operation.canonical_base_revision})}
+pub(crate) struct LayoutOriginalExportWork{kind:LayoutExportKind,operation:Operation,page:ExportPage,owners:ControlledRetirement<ExportOwners>,metadata:Option<LayoutExportMetadataCursor>,inner:Option<LayoutExportJob>,sources:[usize;MAX_DRAWING_SOURCES],package_link:usize,package_qualified:bool,output_received:bool,snapshot_transfer_paid:bool,closing:bool,completed:bool}
+#[derive(Clone, Copy)]
+enum ExportPage {
+    Scan(usize),
+    Explicit,
+    Visible(usize),
+}
+
+impl ExportPage {
+    fn advance(
+        self,
+        kind: LayoutExportKind,
+        explicit: Option<&str>,
+        configured: Option<&str>,
+        pages: &[semio_s_artifact_layout_layout_model::Page],
+    ) -> Self {
+        let Self::Scan(index) = self else { return self };
+        if explicit.is_some()
+            || !matches!(kind, LayoutExportKind::Png | LayoutExportKind::Svg | LayoutExportKind::Step)
+            || pages.len() > semio_s_artifact_layout_layout_engine_export::MAX_LAYOUT_EXPORT_PAGES
+        {
+            return Self::Explicit;
+        }
+        let Some(configured) = configured.filter(|id| semio_s_artifact_layout_layout_engine_export::bounded_id(id)) else {
+            return Self::Visible(0);
+        };
+        match pages.get(index) {
+            Some(page) if page.id == configured => Self::Visible(index),
+            Some(_) => Self::Scan(index + 1),
+            None => Self::Visible(0),
+        }
+    }
+
+    fn resolved<'a>(self, explicit: Option<&'a str>, pages: &'a [semio_s_artifact_layout_layout_model::Page]) -> Result<Option<&'a str>, ValueError> {
+        match self {
+            Self::Explicit => Ok(explicit),
+            Self::Visible(index) => Ok(pages.get(index).map(|page| page.id.as_str())),
+            Self::Scan(_) => Err(invalid("export page is still resolving")),
+        }
+    }
+}
+
+pub(super) fn explicit_page_id(command: &LayoutCommand) -> Result<Option<&str>, ValueError> {
+    Ok(match command {
+        LayoutCommand::ExportPng(payload) => payload.page_id.as_deref(),
+        LayoutCommand::ExportSvg(payload) => payload.page_id.as_deref(),
+        LayoutCommand::ExportPdf(payload) => payload.page_id.as_deref(),
+        LayoutCommand::ExportStep(payload) => payload.page_id.as_deref(),
+        LayoutCommand::ExportIdml(_) | LayoutCommand::ExportPackage(_) => None,
+        _ => return Err(invalid("export original command does not name an export")),
+    })
+}
+
+fn configured_page_id<'a>(input: &'a WorkInput<'_>) -> Option<&'a str> {
+    let snapshot = input.context?.window_config.as_ref()?;
+    match snapshot.window_kind_id() {
+        blueprint::LAYOUT_PLAY_WINDOW_BLUEPRINT => snapshot.get::<blueprint::config::LayoutBlueprintWindowConfigOwner>(),
+        preview::LAYOUT_PLAY_WINDOW_PREVIEW => snapshot.get::<blueprint::config::LayoutPreviewWindowConfigOwner>(),
+        _ => None,
+    }.map(|config| config.active_page_id.as_str())
+}
+
+fn metadata_input<'a>(kind: LayoutExportKind, page: ExportPage, input: &'a WorkInput<'_>) -> Result<LayoutExportMetadataInput<'a>, ValueError> {
+    Ok(LayoutExportMetadataInput {
+        kind,
+        name: &input.snapshot.name,
+        page_id: page.resolved(explicit_page_id(input.command)?, &input.snapshot.pages)?,
+        document_id: &input.operation.parent_document_id,
+        revision: &input.operation.canonical_base_revision,
+    })
+}
 impl LayoutOriginalExportWork{
- pub fn new(kind:LayoutExportKind,operation:Operation)->Self{Self{kind,operation,owners:ControlledRetirement::retain(ExportOwners{drawings:Vec::new(),parent:None,original:None,sealing:Default::default(),metadata:None,chunks:None}),metadata:None,inner:None,sources:[0;MAX_DRAWING_SOURCES],output_received:false,closing:false,completed:false}}
+ pub fn new(kind:LayoutExportKind,operation:Operation)->Self{Self{kind,operation,page:ExportPage::Scan(0),owners:ControlledRetirement::retain(ExportOwners{drawings:Vec::new(),parent:None,original:None,sealing:Default::default(),metadata:None,chunks:None}),metadata:None,inner:None,sources:[0;MAX_DRAWING_SOURCES],package_link:0,package_qualified:false,output_received:false,snapshot_transfer_paid:false,closing:false,completed:false}}
  fn pending()->WorkStep{WorkStep::Pending{stage:"layout.export.original",preview:b""}}
  fn transition<T>()->RetirementDemand{RetirementDemand{copy_bytes:2*std::mem::size_of::<Option<T>>(),depth:1,..Default::default()}}
  fn inner_birth_demand()->RetirementDemand{RetirementDemand{copy_bytes:2*std::mem::size_of::<LayoutExportJob>()+2*std::mem::size_of::<LayoutExportRequest>()+2*std::mem::size_of::<Arc<LayoutSnapshot>>(),depth:1,..Default::default()}}
  fn download_demand()->RetirementDemand{RetirementDemand{copy_bytes:2*std::mem::size_of::<ArtifactDownloadOutput>()+2*std::mem::size_of::<WorkStep>()+std::mem::size_of::<bool>(),depth:1,..Default::default()}}
  fn enter(cx:&StepContext<'_>,demand:RetirementDemand,items:usize)->bool{!cx.should_yield()&&!cx.is_cancelled()&&cx.retained_grant().maximum_items>=items&&cx.retained_work_can_enter(demand)}
  fn consume(cx:&mut StepContext<'_>,demand:RetirementDemand,capacity:usize)->Result<(),OriginalTurnFailure>{cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,retained_capacity_bytes:capacity,released_bytes:demand.release_bytes})?;cx.consume_fuel(1);Ok(())}
- fn drawing_demand(&self,address:semio_s_artifact_layout_layout_model::DrawingSourceAddress)->Result<RetirementDemand,ValueError>{let owners=self.owners.original().ok_or_else(||invalid("export original sources are closing"))?;if owners.parent.is_none()||!owners.sealing.terminal_is_empty(){if owners.original.is_none()&&owners.sealing.terminal_is_empty(){return Ok(Self::transition::<store::os_store::snapshot_read::SnapshotRead<LayoutSnapshot>>())}if owners.sealing.is_staged(){return owners.sealing.next_demand()}return Ok(Self::transition::<store::os_store::snapshot_read::SnapshotRead<LayoutSnapshot>>())}let index=self.sources[ordinal(address)?];if index==0{return Ok(RetirementDemand{copy_bytes:2*std::mem::size_of::<OriginalExportDrawingRead>()+3*std::mem::size_of::<usize>(),capacity_bytes:if owners.drawings.capacity()==0{MAX_DRAWING_SOURCES*std::mem::size_of::<OriginalExportDrawingRead>()}else{0},depth:1,..Default::default()})}let read=&owners.drawings[index-1];if read.ready(){sum(OriginalExportDrawingRead::provider_demand()?,self.inner.as_ref().ok_or_else(||ValueError::invariant("inner absent"))?.original_work_demand()?)}else{read.demand()}}
+ fn admit_metadata(&mut self,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
+  Self::consume(cx,Self::transition::<LayoutExportMetadataCursor>(),0)?;
+  let(metadata,progress)=LayoutExportMetadataCursor::admit(cx.retained_grant())?;
+  self.metadata=Some(metadata);
+  cx.consume_retained(progress)?;
+  Ok(())
+ }
+ fn package_demand(&self)->Result<RetirementDemand,ValueError>{
+  let owners=self.owners.original().ok_or_else(||invalid("export original sources are closing"))?;
+  if owners.parent.is_none()||!owners.sealing.terminal_is_empty(){
+   if owners.original.is_none()&&owners.sealing.terminal_is_empty(){return if self.snapshot_transfer_paid{Ok(RetirementDemand{depth:1,..Default::default()})}else{Ok(Self::transition::<store::os_store::snapshot_read::SnapshotRead<LayoutSnapshot>>())}}
+   if owners.sealing.is_staged(){return owners.sealing.next_demand()}
+   return Ok(Self::transition::<store::os_store::snapshot_read::SnapshotRead<LayoutSnapshot>>())
+  }
+  Ok(RetirementDemand{copy_bytes:2*std::mem::size_of::<usize>()+2*std::mem::size_of::<bool>()+std::mem::size_of::<semio_framework_value::retained_clone::RetainedCloneRef<'_,LayoutSnapshot>>(),depth:1,..Default::default()})
+ }
+ fn prepare_package(&mut self,input:&WorkInput<'_>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+  let demand=self.package_demand()?;if !Self::enter(cx,demand,1){return Ok(false)}
+  if cx.operation()!=self.operation.operation||cx.generation()!=self.operation.generation{return Err(invalid("package original operation changed").into())}
+  let owners=self.owners.original_mut().ok_or_else(||invalid("export original sources are closing"))?;
+  if owners.parent.is_none()||!owners.sealing.terminal_is_empty(){
+   if owners.original.is_none()&&owners.sealing.terminal_is_empty(){
+    if !self.snapshot_transfer_paid{Self::consume(cx,demand,0)?;self.snapshot_transfer_paid=true;return Ok(false)}
+    let Some(original)=input.snapshot_read.take_current(input.operation.generation,input.operation.canonical_base_revision,cx)?else{return Ok(false)};owners.original=Some(original);self.snapshot_transfer_paid=false;return Ok(false)
+   }
+   if let Some(original)=owners.original.take(){if let Err((error,original))=owners.sealing.begin(original){owners.original=Some(original);cx.consume_retained(error.retained_progress())?;return Err(error.into())}Self::consume(cx,demand,0)?;return Ok(false)}
+   let grant=cx.retained_grant();let Some((turn,work))=cx.with_original_source_effect(grant,|_,effect|owners.sealing.step(&mut owners.parent,effect))?else{return Ok(false)};cx.consume_work(work);paid(cx,turn.result,|step|step.progress())?;return Ok(false)
+  }
+  let parent=owners.parent.as_ref().ok_or_else(||invalid("package original snapshot absent"))?;let grant=cx.retained_grant();
+  let Some((turn,work))=cx.with_original_source_effect(grant,|_,effect|->Result<Option<bool>,ValueError>{if !effect.performed(1)?{return Ok(None)}Ok(Some(asset::original_link(parent,input.snapshot,input.operation,self.package_link)?.is_some()))})?else{return Ok(false)};
+  cx.consume_work(work);if let Some(link)=turn?{cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})?;if link{self.package_link+=1}else{self.package_qualified=true}}
+  Ok(self.package_qualified)
+ }
+ fn drawing_demand(&self,address:semio_s_artifact_layout_layout_model::DrawingSourceAddress,input:&WorkInput<'_>)->Result<RetirementDemand,ValueError>{let owners=self.owners.original().ok_or_else(||invalid("export original sources are closing"))?;if owners.parent.is_none()||!owners.sealing.terminal_is_empty(){if owners.original.is_none()&&owners.sealing.terminal_is_empty(){return if self.snapshot_transfer_paid{Ok(RetirementDemand{depth:1,..Default::default()})}else{Ok(Self::transition::<store::os_store::snapshot_read::SnapshotRead<LayoutSnapshot>>())}}if owners.sealing.is_staged(){return owners.sealing.next_demand()}return Ok(Self::transition::<store::os_store::snapshot_read::SnapshotRead<LayoutSnapshot>>())}let index=self.sources[ordinal(address)?];if index==0{return Ok(RetirementDemand{copy_bytes:2*std::mem::size_of::<OriginalExportDrawingRead>()+3*std::mem::size_of::<usize>(),capacity_bytes:if owners.drawings.capacity()==0{MAX_DRAWING_SOURCES*std::mem::size_of::<OriginalExportDrawingRead>()}else{0},depth:1,..Default::default()})}let read=&owners.drawings[index-1];if read.ready(){sum(OriginalExportDrawingRead::provider_demand()?,self.inner.as_ref().ok_or_else(||ValueError::invariant("inner absent"))?.original_work_demand()?)}else{read.demand(owners.parent.as_ref().ok_or_else(||invalid("export parent absent"))?,address,&drawing::OriginalExportDrawingContext{snapshot:input.snapshot,children:&input.context.ok_or_else(||invalid("export original child context is absent"))?.children,operation:input.operation})}}
  fn prepare_drawing(&mut self,address:semio_s_artifact_layout_layout_model::DrawingSourceAddress,input:&WorkInput<'_>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
-  let demand=self.drawing_demand(address)?;if !Self::enter(cx,demand,2){return Ok(false)}let owners=self.owners.original_mut().ok_or_else(||invalid("export original sources are closing"))?;
-  if owners.parent.is_none()||!owners.sealing.terminal_is_empty(){if owners.original.is_none()&&owners.sealing.terminal_is_empty(){Self::consume(cx,demand,0)?;let Some(original)=input.snapshot_read.take_current(input.operation.generation,input.operation.canonical_base_revision,cx)?else{return Ok(false)};owners.original=Some(original);return Ok(false)}if let Some(original)=owners.original.take(){if let Err((error,original))=owners.sealing.begin(original){owners.original=Some(original);cx.consume_retained(error.retained_progress())?;return Err(error.into())}Self::consume(cx,demand,0)?;return Ok(false)}let grant=cx.retained_grant();let Some((turn,work))=cx.with_original_source_effect(grant,|_,effect|owners.sealing.step(&mut owners.parent,effect))?else{return Ok(false)};cx.consume_work(work);paid(cx,turn.result,|step|step.progress())?;return Ok(false)}
+  let demand=self.drawing_demand(address,input)?;if !Self::enter(cx,demand,2){return Ok(false)}let owners=self.owners.original_mut().ok_or_else(||invalid("export original sources are closing"))?;
+  if owners.parent.is_none()||!owners.sealing.terminal_is_empty(){if owners.original.is_none()&&owners.sealing.terminal_is_empty(){if !self.snapshot_transfer_paid{Self::consume(cx,demand,0)?;self.snapshot_transfer_paid=true;return Ok(false)}let Some(original)=input.snapshot_read.take_current(input.operation.generation,input.operation.canonical_base_revision,cx)?else{return Ok(false)};owners.original=Some(original);self.snapshot_transfer_paid=false;return Ok(false)}if let Some(original)=owners.original.take(){if let Err((error,original))=owners.sealing.begin(original){owners.original=Some(original);cx.consume_retained(error.retained_progress())?;return Err(error.into())}Self::consume(cx,demand,0)?;return Ok(false)}let grant=cx.retained_grant();let Some((turn,work))=cx.with_original_source_effect(grant,|_,effect|owners.sealing.step(&mut owners.parent,effect))?else{return Ok(false)};cx.consume_work(work);paid(cx,turn.result,|step|step.progress())?;return Ok(false)}
   let source=ordinal(address)?;let index=self.sources[source];if index==0{if owners.drawings.len()==MAX_DRAWING_SOURCES{return Err(invalid("export original Drawing source count exceeds its bound").into())}let capacity=if owners.drawings.capacity()==0{owners.drawings.try_reserve_exact(MAX_DRAWING_SOURCES).map_err(|_|invalid("export original Drawing source backing birth failed"))?;owners.drawings.capacity()*std::mem::size_of::<OriginalExportDrawingRead>()}else{0};owners.drawings.push(OriginalExportDrawingRead::new());self.sources[source]=owners.drawings.len();Self::consume(cx,demand,capacity)?;return Ok(false)}
-  owners.drawings[index-1].advance(owners.parent.as_ref().ok_or_else(||invalid("export parent absent"))?,address,drawing::OriginalExportDrawingContext{snapshot:input.snapshot,children:&input.context.ok_or_else(||invalid("export original child context is absent"))?.children,operation:semio_plugin::app::child_read::OriginalChildMemberOperation::Command(input.operation)},cx)
+  owners.drawings[index-1].advance(owners.parent.as_ref().ok_or_else(||invalid("export parent absent"))?,address,drawing::OriginalExportDrawingContext{snapshot:input.snapshot,children:&input.context.ok_or_else(||invalid("export original child context is absent"))?.children,operation:input.operation},cx)
  }
  fn close_demand(&self,body:usize)->Result<RetirementDemand,ValueError>{if let Some(inner)=self.inner.as_ref(){return if inner.terminal_is_empty(){Ok(Self::transition::<LayoutExportJob>())}else{inner.close_demand()}}if !self.owners.terminal_is_empty(){return self.owners.next_demand(body)}if let Some(metadata)=self.metadata.as_ref(){return if metadata.terminal_is_empty(){Ok(Self::transition::<LayoutExportMetadataCursor>())}else{Ok(metadata.close_demand())}}Ok(Default::default())}
 }
@@ -38,10 +136,19 @@ impl ArtifactCommandWork<EditorApp<LayoutPlayApp>> for LayoutOriginalExportWork{
  fn tool_id(&self)->&'static str{self.kind.tool_id()}
  fn extent(&self,command:&LayoutCommand,_:&LayoutSnapshot,_:&protocol::InteractionState,_:Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<LayoutPlayApp>>>)->Option<usize>{(!self.completed&&command.command_id()==self.kind.tool_id()).then_some(1)}
  fn receive_original_output_chunks(&mut self,chunks:&mut Option<ArtifactOutputChunks>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{let owners=self.owners.original_mut().ok_or_else(||invalid("export original output receiver is closing"))?;if self.output_received{if chunks.is_some(){return Err(invalid("export original output queue was replaced after transfer").into())}return Ok(true)}let demand=Self::transition::<ArtifactOutputChunks>();if !Self::enter(cx,demand,1){return Ok(false)}if chunks.is_none(){return Err(invalid("export actual supplied output queue is absent").into())}owners.chunks=chunks.take();self.output_received=true;Self::consume(cx,demand,0)?;Ok(true)}
- fn work_demands(&self,input:&WorkInput<'_>,_:usize)->Result<RetirementDemand,ValueError>{if self.closing||self.completed{return Err(invalid("export original work is terminal"))}if self.inner.is_none(){if self.owners.original().ok_or_else(||invalid("export original sources are closing"))?.metadata.is_some(){return Ok(Self::inner_birth_demand())}return match self.metadata.as_ref(){None=>sum(LayoutExportMetadataCursor::birth_demand(),Self::transition::<LayoutExportMetadataCursor>()),Some(metadata)if metadata.ready()=>sum(metadata.take_ready_demand(),Self::transition::<PreparedLayoutExportMetadata>()),Some(metadata)=>metadata.next_demand(metadata_input(self.kind,input)?)}}let inner=self.inner.as_ref().ok_or_else(||invalid("export inner absent"))?;if inner.commit_ready(){return Ok(Self::download_demand())}match inner.required_drawing_source(){Some(address)=>self.drawing_demand(address),None=>inner.original_work_demand()}}
+ fn work_demands(&self,input:&WorkInput<'_>,_:usize)->Result<RetirementDemand,ValueError>{if self.closing||self.completed{return Err(invalid("export original work is terminal"))}if matches!(self.page,ExportPage::Scan(_)){return Ok(Self::transition::<ExportPage>())}if self.inner.is_none(){if self.owners.original().ok_or_else(||invalid("export original sources are closing"))?.metadata.is_some(){return Ok(Self::inner_birth_demand())}return match self.metadata.as_ref(){None=>sum(LayoutExportMetadataCursor::birth_demand(),Self::transition::<LayoutExportMetadataCursor>()),Some(metadata)if metadata.ready()=>sum(metadata.take_ready_demand(),Self::transition::<PreparedLayoutExportMetadata>()),Some(metadata)=>metadata.next_demand(metadata_input(self.kind,self.page,input)?)}}if self.kind==LayoutExportKind::Package&&!self.package_qualified{return self.package_demand()}let inner=self.inner.as_ref().ok_or_else(||invalid("export inner absent"))?;if inner.commit_ready(){return Ok(Self::download_demand())}match inner.required_drawing_source(){Some(address)=>self.drawing_demand(address,input),None=>inner.original_work_demand()}}
  fn step(&mut self,input:&WorkInput<'_>,cx:&mut StepContext<'_>)->Result<WorkStep,OriginalTurnFailure>{
-  if self.closing||self.completed||input.command.command_id()!=self.kind.tool_id(){return Err(invalid("export original work command or phase changed").into())}let demand=self.work_demands(input,cx.retained_grant().maximum_copy_bytes)?;if !Self::enter(cx,demand,2){return Ok(Self::pending())}
-  if self.inner.is_none(){let owners=self.owners.original_mut().ok_or_else(||invalid("export original roots are closing"))?;if owners.metadata.is_none(){if self.metadata.is_none(){let extra=Self::transition::<LayoutExportMetadataCursor>();Self::consume(cx,extra,0)?;let(metadata,p)=LayoutExportMetadataCursor::admit(cx.retained_grant())?;self.metadata=Some(metadata);cx.consume_retained(p)?;cx.consume_fuel(1);return Ok(Self::pending())}let metadata=self.metadata.as_mut().ok_or_else(||invalid("export metadata absent"))?;if metadata.ready(){Self::consume(cx,Self::transition::<PreparedLayoutExportMetadata>(),0)?;let result=metadata.take_ready(cx.retained_grant());if let Some((prepared,_))=paid(cx,result,|step|step.as_ref().map_or(Default::default(),|step|step.1))?{owners.metadata=Some(prepared)}return Ok(Self::pending())}let result=metadata.advance(metadata_input(self.kind,input)?,cx.retained_grant());paid(cx,result,|step|step.progress)?;cx.consume_fuel(1);return Ok(Self::pending())}
+  if self.closing||self.completed||input.command.command_id()!=self.kind.tool_id(){return Err(invalid("export original work command or phase changed").into())}let demand=self.work_demands(input,cx.retained_grant().maximum_copy_bytes)?;
+  if matches!(self.page,ExportPage::Scan(_)) {
+   if !Self::enter(cx,demand,1){return Ok(Self::pending())}
+   let next=self.page.advance(self.kind,explicit_page_id(input.command)?,configured_page_id(input),&input.snapshot.pages);
+   Self::consume(cx,demand,0)?;
+   self.page=next;
+   return Ok(Self::pending());
+  }
+  if self.inner.is_some()&&self.kind==LayoutExportKind::Package&&!self.package_qualified{self.prepare_package(input,cx)?;return Ok(Self::pending())}
+  if !Self::enter(cx,demand,2){return Ok(Self::pending())}
+  if self.inner.is_none(){if self.metadata.is_none()&&self.owners.original().ok_or_else(||invalid("export original roots are closing"))?.metadata.is_none(){self.admit_metadata(cx)?;return Ok(Self::pending())}let owners=self.owners.original_mut().ok_or_else(||invalid("export original roots are closing"))?;if owners.metadata.is_none(){let metadata=self.metadata.as_mut().ok_or_else(||invalid("export metadata absent"))?;if metadata.ready(){Self::consume(cx,Self::transition::<PreparedLayoutExportMetadata>(),0)?;let result=metadata.take_ready(cx.retained_grant());if let Some((prepared,_))=paid(cx,result,|step|step.as_ref().map_or(Default::default(),|step|step.1))?{owners.metadata=Some(prepared)}return Ok(Self::pending())}let result=metadata.advance(metadata_input(self.kind,self.page,input)?,cx.retained_grant());paid(cx,result,|step|step.progress)?;cx.consume_fuel(1);return Ok(Self::pending())}
    let supplier=input.snapshot_owner.ok_or_else(||invalid("export original snapshot supplier is absent"))?;if !std::ptr::eq(supplier.as_ref(),input.snapshot){return Err(invalid("export original snapshot supplier differs from actual input").into())}let metadata=owners.metadata.as_mut().ok_or_else(||invalid("export metadata absent"))?;let chunks=owners.chunks.take().ok_or_else(||invalid("export original output roots disappeared before core birth"))?;let request=LayoutExportRequest{kind:self.kind,page_id:metadata.page_id.take(),snapshot:Arc::clone(supplier),preflight_json:None,parent_document_id:std::mem::take(&mut metadata.parent_document_id),canonical_base_revision_hex:std::mem::take(&mut metadata.canonical_base_revision_hex)};self.inner=Some(LayoutExportJob::from_admitted(self.operation,(cx.operation(),cx.generation()),request,chunks));Self::consume(cx,demand,0)?;return Ok(Self::pending())
   }
   if self.inner.as_ref().ok_or_else(||invalid("export inner absent"))?.commit_ready(){let owners=self.owners.original_mut().ok_or_else(||invalid("export original output metadata is closing"))?;let metadata=owners.metadata.as_mut().ok_or_else(||invalid("export original output metadata disappeared"))?;let chunks=self.inner.as_mut().ok_or_else(||invalid("export inner absent"))?.output_chunks.take().ok_or_else(||invalid("export sealed output lost its actual supplied queue"))?;let download=ArtifactDownloadOutput{filename:std::mem::take(&mut metadata.filename),mime_type:std::mem::take(&mut metadata.mime_type),encoding:metadata.encoding.take(),chunks,media_export_handle:None,media_export_metadata:None};self.completed=true;Self::consume(cx,demand,0)?;return Ok(WorkStep::CompleteDownload{download,ephemeral:EphemeralEmit::default()})}

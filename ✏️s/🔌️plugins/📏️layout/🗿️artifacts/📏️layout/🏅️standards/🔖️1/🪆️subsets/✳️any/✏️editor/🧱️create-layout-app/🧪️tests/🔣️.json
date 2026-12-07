@@ -1,1 +1,89 @@
-{"window":"layout-blueprint","actions":["addPage","patchPage","patchFrame","translateSelection","rotateSelection","scaleSelection"],"commands":["addFrame","patchDocument"],"handler":"patch-document"}
+{
+  "window": "layout-blueprint",
+  "actions": [
+    "streamTranslateSelection",
+    "streamRotateSelection",
+    "streamScaleSelection",
+    "abortTransform"
+  ],
+  "inputActions": [
+    "canvasPointerDown",
+    "canvasPointerMove",
+    "canvasPointerUp",
+    "canvasDragOver",
+    "canvasDragLeave"
+  ],
+  "commands": [
+    "addFrame",
+    "addPage",
+    "patchPage",
+    "patchFrame",
+    "patchDocument",
+    "canvasDrop",
+    "translateSelection",
+    "rotateSelection",
+    "scaleSelection",
+    "focusPreflightIssue"
+  ],
+  "handler": "patch-document",
+  "contextMenuCommand": "addPage",
+  "preview": "layout-preview",
+  "sharedActions": [
+    "setActivePage",
+    "setCamera"
+  ],
+  "preflightTargets": [
+    {
+      "focused": "preview-second",
+      "windows": [
+        [
+          "blueprint-first",
+          "layout-blueprint"
+        ],
+        [
+          "preview-second",
+          "layout-preview"
+        ]
+      ],
+      "target": "preview-second"
+    },
+    {
+      "focused": "closed",
+      "windows": [
+        [
+          "preview-first",
+          "layout-preview"
+        ],
+        [
+          "blueprint-second",
+          "layout-blueprint"
+        ]
+      ],
+      "target": "blueprint-second"
+    },
+    {
+      "focused": "sidebar",
+      "windows": [
+        [
+          "sidebar",
+          "other"
+        ],
+        [
+          "preview-first",
+          "layout-preview"
+        ]
+      ],
+      "target": "preview-first"
+    },
+    {
+      "focused": "sidebar",
+      "windows": [
+        [
+          "sidebar",
+          "other"
+        ]
+      ],
+      "target": null
+    }
+  ]
+}

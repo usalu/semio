@@ -84,6 +84,8 @@ impl TypedJsonCursor {
             StringSource::LinkColorProfile(index) => snapshot.links.get(*index).and_then(|value| value.color_profile.as_deref()).ok_or_else(missing)?,
             StringSource::LinkState(index) => snapshot.links.get(*index).and_then(|value| value.state.as_deref()).ok_or_else(missing)?,
             StringSource::LinkProxy(index) => snapshot.links.get(*index).and_then(|value| value.proxy_data_url.as_deref()).ok_or_else(missing)?,
+            StringSource::LinkArtifactKind(index) => &snapshot.links.get(*index).ok_or_else(missing)?.artifact_kind,
+            StringSource::LinkArtifactRef(index) => &snapshot.links.get(*index).ok_or_else(missing)?.artifact_ref,
             StringSource::ParentId(index) => &snapshot.parent_pages.get(*index).ok_or_else(missing)?.id,
             StringSource::ParentName(index) => &snapshot.parent_pages.get(*index).ok_or_else(missing)?.name,
             StringSource::SpreadId(index) => &snapshot.spreads.get(*index).ok_or_else(missing)?.id,
@@ -193,6 +195,11 @@ impl TypedJsonCursor {
     }
 
     pub fn advance(&mut self, snapshot: &LayoutSnapshot) -> Result<(Vec<u8>, bool), String> {
+        self.advance_with_archive(snapshot, &|_| None)
+    }
+
+    /// 📦️ Writes manifest fields from the caller's finished ZIP asset entries.
+    pub fn advance_with_archive(&mut self, snapshot: &LayoutSnapshot, member: &dyn Fn(usize) -> Option<AssetEntry>) -> Result<(Vec<u8>, bool), String> {
         let Some(node) = self.stack.pop() else { return Ok((Vec::new(), true)) };
         let mut output = Vec::new();
         match node {
@@ -256,7 +263,7 @@ impl TypedJsonCursor {
             }
             node => {
                 self.account_node()?;
-                self.expand(node, snapshot)?;
+                self.expand(node, snapshot, member)?;
             }
         }
         self.account_output(output.len())?;

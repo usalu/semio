@@ -3,7 +3,7 @@
 use super::*;
 
 //#region 🔖️Manifest
-/// 🧲️ `translateSelection`, `rotateSelection` and `scaleSelection` are declared as ACTIONS: each carries window data (streamed gumball `phase`, window gesture slot or window transient), unlike the one-shot numeric commands of lowpoly, cad, puzzle3d, puzzle5d and shooting. See `verb-scope-decisions.md`.
+/// 🧲️ Blueprint gesture actions update one window. Transform commands commit geometry to the shared document.
 /// 🧱️ The manifest stitch: one call per taxonomy node, each sourced from that node's own `definition()`.
 /// Only the leaf action/keybinding declarations (which have no dedicated `_def` passthrough) are written
 /// out inline.
@@ -37,7 +37,7 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .panel_tab_def(preflight_panel::definition())
             .panel_tab_def(inspection_panel::definition())
             .mutation_command("addFrame", LocalizedLabel::native("Add Frame", "Rahmen hinzufügen"), "document")
-            .mutation("addPage", LocalizedLabel::native("Add Page", "Seite hinzufügen"))
+            .mutation_command("addPage", LocalizedLabel::native("Add Page", "Seite hinzufügen"), "document")
             .command_args("addFrame", vec![
                 ActionArgDef::select("kind", LocalizedLabel::native("Kind", "Art"), vec![
                     ActionArgOption::new("rect", LocalizedLabel::native("Rectangle", "Rechteck")),
@@ -54,8 +54,8 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .shell_command("exportStep", LocalizedLabel::native("Export STEP", "STEP exportieren"), "transfer")
             .shell_command("exportIdml", LocalizedLabel::native("Export IDML", "IDML exportieren"), "transfer")
             .shell_command("exportPackage", LocalizedLabel::native("Export Package", "Paket exportieren"), "transfer")
-            .action_with(layout_internal_action("patchPage", LocalizedLabel::native("Patch Page", "Seite aktualisieren"), ActionKind::Mutation))
-            .action_with(layout_internal_action("patchFrame", LocalizedLabel::native("Patch Frame", "Rahmen aktualisieren"), ActionKind::Mutation))
+            .command(layout_internal_command("patchPage", LocalizedLabel::native("Patch Page", "Seite aktualisieren"), "document", ActionKind::Mutation))
+            .command(layout_internal_command("patchFrame", LocalizedLabel::native("Patch Frame", "Rahmen aktualisieren"), "document", ActionKind::Mutation))
             .command(layout_internal_command("patchDocument", LocalizedLabel::native("Patch Document", "Dokument aktualisieren"), "document", ActionKind::Mutation))
             .command(semio_plugin::CommandDefinition { in_palette: false, ..semio_plugin::CommandDefinition::bounded_catalog("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), "selection", ActionKind::Mutation) })
             .action_destructive("deleteSelection")
@@ -65,17 +65,15 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .action_destructive("exportStep")
             .action_destructive("exportIdml")
             .action_destructive("exportPackage")
-            .action_with(layout_internal_action("canvasDrop", LocalizedLabel::native("Canvas Drop", "Ablegen auf Leinwand"), ActionKind::Mutation))
+            .command(layout_internal_command("canvasDrop", LocalizedLabel::native("Canvas Drop", "Ablegen auf Leinwand"), "document", ActionKind::Mutation))
             .action_with(layout_internal_action("setActivePage", LocalizedLabel::native("Set Active Page", "Aktive Seite festlegen"), ActionKind::View))
-            .action_with(layout_internal_action("focusPreflightIssue", LocalizedLabel::native("Focus Preflight Issue", "Preflight-Problem fokussieren"), ActionKind::View))
-            .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("engagementInput", LocalizedLabel::native("Engagement Input", "Eingabe"), ActionKind::View, "hand") })
+            .command(layout_internal_command("focusPreflightIssue", LocalizedLabel::native("Focus Preflight Issue", "Preflight-Problem fokussieren"), "document", ActionKind::View))
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("canvasPointerDown", LocalizedLabel::native("Canvas Pointer Down", "Leinwand-Zeiger gedrückt"), ActionKind::View, "mouse-pointer") })
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("canvasPointerMove", LocalizedLabel::native("Canvas Pointer Move", "Leinwand-Zeiger bewegen"), ActionKind::View, "mouse-pointer") })
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("canvasPointerUp", LocalizedLabel::native("Canvas Pointer Up", "Leinwand-Zeiger losgelassen"), ActionKind::View, "mouse-pointer") })
             .action_with(layout_internal_action("canvasDragOver", LocalizedLabel::native("Canvas Drag Over", "Ziehen über Leinwand"), ActionKind::View))
             .action_with(layout_internal_action("canvasDragLeave", LocalizedLabel::native("Canvas Drag Leave", "Ziehen verlässt Leinwand"), ActionKind::View))
             .action_with(ActionDefinition { in_palette: false, ..ActionDefinition::new("setCamera", LocalizedLabel::native("Set Camera", "Kamera festlegen"), ActionKind::View, "camera") })
-            .action_with(layout_internal_action("engagementSubmit", LocalizedLabel::native("Engagement Submit", "Eingabe bestätigen"), ActionKind::Shell))
             .action_describe("addPage", LocalizedLabel::native("Appends a new page to the layout document.", "Fügt dem Layoutdokument eine neue Seite hinzu."))
             .action_use_when("addPage", vec!["add a page".into(), "new page in the layout".into()])
             .action_describe("addFrame", LocalizedLabel::native("Places a new frame on a page — the box that holds an image, a text block or a nested artifact.", "Platziert einen neuen Rahmen auf einer Seite — den Kasten für Bild, Textblock oder eingebettetes Artefakt."))
@@ -86,7 +84,7 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .action_use_when("patchFrame", vec!["move a frame".into(), "resize this frame".into()])
             .action_describe("patchDocument", LocalizedLabel::native("Sets one named property of the layout document — its name, print target, or data fields.", "Setzt eine benannte Eigenschaft des Layoutdokuments — Name, Druckziel oder Datenfelder."))
             .action_use_when("patchDocument", vec!["rename the layout".into(), "set the print target".into()])
-            .action_describe("deleteSelection", LocalizedLabel::native("Removes the selected pages or frames from the layout.", "Entfernt die ausgewählten Seiten oder Rahmen aus dem Layout."))
+            .action_describe("deleteSelection", LocalizedLabel::native("Removes the selected frames from the layout.", "Entfernt die ausgewählten Rahmen aus dem Layout."))
             .action_describe("exportPdf", LocalizedLabel::native("Renders the whole layout to a downloadable PDF.", "Rendert das gesamte Layout in eine herunterladbare PDF-Datei."))
             .action_use_when("exportPdf", vec!["export the document as pdf".into(), "print this layout to pdf".into()])
             .action_describe("exportPng", LocalizedLabel::native("Renders the layout to downloadable PNG raster images.", "Rendert das Layout in herunterladbare PNG-Rasterbilder."))
@@ -102,16 +100,12 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .action_audience("canvasPointerDown", semio_plugin::CapabilityAudience::Input)
             .action_audience("canvasPointerMove", semio_plugin::CapabilityAudience::Input)
             .action_audience("canvasPointerUp", semio_plugin::CapabilityAudience::Input)
-            .action_audience("engagementInput", semio_plugin::CapabilityAudience::Input)
-            .action_audience("engagementSubmit", semio_plugin::CapabilityAudience::Input)
             .action_interactive_job("setActivePage", InteractiveJobClassification::Migrated)
             .action_interactive_job("focusPreflightIssue", InteractiveJobClassification::Migrated)
-            .action_interactive_job("engagementInput", InteractiveJobClassification::Migrated)
             .action_interactive_job("canvasPointerUp", InteractiveJobClassification::Migrated)
             .action_interactive_job("canvasDragOver", InteractiveJobClassification::Migrated)
             .action_interactive_job("canvasDragLeave", InteractiveJobClassification::Migrated)
             .action_interactive_job("setCamera", InteractiveJobClassification::Migrated)
-            .action_interactive_job("engagementSubmit", InteractiveJobClassification::Migrated)
             .action_interactive_job("exportPng", InteractiveJobClassification::Migrated)
             .action_interactive_job("exportSvg", InteractiveJobClassification::Migrated)
             .action_interactive_job("exportPdf", InteractiveJobClassification::Migrated)
@@ -127,9 +121,21 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("canvasDrop", InteractiveJobClassification::Migrated)
             .action_interactive_job("canvasPointerDown", InteractiveJobClassification::Migrated)
             .action_interactive_job("canvasPointerMove", InteractiveJobClassification::Migrated)
-            .action_with(layout_internal_action("translateSelection", LocalizedLabel::native("Translate Selection", "Auswahl verschieben"), ActionKind::Mutation))
-            .action_with(layout_internal_action("rotateSelection", LocalizedLabel::native("Rotate Selection", "Auswahl drehen"), ActionKind::Mutation))
-            .action_with(layout_internal_action("scaleSelection", LocalizedLabel::native("Scale Selection", "Auswahl skalieren"), ActionKind::Mutation))
+            .command(layout_internal_command("translateSelection", LocalizedLabel::native("Translate Selection", "Auswahl verschieben"), "selection", ActionKind::Mutation))
+            .command(layout_internal_command("rotateSelection", LocalizedLabel::native("Rotate Selection", "Auswahl drehen"), "selection", ActionKind::Mutation))
+            .command(layout_internal_command("scaleSelection", LocalizedLabel::native("Scale Selection", "Auswahl skalieren"), "selection", ActionKind::Mutation))
+            .action_with(layout_internal_action("streamTranslateSelection", LocalizedLabel::native("Preview Move", "Verschieben vorschauen"), ActionKind::View))
+            .action_audience("streamTranslateSelection", semio_plugin::CapabilityAudience::Input)
+            .action_interactive_job("streamTranslateSelection", InteractiveJobClassification::Migrated)
+            .action_with(layout_internal_action("streamRotateSelection", LocalizedLabel::native("Preview Rotation", "Drehen vorschauen"), ActionKind::View))
+            .action_audience("streamRotateSelection", semio_plugin::CapabilityAudience::Input)
+            .action_interactive_job("streamRotateSelection", InteractiveJobClassification::Migrated)
+            .action_with(layout_internal_action("streamScaleSelection", LocalizedLabel::native("Preview Scale", "Skalieren vorschauen"), ActionKind::View))
+            .action_audience("streamScaleSelection", semio_plugin::CapabilityAudience::Input)
+            .action_interactive_job("streamScaleSelection", InteractiveJobClassification::Migrated)
+            .action_with(layout_internal_action("abortTransform", LocalizedLabel::native("Cancel Transform", "Transformation abbrechen"), ActionKind::View))
+            .action_audience("abortTransform", semio_plugin::CapabilityAudience::Input)
+            .action_interactive_job("abortTransform", InteractiveJobClassification::Migrated)
             .action_interactive_job("translateSelection", InteractiveJobClassification::Migrated)
             .action_interactive_job("rotateSelection", InteractiveJobClassification::Migrated)
             .action_interactive_job("scaleSelection", InteractiveJobClassification::Migrated)
@@ -138,13 +144,17 @@ pub fn create_layout_app() -> semio_plugin::AppDefinition {
             .action_describe("rotateSelection", LocalizedLabel::native("Rotates the selected frames by an angle in radians about the centroid of their centres.", "Dreht die ausgewählten Rahmen um einen Winkel im Bogenmaß um den Schwerpunkt ihrer Mittelpunkte."))
             .action_describe("scaleSelection", LocalizedLabel::native("Scales the selected frames by a factor per axis about the centroid of their centres.", "Skaliert die ausgewählten Rahmen um einen Faktor je Achse um den Schwerpunkt ihrer Mittelpunkte."))
             .window_kind_action_refs(LAYOUT_PLAY_WINDOW_BLUEPRINT, vec![
-                "addPage".into(), "patchPage".into(), "patchFrame".into(), "translateSelection".into(), "rotateSelection".into(), "scaleSelection".into(),
+                "streamTranslateSelection".into(), "streamRotateSelection".into(), "streamScaleSelection".into(), "abortTransform".into(),
+                "setActivePage".into(), "setCamera".into(),
+                "canvasPointerDown".into(), "canvasPointerMove".into(), "canvasPointerUp".into(),
+                "canvasDragOver".into(), "canvasDragLeave".into(),
             ])
+            .window_kind_action_refs(preview::LAYOUT_PLAY_WINDOW_PREVIEW, vec!["setActivePage".into(), "setCamera".into()])
             .interaction(InteractionDefinition {
                 id: LAYOUT_INTERACTION_ELEMENTS.into(),
                 label: LocalizedLabel::native("Elements", "Elemente"),
                 granularities: vec![GranularityDefinition { id: LAYOUT_GRANULARITY_ELEMENT.into(), label: LocalizedLabel::native("Element", "Element"), icon_id: "square".into() }],
-                hierarchy: HierarchyProvider::Flat,
+                hierarchy: HierarchyProvider::Topology,
                 hover: HoverSpec::default(),
                 selection: SelectionSpec {
                     modes: vec![SelectionMode::Multiple, SelectionMode::Single],

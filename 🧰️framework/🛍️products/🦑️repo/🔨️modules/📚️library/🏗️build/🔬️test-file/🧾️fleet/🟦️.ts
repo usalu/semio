@@ -1,8 +1,8 @@
+import {launcherFleetReaderV1} from "../../🚢️fleet-status/📥️readers/🦀️native/🟦️.ts";
 import contract from "./🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {resolveTestFilesV1,testFileCountsV1,validateTestFileDocumentV1,type TestFileResultV1} from "../🟦️.ts";
 import {observeProcessLinesV1} from "../../../../../../../🔨️modules/🏃️process/📥️capture/📄️lines/🟦️.ts";
-import {checkoutOutputReaderV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts";
 import {profileMarkV1,profilePhaseV1} from "../../⏱️profile/🟨️.mjs";
 
 const protocol=contract.definitions.Protocol.const;
@@ -21,7 +21,7 @@ export async function verifyFleetTestReceiptV1(root:string,paths:unknown,result:
  if(signal.aborted||!Array.isArray(paths)||!paths.every(path=>typeof path==="string"))return false;
  let requested:readonly string[];
  try{requested=resolveTestFilesV1(root,root,paths);}catch{return false;}
- const reader=checkoutOutputReaderV1(environment);
+ const reader=launcherFleetReaderV1(environment);
  if(reader&&requested.length<=contract.definitions.Request.properties.requested.maxItems){
   const input=JSON.stringify({version:protocol.version,schema,requested,result});
   if(Buffer.byteLength(input)<=protocol.maximumBytes){

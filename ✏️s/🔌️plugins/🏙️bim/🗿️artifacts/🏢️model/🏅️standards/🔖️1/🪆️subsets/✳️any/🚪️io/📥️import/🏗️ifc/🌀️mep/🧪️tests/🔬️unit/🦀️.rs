@@ -16,7 +16,7 @@ fn the_routed_elements_survive_the_round_trip_exactly_in_both_schemas() {
 
 #[test]
 fn a_foreign_segment_is_read_along_its_extrusion_with_the_system_of_its_group() {
-    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::io::export::ifc::codec::encode_document;
+    use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::encode;
     use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::{en, real, reals, refs, rf, unset};
     use semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::model_to_part21;
     use semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema;
@@ -42,7 +42,7 @@ fn a_foreign_segment_is_read_along_its_extrusion_with_the_system_of_its_group() 
     let supply = document.instances.iter_mut().find(|instance| instance.entity("IFCFLOWSEGMENT").is_some_and(|args| args[7].as_str() == Some("mep-supply"))).expect("the duct");
     supply.entities[0].1[6] = rf(shape);
     document.instances.extend([a, b, c, d, e, f, g, h, k]);
-    let text = String::from_utf8(encode_document(document).expect("encodes")).expect("text").replace("'MepElement'", "'Other'");
+    let text = String::from_utf8(encode(Schema::Ifc2x3, document).expect("encodes")).expect("text").replace("'MepElement'", "'Other'");
     let (back, _) = import_ifc2x3(text.as_bytes()).expect("the file imports");
     let duct = &back.mep_elements["mep-supply"];
     assert_eq!(duct.system, MepSystem::Supply);

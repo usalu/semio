@@ -32,8 +32,8 @@ test.skipIf(!native||!artifacts)("owned native compiler agrees with direct TypeS
    const listOnly=row.mode==="program",oracle=Bun.spawnSync([process.execPath,script,"-p",configuration,...listOnly?["--listFilesOnly"]:[]],{cwd:root,env:{...process.env,NO_COLOR:"1",NODE_OPTIONS:"--max-old-space-size="+heapMegabytes},timeout:15000});
    expect(oracle.exitCode).not.toBeNull();
    const output=oracle.stdout.toString()+oracle.stderr.toString();
-   if("status" in row)expect(oracle.exitCode).toBe(row.status);
-   if("code" in row)expect(output).toContain(row.code);
+   if("status" in row&&row.status!==undefined)expect(oracle.exitCode).toBe(row.status);
+   if("code" in row&&row.code!==undefined)expect(output).toContain(row.code);
    rmSync(incremental,{force:true});
    const includeProgram=row.mode==="combined";
    const answer=await nativeTypecheckCompileV1({root,script,configuration,timeoutMs:10000,heapMegabytes,listOnly,includeProgram});
@@ -67,3 +67,11 @@ test.skipIf(!native||!artifacts)("owned native compiler agrees with direct TypeS
   rmSync(area,{recursive:true,force:true});
  }
 },60000);
+
+/** 🧾️ Every fixture row of the compiler comparison names its mode and the exit status or diagnostic code the direct compiler must give; runs without the native compiler. */
+test("every compiler fixture row names its mode and its expected status or diagnostic code",()=>{
+ for(const row of fixture.cases){
+  expect(["diagnostics","combined","program"],row.name).toContain(row.mode);
+  expect("status" in row||"code" in row,row.name).toBe(true);
+ }
+});

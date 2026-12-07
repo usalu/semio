@@ -32,6 +32,9 @@ use paths_and_lease_files::{
 mod fs_executor;
 use fs_executor::FsDbIoExecutor;
 
+#[path = "📦️payload-stage.rs"]
+mod payload_stage;
+
 #[path = "📨️fs-task-executor/🦀️.rs"]
 mod fs_task_executor;
 

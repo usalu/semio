@@ -39,7 +39,7 @@ fn read(path: &Path) -> Option<Vec<u8>> {
 fn read_checkpoint(path: &Path) -> Option<(u64, Value)> {
     let bytes = read(path)?;
     if bytes.is_empty() && !path.exists() {
-        return Some((0, json!({"version":1,"seq":0,"virtualTime":0,"jobs":{},"ticketJob":{},"keyJob":{},"agents":{},"finished":[]})));
+        return Some((0, json!({"version":1,"seq":0,"virtualTime":0,"jobs":{},"ticketJob":{},"keyJob":{},"groupJob":{},"agents":{},"finished":[]})));
     }
     let mut wire: Value = serde_json::from_slice(&bytes).ok()?;
     let n = wire["n"].as_u64()?;
@@ -116,11 +116,40 @@ pub(super) fn ordered_keys(rows: &Value) -> Option<Vec<String>> {
     Some(keys)
 }
 
+fn close_group(state: &mut Value, group: Option<&str>, id: &str) -> Option<()> {
+    if let Some(group) = group {
+        if state["groupJob"][group] == id { delete(&mut state["groupJob"], group)?; }
+    }
+    Some(())
+}
+
+fn project_parts(job: &Value, event: &Value) -> Option<serde_json::Map<String, Value>> {
+    let source = event.get("parts")?.as_object()?;
+    let tickets = job["tickets"].as_object()?;
+    let mut exits: serde_json::Map<String, Value> = source.iter().filter(|(ticket, _)| tickets.contains_key(*ticket))
+        .map(|(ticket, exit)| (ticket.clone(), exit.clone())).collect();
+    if job.get("group").is_some() {
+        let mut by_part = std::collections::BTreeMap::new();
+        for (ticket, exit) in &exits {
+            let Some(part) = tickets[ticket]["part"].as_str() else { continue; };
+            by_part.entry(part).and_modify(|previous| if *previous != *exit { *previous = json!("split"); }).or_insert_with(|| exit.clone());
+        }
+        for (ticket, row) in tickets {
+            if row["state"] != "live" || exits.contains_key(ticket) { continue; }
+            if let Some(part) = row["part"].as_str() {
+                exits.insert(ticket.clone(), by_part.get(part).cloned().unwrap_or_else(|| json!("split")));
+            }
+        }
+    }
+    Some(exits)
+}
+
 fn finish(policy: &Value, state: &mut Value, id: &str, exit: &str, at: u64, event: &Value) -> Option<()> {
     let Some(job) = state["jobs"].as_object_mut()?.remove(id) else { return Some(()); };
     let tickets = ordered_keys(&job["tickets"])?;
     for ticket in &tickets { delete(&mut state["ticketJob"], ticket)?; }
     delete(&mut state["keyJob"], job["key"].as_str()?)?;
+    close_group(state, job["group"].as_str(), id)?;
     let mut summary = json!({"jobId":id,"key":job["key"],"exit":exit,"atMs":at,"tickets":tickets,"estimateClass":job["estimateClass"]});
     let cancelled:Vec<_>=tickets.iter().filter(|ticket|job["tickets"][ticket.as_str()]["state"]=="cancelled").collect();
     if !cancelled.is_empty() { summary["cancelledTickets"]=json!(cancelled); }
@@ -130,6 +159,12 @@ fn finish(policy: &Value, state: &mut Value, id: &str, exit: &str, at: u64, even
         if event["type"] == "lost" {
             if let Some(evidence) = event["pauseEvidence"].as_str() { summary["reason"] = json!(format!("warden-pause:{evidence}")); }
         }
+    }
+    for key in ["code", "output"] {
+        if let Some(value) = event.get(key) { summary[key] = value.clone(); }
+    }
+    if let Some(parts) = project_parts(&job, event).filter(|parts| !parts.is_empty()) {
+        summary["partExits"] = parts.into();
     }
     let finished = state["finished"].as_array_mut()?;
     finished.push(summary);
@@ -160,6 +195,11 @@ pub fn apply(policy: &Value, state: &mut Value, event: &Value) -> Option<()> {
             for key in ["lane", "deadlineMs"] {
                 if let Some(value) = request.get(key) { state["jobs"][id][key] = value.clone(); }
             }
+            if let Some(group) = request["merge"]["group"].as_str() {
+                state["jobs"][id]["group"] = json!(group);
+                state["jobs"][id]["tickets"][ticket]["part"] = request["merge"]["part"].clone();
+                state["groupJob"][group] = json!(id);
+            }
             state["ticketJob"][ticket] = json!(id);
             state["keyJob"][request["key"].as_str()?] = json!(id);
             agent(state, owner, at)?["lastActive"] = json!(at);
@@ -171,7 +211,12 @@ pub fn apply(policy: &Value, state: &mut Value, event: &Value) -> Option<()> {
             state["seq"] = json!(sequence);
             let job = state["jobs"].get_mut(id)?;
             job["tickets"][ticket] = json!({"agent":subscriber["agent"],"workspace":subscriber["workspace"],"priority":subscriber["priority"],"depth":subscriber["depth"],"lastSeen":at,"order":sequence,"state":"live"});
-            if let Some(process) = subscriber.get("process") { job["tickets"][ticket]["process"] = process.clone(); }
+            for key in ["process", "part"] {
+                if let Some(value) = subscriber.get(key) { job["tickets"][ticket][key] = value.clone(); }
+            }
+            if job["status"] == "queued" && number(&subscriber["reserveMegabytes"]) > number(&job["reserveMegabytes"]) {
+                job["reserveMegabytes"] = subscriber["reserveMegabytes"].clone();
+            }
             if rank(text(&subscriber["priority"])) > rank(text(&job["priority"])) { job["priority"] = subscriber["priority"].clone(); }
             if number(&subscriber["depth"]) > number(&job["depth"]) { job["depth"] = subscriber["depth"].clone(); }
             state["ticketJob"][ticket] = json!(id);
@@ -185,6 +230,8 @@ pub fn apply(policy: &Value, state: &mut Value, event: &Value) -> Option<()> {
             job["runner"] = event["runner"].clone();
             job["startedAt"] = json!(at);
             job["reserveMegabytes"] = json!(reserve);
+            let group = job["group"].as_str().map(str::to_owned);
+            close_group(state, group.as_deref(), id)?;
             let vt = state["virtualTime"].as_u64()?;
             let agent = agent(state, &owner, at)?;
             let start = vt.max(agent["vt"].as_u64()?);

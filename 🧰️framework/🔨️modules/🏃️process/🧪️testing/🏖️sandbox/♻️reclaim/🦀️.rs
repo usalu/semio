@@ -1,6 +1,6 @@
 //! ♻️ Counts and reclaims the shared session's test sandboxes.
 
-use super::{alive, number, physical, rows, text, Environment};
+use super::{alive, number, physical, rows, text, Environment, SpawnCommand};
 use serde_json::Value;
 use std::fs;
 use std::io;
@@ -63,9 +63,8 @@ fn authorized(home: &Path, root: &Path, env: Environment<'_>) -> bool {
 }
 
 #[cfg(target_os = "macos")]
-fn detach_images(root: &Path) -> Option<()> {
+fn detach_images(root: &Path, spawn_command: SpawnCommand) -> Option<()> {
     use super::ancestry::output;
-    use semio_framework_repo_workspace::spawn_command;
     let extensions = ["dmg", "sparseimage", "sparsebundle", "img", "cdr", "iso"];
     let mut directories = vec![root.to_owned()];
     let mut seen = 0;
@@ -105,17 +104,17 @@ fn detach_images(root: &Path) -> Option<()> {
 }
 
 #[cfg(not(target_os = "macos"))]
-fn detach_images(_: &Path) -> Option<()> { Some(()) }
+fn detach_images(_: &Path, _: SpawnCommand) -> Option<()> { Some(()) }
 
-fn release(path: &Path) -> bool {
-    if detach_images(path).is_none() { return false; }
+fn release(path: &Path, spawn_command: SpawnCommand) -> bool {
+    if detach_images(path, spawn_command).is_none() { return false; }
     match fs::remove_dir_all(path) {
         Ok(()) => true,
         Err(error) => error.kind() == io::ErrorKind::NotFound,
     }
 }
 
-pub fn reclaim(root: &Path, home: &Path, time: u64, env: Environment<'_>) -> (usize, usize) {
+pub fn reclaim(root: &Path, home: &Path, time: u64, env: Environment<'_>, spawn_command: SpawnCommand) -> (usize, usize) {
     let metadata = match fs::symlink_metadata(home) {
         Ok(metadata) => metadata,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return (0, 0),
@@ -134,14 +133,14 @@ pub fn reclaim(root: &Path, home: &Path, time: u64, env: Environment<'_>) -> (us
         })();
         let directory_age = age(&metadata, time);
         let heartbeat_age = facts.as_ref().map_or(directory_age, |(_, metadata)| age(metadata, time));
-        if metadata.is_dir() && abandoned(facts.and_then(|(pid, _)| pid), directory_age, heartbeat_age, alive) && release(&path) {
+        if metadata.is_dir() && abandoned(facts.and_then(|(pid, _)| pid), directory_age, heartbeat_age, alive) && release(&path, spawn_command) {
             released += 1;
         } else {
             kept += 1;
         }
     }
     if kept == 0 {
-        if release(&real) { released += 1; } else { kept += 1; }
+        if release(&real, spawn_command) { released += 1; } else { kept += 1; }
     }
     (released, kept)
 }

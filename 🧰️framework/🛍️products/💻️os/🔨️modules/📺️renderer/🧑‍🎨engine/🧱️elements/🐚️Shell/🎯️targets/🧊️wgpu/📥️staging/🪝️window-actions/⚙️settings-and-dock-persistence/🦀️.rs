@@ -49,16 +49,20 @@ impl<'ctx> WindowActionsCtx<'ctx> {
     /// plain `fn`; `drain_deferred_actions` owns the `&mut self` the pick needs.
     pub fn queue_host_effects(&mut self, controller_id: &str, effects: Vec<semio_framework::kernel::Effect>) {
         if effects.is_empty() { return; }
-        if self.settle.deferred_document_load.is_some() || !self.settle.held_host_effects.is_empty() {
+        #[cfg(not(target_arch = "wasm32"))]
+        let clipboard_pending = self.docs.native_clipboard.pending();
+        #[cfg(target_arch = "wasm32")]
+        let clipboard_pending = false;
+        if clipboard_pending || self.settle.deferred_document_load.is_some() || self.settle.held_host_continuation.is_some() || !self.settle.held_host_effects.is_empty() {
             let session = self.document_effect_session();
             self.settle.held_host_effects.push_back(DeferredHostEffects {
                 session,
                 controller_id: controller_id.into(),
-                effects,
+                effects: effects.into_iter(),
             });
             return;
         }
-        self.apply_host_effects_until_load(controller_id, effects);
+        self.apply_host_effects_until_load(controller_id, effects.into_iter(), true);
     }
 
     fn document_effect_session(&self) -> Option<(String, u32)> {
@@ -67,12 +71,19 @@ impl<'ctx> WindowActionsCtx<'ctx> {
 
     /// 🧭️ Advances one document-load boundary before releasing its dependent effects.
     pub fn poll_deferred_document_effects(&mut self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.docs.native_clipboard.pending() { return false; }
         let owner = self.document_effect_session();
         self.settle.document_load_operations.bind(owner);
         let Some(load) = self.settle.deferred_document_load.take() else {
-            let Some(batch) = self.settle.held_host_effects.pop_front() else { return false; };
+            #[cfg(not(target_arch = "wasm32"))]
+            if let Some(batch) = self.settle.held_host_continuation.as_ref().or_else(|| self.settle.held_host_effects.front()) {
+                if batch.session == self.document_effect_session() && !self.docs.native_clipboard.is_bound()
+                    && matches!(batch.effects.as_slice().first(), Some(semio_framework::kernel::Effect::ClipboardWrite { .. })) { return false; }
+            }
+            let Some(batch) = self.settle.held_host_continuation.take().or_else(|| self.settle.held_host_effects.pop_front()) else { return false; };
             if batch.session == self.document_effect_session() {
-                self.apply_host_effects_until_load(&batch.controller_id, batch.effects);
+                self.apply_host_effects_until_load(&batch.controller_id, batch.effects, false);
             }
             return true;
         };
@@ -139,7 +150,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         }
                     }
                     self.settle.owe_refresh(UiDirtyScope::Full);
-                    self.apply_host_effects_until_load(&following.controller_id, following.effects);
+                    self.apply_host_effects_until_load(&following.controller_id, following.effects, false);
                 }
                 Ok(Err(error)) => {
                     let cancelled = operation.as_ref().is_some_and(|operation| self.settle.document_load_operations.finish(operation, false));
@@ -153,10 +164,22 @@ impl<'ctx> WindowActionsCtx<'ctx> {
         true
     }
 
-    fn apply_host_effects_until_load(&mut self, controller_id: &str, effects: Vec<semio_framework::kernel::Effect>) {
-        let mut effects = effects.into_iter();
-        while let Some(effect) = effects.next() {
+    fn apply_host_effects_until_load(&mut self, controller_id: &str, mut effects: std::vec::IntoIter<semio_framework::kernel::Effect>, _from_dispatch: bool) {
+        loop {
+            #[cfg(not(target_arch = "wasm32"))]
+            if !_from_dispatch && !self.docs.native_clipboard.is_bound()
+                && matches!(effects.as_slice().first(), Some(semio_framework::kernel::Effect::ClipboardWrite { .. })) {
+                self.settle.held_host_continuation = Some(DeferredHostEffects { session: self.document_effect_session(), controller_id: controller_id.into(), effects });
+                return;
+            }
+            let Some(effect) = effects.next() else { break };
             match effect {
+                semio_framework::kernel::Effect::SetActiveTool { tool_id } => {
+                    let active = (!tool_id.is_empty()).then_some(tool_id.as_str());
+                    if let Some(scope) = self.docs.write_active_tool(|session| session.app.controller_id == controller_id, active) {
+                        self.settle.owe_refresh(scope);
+                    }
+                }
                 semio_framework::kernel::Effect::SetActiveUtility { window_id, utility_id } => {
                     self.windows.set_active_utility(&window_id, (!utility_id.is_empty()).then_some(utility_id.as_str()), &mut self.chrome, &mut self.docs);
                 }
@@ -176,7 +199,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         following: DeferredHostEffects {
                             session: self.document_effect_session(),
                             controller_id: controller_id.into(),
-                            effects: effects.collect(),
+                            effects,
                         },
                     });
                     return;
@@ -187,7 +210,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                         following: DeferredHostEffects {
                             session: self.document_effect_session(),
                             controller_id: controller_id.into(),
-                            effects: effects.collect(),
+                            effects,
                         },
                     });
                     return;
@@ -255,6 +278,15 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 }
                 semio_framework::kernel::Effect::ClipboardWrite { fragment } => {
                     self.docs.workspace_clipboard = Some(fragment);
+                    #[cfg(not(target_arch = "wasm32"))]
+                    {
+                        let bound = self.docs.native_clipboard.is_bound();
+                        self.docs.native_clipboard.wrote(bound);
+                        if bound && !effects.as_slice().is_empty() {
+                            self.settle.held_host_continuation = Some(DeferredHostEffects { session: self.document_effect_session(), controller_id: controller_id.into(), effects });
+                            return;
+                        }
+                    }
                 }
                 #[cfg(target_arch = "wasm32")]
                 semio_framework::kernel::Effect::PublishEvent { topic, payload } if topic == "os.on-demand.request" => match String::from_utf8(payload) {

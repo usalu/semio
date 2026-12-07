@@ -13,6 +13,7 @@ import schema from"../../🧬️schema/🔣️.json";
 import{implementationModeV1,type ImplementationModeV1,readSealedBlockedV1,readSealedPointerV1,readSealedReceiptV1,readSealedSnapshotV1,sealedBlockedOfV1,sealedEntryOfV1,sealedLanguagesV1,sealedPointerOfV1,sealedReceiptOfV1,sealedTextV1,sealedTreeDriftV1,sealedTreeOfCaptureV1,sealedChangesV1,type SealedPolicyV1}from"../../🟦️.ts";
 import{collectSealedStoreV1,resolveSealedImplementationV1,syntaxRowsOfSnapshotV1}from"../../📤️promotion/🟦️.ts";
 import{fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,labelOfTextV1,makeFixtureWorkspaceV1,setFixtureTreeV1,testPolicyV1}from"../🧫️fixtures/🟦️.ts";
+import inheritedPin from"../🧫️fixtures/🪪️inherited-pin.json";
 import syntaxCorpus from"../🔬️syntax/🔣️.json";
 import ledger from"../../../../⚡️caching/💾️storage/🧾️ledger/🔣️policy.json";
 
@@ -35,14 +36,15 @@ test("the policy is closed and bilingual with the same placeholders",()=>{
  const placeholders=(value:string)=>[...value.matchAll(/\{([A-Za-z]+)\}/gu)].map(match=>match[1]).sort().join(",");
  const walk=(table:any,path:string):void=>{if(typeof table.en==="string"){expect(placeholders(table.en),path).toBe(placeholders(table.de));return;}for(const[key,value] of Object.entries(table))walk(value,path+"."+key);};
  walk(policyData.texts,"texts");
-  expect(policyData.defaultMode==="live"||policyData.defaultMode==="sealed").toBe(true);
+  expect(policyData.defaultMode).toBe("sealed");expect(policyData.modes).toEqual(["sealed","promote"]);
 });
 
-test("the mode switch reads the declared variable and refuses an unknown value in both languages",()=>{
+test("the mode switch reads the declared variable, has no live mode and refuses an unknown value (live included) in both languages",()=>{
  expect(implementationModeV1({})).toBe(policyData.defaultMode as ImplementationModeV1);
- expect(implementationModeV1({[policyData.modeVariable]:"live"})).toBe("live");
+ expect(implementationModeV1({[policyData.modeVariable]:"promote"})).toBe("promote");
+ expect(()=>implementationModeV1({[policyData.modeVariable]:"live"})).toThrow(/Expected SEMIO_REPO_SEAL=sealed\|promote[\s\S]*Erwartet SEMIO_REPO_SEAL=sealed\|promote/u);
  expect(implementationModeV1({[policyData.modeVariable]:"SEALED"})).toBe("sealed");
- expect(()=>implementationModeV1({[policyData.modeVariable]:"fast"})).toThrow(/Expected SEMIO_REPO_SEAL=sealed\|live[\s\S]*Erwartet SEMIO_REPO_SEAL=sealed\|live/u);
+ expect(()=>implementationModeV1({[policyData.modeVariable]:"fast"})).toThrow(/Expected SEMIO_REPO_SEAL=sealed\|promote[\s\S]*Erwartet SEMIO_REPO_SEAL=sealed\|promote/u);
  expect(()=>implementationModeV1({[policyData.modeVariable]:"fast",SEMIO_LANGUAGE:"de"})).toThrow(/^Erwartet/u);
  expect(sealedLanguagesV1({LANG:"de_CH.UTF-8"})).toEqual(["de"]);
  expect(sealedLanguagesV1({})).toEqual(["en","de"]);
@@ -95,7 +97,7 @@ test("a load failure keeps the last good snapshot, names the file in English and
  expect(blocked.rows[0]).toMatchObject({path:"tool/helper.ts"});
  const printed=w.notices.join("");
  expect(printed).toContain("The live tree is not promoted: tool/helper.ts");expect(printed).toContain("Der Arbeitsbaum wird nicht befördert: tool/helper.ts");
- expect(printed).toContain("SEMIO_REPO_SEAL=live");
+ expect(printed).not.toContain("=live");
  const record=readSealedBlockedV1(w.entry)!;expect(definition("Blocked")(record)).toBe(true);expect(sealedBlockedOfV1(record)).toBeDefined();
  const before=w.count.captures;
  expect((await w.run()).status).toBe("blocked");expect(w.count.captures).toBe(before);
@@ -198,6 +200,13 @@ test("the store is a declared ledger area with the policy's budget, and collecti
  expect(left(first).length+left(second).length).toBeLessThan(5);
 });
 
+test("a first promotion with no sealed snapshot succeeds although the promoting process inherited a partition pin and door digest of another store",async()=>{
+ const w=world("A"),law=inheritedPin;
+ expect(existsSync(w.entry.pointer)).toBe(false);
+ const outcome=await w.run({environment:{...law.inherited,SEMIO_LANGUAGE:undefined,LC_ALL:undefined,LANG:undefined}});
+ expect(outcome.status).toBe(law.status);expect(readSealedPointerV1(w.entry)?.digest).toBe(outcome.pointer.digest);
+},60_000);
+
 test("a candidate that loads but cannot do what the declared self-check commands do is not promoted, and the failure names the command and the place",async()=>{
  const w=world();const good=await w.run();
  setFixtureTreeV1(w.root,"R");
@@ -263,14 +272,14 @@ test("what a command does with a snapshot under explicit promotion equals the ve
  }finally{db.close();}
  expect(cases).toBe(5*(1+4*2)*2*2*2);
  const placeholders=(text:string)=>[...text.matchAll(/\{([A-Za-z]+)\}/gu)].map(match=>match[1]!).sort();
- for(const language of["en","de"] as const)expect(placeholders(policyData.texts.unpromoted[language])).toEqual(["count","digest","first","promoted","variable","variable"]);
+ for(const language of["en","de"] as const)expect(placeholders(policyData.texts.unpromoted[language])).toEqual(["count","digest","first","promoted","variable"]);
 });
 
 test("the light policy is ordered, its two messages exist in both languages with their placeholders, and the check record is closed, bound to one snapshot and written atomically",()=>{
  const light=policyData.light;
  expect(light.freshMilliseconds).toBeGreaterThan(0);expect(light.freshMilliseconds).toBeLessThan(light.promoteAfterMilliseconds);expect(light.promoteAfterMilliseconds).toBeLessThan(light.refuseAfterMilliseconds);expect(light.refreshDebounceMilliseconds).toBeGreaterThan(0);
  const placeholders=(text:string)=>[...text.matchAll(/\{([A-Za-z]+)\}/gu)].map(match=>match[1]!).sort();
- for(const[key,names]of Object.entries({stale:["digest","minutes","pid"],refused:["digest","hours","rows","variable"]}))for(const language of["en","de"] as const)expect(placeholders((policyData.texts as Record<string,Record<string,string>>)[key]![language]!),key+" "+language).toEqual(names);
+ for(const[key,names]of Object.entries({stale:["digest","minutes","pid"],refused:["digest","hours","rows"]}))for(const language of["en","de"] as const)expect(placeholders((policyData.texts as Record<string,Record<string,string>>)[key]![language]!),key+" "+language).toEqual(names);
  const w=makeFixtureWorkspaceV1("A");
  try{
   const entry=sealedEntryOfV1(w,fixtureEntryV1),digest="a".repeat(64),record={version:1 as const,entry:fixtureEntryV1,digest,atMs:5,drifted:true,refreshedAtMs:null};

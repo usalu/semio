@@ -186,7 +186,7 @@ pub(super) fn runtime_stores<'a>(root: &Path, cache: &Value, name: &str, runtime
     let user = if user.is_absolute() { user } else {
         std::path::absolute(user).map_err(|_| StoreError::Cache("the current directory is unavailable"))?
     };
-    let tools = super::machine_state::path(root, array(&cache["toolsPartition"]).iter().map(text), env);
+    let tools = machine_state::path(root, array(&cache["toolsPartition"]).iter().map(text), env);
     Ok(RuntimeStores {
         tools: tools.join(name).join(archive),
         user: user.join(name).join(archive),

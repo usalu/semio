@@ -32,22 +32,22 @@ test("CPU profiling accepts only declared requests and explicit bounded artifact
  }finally{db.close();}
 });
 
-/** 🚦️ Both real captured launchers must prepend the owned flags before their immutable loader. */
-test("live and sealed launchers retain the loader and parent operation behind CPU flags",()=>{
- for(const path of ["../../../📥️source/🔏️closure/🚪️command/🏃️execute/🟦️.ts","../../../🏛️sealed/📥️execution/🟦️.ts"]){
+/** 🚦️ The real sealed launcher must prepend the owned flags before its immutable loader. */
+test("the sealed launcher retains the loader and parent operation behind CPU flags",()=>{
+ for(const path of ["../../../🏛️sealed/📥️execution/🟦️.ts"]){
   const source=readFileSync(new URL(path,import.meta.url),"utf8");
   expect(source).toContain('...prepareRepoCpuProfileArgumentsV1(environment),...capturedLoaderArgumentsV1(');
   expect(source).toContain("scriptResourceProcessEnvironmentV1(control,environment)");
   expect(source).toContain("signal:control.signal");
-  expect(source).toContain(path.includes("sealed")?"auxiliaryInput:{version:1,text}":"auxiliaryInput:{version:1,text:source.text}");
+  expect(source).toContain("auxiliaryInput:{version:1,text}");
  }
 });
 
-/** 🔏️ Exercises the actual launcher functions through owned ports without replacing their Original or loader data. */
-test("both launcher ports retain exact custody and add only the closed profiler prefix",async()=>{
+/** 🔏️ Exercises the actual launcher function through owned ports without replacing their Original or loader data. */
+test("the sealed launcher port retains exact custody and add only the closed profiler prefix",async()=>{
  const ts=await import("typescript"),path=await import("node:path"),url=await import("node:url");
  const fixture={text:"fixture",sha256:"a".repeat(64)},original=Object.freeze({identity:"original"}),control={signal:new AbortController().signal};
- for(const mode of ["live","sealed"])for(const enabled of [false,true]){
+ for(const enabled of [false,true]){
   const environment:Record<string,string>={SEMIO_LANGUAGE:"en",SEMIO_SEALED_PARTITION_PIN:"pin",SEMIO_SEALED_DOOR_DIGEST:"door",...(enabled?{SEMIO_REPO_CPU_PROFILE:'{"version":1,"directory":"/tmp/generated"}'}:{})},calls:{command:string;args:readonly string[];options:Record<string,unknown>;budget:number}[]=[];
   const profile=(env:Readonly<Record<string,string|undefined>>)=>{expect(env).toBe(environment);return repoCpuProfileArgumentsV1(env,{platform:"linux",pid:123,sequence:1});};
   const ports={
@@ -65,7 +65,11 @@ test("both launcher ports retain exact custody and add only the closed profiler 
    scriptInvocationBudget:(value:unknown,fallback:number)=>{expect(value).toBe(original);expect(fallback).toBe(0);return 12345;},
    scriptResourceProcessEnvironmentV1:(phase:unknown,env:unknown)=>{expect(phase).toBe(control);expect(env).toBe(environment);return {FORWARDED:"unchanged"};},
    writeOwnedCommandOutputV1:()=>{},
-   implementationModeV1:()=>"sealed",
+   sealedLanguagesV1:()=>["en"],
+   sealedTextV1:(_languages:unknown,key:string)=>key,
+   partitionDigestVariableV1:"SEMIO_SEALED_PARTITION_DIGEST",
+   releasePartitionPinV1:()=>{throw Error("No pin is restored while the inherited one is readable");},
+   repinPartitionGroupV1:()=>{throw Error("No pin is restored while the inherited one is readable");},
    sealedEntryOfV1:()=>({}),
    readPartitionPinV1:(_root:unknown,token:unknown)=>{expect(token).toBe("pin");return {door:{digest:"door"},kernels:[{entry:"entry.ts",digest:fixture.sha256}]};},
    readSealedSnapshotV1:()=>fixture.text,
@@ -76,10 +80,10 @@ test("both launcher ports retain exact custody and add only the closed profiler 
    relative:path.relative,
    fileURLToPath:url.fileURLToPath,
   };
-  const sourcePath=new URL(mode==="live"?"../../../📥️source/🔏️closure/🚪️command/🏃️execute/🟦️.ts":"../../../🏛️sealed/📥️execution/🟦️.ts",import.meta.url),source=readFileSync(sourcePath,"utf8"),name=mode==="live"?"executeCapturedBuildSourceV1":"executeImplementationOnceV1",ast=ts.createSourceFile("launcher.ts",source,ts.ScriptTarget.Latest,true);
-  const declaration=ast.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name);
-  if(!declaration)throw Error("Actual launcher function required");
-  const code=ts.transpileModule(declaration.getText(ast).replace(/^export /u,"").replaceAll("import.meta.url",JSON.stringify(sourcePath.href)),{compilerOptions:{target:ts.ScriptTarget.ESNext,module:ts.ModuleKind.ESNext}}).outputText;
+  const sourcePath=new URL("../../../🏛️sealed/📥️execution/🟦️.ts",import.meta.url),source=readFileSync(sourcePath,"utf8"),name="executeImplementationOnceV1",ast=ts.createSourceFile("launcher.ts",source,ts.ScriptTarget.Latest,true);
+  const declarations=["runPinnedImplementationV1",name].map(wanted=>ast.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===wanted));
+  if(declarations.some(node=>!node))throw Error("Actual launcher functions required");
+  const code=declarations.map(node=>ts.transpileModule(node!.getText(ast).replace(/^export /u,"").replaceAll("import.meta.url",JSON.stringify(sourcePath.href)),{compilerOptions:{target:ts.ScriptTarget.ESNext,module:ts.ModuleKind.ESNext}}).outputText).join("\n");
   const run=new Function(...Object.keys(ports),code+";return "+name+";")(...Object.values(ports));
   await run("/repo","entry.ts",["run","target"],original,control,environment);
   expect(calls.length).toBe(1);const call=calls[0]!;

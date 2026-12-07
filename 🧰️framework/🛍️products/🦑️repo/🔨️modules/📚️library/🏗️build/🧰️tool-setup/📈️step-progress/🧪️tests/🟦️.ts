@@ -122,7 +122,7 @@ test("the dependency prepare watchdog counts advancing issued counters and cance
    await control.publish({resource:"nx:source-verification:200000",mode:"shared",elapsedMs:0});
    for(const row of fixture.dependencyActivity){
     time.advance(10);
-    await withRequestedIssuedResourceControlV1(owned,0,child=>child.publish({resource:row.resource,mode:("mode" in row?row.mode:"shared") as "shared"|"exclusive",elapsedMs:0}));
+    await withRequestedIssuedResourceControlV1(owned,0,async child=>{await child.publish({resource:row.resource,mode:("mode" in row?row.mode:"shared") as "shared"|"exclusive",elapsedMs:0});});
     time.tick();
     expect(time.lines.at(-2)?.includes("): 0 of")).toBe(row.counts);
    }
@@ -146,8 +146,8 @@ test("the dependency prepare heartbeat names the counted steps and their total i
   const control=createIssuedResourceControlV1(invocation,"dependency-prepare",0),time=clock(),watch=watchDependencyPreparationV1(control,time.ports);
   let release:()=>void=()=>undefined;
   const running=watch.run(async owned=>{
-   await withRequestedIssuedResourceControlV1(owned,0,child=>child.publish({resource:"native-artifact-input-read:16386",mode:"exclusive",elapsedMs:0}));time.tick();
-   await withRequestedIssuedResourceControlV1(owned,0,child=>child.publish({resource:"native-artifact-input-verification:1525/9000",mode:"exclusive",elapsedMs:0}));time.tick();
+   await withRequestedIssuedResourceControlV1(owned,0,async child=>{await child.publish({resource:"native-artifact-input-read:16386",mode:"exclusive",elapsedMs:0});});time.tick();
+   await withRequestedIssuedResourceControlV1(owned,0,async child=>{await child.publish({resource:"native-artifact-input-verification:1525/9000",mode:"exclusive",elapsedMs:0});});time.tick();
    await new Promise<void>(resolve=>{release=resolve;});return "done";
   });
   for(let turn=0;turn<8&&time.lines.length<4;turn++)await settle();

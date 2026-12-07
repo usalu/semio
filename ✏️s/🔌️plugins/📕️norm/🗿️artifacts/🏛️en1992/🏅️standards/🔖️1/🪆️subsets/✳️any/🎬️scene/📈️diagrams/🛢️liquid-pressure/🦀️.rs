@@ -30,7 +30,8 @@ pub fn diagram(input: &SceneInput, m: &RcMember, kind: EntityKind, path: &str) -
         path,
     );
     g.series.push(Series::Polyline { id: "pressure".into(), label: loc("Hydrostatic pressure", "Hydrostatischer Druck"), points: xy(&curve), style: stroke(2.0, Dash::Solid, tone) });
-    g.markers.push(Marker { id: "foot".into(), at: Vec2::new(WATER_UNIT_WEIGHT * head, 0.0), shape: MarkerShape::Diamond, tone, label: loc(&format!("Foot pressure {:.1} kPa at h_D = {head:.2} m", WATER_UNIT_WEIGHT * head), &format!("Fußdruck {:.1} kPa bei h_D = {head:.2} m", WATER_UNIT_WEIGHT * head)), utilisation: check.map(|c| c.utilization), bound_check: check.map(|c| c.id.clone()), binding: None });
+    let bound_check = check.map(|c| c.id.clone());
+    g.markers.push(Marker { id: super::marker_id("foot", &bound_check), at: Vec2::new(WATER_UNIT_WEIGHT * head, 0.0), shape: MarkerShape::Diamond, tone, label: loc(&format!("Foot pressure {:.1} kPa at h_D = {head:.2} m", WATER_UNIT_WEIGHT * head), &format!("Fußdruck {:.1} kPa bei h_D = {head:.2} m", WATER_UNIT_WEIGHT * head)), utilisation: check.map(|c| c.utilization), bound_check, binding: None });
     g.table_twin = DataTable { columns: vec![column("Height z", "Höhe z", "m", curve.iter().map(|p| p[1]).collect()), column("Pressure p", "Druck p", "kPa", curve.iter().map(|p| p[0]).collect())] };
     Some(g)
 }

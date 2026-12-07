@@ -57,4 +57,28 @@ describe("the catalogue palette drag over the shared vectors", () => {
     expect(getActiveCatalogueDragPayload()).toBeNull();
     expect(getActiveCataloguePointerDragData()).toBeNull();
   });
+  it("keeps an owned payload readable throughout the exact pointer release", async () => {
+    const { getActiveCataloguePointerDragData } = await import("../🧲️drag-drop/🟦️.tsx");
+    for (const release of vectors.palette.release) {
+      const target = new EventTarget();
+      const event = new Event("pointerup") as PointerEvent;
+      const controller = catalogueTreeDragController();
+      const item = { id: "fixture", label: "Fixture" };
+      const section = { id: "catalogue", label: "Catalogue", items: [item] };
+      const payload = JSON.stringify({ id: release.name });
+      let received: string | null = null;
+      const finish = () => {
+        if (release.cancelled) controller.pointerPaletteDrag!.cancel();
+        else controller.onDragEnd?.({ items: [item], sourceItem: item, section, pointerRelease: event });
+      };
+      const receive = () => { received = getActiveCataloguePointerDragData(event)?.payload ?? null; };
+      const listeners = release.sourceFirst ? [finish, receive] : [receive, finish];
+      for (const listener of listeners) target.addEventListener("pointerup", listener);
+      controller.pointerPaletteDrag!.begin(payload, [CATALOGUE_DRAG_MIME]);
+      target.dispatchEvent(event);
+      expect(received, release.name).toBe(release.receivesPayload ? payload : null);
+      expect(getActiveCataloguePointerDragData()).toBeNull();
+      expect(getActiveCataloguePointerDragData(new Event("pointerup") as PointerEvent)).toBeNull();
+    }
+  });
 });

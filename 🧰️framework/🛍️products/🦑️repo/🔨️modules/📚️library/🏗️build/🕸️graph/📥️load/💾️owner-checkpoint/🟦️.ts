@@ -161,8 +161,8 @@ export async function openOwnerCheckpointV1(directory:string,scope:string,format
   const bytes=Buffer.concat([index,...records.map(([,value])=>value)]);
   try{
    if(!directoryHolds(lstatSync(directory)))throw Error("Owner checkpoint directory changed");
-   const previous=existing(path),staged=existing(temporary);
-   if(port.publish([path,temporary],{peakBytes:bytes.length,retainedDeltaBytes:bytes.length-(previous?.size??0)-(staged?.size??0)},()=>{
+   const previous=existing(path),staged=existing(temporary),keys=new Set(listed.map(row=>row.key)),dead=[...batches.values()].filter(batch=>batch.path!==path&&batch.records.size>0&&[...batch.records.entries()].every(([key,location])=>keys.has(key)||lookups.get(key)!==location)).map(batch=>({path:batch.path,bytes:batch.stamp.size}));
+   if(port.publish([path,temporary,...dead.map(row=>row.path)],{peakBytes:bytes.length,retainedDeltaBytes:bytes.length-(previous?.size??0)-(staged?.size??0)-dead.reduce((sum,row)=>sum+row.bytes,0)},()=>{
     verify();
     if(!directoryHolds(lstatSync(directory)))throw Error("Owner checkpoint directory changed");
     if(staged)rmSync(temporary);
@@ -170,7 +170,9 @@ export async function openOwnerCheckpointV1(directory:string,scope:string,format
     try{writeFileSync(file,bytes);fsyncSync(file);}finally{closeSync(file);}
     verify();
     renameSync(temporary,path);
+    for(const row of dead){try{rmSync(row.path);}catch(error){if(!missing(error))throw error;}}
    })){
+    for(const row of dead)batches.delete(row.path);
     adopt(path,lstatSync(path),header,index.length);
     sequence++;
     for(const [key] of taken){pending.delete(key);}

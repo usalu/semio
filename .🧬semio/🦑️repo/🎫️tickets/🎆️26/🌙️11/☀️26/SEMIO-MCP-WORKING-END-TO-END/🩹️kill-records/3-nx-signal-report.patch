@@ -1,0 +1,164 @@
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📜️script.ts
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📜️script.ts
+@@ -651,11 +651,11 @@
+ //#endregion 🔖️NxScript
+ 
+ 
+-/** 🕵️ The sender of an interruption that hit this process tree since `sinceMs`, as far as the host warden recorded it before it signalled (`{sender}`), nothing when no cancel record names a process below this one: a foreign `kill` leaves no record, which the report then says is unknown. */
++/** 🕵️ The sender of an interruption that hit this process tree since `sinceMs`, as far as the host warden or any repo tool recorded it before it signalled (`{sender}`: the warden cancel rows, then the kill records with sender pid and command, signal, reason and target), nothing when none names one: a foreign `kill` leaves no record, which the report then says is unknown. */
+ export async function nxSenderOfInterruptionV1(sinceMs:number,ancestor:number=process.pid):Promise<{sender?:string}>{
+  try{
+-  const{readHostWardenCancelsBelowV1}=await import("../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts"),rows=readHostWardenCancelsBelowV1(ancestor,sinceMs);
+-  return rows.length===0?{}:{sender:rows.slice(0,3).map(row=>`host warden cancelled ${row.kind} pid ${row.pid} (${row.reason}, ${row.megabytes} MB, ${row.command.slice(0,80)}) at ${new Date(row.atMs).toISOString()} / Wächter beendete ${row.kind} pid ${row.pid} (${row.reason}, ${row.megabytes} MB) um ${new Date(row.atMs).toISOString()}`).join("; ")};
++  const{readHostWardenCancelsBelowV1}=await import("../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts"),{killSendersBetweenV1}=await import("../../../../../../🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🟦️.ts"),rows=readHostWardenCancelsBelowV1(ancestor,sinceMs),kills=killSendersBetweenV1(sinceMs);
++  return rows.length+kills.length===0?{}:{sender:[...kills,...rows.slice(0,3).map(row=>`host warden cancelled ${row.kind} pid ${row.pid} (${row.reason}, ${row.megabytes} MB, ${row.command.slice(0,80)}) at ${new Date(row.atMs).toISOString()} / Wächter beendete ${row.kind} pid ${row.pid} (${row.reason}, ${row.megabytes} MB) um ${new Date(row.atMs).toISOString()}`))].join("; ")};
+  }catch{return {};}
+ }
+ 
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🧶️nx/🪵️failure-tail/🟦️.ts
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🧶️nx/🪵️failure-tail/🟦️.ts
+@@ -127,6 +127,12 @@
+ }
+ /** 🧭️ The signal whose exit status (128 plus the signal number) `code` is, or `undefined`: Nx ends a run it did not complete (a task stopped or without result, or a signal it received itself) with the status of SIGINT, whether or not any signal was sent to the process that started it. */
+ export function nxExitSignalV1(code:number):string|undefined{return(summaryPolicy.exitSignals as Record<string,string|undefined>)[String(code)];}
++/** 🧭️ The signal an Nx run ended by: the exit status of its last failed task when the transcript prints one that is a signal's (`(exit status: 143)` is SIGTERM although Nx itself exits 130), else the signal of the exit status of the run; `undefined` for neither. */
++export function nxRunSignalV1(result:Readonly<{code:number;tail:string}>):string|undefined{
++ let found:string|undefined;
++ for(const match of result.tail.matchAll(new RegExp(summaryPolicy.taskExitPattern,"gu")))found=nxExitSignalV1(Number(match[1]))??found;
++ return found??nxExitSignalV1(result.code);
++}
+ /** 🤐️ The failed tasks of a transcript that printed nothing of their own under their header (a task stopped by a foreign signal is cut before it prints a line); `undefined` when the transcript has no footer that names a failed task. */
+ export function nxSilentFailedTasksV1(tail:string):readonly string[]|undefined{
+  const lines=tail.split("\n").map(plainLine),failed=listOf(lines,/^Failed tasks:\s*$/u);if(failed.length===0)return;
+@@ -144,10 +150,10 @@
+  const silent=nxSilentFailedTasksV1(result.tail),summary=nxFailureSummaryOfTailV1(result.tail);
+  return silent===undefined||silent.length===summary!.failed.length;
+ }
+-/** 🛰️ The lines that say, in the declared languages, that Nx ended with the exit status of a signal although none reached this run, which tasks failed, and who sent it when known (`sender`, for example the cancel record of the host warden) or that it is unknown; empty for any other status. */
++/** 🛰️ The lines that say, in the declared languages, that Nx ended with the exit status of a signal (130 is SIGINT through a shell, 143 is SIGTERM; the signal of a failed task wins), which tasks failed, and who sent it when known (`sender`, for example the cancel record of the host warden) or that it is unknown; empty for any other status. */
+ export function nxUnsignalledStatusLinesV1(input:Readonly<{code:number;tail:string;sender?:string}>,environment:Readonly<Record<string,string|undefined>>=process.env):readonly string[]{
+- const signal=nxExitSignalV1(input.code);if(signal===undefined)return[];
+- const tasks=nxFailureSummaryOfTailV1(input.tail)?.failed.map(row=>row.task).join(", ")||"-",skipped=nxStatusFromSkippedDependentsV1(input.tail);
++ if(nxExitSignalV1(input.code)===undefined)return[];
++ const signal=nxRunSignalV1(input)!,tasks=nxFailureSummaryOfTailV1(input.tail)?.failed.map(row=>row.task).join(", ")||"-",skipped=nxStatusFromSkippedDependentsV1(input.tail);
+  return Object.freeze(churnLanguagesV1(environment).map(language=>{const texts=(summaryPolicy.texts as Record<string,Record<string,string>>)[language]!,values:Record<string,string|number>={signal,code:input.code,tasks,sender:input.sender??texts.senderUnknown!};return(skipped?texts.skippedDependents!:texts.unsignalled!).replace(/\{([a-z]+)\}/gu,(_,name:string)=>String(values[name]));}));
+ }
+ /** 🛑️ {@link settleNxRunV1} that also says, when the run ends in a failure that stands or in an exhausted rerun, which tasks failed, why, whether another rerun is likely to help, and the last lines of each failed task's own output (or that it printed none). A run that ended with the exit status of a signal that did not reach this process is named so, with its sender when `sender` knows it, and, when none of its failed tasks printed anything of its own, runs again `maximumInterruptionReruns` times before the failure stands. */
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🧶️nx/🪵️failure-tail/🧪️tests/🛰️interruption/🐍️.py
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🧶️nx/🪵️failure-tail/🧪️tests/🛰️interruption/🐍️.py
+@@ -48,6 +48,9 @@
+         quiet = None if failed is None else silent(lines, failed)
+         signal = signals.get(row["code"])
+         result[row["id"]] = {"signal": signal, "silent": quiet, "interrupted": signal is not None and (quiet is None or len(quiet) == len(failed))}
++    for row in cases["runSignals"]:
++        codes = [int(code) for code in re.findall(r"\(exit status: (\d+)\)", row["tail"]) if int(code) in signals]
++        result["signal:" + row["id"]] = signals[codes[-1]] if codes else signals.get(row["code"])
+     print(json.dumps(result, ensure_ascii=False))
+ 
+ 
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🧶️nx/🪵️failure-tail/🧪️tests/🛰️interruption/🔣️.json
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🧶️nx/🪵️failure-tail/🧪️tests/🛰️interruption/🔣️.json
+@@ -153,6 +153,13 @@
+    ]
+   }
+  ],
++ "runSignals": [
++  {"id": "task-sigterm-under-nx-130", "code": 130, "tail": "error: failed to run custom build command for `serde_core v1.0.229`\n\nCaused by:\n  process didn't exit successfully: `build-script-build` (exit status: 143)\n", "signal": "SIGTERM"},
++  {"id": "plain-130", "code": 130, "tail": "", "signal": "SIGINT"},
++  {"id": "task-status-1-keeps-130", "code": 130, "tail": "(exit status: 1)", "signal": "SIGINT"},
++  {"id": "plain-143", "code": 143, "tail": "", "signal": "SIGTERM"},
++  {"id": "plain-1", "code": 1, "tail": "", "signal": null}
++ ],
+  "reports": [
+   {
+    "id": "interrupted-run-reruns-once-and-passes",
+@@ -191,7 +198,7 @@
+    "expectCode": 130,
+    "expectReruns": 1,
+    "expectLines": [
+-    "sender: unknown, no host warden cancel record names this run",
++    "sender: unknown, no kill record of the repo tooling and no host warden cancel record names this run",
+     "Absender: unbekannt",
+     "- @semio-tech/framework-os-node-graph-rs:wasm:prototype:",
+     "[nx] failed task @semio-tech/framework-os-node-graph-rs:wasm:prototype"
+@@ -207,7 +214,7 @@
+    "expectCode": 130,
+    "expectReruns": 0,
+    "expectLines": [
+-    "the status of SIGINT",
++    "SIGINT ended the run or one of its tasks",
+     "error: could not compile `x`",
+     "- @semio-tech/framework-os-node-graph-rs:wasm:prototype: error: could not compile `x`"
+    ]
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🧶️nx/🪵️failure-tail/🧪️tests/🛰️interruption/🟦️.ts
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🧶️nx/🪵️failure-tail/🧪️tests/🛰️interruption/🟦️.ts
+@@ -1,9 +1,9 @@
+-/** 🛰️ Contract: Nx ends a run it did not complete with the exit status of SIGINT (130) although no signal reached the process that started it. The report says so (status, signal, failed tasks, sender or that it is unknown) in both languages; the names of the failed tasks survive a flood of output printed after the footer; a run that was interrupted from outside, where no failed task printed anything of its own, runs again once, a real failure that happens to carry 130 does not. Cases are language-agnostic in `🔣️.json`, an independent Python oracle reads the same cases.
++/** 🛰️ Contract: an Nx exit status of 130 is SIGINT through a shell and 143 is SIGTERM, so it is reported as a signal (never as no signal), and the signal of a failed task (exit status 143 of a build script) wins. The report says so (status, signal, failed tasks, sender or that it is unknown) in both languages; the names of the failed tasks survive a flood of output printed after the footer; a run that was interrupted from outside, where no failed task printed anything of its own, runs again once, a real failure that happens to carry 130 does not. Cases are language-agnostic in `🔣️.json`, an independent Python oracle reads the same cases.
+  * @see ./🐍️.py */
+ import {expect,test} from "bun:test";
+ import {spawnSync} from "node:child_process";
+ import {fileURLToPath} from "node:url";
+-import {createNxFailureTailV1,nxExitSignalV1,nxFailureSummaryOfTailV1,nxInterruptedFromOutsideV1,nxSilentFailedTasksV1,nxUnsignalledStatusLinesV1,settleNxRunReportedV1,NX_FAILURE_SUMMARY_POLICY_V1} from "../../🟦️.ts";
++import {createNxFailureTailV1,nxExitSignalV1,nxFailureSummaryOfTailV1,nxInterruptedFromOutsideV1,nxRunSignalV1,nxSilentFailedTasksV1,nxUnsignalledStatusLinesV1,settleNxRunReportedV1,NX_FAILURE_SUMMARY_POLICY_V1} from "../../🟦️.ts";
+ import fixture from "./🔣️.json";
+ 
+ const python=["python3","python"].find(name=>spawnSync(name,["-c","pass"]).status===0),schema=fileURLToPath(new URL("../../🧬️schema/🔣️.json",import.meta.url)),file=fileURLToPath(new URL("./🔣️.json",import.meta.url));
+@@ -37,8 +37,8 @@
+ 
+ test("the status line names status, signal, failed tasks and sender in both languages and says when the sender is unknown",()=>{
+  const run=fixture.runs[0]!,known=nxUnsignalledStatusLinesV1({code:130,tail:run.tail,sender:"warden cancel 7"},{}),unknown=nxUnsignalledStatusLinesV1({code:130,tail:run.tail},{});
+- expect(known).toHaveLength(2);expect(known[0]).toContain("exit status 130, the status of SIGINT");expect(known[0]).toContain("sender: warden cancel 7");expect(known[1]).toContain("Exit-Status 130, dem Status von SIGINT");
+- expect(unknown[0]).toContain("sender: unknown, no host warden cancel record names this run");expect(unknown[1]).toContain("Absender: unbekannt");
++ expect(known).toHaveLength(2);expect(known[0]).toContain("exit status 130: SIGINT ended the run or one of its tasks");expect(known[0]).not.toContain("no signal");expect(known[0]).toContain("sender: warden cancel 7");expect(known[1]).toContain("Exit-Status 130: SIGINT beendete den Lauf");
++ expect(unknown[0]).toContain("sender: unknown, no kill record of the repo tooling and no host warden cancel record names this run");expect(unknown[1]).toContain("Absender: unbekannt");
+  expect(nxUnsignalledStatusLinesV1({code:1,tail:run.tail},{})).toEqual([]);
+ });
+ 
+@@ -53,3 +53,12 @@
+   expect(text.includes("no failed task is named"),row.id).toBe(false);
+  }
+ });
++
++test("an exit status of 130 or 143 is a signal and the signal of a failed task wins: exit status 143 of a build script under Nx 130 is SIGTERM, like the Python oracle",()=>{
++ for(const row of fixture.runSignals){
++  expect(nxRunSignalV1(row)??null,row.id).toBe(row.signal);
++  if(oracle)expect(oracle["signal:"+row.id]??null,row.id).toBe(row.signal);
++ }
++ const [en,de]=nxUnsignalledStatusLinesV1({code:130,tail:fixture.runSignals[0]!.tail,sender:"deadline [deadline, SIGTERM] (pid 7, cargo, 4 s earlier) -> -4711"},{});
++ expect(en).toContain("SIGTERM ended the run or one of its tasks");expect(en).toContain("143 is SIGTERM");expect(de).toContain("SIGTERM beendete den Lauf");expect(en).toContain("sender: deadline [deadline, SIGTERM]");
++});
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🧶️nx/🪵️failure-tail/🧬️schema/🔣️.json
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🧶️nx/🪵️failure-tail/🧬️schema/🔣️.json
+@@ -27,6 +27,7 @@
+         "footerHeadingPattern": "^(?:Failed tasks|Tasks not run because their dependencies failed.*|Tasks stopped before they finished):\\s*$",
+         "maximumInterruptionReruns": 1,
+         "exitSignals": {"129": "SIGHUP", "130": "SIGINT", "143": "SIGTERM"},
++        "taskExitPattern": "\\(exit status: (\\d+)\\)",
+         "reasonPattern": "(Error|error|failed|refused|stale|unserved|cannot|not found|differs)",
+         "texts": {
+           "en": {
+@@ -41,9 +42,9 @@
+             "silent": "the task printed no output at all; its exit status and signal are in the stage log",
+             "lateSignal": "[nx] {signal} reached this run after Nx had already ended with exit status {code} (failed: {tasks}); the failure is the cause and keeps its status, the signal is only reported and its sender is unknown (this run sends only SIGTERM and SIGKILL)",
+             "signal": "[nx] {signal} reached this run while Nx was still running; exit status {status}; the sender is unknown (this run sends only SIGTERM and SIGKILL)",
+-            "unsignalled": "[nx] Nx ended with exit status {code}, the status of {signal}, although no signal reached this run (failed: {tasks}); Nx reports it for a run it did not complete (it received a signal itself, a task was stopped or a task has no result); sender: {sender}",
++            "unsignalled": "[nx] Nx ended with exit status {code}: {signal} ended the run or one of its tasks (a shell reports a signal death as 128 plus its number: 130 is SIGINT, 143 is SIGTERM; failed: {tasks}); sender: {sender}",
+             "skippedDependents": "[nx] Nx ended with exit status {code}, the status of {signal}, only because dependents of the failed task(s) {tasks} were not run and Nx counts a task without result as an incomplete run; no signal and no stopped task is involved, the failure itself stands; sender: {sender}",
+-            "senderUnknown": "unknown, no host warden cancel record names this run",
++            "senderUnknown": "unknown, no kill record of the repo tooling and no host warden cancel record names this run",
+             "interruptedRerun": "[nx] none of its failed tasks printed anything of its own, so the cause is not in this output: the run starts again once, the tasks that finished come from the Nx cache"
+           },
+           "de": {
+@@ -58,9 +59,9 @@
+             "silent": "die Aufgabe gab gar nichts aus; Exit-Status und Signal stehen im Stufenprotokoll",
+             "lateSignal": "[nx] {signal} erreichte diesen Lauf, nachdem Nx schon mit Exit-Status {code} geendet hatte (fehlgeschlagen: {tasks}); der Fehlschlag ist die Ursache und behält seinen Status, das Signal wird nur gemeldet und sein Absender ist unbekannt (dieser Lauf sendet nur SIGTERM und SIGKILL)",
+             "signal": "[nx] {signal} erreichte diesen Lauf, während Nx noch lief; Exit-Status {status}; der Absender ist unbekannt (dieser Lauf sendet nur SIGTERM und SIGKILL)",
+-            "unsignalled": "[nx] Nx endete mit Exit-Status {code}, dem Status von {signal}, obwohl kein Signal diesen Lauf erreichte (fehlgeschlagen: {tasks}); Nx meldet ihn für einen Lauf, den es nicht abschloss (es erhielt selbst ein Signal, eine Aufgabe wurde gestoppt oder eine Aufgabe hat kein Ergebnis); Absender: {sender}",
++            "unsignalled": "[nx] Nx endete mit Exit-Status {code}: {signal} beendete den Lauf oder eine seiner Aufgaben (eine Shell meldet einen Signaltod als 128 plus Signalnummer: 130 ist SIGINT, 143 ist SIGTERM; fehlgeschlagen: {tasks}); Absender: {sender}",
+             "skippedDependents": "[nx] Nx endete mit Exit-Status {code}, dem Status von {signal}, nur weil Abhängige der fehlgeschlagenen Aufgabe(n) {tasks} nicht liefen und Nx eine Aufgabe ohne Ergebnis als unvollständigen Lauf zählt; kein Signal und keine gestoppte Aufgabe sind beteiligt, der Fehlschlag selbst besteht; Absender: {sender}",
+-            "senderUnknown": "unbekannt, kein Abbruchprotokoll des Wächters nennt diesen Lauf",
++            "senderUnknown": "unbekannt, weder ein Beendigungsprotokoll der Repo-Werkzeuge noch ein Abbruchprotokoll des Wächters nennt diesen Lauf",
+             "interruptedRerun": "[nx] keine seiner fehlgeschlagenen Aufgaben gab etwas Eigenes aus, die Ursache steht nicht in dieser Ausgabe: der Lauf startet einmal neu, die fertigen Aufgaben kommen aus dem Nx-Cache"
+           }
+         }

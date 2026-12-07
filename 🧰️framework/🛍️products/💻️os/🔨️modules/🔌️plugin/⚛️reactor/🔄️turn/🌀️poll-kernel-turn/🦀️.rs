@@ -91,14 +91,16 @@ pub(super) async fn poll_kernel_turn<PA: semio_plugin_reactor_app::PluginApp, T,
 
     trace_turn_phase_retention("ingress");
     let picker_runnable = semio_plugin_runtime_ops::ops_raw_media::continue_original_picker_effects(runtime, cx)?;
+    let mut typed_units=0u32;let items_at_entry=cx.retained_grant().maximum_items;
     let (mut continuation, mut typed_operation_scan) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::turn(budget,cx), identity,cx).await?;
     while let Some((instance, output)) = continuation.take() {
         let host_bound = effects.len();
-        route_exchange_output(instance, output, &mut effects,cx)?;
+        route_exchange_output(instance, output, &mut effects,cx)?;typed_units+=1;
         if !typed_operation_scan.runnable || !quiet_slice_open(effects.len() != host_bound, cx.should_yield(), guest_turn_executing_us()) { break }
         (continuation, typed_operation_scan) = semio_plugin_runtime_ops::ops_typed_operations::plugin_continue_typed_operations(runtime, semio_plugin_runtime_ops::ops_typed_operations::TypedOperationGrant::turn(budget,cx), identity,cx).await?;
     }
     let typed_operation_contended = typed_operation_scan.contended;
+    if typed_units!=0{semio_plugin_reactor_app::debug_runtime_line(format_args!("[TRACE] typed-operation continuation units={typed_units} items_at_entry={items_at_entry} items_left={}",cx.retained_grant().maximum_items))}
 
     trace_turn_phase_retention("continuation");
     let result_page_work=semio_plugin_reactor_lifecycle::result_publication::plugin_drive_result_pages(runtime,&mut effects,budget.max_effects as usize,cx)?;

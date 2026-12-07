@@ -7,6 +7,9 @@
 use crate::standards::v_ecma_376::subsets::strict::io;
 use crate::editor::xlsx::standards::v_ecma_376::subsets::strict::modes::edit;
 use crate::editor::xlsx::standards::v_ecma_376::subsets::strict::modes::edit::windows::main;
+use semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::xlsx_editor_labels;
+use semio_s_artifact_stdio_xlsx_base::worksheet_pin::windows as worksheet_windows;
+use semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::activity;
 use semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::edit_rules;
 #[cfg(test)] use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::{cell_address::xlsx_cell_address, set_cell};
 #[cfg(test)] use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxCellValue;
@@ -138,7 +141,14 @@ impl ArtifactEditor for XlsxStrictEditor {
         controller: "s.stdio.xlsx@ecma-376/strict#editor",
         artifact_schema: "stdio.xlsx",
         preparation: "stdio-xlsx-strict-snapshot-edit",
-        bounded_native: true
+        bounded_native: true,
+        native: {
+            factory_name: "WorksheetPinFactory",
+            factory_type: semio_s_artifact_stdio_xlsx_base::worksheet_pin::control::WorksheetPinFactory<semio_plugin::EditorApp<Self>>,
+            contract: semio_s_artifact_stdio_xlsx_base::worksheet_pin::control::contract(),
+            build: semio_s_artifact_stdio_xlsx_base::worksheet_pin::control::build,
+            tools: ["set-worksheet-pin"]
+        }
     }
 
     fn command_id(command: &Self::Command) -> &'static str {
@@ -152,7 +162,9 @@ impl ArtifactEditor for XlsxStrictEditor {
         if let Some(fault) = original_fault.take() { return Err(fault); }
         let args = args.as_ref();
         semio_s_artifact_stdio_contract::editing::snapshot_editing_command_from_action(action, args, |action, args| match action {
+            semio_s_artifact_stdio_xlsx_base::worksheet_pin::control::ACTION => semio_s_artifact_stdio_xlsx_base::worksheet_pin::control::parse(args).map(|pin| XlsxStrictEditorCommand::SetWorksheetPin { relationship_id: pin.relationship_id }),
             "set-cell" | "set-array-formula" | "create-array-formula" => semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::xlsx_cell_command_from_action(action, args),
+            "add-worksheet" | "rename-worksheet" | "move-worksheet" | "remove-worksheet" => semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::workbook_commands::from_action(action, args),
             other => Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("stdio.xlsx.strict.unhandled-action"), format!("unknown xlsx editor action '{other}'"))),
         })
     }
@@ -165,16 +177,16 @@ impl ArtifactEditor for XlsxStrictEditor {
         semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::accepts()
     }
 
-    fn copy_fragment(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, interaction: &semio_plugin::app::InteractionView<'_>) -> Result<semio_plugin::kernel::ClipboardFragment, semio_plugin::kernel::ClipboardError> {
-        semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::copy(doc.snapshot, &interaction.selection(semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::CELLS_DOMAIN).ids, "s.stdio.xlsx@ecma-376/strict#editor")
+    fn copy_fragment(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, interaction: &semio_plugin::app::InteractionView<'_>) -> Result<semio_plugin::kernel::ClipboardFragment, semio_plugin::kernel::ClipboardError> {
+        semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::copy_active(doc.snapshot, semio_s_artifact_stdio_xlsx_base::worksheet_pin::config::current(cfg), interaction, "s.stdio.xlsx@ecma-376/strict#editor")
     }
 
-    fn cut_operations(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, interaction: &semio_plugin::app::InteractionView<'_>) -> Vec<Self::Mutation> {
-        semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::cut(doc.snapshot, &interaction.selection(semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::CELLS_DOMAIN).ids, "stdio.xlsx.strict")
+    fn cut_operations(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, interaction: &semio_plugin::app::InteractionView<'_>) -> Vec<Self::Mutation> {
+        semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::cut_active(doc.snapshot, semio_s_artifact_stdio_xlsx_base::worksheet_pin::config::current(cfg), interaction, "stdio.xlsx.strict")
     }
 
-    fn paste_placement(doc: &ArtifactView<'_, Self::Snapshot>, interaction: &semio_plugin::app::InteractionView<'_>, placement: semio_plugin::kernel::PastePlacement) -> semio_plugin::kernel::PastePlacement {
-        semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::placement(doc.snapshot, &interaction.selection(semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::CELLS_DOMAIN).ids, placement)
+    fn paste_placement(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, interaction: &semio_plugin::app::InteractionView<'_>, placement: semio_plugin::kernel::PastePlacement) -> semio_plugin::kernel::PastePlacement {
+        semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::placement_active(doc.snapshot, semio_s_artifact_stdio_xlsx_base::worksheet_pin::config::current(cfg), interaction, placement)
     }
 
     fn paste_operations(doc: &ArtifactView<'_, Self::Snapshot>, fragment: &semio_plugin::kernel::ClipboardFragment, placement: &semio_plugin::kernel::PastePlacement) -> Result<Vec<Self::Mutation>, semio_plugin::kernel::ClipboardError> {
@@ -202,20 +214,67 @@ impl ArtifactEditor for XlsxStrictEditor {
         _draft: &DraftView<'_, Self::Draft>,
         _engines: &EngineHandles,
     ) -> Result<Emit<Self::Mutation>, Fault> {
-        let semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand::Native(command) = command else {
-            let semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand::Edit(event) = command else { unreachable!() };
-            return <Self as semio_s_artifact_stdio_contract::editing::SnapshotEditingEditor>::snapshot_edit_emit(event, doc.snapshot);
+        let emit = match command {
+            semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand::Native(command) => xlsx_set_cell_emit(doc.snapshot, command, None)?,
+            semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand::Edit(event) => <Self as semio_s_artifact_stdio_contract::editing::SnapshotEditingEditor>::snapshot_edit_emit(event, doc.snapshot)?,
         };
-        xlsx_set_cell_emit(doc.snapshot, command, None)
+        if emit.artifact_mutations.iter().any(|mutation| matches!(mutation, XlsxMutation::InsertSheet(_))) {
+            <Self as semio_s_artifact_stdio_contract::editing::SnapshotEditingEditor>::finalize_edit_emission(emit, doc.snapshot, doc.operation()?)
+        } else {
+            Ok(emit)
+        }
     }
 
-    fn operation_progress_scope() -> semio_plugin::kernel::UiDirtyScope { semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::windows::main::operation_progress_scope() }
+    fn operation_progress_scope() -> semio_plugin::kernel::UiDirtyScope { activity::progress_scope() }
+
+    fn interaction_scope(verb: semio_plugin::InteractionVerb, domains: &[&str]) -> Option<semio_plugin::kernel::UiDirtyScope> {
+        semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::windows::main::worksheet_interaction_scope(verb, domains)
+    }
+
+    fn window_engagements_with_request_context(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view: &semio_plugin::ViewModel, _transient: &semio_plugin::TransientView<'_, Self::Transient>, interaction: &semio_plugin::app::InteractionView<'_>) -> std::collections::HashMap<String, semio_plugin::WindowEngagement> {
+        semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::windows::main::engagements(doc.snapshot, cfg, view, interaction, "s.stdio.xlsx@ecma-376/strict#editor")
+    }
+
+    fn window_measures(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view: &semio_plugin::ViewModel) -> std::collections::HashMap<String, Vec<semio_plugin::WindowMeasure>> {
+        semio_s_artifact_stdio_xlsx_base::worksheet_pin::control::measures(doc.snapshot, cfg, view, "s.stdio.xlsx@ecma-376/strict#editor")
+    }
+
+    fn register_window_config_owners(registry: &mut semio_plugin::WindowConfigOwnerRegistry) -> Result<(), Fault> {
+        registry.register::<semio_s_artifact_stdio_xlsx_base::worksheet_pin::config::WorksheetPinOwner>()
+    }
+
+    fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
+        let worksheets = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(doc.snapshot).map_err(|_| semio_framework_value::ValueError::invariant("xlsx worksheet index failed"))?;
+        Ok(worksheet_windows::sheet_topology(&worksheets))
+    }
+
+    fn render_with_request_context(
+        _owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle,
+        body_key: &str,
+        doc: &ArtifactView<'_, Self::Snapshot>,
+        cfg: &ConfigView<'_, Self::Config>,
+        view_state: &semio_plugin::ViewModel,
+        _transient: &semio_plugin::TransientView<'_, Self::Transient>,
+        interaction: &semio_plugin::app::InteractionView<'_>,
+        _cx: &mut semio_plugin::StepContext<'_>,
+    ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+        let rendered = match body_key {
+            worksheet_windows::NAVIGATOR_BODY_KEY => worksheet_windows::render_navigator(doc.snapshot, &semio_plugin::TreeWindows::for_body(view_state, worksheet_windows::NAVIGATOR_BODY_KEY), "s.stdio.xlsx@ecma-376/strict#editor", xlsx_editor_labels(view_state.locale).sheets.as_str()).map(semio_plugin::built_to_component_tree),
+            semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::windows::main::BODY_KEY => (|| { let worksheets = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(doc.snapshot).map_err(|error| semio_plugin::PluginAssemblyError::new("xlsx.projection", error.to_string()))?; let selected = semio_s_artifact_stdio_xlsx_base::worksheet_pin::displayed_index(&worksheets, semio_s_artifact_stdio_xlsx_base::worksheet_pin::config::current(cfg), interaction); let revision = semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?;
+                semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::windows::main::render_indexed(doc.snapshot, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::windows::main::BODY_KEY), "s.stdio.xlsx@ecma-376/strict#editor", revision, &worksheets, selected).map(semio_plugin::built_to_component_tree) })(),
+            _ => Self::render(body_key, doc, cfg, view_state),
+        };
+        rendered.map(Some).map_err(Into::into)
+    }
+
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         match body_key {
+            worksheet_windows::NAVIGATOR_BODY_KEY => worksheet_windows::render_navigator(doc.snapshot, &semio_plugin::TreeWindows::for_body(view_state, worksheet_windows::NAVIGATOR_BODY_KEY), "s.stdio.xlsx@ecma-376/strict#editor", xlsx_editor_labels(view_state.locale).sheets.as_str()).map(semio_plugin::built_to_component_tree),
+            activity::BODY_KEY => activity::render(doc.operations(), "s.stdio.xlsx@ecma-376/strict#editor", view_state.locale),
             main::BODY_KEY => {
                 let publication_revision = semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?;
-                main::render(doc.snapshot, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, main::BODY_KEY), publication_revision).and_then(|node| semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::modes::edit::windows::main::with_operation_progress(node, doc.operations(), "s.stdio.xlsx@ecma-376/strict#editor", view_state.locale)).map(semio_plugin::built_to_component_tree)
+                main::render(doc.snapshot, view_state.locale, &semio_plugin::TreeWindows::for_body(view_state, main::BODY_KEY), publication_revision).map(semio_plugin::built_to_component_tree)
             }
             semio_s_artifact_stdio_contract::editing::ARTIFACT_TREE_BODY_KEY => semio_s_artifact_stdio_contract::editing::render_artifact_tree_snapshot(doc, view_state, "s.stdio.xlsx@ecma-376/strict#editor").map(semio_plugin::built_to_component_tree),
             semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_BODY_KEY => semio_s_artifact_stdio_contract::editing::render_snapshot_details(
@@ -246,6 +305,10 @@ impl semio_s_artifact_stdio_contract::editing::SnapshotEditingEditor for XlsxStr
         &edit_rules::EDIT_RULES
     }
 
+    fn finalize_edit_emission(emit: semio_plugin::Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, snapshot: &Self::Snapshot, operation: &semio_plugin::AppOperationContext) -> Result<semio_plugin::Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> {
+        semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::edit_rules::finalize_sheet_identities(emit, snapshot, operation)
+    }
+
     fn snapshot_edit_special(event: &semio_s_artifact_stdio_contract::editing::SnapshotEditEvent, snapshot: &Self::Snapshot) -> Result<Option<Vec<Self::Mutation>>, Fault> {
         edit_rules::special(event, snapshot).map_err(semio_s_artifact_stdio_contract::editing::snapshot_edit_fault)
     }
@@ -253,7 +316,7 @@ impl semio_s_artifact_stdio_contract::editing::SnapshotEditingEditor for XlsxStr
 
 semio_s_artifact_stdio_contract::bounded_native_editing_editor! {
     editor: XlsxStrictEditor,
-    tools: ["set-cell", "set-array-formula", "create-array-formula"],
+    tools: ["set-cell", "set-array-formula", "create-array-formula", "add-worksheet", "rename-worksheet", "move-worksheet", "remove-worksheet"],
     payload_schema: "semio.stdio.xlsx-strict-cell-edit-command.v2",
     reduce: |command, snapshot| {
         let semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand::Native(command) = command else {
@@ -274,11 +337,15 @@ pub fn create_xlsx_strict_editor() -> semio_plugin::AppDefinition {
         .icon_id("table")
         .mode_def(edit::definition())
         .default_mode_id(edit::XLSX_STRICT_EDIT_MODE_ID)
-        .window_kind_def(main::definition())
+        .window_kind_def(semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::window_definition(semio_s_artifact_stdio_xlsx_base::worksheet_pin::control::definition(main::definition())))
+        .window_kind_def(worksheet_windows::navigator_definition())
         .window_kind_def(semio_s_artifact_stdio_contract::editing::snapshot_details_window_definition())
-        .default_layout(semio_s_artifact_stdio_contract::editing::snapshot_details_split_layout(main::WINDOW_KIND_ID));
+        .panel_tab_def(activity::panel())
+        .default_layout(worksheet_windows::layout(Some(semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_WINDOW_KIND_ID)));
+    let builder = semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::workbook_commands::with_commands(builder);
     let mut definition = semio_s_artifact_stdio_contract::editing::snapshot_edit_commands_with(builder).build_definition();
     semio_s_artifact_stdio_xlsx_base::editor::xlsx::standards::v_ecma_376::subsets::base::clipboard::install_interaction(&mut definition, main::WINDOW_KIND_ID);
+    worksheet_windows::install_sheet_interaction(&mut definition, main::WINDOW_KIND_ID, worksheet_windows::NAVIGATOR_KIND_ID);
     definition
 }
 //#endregion 🔖️Manifest

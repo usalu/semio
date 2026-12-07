@@ -10,6 +10,9 @@ pub trait SnapshotEditingEditor: ArtifactEditor {
     /// 📦️ Declares exact borrowed operation-wire authority for retained prestage host receipts.
     fn snapshot_operation_wire_source(_mutation: &Self::Mutation) -> Option<semio_plugin::plugin_app_close_prelude::store::ArtifactPreparedOperationSource<'_>> { None }
 
+    /// 🪪️ Finalizes an authored edit with its captured operation authority before publication.
+    fn finalize_edit_emission(emit: Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, _snapshot: &Self::Snapshot, _operation: &semio_plugin::AppOperationContext) -> Result<Emit<Self::Mutation, Self::ConfigMutation, Self::DraftMutation>, Fault> { Ok(emit) }
+
     fn snapshot_edit_event(command: &Self::Command) -> Option<&SnapshotEditEvent>;
     /// 🫴️ Transfers an admitted original event into resumable native work before immutable views.
     fn snapshot_edit_event_mut(_command: &mut Self::Command) -> Option<&mut SnapshotEditEvent> { None }

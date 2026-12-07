@@ -1,9 +1,9 @@
-/** 🛰️ Contract: Nx ends a run it did not complete with the exit status of SIGINT (130) although no signal reached the process that started it. The report says so (status, signal, failed tasks, sender or that it is unknown) in both languages; the names of the failed tasks survive a flood of output printed after the footer; a run that was interrupted from outside, where no failed task printed anything of its own, runs again once, a real failure that happens to carry 130 does not. Cases are language-agnostic in `🔣️.json`, an independent Python oracle reads the same cases.
+/** 🛰️ Contract: an Nx exit status of 130 is SIGINT through a shell and 143 is SIGTERM, so it is reported as a signal (never as no signal), and the signal of a failed task (exit status 143 of a build script) wins. The report says so (status, signal, failed tasks, sender or that it is unknown) in both languages; the names of the failed tasks survive a flood of output printed after the footer; a run that was interrupted from outside, where no failed task printed anything of its own, runs again once, a real failure that happens to carry 130 does not. Cases are language-agnostic in `🔣️.json`, an independent Python oracle reads the same cases.
  * @see ./🐍️.py */
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import {createNxFailureTailV1,nxExitSignalV1,nxFailureSummaryOfTailV1,nxInterruptedFromOutsideV1,nxSilentFailedTasksV1,nxUnsignalledStatusLinesV1,settleNxRunReportedV1,NX_FAILURE_SUMMARY_POLICY_V1} from "../../🟦️.ts";
+import {createNxFailureTailV1,nxExitSignalV1,nxFailureSummaryOfTailV1,nxInterruptedFromOutsideV1,nxRunSignalV1,nxSilentFailedTasksV1,nxUnsignalledStatusLinesV1,settleNxRunReportedV1,NX_FAILURE_SUMMARY_POLICY_V1} from "../../🟦️.ts";
 import fixture from "./🔣️.json";
 
 const python=["python3","python"].find(name=>spawnSync(name,["-c","pass"]).status===0),schema=fileURLToPath(new URL("../../🧬️schema/🔣️.json",import.meta.url)),file=fileURLToPath(new URL("./🔣️.json",import.meta.url));
@@ -37,8 +37,8 @@ test("a run is interrupted from outside only when its status is a signal's and n
 
 test("the status line names status, signal, failed tasks and sender in both languages and says when the sender is unknown",()=>{
  const run=fixture.runs[0]!,known=nxUnsignalledStatusLinesV1({code:130,tail:run.tail,sender:"warden cancel 7"},{}),unknown=nxUnsignalledStatusLinesV1({code:130,tail:run.tail},{});
- expect(known).toHaveLength(2);expect(known[0]).toContain("exit status 130, the status of SIGINT");expect(known[0]).toContain("sender: warden cancel 7");expect(known[1]).toContain("Exit-Status 130, dem Status von SIGINT");
- expect(unknown[0]).toContain("sender: unknown, no host warden cancel record names this run");expect(unknown[1]).toContain("Absender: unbekannt");
+ expect(known).toHaveLength(2);expect(known[0]).toContain("exit status 130: SIGINT ended the run or one of its tasks");expect(known[0]).not.toContain("no signal");expect(known[0]).toContain("sender: warden cancel 7");expect(known[1]).toContain("Exit-Status 130: SIGINT beendete den Lauf");
+ expect(unknown[0]).toContain("sender: unknown, no kill record of the repo tooling and no host warden cancel record names this run");expect(unknown[1]).toContain("Absender: unbekannt");
  expect(nxUnsignalledStatusLinesV1({code:1,tail:run.tail},{})).toEqual([]);
 });
 
@@ -52,4 +52,13 @@ test("the report names the failed task and the signal, reruns an interruption fr
   for(const line of (row as {forbidLines?:string[]}).forbidLines??[])expect(text,row.id+" "+line).not.toContain(line);
   expect(text.includes("no failed task is named"),row.id).toBe(false);
  }
+});
+
+test("an exit status of 130 or 143 is a signal and the signal of a failed task wins: exit status 143 of a build script under Nx 130 is SIGTERM, like the Python oracle",()=>{
+ for(const row of fixture.runSignals){
+  expect(nxRunSignalV1(row)??null,row.id).toBe(row.signal);
+  if(oracle)expect(oracle["signal:"+row.id]??null,row.id).toBe(row.signal);
+ }
+ const [en,de]=nxUnsignalledStatusLinesV1({code:130,tail:fixture.runSignals[0]!.tail,sender:"deadline [deadline, SIGTERM] (pid 7, cargo, 4 s earlier) -> -4711"},{});
+ expect(en).toContain("SIGTERM ended the run or one of its tasks");expect(en).toContain("143 is SIGTERM");expect(de).toContain("SIGTERM beendete den Lauf");expect(en).toContain("sender: deadline [deadline, SIGTERM]");
 });

@@ -5,11 +5,11 @@ use std::io::Write;
 #[test]
 fn recognizes_light_and_preserves_every_tool_operand() {
     let args = ["--tool=bazel", "tools", "exec", "--cwd", "door with space", "--light", "node.exe", "--lang=de", "--", "--help", "--workers=fake", "", "🎫️"].map(String::from);
-    let selected = arguments(&args, &|_| None).unwrap();
+    let Invocation::Ready(selected) = tool_policy::arguments(&args, &|_| None, valid_build_options) else { panic!("native tool syntax refused"); };
     assert_eq!((selected.tool, selected.cwd, selected.tail), ("node.exe", Some("door with space"), &args[9..]));
     let outside = ["tools", "exec", "node", "--", "--light"].map(String::from);
-    assert!(!arguments(&outside, &|_| None).unwrap().light);
-    assert!(arguments(&args, &|name| (name == "SEMIO_BUILD_WORKERS").then(|| "yes".into())).is_none());
+    assert!(matches!(tool_policy::arguments(&outside, &|_| None, valid_build_options), Invocation::Ready(parsed) if !parsed.light));
+    assert!(matches!(tool_policy::arguments(&args, &|name| (name == "SEMIO_BUILD_WORKERS").then(|| "yes".into()), valid_build_options), Invocation::Unclaimed));
 }
 
 #[test]
@@ -28,14 +28,15 @@ fn admits_inherited_and_unmetered_tools_without_skipping_compiler_custody() {
 #[test]
 fn registered_tool_route_matches_portable_cases() {
     let registry=document(REGISTRY);
-    let cases=document(include_str!("tools-exec-routing.json"));
+    let cases=document(include_str!("🔣️.json"))["routing"].take();
     for row in array(&cases) {
         let args=array(&row["args"]).iter().map(|word|text(word).to_owned()).collect::<Vec<_>>();
-        let accepted=arguments(&args,&|_|None).is_some_and(|parsed| {
-            let Some(entry)=owner(&registry,parsed.tool,true).or_else(||owner(&registry,command_name(parsed.tool),false)) else { return false; };
-            let command=if entry["id"]==parsed.tool { text(&entry["commands"][0]) } else { command_name(parsed.tool) };
-            admitted_here(&registry,entry,command,parsed.tail,text(&row["platform"]),parsed.light)
-        });
+        let accepted=if let Invocation::Ready(parsed)=tool_policy::arguments(&args,&|_|None,valid_build_options) {
+            owner(&registry,parsed.tool,true).or_else(||owner(&registry,command_name(parsed.tool),false)).is_some_and(|entry| {
+                let command=if entry["id"]==parsed.tool { text(&entry["commands"][0]) } else { command_name(parsed.tool) };
+                admitted_here(&registry,entry,command,parsed.tail,text(&row["platform"]),parsed.light)
+            })
+        }else{false};
         assert_eq!(accepted,row["native"]==true,"{}",row["id"]);
     }
 }
@@ -212,7 +213,7 @@ fn admitted_tool_returns_while_detached_child_retains_output() {
     while !finish.is_file()&&std::time::Instant::now()<deadline{
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
-    let case=document(include_str!("pipe-drain.json"));
+    let case=document(include_str!("🔣️.json"))["pipeDrain"].take();
     let budget=std::time::Duration::from_millis(case["maximumExitMilliseconds"].as_u64().unwrap());
     let directory=std::fs::read_dir(root.join(".cache/f/runs")).unwrap().next().unwrap().unwrap().path();
     let output=std::fs::read_to_string(directory.join("output.log")).unwrap();
@@ -228,7 +229,7 @@ fn stream_settles_after_owner_exit_with_a_retained_writer() {
     use std::sync::mpsc;
     use std::time::Duration;
 
-    let case = document(include_str!("pipe-drain.json"));
+    let case = document(include_str!("🔣️.json"))["pipeDrain"].take();
     let bytes = vec![b'x'; case["bytesPerStream"].as_u64().unwrap() as usize];
     let limit = Duration::from_millis(case["maximumExitMilliseconds"].as_u64().unwrap());
     let exited = AtomicBool::new(false);
@@ -252,7 +253,7 @@ fn stream_settles_after_owner_exit_with_a_retained_writer() {
 
 #[test]
 fn direct_bun_routes_follow_the_script_and_build_corpus() {
-    let cases = document(include_str!("bun-routes.json"));
+    let cases = document(include_str!("🔣️.json"))["bunRoutes"].take();
     for case in array(&cases) {
         let arguments = serde_json::from_value::<Vec<String>>(case["arguments"].clone()).unwrap();
         assert_eq!(direct_bun_command(text(&case["command"]), &arguments), case["direct"] == true, "{case}");

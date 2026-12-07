@@ -1,0 +1,10 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/🏗️mesh-engine",
+  "documents": {
+    "https://semio.tech/schemas/mesh/canonical/v1": "🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/🧬️schema/🔣️.json",
+    "semio.mesh.component-reference-table/v1": "🧰️framework/🔨️modules/🏗️mesh-engine/🎯️component-references/🧬️schema/🔣️.json",
+    "semio:flow:mesh:inspection": "🧰️framework/🔨️modules/🏗️mesh-engine/🥽️polygon/🧬️schema/🔎️inspection/🔣️.json",
+    "semio:mesh:polygon": "🧰️framework/🔨️modules/🏗️mesh-engine/🧬️schema/🥽️polygon/🔣️.json"
+  }
+}

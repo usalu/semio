@@ -20,7 +20,7 @@ import {scriptInvocationEnvironment} from "../../../../../../🔨️modules/🏃
 import { cargoProvenancePhysicalControlV1, writeCompletedCargoInvocationProvenanceV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
 import { createHash } from "node:crypto";
 import { tmpdir,homedir } from "node:os";
-import {CurrentPhysicalOwnerV1,memoizedPhysicalFilesV1} from "@semio-tech/framework-filesystem/observation/current";
+import {CurrentPhysicalOwnerV1} from "@semio-tech/framework-filesystem/observation/current";
 import {retryOnConcurrentEditV1} from "@semio-tech/framework-filesystem/observation/churn";
 import { closeSync, existsSync, fsyncSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, realpathSync, readdirSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
@@ -118,7 +118,7 @@ async function freshRunOnce(command: string, args: string[], cwd: string, env: N
       const manifestIndex = selectedArgs.indexOf("--manifest-path");
       const manifest = resolve(cwd, manifestIndex >= 0 ? selectedArgs[manifestIndex + 1]! : selectedArgs.find(arg => arg.startsWith("--manifest-path="))?.slice("--manifest-path=".length) ?? "Cargo.toml");
       provenance = join(directories.build, "semio-cargo-provenance", trace.split(/[\\/]/u).at(-1) + ".json");
-      const physical=()=>new CurrentPhysicalOwnerV1(cwd,cargoProvenancePhysicalControlV1({cancelled:()=>control.cancelled(),remainingMs:()=>remaining(),onProgress:()=>freshCheckpoint(control,"compiler-provenance",completed,total)}),memoizedPhysicalFilesV1(directories.build));
+      const physical=()=>new CurrentPhysicalOwnerV1(cwd,cargoProvenancePhysicalControlV1({cancelled:()=>control.cancelled(),remainingMs:()=>remaining(),onProgress:()=>freshCheckpoint(control,"compiler-provenance",completed,total)}));
       await writeCompletedCargoInvocationProvenanceV1(provenance, { manifest, cwd, command, args: argv, buildDirectory: directories.build, builtAtMs, status: result.status ?? -1, cancelled: reason !== "exit", units: messages.filter(message => message.reason === "compiler-artifact").map(message => ({message,evidence:{version:1,kind:"discovery",paths:[],producer:null}})), buildScripts: messages.filter(message => message.reason === "build-script-executed") },new Map(),resolve(env.CARGO_HOME??join(homedir(),".cargo")),physical);
     }
     writeFileSync(join(trace, "outcome.json"), JSON.stringify({ schema: "semio.plugin.fresh-process/v1", stage, command, args: argv, cargoTargetDir: env.CARGO_TARGET_DIR ?? null, status: result.status, signal: result.signal, reason }) + "\n", {

@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.unit-cache.canon/v1",
+  "title": "The canonical request shape of one compilation: what never changes the compiler's output is never part of what the unit is compiled with, so one crate, feature set and target is one unit under one key in every profile, workspace frame and request",
+  "definitions": {
+    "Policy": {
+      "description": "EN: Four rules, applied to the command line the wrapper compiles (so the key and the bytes always agree). `frame-name`: a unit whose compiler runs in the workspace root records that root as `frameName`, whether Cargo ran it there (a member, remapped to `.`) or ran it in the package directory of a path dependency (remapped to `<name>-<version>`). `lto-unoptimized`: a unit that only builds an rlib and runs no LTO anyway (opt-level 0, or one codegen unit) gets `-C lto=off`, so a crate built as a normal unit (`lto=off`) and as a host dependency of a build script or proc-macro (Cargo cannot give an override `lto`) is one unit; the object code is the same either way, only the crate hash of the metadata names the flag. `strip-unlinked`: `-C strip=...` is dropped for a unit that only builds an rlib, because stripping is a step of the linker and an rlib is never linked. `source-spelling`: the crate root that Cargo gives a path dependency as an absolute path inside the workspace root is spelled relative to the root, as Cargo spells the source of a member, so the key and the recorded name do not depend on who spelled it. A command line that already names an `lto` option twice, `linker-plugin-lto` or a `-Z` option about LTO is left as it is. DE: Vier Regeln, angewandt auf die Kommandozeile, mit der der Wrapper uebersetzt (Schluessel und Bytes stimmen so immer ueberein). `frame-name`: eine Einheit, deren Compiler im Workspace-Wurzelverzeichnis laeuft, nennt diese Wurzel `frameName`, ob Cargo sie dort ausfuehrte (ein Mitglied, umgelenkt auf `.`) oder im Paketverzeichnis einer Pfadabhaengigkeit (umgelenkt auf `<name>-<version>`). `lto-unoptimized`: eine Einheit, die nur eine rlib baut und ohnehin kein LTO liefe (opt-level 0 oder eine Codegen-Einheit), erhaelt `-C lto=off`, damit ein Crate als normale Einheit (`lto=off`) und als Host-Abhaengigkeit eines Build-Skripts oder Proc-Makros (Cargo kann einem Override kein `lto` geben) eine Einheit ist; der Objektcode ist beides Mal derselbe, nur der Crate-Hash der Metadaten nennt das Flag. `strip-unlinked`: `-C strip=...` entfaellt bei einer Einheit, die nur eine rlib baut, denn Strippen ist ein Schritt des Linkers und eine rlib wird nie gelinkt. `source-spelling`: die Wurzeldatei des Crates, die Cargo einer Pfadabhaengigkeit als absoluten Pfad im Workspace-Wurzelverzeichnis gibt, wird relativ zur Wurzel geschrieben, wie Cargo die Quelle eines Mitglieds schreibt, damit weder Schluessel noch aufgezeichneter Name von der Schreibweise abhaengen. Eine Kommandozeile mit mehreren `lto`-Optionen, `linker-plugin-lto` oder einer `-Z`-Option zu LTO bleibt unveraendert.",
+      "const": {
+        "rules": ["frame-name", "source-spelling", "lto-unoptimized", "strip-unlinked"],
+        "frameName": ".",
+        "unlinkedCrateTypes": ["lib", "rlib"],
+        "unoptimizedLevel": "0",
+        "singleUnit": "1",
+        "ltoOff": "off",
+        "codegenFlags": ["-C", "--codegen"],
+        "remapFlag": "--remap-path-prefix"
+      }
+    }
+  }
+}

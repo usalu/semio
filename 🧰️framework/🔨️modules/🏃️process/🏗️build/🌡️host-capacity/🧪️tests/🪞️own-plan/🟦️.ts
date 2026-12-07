@@ -7,7 +7,7 @@ import {evaluateHostCapacityV1,hostFloorMegabytesV1,readHostCapacityPolicyV1,typ
 const policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity),now=1_000_000_000,total=16384;
 const sample=(availableMegabytes:number):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:total,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:100,openFilesMaximum:100000,attachedImages:0,compressedMegabytes:0,unmanagedMegabytes:0} as HostSampleV1);
 const held=(pid:number):HostGrantV1=>({id:"held",operation:"graph-plan",jobs:1,cpu:1,reservedMegabytes:4299,admittedAtMs:now-57000,observedMegabytes:117,pid,bootAtMs:0,retainReservation:true,label:"graph-plan"} as HostGrantV1);
-const ask=(pid:number):HostWaiterV1=>({arrivedAtMs:now-46000,pid,request:{id:"ask",operation:"graph-plan",priority:"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:6090,perJobMegabytes:0,cpuPerJob:1,retainReservation:true,label:"graph-plan",minimumMegabytes:2436} as HostRequestV1});
+const ask=(pid:number):HostWaiterV1=>({arrivedAtMs:now-46000,pid,startMs:1,request:{id:"ask",operation:"graph-plan",priority:"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:6090,perJobMegabytes:0,cpuPerJob:1,retainReservation:true,label:"graph-plan",minimumMegabytes:2436} as HostRequestV1});
 const host=()=>sample(hostFloorMegabytesV1(policy,sample(0))+1300+4299-117);
 
 test("a plan whose process holds a ramping plan is admitted shrunk with the memory that is spare, not made to wait behind its own reservation",()=>{

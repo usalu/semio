@@ -1,0 +1,9 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/repo/events.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/repo/events/event-kinds.json": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🧬️schema/🔣️event-kinds.json",
+    "semio://repo/events/store/ownership/1": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🗄️store/🔒️ownership/🧬️schema/🔣️.json"
+  }
+}

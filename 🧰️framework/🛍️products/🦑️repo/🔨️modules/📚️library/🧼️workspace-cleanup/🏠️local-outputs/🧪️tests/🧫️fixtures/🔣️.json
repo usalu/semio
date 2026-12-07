@@ -309,6 +309,169 @@
       "reason": "unknown-ticket"
     }
   ],
+  "trims": [
+    {
+      "name": "open ticket within the cap",
+      "input": {
+        "status": "open",
+        "holders": [],
+        "idleMs": 1000000000,
+        "folderBytes": 1073741824,
+        "pressure": false
+      },
+      "allow": false,
+      "reason": "under-cap"
+    },
+    {
+      "name": "open ticket one byte over the cap, idle exactly the entry limit",
+      "input": {
+        "status": "open",
+        "holders": [],
+        "idleMs": 21600000,
+        "folderBytes": 1073741825,
+        "pressure": false
+      },
+      "allow": true,
+      "reason": "trim"
+    },
+    {
+      "name": "open ticket over the cap, idle one millisecond short of the entry limit",
+      "input": {
+        "status": "open",
+        "holders": [],
+        "idleMs": 21599999,
+        "folderBytes": 1073741825,
+        "pressure": false
+      },
+      "allow": false,
+      "reason": "recent"
+    },
+    {
+      "name": "open ticket over the cap, idle a month",
+      "input": {
+        "status": "open",
+        "holders": [],
+        "idleMs": 2592000000,
+        "folderBytes": 5368709120,
+        "pressure": false
+      },
+      "allow": true,
+      "reason": "trim"
+    },
+    {
+      "name": "open ticket over the cap, a live process holds the entry",
+      "input": {
+        "status": "open",
+        "holders": [
+          4242
+        ],
+        "idleMs": 2592000000,
+        "folderBytes": 5368709120,
+        "pressure": false
+      },
+      "allow": false,
+      "reason": "held"
+    },
+    {
+      "name": "open ticket over the cap, holders cannot be determined",
+      "input": {
+        "status": "open",
+        "holders": null,
+        "idleMs": 2592000000,
+        "folderBytes": 5368709120,
+        "pressure": false
+      },
+      "allow": false,
+      "reason": "holders-unknown"
+    },
+    {
+      "name": "open ticket over the cap on a short volume, idle exactly the pressure limit",
+      "input": {
+        "status": "open",
+        "holders": [],
+        "idleMs": 1800000,
+        "folderBytes": 5368709120,
+        "pressure": true
+      },
+      "allow": true,
+      "reason": "trim"
+    },
+    {
+      "name": "open ticket over the cap on a short volume, idle one millisecond short",
+      "input": {
+        "status": "open",
+        "holders": [],
+        "idleMs": 1799999,
+        "folderBytes": 5368709120,
+        "pressure": true
+      },
+      "allow": false,
+      "reason": "recent"
+    },
+    {
+      "name": "open ticket within the cap on a short volume",
+      "input": {
+        "status": "open",
+        "holders": [],
+        "idleMs": 2592000000,
+        "folderBytes": 1073741824,
+        "pressure": true
+      },
+      "allow": false,
+      "reason": "under-cap"
+    },
+    {
+      "name": "unknown ticket over the cap, idle a month",
+      "input": {
+        "status": "unknown",
+        "holders": [],
+        "idleMs": 2592000000,
+        "folderBytes": 5368709120,
+        "pressure": true
+      },
+      "allow": false,
+      "reason": "unknown-ticket"
+    },
+    {
+      "name": "unknown ticket within the cap",
+      "input": {
+        "status": "unknown",
+        "holders": [],
+        "idleMs": 0,
+        "folderBytes": 0,
+        "pressure": false
+      },
+      "allow": false,
+      "reason": "unknown-ticket"
+    },
+    {
+      "name": "closed ticket over the cap, idle the entry limit",
+      "input": {
+        "status": "closed",
+        "holders": [],
+        "idleMs": 21600000,
+        "folderBytes": 1073741825,
+        "pressure": false
+      },
+      "allow": true,
+      "reason": "trim"
+    },
+    {
+      "name": "closed ticket over the cap, held",
+      "input": {
+        "status": "closed",
+        "holders": [
+          7,
+          9
+        ],
+        "idleMs": 21600000,
+        "folderBytes": 1073741825,
+        "pressure": false
+      },
+      "allow": false,
+      "reason": "held"
+    }
+  ],
   "manifests": [
     {
       "name": "closed",

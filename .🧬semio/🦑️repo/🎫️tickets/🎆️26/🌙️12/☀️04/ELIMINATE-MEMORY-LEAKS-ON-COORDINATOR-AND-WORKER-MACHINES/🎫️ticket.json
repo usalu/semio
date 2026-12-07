@@ -1,7 +1,7 @@
 {
   "title": "Eliminate Memory Leaks on Coordinator and Worker Machines",
   "emoji": "🩸",
-  "status": "closed",
+  "status": "open",
   "description": "The memory has been raising continuously on fleet machines. Make sure all machines (regardless if coordinator or worker) don't have any memory leaks. Initial survey on coordinator: fseventsd 6.1 GB RSS after 1d16h, replica supervisor boot-child 450-700 MB after 15 min, `repo service host run` --eval child ~800 MB after 12h and growing. Measure, root-cause and fix every long-running repo process (replica supervisor, relay, service host, remote-execution sidecar agent/scheduler/cache, warden, fleet boot entry) and verify flat memory.",
   "summary": "Long-lived bun --eval processes are bounded per-command repo workers (15-min fleet census, no growth); g1-m05 mirror stall self-healed through the launcher wedge detection; g1-m11 still needs the user to restart fseventsd; g1-m09 is offline.",
   "github": {
@@ -23,7 +23,8 @@
     "4829d6b5-183e-4335-b33b-0133ec21dc0b",
     "f646670c-8641-4245-80e0-91d81fb6d2f3",
     "42b1a3c3-8ad0-49cd-82af-30aa2d81fd84",
-    "30aa2f84-6e03-4e8f-94ad-7fe671037f4b"
+    "30aa2f84-6e03-4e8f-94ad-7fe671037f4b",
+    "ccdcdf79-aa78-4bd2-9371-74ccb234a6fd"
   ],
   "interactions": [
     {
@@ -517,6 +518,16 @@
           "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/ELIMINATE-MEMORY-LEAKS-ON-COORDINATOR-AND-WORKER-MACHINES/eval-growth-census.py"
         }
       ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-06 03:46:59",
+      "author": "",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "",
+      "prompt": "Investigate renewed severe memory pressure on the local worker and worker fleet. Reproduce ongoing retention and unbounded working sets, fix the root causes, and verify sustained health using the existing fleet audit.",
+      "llm": "codex"
     }
   ]
 }

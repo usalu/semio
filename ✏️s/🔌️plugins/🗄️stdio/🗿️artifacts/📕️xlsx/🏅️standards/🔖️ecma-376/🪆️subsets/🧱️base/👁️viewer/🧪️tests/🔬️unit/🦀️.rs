@@ -36,6 +36,15 @@ async fn viewer_labels_resolve_in_both_languages_from_the_catalog() {
 
 #[semio_framework_async_macros::async_test]
 async fn view_layout_titles_come_from_the_localized_window_kind_label() {
-    let semio_plugin::WindowLayoutNode::Stack { children, .. } = view::layout().root else { panic!("expected a stack layout") };
-    assert!(children.iter().all(|window| matches!(window, semio_plugin::WindowLayoutNode::Window { title: None, .. })));
+    let semio_plugin::WindowLayoutNode::Split { children, .. } = view::layout().root else { panic!("expected separate windows") };
+    assert_eq!(children.len(), 2);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn worksheet_navigator_and_grid_are_distinct_registered_windows() {
+    let definition = create_xlsx_viewer();
+    for id in ["framework.window.tree", "framework.window.table"] {
+        let window = definition.window_kinds.iter().find(|window| window.id == id).expect("separate worksheet window is registered");
+        assert!(window.interactions.iter().any(|interaction| interaction.as_str() == "worksheets"));
+    }
 }

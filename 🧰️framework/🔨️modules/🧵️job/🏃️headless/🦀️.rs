@@ -119,7 +119,7 @@ impl ResidentNativeCaller {
 }
 
 impl Drop for ResidentNativeCaller {
-    fn drop(&mut self) { assert!(std::thread::panicking()||self.terminal_is_empty(),"resident native caller retains its original Source"); }
+    fn drop(&mut self) { semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"resident native caller retains its original Source"); }
 }
 
 /// 📦️ Reads the completed immutable payload while its original owner remains checked out.
@@ -423,7 +423,7 @@ impl<J:InteractiveJob+Send+'static> HeadlessState<J> {
     }
 }
 impl<J:InteractiveJob+Send+'static> Drop for HeadlessState<J> {
-    fn drop(&mut self) { assert!(std::thread::panicking()||self.terminal_is_empty(),"headless run retains its genuine original source or partial job"); }
+    fn drop(&mut self) { semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"headless run retains its genuine original source or partial job"); }
 }
 
 /// 📬️ Terminal kind and captured bytes remain borrowed from the same original run.

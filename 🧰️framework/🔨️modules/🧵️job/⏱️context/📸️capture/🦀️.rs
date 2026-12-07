@@ -18,7 +18,7 @@ impl<'source> OriginalCallerCapture<'source>{
  pub fn terminal_is_empty(&self)->bool{self.ledger.is_none()&&self.cancel.is_none()}
  pub fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{if !self.matches(cx){return Err(refused("partial capture return requires its original source").into())}close_aliases(&mut self.ledger,&mut self.cancel,cx)}
 }
-impl Drop for OriginalCallerCapture<'_>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original partial caller capture reached Drop before paid alias return")}}
+impl Drop for OriginalCallerCapture<'_>{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"original partial caller capture reached Drop before paid alias return")}}
 
 /// 🧳️ See `README.md`.
 pub struct CapturedOriginalCaller<'source>{ledger:ManuallyDrop<Option<Arc<JobPayloadOperationLedger>>>,cancel:ManuallyDrop<Option<CancelTokenRetirement>>,source:OriginalCallerSource<'source>,issuer:u64}
@@ -28,7 +28,7 @@ impl CapturedOriginalCaller<'_>{
  pub fn close_step(&mut self,issuer:&mut OriginalCallerIssuer,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{if issuer.identity!=self.issuer{return Err(refused("captured caller return requires its actual issuer").into())}if !self.terminal_is_empty()&&!self.matches_return(cx){return Err(refused("captured caller return requires its original ledger and cancellation witness").into())}issuer.closing=true;close_aliases(&mut self.ledger,&mut self.cancel,cx)}
  fn matches_return(&self,cx:&StepContext<'_>)->bool{cx.operation()==self.source.operation&&cx.generation()==self.source.generation&&std::ptr::fn_addr_eq(cx.clock_source(),self.source.clock)&&cx.deadline_us()<=self.source.deadline&&ledger_is(cx,self.source.ledger)&&std::ptr::eq(self.source.cancel,cx.original_cancel_token())}
 }
-impl Drop for CapturedOriginalCaller<'_>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"captured original caller reached Drop before paid alias return")}}
+impl Drop for CapturedOriginalCaller<'_>{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"captured original caller reached Drop before paid alias return")}}
 
 /// 🎟️ See `README.md`.
 pub struct OriginalCallerIssuer{identity:u64,epoch:u64,closing:bool}
@@ -43,7 +43,7 @@ impl<'turn,'context> OriginalCallerTurn<'turn,'context>{
  pub fn context(&mut self)->&mut StepContext<'context>{self.context}
  pub fn close(mut self,requested:RetainedCloneGrant,run:impl FnOnce(&mut StepContext<'context>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>)->OriginalCallerCloseReturn{let original=self.context.with_retained_loan(requested,run);let after=self.context.retained_progress();let report=match &original{Ok(step)=>step.progress(),Err(failure)=>failure.retained_progress()};let receipt_refusal=if self.recipient_identity!=self.context.original_recipient_identity(){Some(refused("original caller return changed recipient"))}else{delta(self.before,after).and_then(|actual|if actual==report{Ok(())}else{Err(refused("original caller return differs from its already received effects"))}).err()};self.issuer.epoch=self.epoch;self.returned=true;OriginalCallerCloseReturn::new(original,receipt_refusal)}
 }
-impl Drop for OriginalCallerTurn<'_,'_>{fn drop(&mut self){assert!(std::thread::panicking()||self.returned,"original caller turn reached Drop before exact receipt receiving")}}
+impl Drop for OriginalCallerTurn<'_,'_>{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.returned,"original caller turn reached Drop before exact receipt receiving")}}
 fn ledger_is(cx:&StepContext<'_>,ledger:&Arc<JobPayloadOperationLedger>)->bool{cx.payload_authority_identity()==OriginalPayloadSourceIdentity(Arc::as_ptr(ledger)as usize)}
 fn metadata()->RetainedCloneProgress{RetainedCloneProgress{copied_items:1,..Default::default()}}
 fn metadata_fits(cx:&StepContext<'_>)->bool{let grant=cx.retained_grant();grant.maximum_items>0&&grant.maximum_depth>0}

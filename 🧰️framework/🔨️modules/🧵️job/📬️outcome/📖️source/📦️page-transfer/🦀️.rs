@@ -24,7 +24,7 @@ impl RetainedJobPageTransfer{
   crate::close_ledger(&mut self.ledger,effect)
  }
 }
-impl Drop for RetainedJobPageTransfer{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"detached original page requires paid close");}}
+impl Drop for RetainedJobPageTransfer{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"detached original page requires paid close");}}
 impl RetainedJobPayload{
  pub fn original_page_transfer_demand(&self,output:&Option<RetainedJobPageTransfer>)->Result<D,ValueError>{
   if let Some(owner)=output{

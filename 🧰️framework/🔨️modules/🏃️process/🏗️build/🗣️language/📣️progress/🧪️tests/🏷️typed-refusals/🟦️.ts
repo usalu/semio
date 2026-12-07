@@ -10,6 +10,7 @@ import {ToolHookHeldV1,ToolHookTimeoutV1} from "../../../../../../../🛍️prod
 import {ToolStepStalledV1} from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/📈️step-progress/🟦️.ts";
 import {ToolDiskShortV1} from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/💽️disk-preflight/🟦️.ts";
 import {NxRecipeRefusedV1} from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/📐️projection/🟦️.ts";
+import {closureMissingSetErrorV1} from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🩹️closure-repair/🟨️.mjs";
 import {refuseProcessV1} from "../../../../../📖️texts/🟦️.ts";
 import {ScriptProcessInterruptedV1} from "../../../../../🛑️interruption/🟦️.ts";
 const source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8");
@@ -17,6 +18,7 @@ const source=readFileSync(new URL("../../🟦️.ts",import.meta.url),"utf8");
 const INTERNAL=/Internal error|Interner Fehler|reference|Referenz/u;
 const windows=()=>Object.assign(new Error("The folder could not be moved"),{name:"WindowsRenameRefused",texts:{en:"The folder C:\\a could not be moved to C:\\b.",de:"Der Ordner C:\\a konnte nicht nach C:\\b verschoben werden."}});
 const sealed=(language:"en"|"de")=>Object.assign(Error(language==="en"?"This machine holds no sealed generation of the whole workspace.":"Diese Maschine hält keine versiegelte Generation des ganzen Workspace."),{code:"GENERATION_NONE_SEALED"});
+const absent=()=>closureMissingSetErrorV1([{namespace:"build-input-closures",key:"a".repeat(64),projects:["p1"]}],undefined,{en:"Three leaves are missing.",de:"Drei Blätter fehlen."}) as unknown as Error;
 const unknown=()=>Object.assign(Error("Unknown project in the closure: zz"),{code:"GENERATION_UNKNOWN_OWNER"});
 
 type Sample=Readonly<{make:(language:"en"|"de")=>Error;text:(language:"en"|"de")=>string}>;
@@ -31,7 +33,8 @@ const samples:Readonly<Record<string,Sample>>={
  "physical-lock":{make:()=>new PhysicalLockErrorV1("identity"),text:language=>new PhysicalLockErrorV1("identity").texts[language]},
  "lease-timeout":{make:()=>new ResourceLeaseTimeoutErrorV1({directory:"/nowhere/leases",resource:"native-storage:abc",mode:"exclusive"},62000) as unknown as Error,text:language=>new ResourceLeaseTimeoutErrorV1({directory:"/nowhere/leases",resource:"native-storage:abc",mode:"exclusive"},62000).texts[language]},
  "generation-none-sealed":{make:sealed,text:language=>sealed(language).message},
- "generation-unknown-owner":{make:unknown,text:()=>unknown().message}
+ "generation-unknown-owner":{make:unknown,text:()=>unknown().message},
+ "closure-missing":{make:absent,text:language=>language==="en"?"Three leaves are missing.":"Drei Blätter fehlen."}
 };
 
 function report(error:unknown,language:"en"|"de"){const lines:string[]=[];const codes:number[]=[];reportBoundaryErrorV1(error,{environment:{SEMIO_LANGUAGE:language},osLanguages:()=>[],write:line=>lines.push(line),setExitCode:code=>codes.push(code)});return{lines,codes};}

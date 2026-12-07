@@ -22,11 +22,11 @@ const put=(root:string,path:string,text:string)=>{mkdirSync(dirname(join(root,pa
 const grow=(root:string)=>{
  put(root,"bun.lock","lock-1");
  put(root,"m/🧪️tests/🟦️.ts","import {a} from \"../🟦️.ts\";\nimport {h} from \"./🧫️helper.ts\";\nimport Ajv from \"ajv\";\nimport fs from \"node:fs\";\n");
- put(root,"m/🟦️.ts","import {s} from \"../shared/🟦️.ts\";\nexport const a=s;\n");
+ put(root,"m/🟦️.ts","import{s}from\"../shared/🟦️.ts\";\nexport const a=s;\n");
  put(root,"m/🧪️tests/🧫️helper.ts","export const h=1;\n");
  put(root,"m/🧪️tests/🐍️.py","print(1)\n");
  put(root,"shared/🟦️.ts","import data from \"./deep.json\" with {type:\"json\"};\nexport const s=data;\n");
- put(root,"shared/deep.json","{\"v\":1}");
+ put(root,"shared/deep.json",JSON.stringify(corpus.jsonLeaf));
  put(root,"other/🟦️.ts","export const o=1;\n");
  put(root,"fixtures/data.txt","fixture-1");
 };

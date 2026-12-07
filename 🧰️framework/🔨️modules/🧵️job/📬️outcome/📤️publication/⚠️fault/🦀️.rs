@@ -75,7 +75,7 @@ impl RetainedFaultPublication{
  }
 }
 impl Default for RetainedFaultPublication{fn default()->Self{Self::new()}}
-impl Drop for RetainedFaultPublication{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"fault publication reached Drop before its original physical retirement")}}
+impl Drop for RetainedFaultPublication{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"fault publication reached Drop before its original physical retirement")}}
 
 
 #[cfg(test)]

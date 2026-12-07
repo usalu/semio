@@ -1,0 +1,44 @@
+{
+  "activePage": "page-2",
+  "cases": [
+    {
+      "explicitPage": null,
+      "expectedPage": "page-2"
+    },
+    {
+      "explicitPage": "page-1",
+      "expectedPage": "page-1"
+    },
+    {
+      "explicitPage": "",
+      "expectedPage": "page-2"
+    },
+    {
+      "explicitPage": "missing",
+      "expectedPage": null
+    }
+  ],
+  "ids": [
+    {
+      "document": "layout-a",
+      "seed": "local:clock-17",
+      "expected": "frame-659c5fb0118eef86"
+    },
+    {
+      "document": "layout-a",
+      "seed": "local:clock-18",
+      "expected": "frame-4280a42e1299a1ee"
+    },
+    {
+      "document": "layout-b",
+      "seed": "local:clock-17",
+      "expected": "frame-e132cc751f749e78"
+    }
+  ],
+  "createPage": {
+    "templatePage": "page-2",
+    "blueprintPage": "page-1",
+    "idPrefix": "page-",
+    "templateWidth": 731
+  }
+}

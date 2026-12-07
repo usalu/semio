@@ -1,0 +1,14 @@
+[
+  {
+    "phase": "initial",
+    "expectedReads": 1
+  },
+  {
+    "phase": "repeat",
+    "expectedReads": 1
+  },
+  {
+    "phase": "final",
+    "expectedReads": 2
+  }
+]

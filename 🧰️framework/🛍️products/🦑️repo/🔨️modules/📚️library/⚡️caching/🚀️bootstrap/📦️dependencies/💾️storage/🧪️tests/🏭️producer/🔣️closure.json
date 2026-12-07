@@ -1,0 +1,1 @@
+{"scopes":[{"manifest":"package.json","packages":["a"]},{"manifest":"b/package.json","packages":["a","b/c"]},{"manifest":"c/package.json","packages":["b/c","c/d"]}],"requested":[".","c"],"required":[".","b","c"]}

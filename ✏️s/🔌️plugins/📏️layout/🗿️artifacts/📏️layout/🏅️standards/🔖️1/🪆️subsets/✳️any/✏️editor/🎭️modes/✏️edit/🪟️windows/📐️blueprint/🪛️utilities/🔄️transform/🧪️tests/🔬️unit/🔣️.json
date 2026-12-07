@@ -1,15 +1,15 @@
 {
   "cases": [
     { "name": "release without a tail", "open": ["drag", 10], "phase": "commit", "tail": null, "committed": 10 },
-    { "name": "release with a neutral tail", "open": ["drag", 10], "phase": "commit", "tail": ["drag", 0], "committed": 10 },
-    { "name": "release with a final delta", "open": ["drag", 10], "phase": "commit", "tail": ["drag", 3], "committed": 13 },
-    { "name": "motion with no net effect", "open": ["drag", 10], "phase": "commit", "tail": ["drag", -10], "committed": null },
+    { "name": "release at the origin", "open": ["drag", 10], "phase": "commit", "tail": ["drag", 0], "committed": null },
+    { "name": "release with a cumulative pose", "open": ["drag", 10], "phase": "commit", "tail": ["drag", 13], "committed": 13 },
+    { "name": "motion across the origin", "open": ["drag", 10], "phase": "commit", "tail": ["drag", -10], "committed": -10 },
     { "name": "foreign target finish", "open": ["drag", 10], "phase": "commit", "tail": ["drag", 1], "target": "frame-image-1", "committed": null },
     { "name": "foreign target tick", "open": ["drag", 10], "phase": "stream", "tail": ["drag", 1], "target": "frame-image-1", "committed": null },
     { "name": "foreign page finish", "open": ["drag", 10], "phase": "commit", "tail": ["drag", 1], "page": "page-2", "committed": null },
     { "name": "foreign kind finish", "open": ["drag", 10], "phase": "commit", "tail": ["rotate", 0.5], "committed": null },
     { "name": "foreign pivot finish", "open": ["rotate", 0.5], "phase": "commit", "tail": ["rotate", 0.25], "pivot": 5, "committed": null },
-    { "name": "scale factors multiply", "open": ["scale", 1.5], "phase": "commit", "tail": ["scale", 2], "committed": 3 },
+    { "name": "scale is cumulative", "open": ["scale", 1.5], "phase": "commit", "tail": ["scale", 2], "committed": 2 },
     { "name": "target locked at release", "open": ["drag", 10], "phase": "commit", "tail": null, "locked": true, "committed": null },
     { "name": "target missing at release", "open": ["drag", 10], "phase": "commit", "tail": null, "missing": true, "committed": null },
     { "name": "revision moved before release", "open": ["drag", 10], "phase": "commit", "tail": null, "revision": "rev-2", "committed": null }

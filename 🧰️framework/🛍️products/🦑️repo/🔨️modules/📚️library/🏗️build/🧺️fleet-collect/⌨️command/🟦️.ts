@@ -1,7 +1,7 @@
 import{resolveLanguageV1}from"../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import{formatDiskBytesV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
 import{storeGateV1}from"../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
-import{FLEET_COLLECT_POLICY_V1 as P,createFleetCollectRequestV1,fleetCollectBothV1,fleetCollectFilesV1,fleetCollectStateV1,fleetCollectTextV1,readFleetCollectRequestV1,readFleetCollectResultV1,readFleetCollectPickupOwnersV1,readFleetCollectWithdrawalV1,withdrawFleetCollectDryRunV1,waitFleetCollectV1,writeFleetCollectRequestV1,type FleetCollectIoV1,type FleetCollectLanguageV1,type FleetCollectRowV1,type FleetCollectSigningV1}from"../🟦️.ts";
+import{FLEET_COLLECT_POLICY_V1 as P,FLEET_COLLECT_CLASSES_V1,fleetCollectPreviewScopeV1,createFleetCollectRequestV1,fleetCollectBothV1,fleetCollectFilesV1,fleetCollectStateV1,fleetCollectTextV1,readFleetCollectRequestV1,readFleetCollectResultV1,readFleetCollectPickupOwnersV1,readFleetCollectWithdrawalV1,withdrawFleetCollectDryRunV1,waitFleetCollectV1,writeFleetCollectRequestV1,type FleetCollectIoV1,type FleetCollectLanguageV1,type FleetCollectRowV1,type FleetCollectSigningV1}from"../🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 
 /** 🧷️ The closed arguments of `repo fleet collect`: a request for named workers or all of them, or `status <id>`. */
@@ -22,10 +22,11 @@ export function fleetCollectArgumentsV1(args:readonly string[]):FleetCollectArgu
   if(name!=="--what"&&seen.has(name))syntax();
   seen.add(name);
   if(flag==="--all")all=true;else if(flag==="--dry-run")dryRun=true;else if(flag==="--no-wait")wait=false;
-  else if(name==="--what"&&flag.includes("=")){for(const item of flag.slice(7).split(",")){if(item==="")syntax();if(!(P.classes as readonly string[]).includes(item))throw Error(fleetCollectBothV1("error.class",{class:item,list:P.classes.join(", ")}));if(!classes.includes(item))classes.push(item);}}
+  else if(name==="--what"&&flag.includes("=")){for(const item of flag.slice(7).split(",")){if(item==="")syntax();if(!(FLEET_COLLECT_CLASSES_V1 as readonly string[]).includes(item))throw Error(fleetCollectBothV1("error.class",{class:item,list:FLEET_COLLECT_CLASSES_V1.join(", ")}));if(!classes.includes(item))classes.push(item);}}
   else if(name==="--wait"&&flag.includes("=")){const value=Number(flag.slice(7));if(!Number.isSafeInteger(value)||value<1||value>P.maximumWaitSeconds)throw Error(fleetCollectBothV1("error.wait",{maximum:P.maximumWaitSeconds}));waitSeconds=value;}
   else syntax();
  }
+ if(classes.includes(P.unreferencedPreviewClass)&&(!fleetCollectPreviewScopeV1(classes,dryRun)||all||words.length!==1))throw Error(fleetCollectBothV1("error.unreferenced-preview"));
  if(!wait&&seen.has("--wait"))syntax();
  if(words.length===0&&!all||words.length>0&&all)throw Error(fleetCollectBothV1("error.target"));
  if(words.length>P.maximumTargets||words.some(word=>!/^[a-z][a-z0-9-]{0,63}$/u.test(word)))syntax();
@@ -43,6 +44,7 @@ export function fleetCollectLinesV1(language:FleetCollectLanguageV1,row:FleetCol
  if(result.refusal!==undefined&&result.classes.length===0)return[say("line.refusal",{target:row.target,reason:result.refusal[language]})];
  for(const entry of result.classes){
   lines.push(say("line.class",{target:row.target,class:entry.class,outcome:say(`outcome.${entry.state}`),bytes:formatDiskBytesV1(entry.bytes)}));
+  if(entry.unreferencedPreview!==undefined)lines.push(say("line.unreferenced-preview",{objects:entry.unreferencedPreview.objects,bytes:formatDiskBytesV1(entry.unreferencedPreview.bytes)}));
   for(const kept of entry.kept)lines.push("  "+say("line.kept",{target:row.target,count:kept.count,reason:reasonText(language,kept.reason),bytes:formatDiskBytesV1(kept.bytes)}));
   for(const item of entry.keptItems??[])lines.push("  "+say("item.kept",{path:item.path,bytes:formatDiskBytesV1(item.bytes),reason:reasonText(language,item.reason)}));
   const unlisted=entry.kept.reduce((sum,kept)=>sum+kept.count,0)-(entry.keptItems?.length??0);
@@ -60,8 +62,9 @@ export function fleetCollectLinesV1(language:FleetCollectLanguageV1,row:FleetCol
 export type FleetCollectCommandPortsV1=Readonly<{io?:FleetCollectIoV1;signing?:FleetCollectSigningV1;machine?:Readonly<{originId:string;storeRoot:string|undefined}>;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;signal?:AbortSignal;id?:()=>string}>;
 
 
-const collectionSucceededV1=(row:FleetCollectRowV1):boolean=>{
+const collectionSucceededV1=(row:FleetCollectRowV1,preview=false):boolean=>{
  const result=row.result;
+ if(preview&&(!result?.dryRun||result.classes.length!==1||result.classes[0]?.class!==P.unreferencedPreviewClass||result.classes[0]?.unreferencedPreview?.bytes!==result.classes[0]?.bytes))return false;
  return row.state==="done"&&result!==undefined&&result.classes.length>0&&result.classes.every(entry=>entry.state===(result.dryRun?"dry-run":"done"));
 };
 
@@ -81,7 +84,7 @@ export async function runFleetCollectCliV1(root:string,args:readonly string[],en
   const ownerObservation=await readFleetCollectPickupOwnersV1(io,signing,request);
   if(parsed.json)write(JSON.stringify({...row,ownerObservation,...withdrawal===undefined?{}:{withdrawal:withdrawal.withdrawal,withdrawalDisposition:liveRequest===undefined?"withdrawn":"intent"}},null,2));
   else{write(fleetCollectTextV1(language,"line.status",{id:row.id,target:row.target,requester,state:fleetCollectTextV1(language,`state.${row.state}`)}));if(withdrawal!==undefined)write(liveRequest!==undefined?(language==="de"?"Signierte Rücknahmeabsicht gespeichert; die Anfrage ist noch vorhanden.":"Signed withdrawal intent recorded; the request is still present."):(language==="de"?"Anfrage zurückgezogen; nur ein signiertes Worker-Endergebnis bestätigt den Abschluss.":"Request withdrawn; only a signed worker terminal confirms completion."));for(const line of fleetCollectLinesV1(language,row))write(line);}
-  return collectionSucceededV1(row)?0:row.state==="requested"||row.state==="picked-up"||row.state==="running"?2:1;
+  return collectionSucceededV1(row,request.classes.includes(P.unreferencedPreviewClass))?0:row.state==="requested"||row.state==="picked-up"||row.state==="running"?2:1;
  }
  const workers=io.origins().filter(origin=>origin!==requester&&!origin.endsWith("-server")&&io.files(origin).includes("ready.json")),targets=parsed.all?workers:parsed.targets;
  if(targets.length===0)throw Error(fleetCollectBothV1("error.no-workers"));
@@ -99,7 +102,7 @@ export async function runFleetCollectCliV1(root:string,args:readonly string[],en
   if(parsed.json)write(JSON.stringify({outcome:waited.outcome,requests:waited.rows},null,2));
   else if(waited.outcome==="timeout")write(fleetCollectTextV1(language,"line.timeout",{seconds:parsed.waitSeconds,ids:waited.rows.filter(row=>row.state==="requested"||row.state==="picked-up"||row.state==="running").map(row=>row.id).join(", ")}));
   else if(waited.outcome==="cancelled")write(fleetCollectTextV1(language,"line.cancelled",{count:waited.rows.filter(row=>!["done","refused","expired","cancelled"].includes(row.state)).length}));
-  return waited.outcome==="finished"?waited.rows.every(collectionSucceededV1)?0:1:2;
+  return waited.outcome==="finished"?waited.rows.every(row=>collectionSucceededV1(row,parsed.classes.includes(P.unreferencedPreviewClass)))?0:1:2;
  }finally{process.off("SIGINT",interrupt);process.off("SIGTERM",interrupt);}
 }
 

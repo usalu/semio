@@ -1,0 +1,27 @@
+[
+  {
+    "phase": "edit",
+    "closing": false,
+    "originalClose": false
+  },
+  {
+    "phase": "closeEdit",
+    "closing": false,
+    "originalClose": true
+  },
+  {
+    "phase": "edit",
+    "closing": true,
+    "originalClose": true
+  },
+  {
+    "phase": "closeEdit",
+    "closing": true,
+    "originalClose": true
+  },
+  {
+    "phase": "seal",
+    "closing": false,
+    "originalClose": false
+  }
+]

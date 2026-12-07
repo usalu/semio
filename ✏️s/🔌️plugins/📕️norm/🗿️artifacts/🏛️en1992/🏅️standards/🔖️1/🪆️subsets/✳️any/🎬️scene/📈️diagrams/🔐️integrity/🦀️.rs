@@ -64,7 +64,7 @@ pub fn diagram(input: &SceneInput) -> Option<Diagram2d> {
             let ok = link.state == State::Resolved;
             let check = [format!("en1992.integrity.prestressSteel.{}", m.id), format!("en1992.integrity.prestressSteel.orphan.{}", m.id)].into_iter().find(|id| col == 2 && input.report.checks.iter().any(|c| &c.id == id));
             markers.push(Marker {
-                id: format!("ref-{}-{col}", m.id),
+                id: super::marker_id(&format!("ref-{}-{col}", m.id), &check),
                 at: Vec2::new(col as f64 + 1.0, row as f64 + 1.0),
                 shape: MarkerShape::Square,
                 tone: if ok { Tone::Info } else { Tone::Error },

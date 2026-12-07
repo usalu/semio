@@ -181,6 +181,11 @@ pub trait ArtifactViewer: Default + Send + 'static {
         Ok(None)
     }
 
+    /// 🎯️ Resolves the config owner for a command that carries an explicit window address.
+    fn retained_typed_window_config_target<'a>(verb: &str, _command: &'a Self::Command, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+        Self::retained_window_config_target(verb, view)
+    }
+
     fn retained_window_transient_target<'a>(_command: &'a Self::Command, _view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         Ok(None)
     }
@@ -318,7 +323,40 @@ pub trait ArtifactViewer: Default + Send + 'static {
     fn interaction_topology(_doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<protocol::InteractionTopology, ValueError> {
         Ok((|| protocol::InteractionTopology::default())())
     }
+    /// 🔗️ Selects a live window whose config is admitted with this render.
+    fn linked_render_window<'a>(_body_key: &str, _view_state: &'a ViewModel) -> Option<&'a str> { None }
+
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel) -> UiAssemblyResult<ComponentTree>;
+
+    /// 🧳️ Keeps a read-only query under the original render identity across funded turns.
+    type RenderWork: semio_framework_value::retirement::RetireOwned + Send + 'static = ();
+
+    fn uses_render_work(_body_key: &str) -> bool { false }
+
+    /// 🆕️ Creates a query owner within the render turn that admits it.
+    fn begin_render_work(_body_key: &str, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<Self::RenderWork>, semio_framework_job::OriginalTurnFailure> {
+        Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "viewer did not declare retained render work").into())
+    }
+
+    /// 📏️ Quotes the next query turn before the scheduler supplies its work and storage grants.
+    fn render_work_demand(_work: &Self::RenderWork, _maximum_body_bytes: usize) -> Result<semio_framework_value::RetirementDemand, ValueError> { Ok(Default::default()) }
+
+    /// 🪢️ Advances the query against the original snapshot and the addressed view.
+    fn render_with_work_context(
+        _work: &mut Self::RenderWork,
+        _owner: &ArtifactInstanceOperationOwnerHandle,
+        _body_key: &str,
+        _source: &std::sync::Arc<Self::Snapshot>,
+        _doc: &ArtifactView<'_, Self::Snapshot>,
+        _cfg: &ConfigView<'_, Self::Config>,
+        _view_state: &ViewModel,
+        _transient: &TransientView<'_, Self::Transient>,
+        _interaction: &InteractionView<'_>,
+        _cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> semio_plugin_ownership::sdk_fault::OriginalRenderResult<ComponentTree> {
+        Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "viewer did not implement retained render work").into())
+    }
+
     /// 🕹️ `interaction` reads the framework-owned interaction mechanism (hover + selection) so a
     /// window can paint its own hovered/selected state instead of ever storing it again itself —
     /// see `26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM`.

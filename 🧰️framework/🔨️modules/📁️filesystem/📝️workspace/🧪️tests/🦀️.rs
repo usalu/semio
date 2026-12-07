@@ -13,6 +13,41 @@ pub(super) fn journal(root:&Path)->PathBuf{root.join(STATE).join("segments").joi
 fn code(error:ErrorKind)->&'static str { match error {ErrorKind::InvalidPath=>"invalid-path",ErrorKind::NotText=>"not-text",ErrorKind::TooLarge=>"too-large",_=>"other"} }
 
 #[test]
+fn listing_refuses_a_replaced_directory() {
+    let scratch = root("list");
+    let fixture: Value = serde_json::from_str(include_str!("physical-read.json")).unwrap();
+    let row = &fixture["listingRebind"];
+    let name = row["name"].as_str().unwrap();
+    let children = row["children"].as_array().unwrap();
+    let named = scratch.join(name);
+    fs::create_dir(&named).unwrap();
+    for child in children { fs::write(named.join(child.as_str().unwrap()),b"item").unwrap(); }
+    let workspace = Workspace::new(&scratch).unwrap();
+    let mut rebound = false;
+    let result = workspace.list(name,&AtomicBool::new(false),&mut |progress| {
+        if progress.stage == Stage::Listing && progress.completed == 1 {
+            match fs::rename(&named,scratch.join("original")) {
+                Ok(()) => rebound = true,
+                #[cfg(windows)]
+                Err(error) if matches!(error.raw_os_error(),Some(5 | 32)) => return,
+                Err(error) => panic!("Could not replace fixture directory: {error}"),
+            }
+            fs::create_dir(&named).unwrap();
+            for child in children { fs::create_dir(named.join(child.as_str().unwrap())).unwrap(); }
+        }
+    });
+    fs::remove_dir_all(scratch).unwrap();
+    if rebound {
+        assert_eq!(format!("{:?}",result.unwrap_err().kind).to_lowercase(),row["result"]);
+    } else {
+        assert!(cfg!(windows));
+        let entries=result.unwrap();
+        assert_eq!(entries.len(),children.len());
+        assert!(entries.iter().all(|entry| !entry.directory));
+    }
+}
+
+#[test]
 fn source_workspace_shared_portable_contract() {
     let rows=fixture();
     assert_eq!(rows["policy"]["maximumFileBytes"].as_u64(),Some(MAXIMUM_FILE_BYTES as u64));
@@ -343,4 +378,67 @@ fn opened_record_length_matches_the_held_file_after_reading() {
     }
     drop(workspace);
     fs::remove_dir_all(root).unwrap();
+}
+
+#[cfg(any(unix,windows))]
+#[test]
+fn scoped_inventory_reads_exact_physical_mutations() {
+    let contract:Value=serde_json::from_str(include_str!("../🧫️fixtures/scoped-inventory.json")).unwrap();
+    let root=root("inventory"); let name=contract["scope"].as_str().unwrap();
+    for row in contract["before"].as_array().unwrap() {
+        let path=root.join(row["path"].as_str().unwrap());
+        if row["directory"].as_bool().unwrap(){fs::create_dir_all(path).unwrap();}
+        else{fs::write(path,"source").unwrap();}
+    }
+    let repo=Workspace::new(&root).unwrap();
+    let scope=repo.open_inventory_scope(name,&||false).unwrap();
+    let projection=|rows:Vec<super::ScopedInventoryEntry>|serde_json::Value::Array(rows.into_iter().map(|row|
+        serde_json::json!({"path":row.path,"directory":row.directory})).collect());
+    let mut progress=Vec::new();
+    assert_eq!(projection(scope.read_paths(32,&||false,&mut |event|progress.push(event)).unwrap()),contract["before"]);
+    assert_eq!(progress.first().unwrap().stage,Stage::Listing);
+    assert_eq!(progress.last().unwrap().stage,Stage::Complete);
+    assert_eq!(scope.read_paths(2,&||false,&mut |_|{}).unwrap_err().kind,ErrorKind::TooManyEntries);
+    assert_eq!(scope.read_paths(32,&||true,&mut |_|{}).unwrap_err().kind,ErrorKind::Cancelled);
+    let interrupted = AtomicBool::new(false);
+    let cancelled = scope.read_paths(32, &|| interrupted.load(Ordering::Acquire), &mut |event| {
+        if event.completed == 1 {
+            interrupted.store(true, Ordering::Release);
+        }
+    });
+    assert_eq!(cancelled.unwrap_err().kind, ErrorKind::Cancelled);
+    for row in contract["renames"].as_array().unwrap(){
+        fs::rename(root.join(row["from"].as_str().unwrap()),root.join(row["to"].as_str().unwrap())).unwrap();
+    }
+    assert_eq!(projection(scope.read_paths(32,&||false,&mut |_|{}).unwrap()),contract["after"]);
+    for key in contract["unavailable"].as_array().unwrap(){
+        assert!(repo.open_inventory_scope(key.as_str().unwrap(),&||false).is_err(),"{key}");
+    }
+    drop(scope);drop(repo);fs::remove_dir_all(root).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn scoped_inventory_rejects_a_replacement_during_the_read_and_symlinks() {
+    let root=root("inventory-swap");fs::create_dir(root.join("src")).unwrap();
+    fs::create_dir(root.join("outside")).unwrap();fs::write(root.join("src/a.rs"),"original").unwrap();
+    fs::write(root.join("outside/foreign.rs"),"foreign").unwrap();
+    let repo=Workspace::new(&root).unwrap();
+    let scope=repo.open_inventory_scope("src",&||false).unwrap();
+    let mut changed=false;
+    let result=scope.read_paths(32,&||false,&mut |event|{
+        if event.completed==1&&!changed{
+            fs::rename(root.join("src"),root.join("removed")).unwrap();
+            std::os::unix::fs::symlink(root.join("outside"),root.join("src")).unwrap();
+            changed=true;
+        }
+    });
+    assert!(changed);
+    assert_eq!(result.unwrap_err().kind,ErrorKind::Conflict);
+    assert!(repo.open_inventory_scope("src",&||false).is_err());
+    assert_eq!(scope.verify_named_scope(&||false).unwrap_err().kind,ErrorKind::Conflict);
+    let old=repo.open_inventory_scope("removed",&||false).unwrap();
+    std::os::unix::fs::symlink(root.join("outside"),root.join("removed/link")).unwrap();
+    assert!(old.read_paths(32,&||false,&mut |_|{}).is_err());
+    drop(old);drop(scope);drop(repo);fs::remove_dir_all(root).unwrap();
 }

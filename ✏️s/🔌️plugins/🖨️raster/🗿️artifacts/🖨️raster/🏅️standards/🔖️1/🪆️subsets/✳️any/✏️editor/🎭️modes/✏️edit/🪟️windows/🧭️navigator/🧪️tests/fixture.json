@@ -1,0 +1,50 @@
+{
+  "windows": [
+    [
+      "right",
+      "raster-composite"
+    ],
+    [
+      "left",
+      "raster-composite"
+    ],
+    [
+      "navigator",
+      "raster-navigator"
+    ]
+  ],
+  "cases": [
+    {
+      "focus": null,
+      "base": false,
+      "expected": "left"
+    },
+    {
+      "focus": "right",
+      "base": false,
+      "expected": "right"
+    },
+    {
+      "focus": "navigator",
+      "base": true,
+      "expected": "raster-composite"
+    },
+    {
+      "focus": "raster-composite",
+      "base": false,
+      "closed": [
+        "left"
+      ],
+      "expected": "right"
+    },
+    {
+      "focus": "navigator",
+      "base": false,
+      "closed": [
+        "left",
+        "right"
+      ],
+      "expected": null
+    }
+  ]
+}

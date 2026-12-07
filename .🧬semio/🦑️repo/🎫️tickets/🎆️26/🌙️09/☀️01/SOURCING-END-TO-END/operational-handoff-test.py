@@ -37,6 +37,29 @@ class Port:
 
 
 class HandoffTest(unittest.TestCase):
+    def test_preparation_binding_and_refusals(self):
+        prefix = runner.GENERATED / "fixture"
+        port = runner.SystemPort(prefix)
+        files = {str(prefix.with_suffix(".launch.json")): '{"supervisor":123,"root":321}', str(prefix.with_suffix(".pid")): "123\n", str(prefix.with_suffix(".root.pid")): "321\n"}
+        rows = {123:{"birth":"birth 1", "parent":1, "command":f"python {HERE}/serve-sourcing-current-broker.py {prefix}"}, 321:{"birth":"birth 2", "parent":123, "command":"bun ./📜️script.ts dev playground sourcing react prototype"}}
+        def read(path, *args, **kwargs):
+            if str(path) not in files: raise FileNotFoundError
+            return files[str(path)]
+        with patch.object(Path, "read_text", read), patch.object(Path, "is_symlink", return_value=False), patch.object(Path, "exists", lambda path: str(path) in files), patch.object(Path, "open", mock_open(read_data=runner.decision.MARKER + "\n")), patch.object(port, "processes", return_value=rows):
+            self.assertEqual(port.preparation(), "running")
+            rows[321]["birth"] = "different"
+            self.assertEqual(port.preparation(), "refused")
+            rows[321]["birth"] = "birth 2"
+            files[str(prefix.with_suffix(".root.pid"))] = "322\n"
+            self.assertEqual(port.preparation(), "refused")
+            files[str(prefix.with_suffix(".root.pid"))] = "321\n"
+            files[str(prefix.with_suffix(".exit"))] = "1\n"
+            self.assertEqual(port.preparation(), "refused")
+            files[str(prefix.with_suffix(".exit"))] = "0\n"
+            self.assertEqual(port.preparation(), "reused")
+            with patch.object(Path, "open", mock_open(read_data="other reuse\n")):
+                self.assertEqual(port.preparation(), "refused")
+
     def test_listener_census(self):
         port = runner.SystemPort()
         with patch.object(runner.subprocess, "run", return_value=SimpleNamespace(returncode=0, stdout="63030\n", stderr="")):

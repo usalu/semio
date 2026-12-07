@@ -62,7 +62,7 @@ impl OriginalClockAction{
  /// 📤️ Transfers the recorded reading directly into an empty caller-owned slot.
  pub fn transfer_reading(&mut self,output:&mut Option<Result<OriginalClockObservation,ValueError>>)->Result<bool,ValueError>{if output.is_some(){return Err(invalid())}if !self.settled{return Ok(false)}let monotonic=self.monotonic.ok_or_else(invalid)?;let Some(reply)=self.reply.take()else{return Err(invalid())};*output=Some(reply.map(|reading|OriginalClockObservation{authority:self.authority,action:self.identity,source:self.source,reading,monotonic}));Ok(true)}
 }
-impl Drop for OriginalClockAction{fn drop(&mut self){assert!(std::thread::panicking()||self.finished,"original clock action remains live")}}
+impl Drop for OriginalClockAction{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.finished,"original clock action remains live")}}
 impl semio_framework_value_retirement::retirement::RetireOwned for OriginalClockAction{
  type RetirementCursor=semio_framework_value_receiving::NativeRetirementGate<Self,<() as semio_framework_value_retirement::retirement::RetireOwned>::RetirementCursor>;
  fn retirement_ready(&self)->bool{false}
@@ -134,7 +134,7 @@ impl OriginalClockDecisionFrame{
  /// 🏁️ Finishes the same original action after its actual decision or refusal transfers.
  pub fn finish<'turn,'source,P:OriginalClockProducer>(&mut self,authority:&mut OriginalClockAuthority<P>,context:&P::Context<'turn,'source>)->Result<(),ValueError> where 'source:'turn{if self.refusal.is_some()||(!self.transferred&&!self.failed){return Err(invalid())}let (deadline,_,source)=self.request.ok_or_else(invalid)?;if authority.source_turn_for_deadline(context,deadline)?!=source{return Err(invalid())}if self.action.is_some(){authority.finish(context,&mut self.action)?}self.request=None;self.last_fuel=None;self.reading=None;self.transferred=false;self.failed=false;Ok(())}
 }
-impl Drop for OriginalClockDecisionFrame{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original clock decision remains live")}}
+impl Drop for OriginalClockDecisionFrame{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"original clock decision remains live")}}
 impl semio_framework_value_retirement::retirement::RetireOwned for OriginalClockDecisionFrame{
  type RetirementCursor=semio_framework_value_receiving::NativeRetirementGate<Self,<() as semio_framework_value_retirement::retirement::RetireOwned>::RetirementCursor>;
  fn retirement_ready(&self)->bool{self.terminal_is_empty()}
@@ -207,10 +207,15 @@ impl<P:OriginalHostClockProducer+semio_framework_value_retirement::retirement::R
 /// 🎟️ Admits the actual host owner into a paid retirement frame before erasing its type.
 pub fn admit_original_host_clock<P:OriginalHostClockProducer+semio_framework_value_retirement::retirement::RetireOwned+Send+'static>(original:&mut Option<OriginalClockAuthority<OriginalHostClock<P>>>,output:&mut Option<Box<dyn OriginalErasedHostClock>>,effect:&mut semio_framework_value_control_contract::RetainedAllocationEffect<'_>)->semio_framework_value_control_contract::RetainedWorkOutcome<Option<semio_framework_value_control_contract::RetainedCloneProgress>,ValueError>{if output.is_some(){return semio_framework_value_control_contract::RetainedWorkOutcome{result:Err(invalid()),work:0}}let turn=semio_framework_value_retirement::retirement::controlled::admit_typed_controlled_retirement(original,effect);semio_framework_value_control_contract::RetainedWorkOutcome{result:turn.result.map(|owner|owner.map(|(owner,progress)|{*output=Some(owner as Box<dyn OriginalErasedHostClock>);progress})),work:turn.work}}
 /// 🕰️ One target monotonic clock owns its real origin for the entire Source lifetime.
-pub struct OriginalSystemClock{issuer:semio_framework_value_control_contract::OriginalSourceTurnIssuerIdentity,origin:Option<<monotonic::SelectedMonotonic as monotonic::MonotonicPort>::Mark>}
+pub struct OriginalSystemClock{issuer:semio_framework_value_control_contract::OriginalSourceTurnIssuerIdentity,origin:Option<<monotonic::SelectedMonotonic as monotonic::MonotonicPort>::Mark>,logical:Option<OriginalLogicalTime>}
+/// 🧮️ A caller-supplied logical time source and the first tick it read: a Source clock built on it measures ticks of that source and never samples the operating system.
+#[derive(Clone,Copy)]
+struct OriginalLogicalTime{now:fn()->Option<u64>,origin:Option<u64>}
 impl OriginalSystemClock{
  /// 🏁️ Binds the actual Source issuer without sampling the clock.
- pub fn new(issuer:&semio_framework_value_control_contract::OriginalSourceTurnIssuer)->Self{Self{issuer:issuer.identity(),origin:None}}
+ pub fn new(issuer:&semio_framework_value_control_contract::OriginalSourceTurnIssuer)->Self{Self{issuer:issuer.identity(),origin:None,logical:None}}
+ /// 🧮️ Binds the Source issuer to a logical tick source (a test fixture's own clock): readings are ticks elapsed since its first reading, so a slow or loaded host cannot expire a deadline measured on it.
+ pub fn logical(issuer:&semio_framework_value_control_contract::OriginalSourceTurnIssuer,now:fn()->Option<u64>)->Self{Self{issuer:issuer.identity(),origin:None,logical:Some(OriginalLogicalTime{now,origin:None})}}
 }
 impl OriginalClockProducer for OriginalSystemClock{
  type Context<'turn,'source>=OriginalSystemClockContext<'turn> where 'source:'turn;
@@ -222,7 +227,7 @@ impl OriginalClockProducer for OriginalSystemClock{
 }
 impl OriginalHostClockProducer for OriginalSystemClock{
  fn demand(&self,c:&OriginalSystemClockContext<'_>)->Result<OriginalClockDemand,ValueError>{self.validate_context(c)?;Ok(OriginalClockDemand{physical:Default::default(),work:1,next_work:1})}
- fn read<'reply>(&mut self,c:&OriginalSystemClockContext<'_>,effect:&mut semio_framework_value_control_contract::RetainedAllocationEffect<'_>,reply:OriginalClockReply<'reply>)->Result<OriginalClockReplyComplete<'reply>,ValueError>{self.validate_context(c)?;if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original clock exceeded its Work grant"))}let now=<monotonic::SelectedMonotonic as monotonic::MonotonicPort>::mark()?;let reading=match self.origin{Some(origin)=><monotonic::SelectedMonotonic as monotonic::MonotonicPort>::elapsed_micros(origin,now),None=>{self.origin=Some(now);Some(0)}};Ok(reply.complete(Ok(reading)))}
+ fn read<'reply>(&mut self,c:&OriginalSystemClockContext<'_>,effect:&mut semio_framework_value_control_contract::RetainedAllocationEffect<'_>,reply:OriginalClockReply<'reply>)->Result<OriginalClockReplyComplete<'reply>,ValueError>{self.validate_context(c)?;if !effect.performed(1)?{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original clock exceeded its Work grant"))}if let Some(logical)=self.logical.as_mut(){let reading=match((logical.now)(),logical.origin){(None,_)=>None,(Some(tick),None)=>{logical.origin=Some(tick);Some(0)},(Some(tick),Some(origin))=>tick.checked_sub(origin).map(u128::from)};return Ok(reply.complete(Ok(reading)))}let now=<monotonic::SelectedMonotonic as monotonic::MonotonicPort>::mark()?;let reading=match self.origin{Some(origin)=><monotonic::SelectedMonotonic as monotonic::MonotonicPort>::elapsed_micros(origin,now),None=>{self.origin=Some(now);Some(0)}};Ok(reply.complete(Ok(reading)))}
  fn recover<'reply>(&mut self,_:&OriginalSystemClockContext<'_>,_:&mut semio_framework_value_control_contract::RetainedAllocationEffect<'_>,reply:OriginalClockReply<'reply>)->Result<OriginalClockReplyComplete<'reply>,ValueError>{Ok(reply.pending())}
 }
 impl semio_framework_value_retirement::retirement::RetireOwned for OriginalSystemClock{

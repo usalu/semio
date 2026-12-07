@@ -2,7 +2,7 @@
 """🐍️ Independent oracle of `repo test-rust`. It shares no code with `../🟦️.ts`: it reads only the command prefix of the policy, resolves test paths, builds the merged Cargo command line and judges every part from libtest output with its own parser, and prints the answers to the vectors.
 usage: 🐍️.py <vectors.json>     print {"selections": [...], "arguments": [...], "verdicts": [...]}
 Python 3.9 compatible."""
-import json, os, sys
+import json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 POLICY = json.load(open(os.path.join(HERE, "..", "🔣️.json"), encoding="utf8"))
@@ -40,7 +40,8 @@ def arguments(target, parts):
     for p in packages:
         head += ["-p", p]
     head += ["--lib"] if target["kind"] == "lib" else ["--test", target["name"]]
-    return head + cargo["always"] + ["--"] + filters + [cargo["exact"]]
+    collides = any(len({p["package"] for p in parts if p["binary"] == part["binary"]}) > 1 for part in parts)
+    return head + cargo["always"] + ([cargo["artifactFormat"]] if collides else []) + ["--"] + filters + [cargo["exact"]]
 
 
 def binary_of(line):
@@ -48,20 +49,29 @@ def binary_of(line):
     if not text.startswith("Running ") or not text.endswith(")") or "(" not in text:
         return None
     inside = text[text.rindex("(") + 1:-1].replace("\\", "/").split("/")[-1]
-    if inside.endswith(".exe"):
+    if inside.lower().endswith(".exe"):
         inside = inside[:-4]
     name, _, digest = inside.rpartition("-")
-    if not name or not digest or any(c not in "0123456789abcdef" for c in digest):
+    if not name or not digest or any(c not in "0123456789abcdef" for c in digest.lower()):
         return None
-    return name
+    return norm(name), inside
 
 
-def verdicts(output, parts):
+def verdicts(output, parts, owners):
     seen, current = {}, None
+    artifacts = {}
     for line in output:
+        if line.startswith("{"):
+            frame = json.loads(line)
+            if frame.get("reason") == "compiler-artifact" and frame.get("profile", {}).get("test") and frame.get("executable"):
+                stem = frame["executable"].replace(chr(92), "/").split("/")[-1].removesuffix(".exe")
+                artifacts[stem] = owners.get(frame["package_id"])
+            continue
         b = binary_of(line)
         if b is not None:
-            current = b
+            binary, stem = b
+            candidates = {p["package"] for p in parts if p["binary"] == binary}
+            current = (next(iter(candidates)) if len(candidates) == 1 else artifacts.get(stem), binary)
             continue
         if line.strip().startswith("Doc-tests "):
             current = None
@@ -71,18 +81,37 @@ def verdicts(output, parts):
         name, _, state = line[5:].partition(" ... ")
         state = state.split(",")[0].strip()
         if state in ("ok", "FAILED", "ignored"):
-            seen.setdefault(current, {})[name] = state
+            results = seen.setdefault(current, {})
+            if results.get(name) != "FAILED":
+                results[name] = state
     answers = []
     for part in parts:
-        states = [seen.get(part["binary"], {}).get(f) for f in part["filters"]]
+        states = [seen.get((part["package"], part["binary"]), {}).get(f) for f in part["filters"]]
         answers.append("failed" if "FAILED" in states else "split" if None in states else "ok")
     return answers
+
+
+def merge_environment(env):
+    names = env["SEMIO_CARGO_RUNTIME_INPUTS"].split(",") if "SEMIO_CARGO_RUNTIME_INPUTS" in env else []
+    if len(names) > 32 or len(set(names)) != len(names):
+        return None
+    if any(not re.fullmatch("[A-Z_][A-Z0-9_]{0,127}", name) or name not in env for name in names):
+        return None
+    fixed = {"RUSTFLAGS", "RUSTDOCFLAGS", "CARGO_ENCODED_RUSTFLAGS", "RUSTC_WRAPPER", "RUSTUP_TOOLCHAIN"}
+    return sorted((key, value) for key, value in env.items()
+                  if key in names or key in fixed or key.startswith(("CARGO_BUILD_", "CARGO_PROFILE_", "CARGO_TARGET_")))
+
+
+def may_share(row):
+    left, right = merge_environment(row["left"]), merge_environment(row["right"])
+    return left is not None and left == right
 
 
 if __name__ == "__main__":
     vectors = json.load(open(sys.argv[1], encoding="utf8"))
     print(json.dumps({
+        "sharing": [may_share(row) for row in json.load(open(os.path.join(HERE, "merge-environment.json"), encoding="utf8"))],
         "selections": [select(row["path"], vectors["packages"]) for row in vectors["selections"]],
         "arguments": [arguments(row["target"], row["parts"]) for row in vectors["arguments"]],
-        "verdicts": [verdicts(row["output"], row["parts"]) for row in vectors["verdicts"]],
+        "verdicts": [verdicts(row["output"], row["parts"], row.get("owners", {})) for row in vectors["verdicts"]],
     }, ensure_ascii=False))

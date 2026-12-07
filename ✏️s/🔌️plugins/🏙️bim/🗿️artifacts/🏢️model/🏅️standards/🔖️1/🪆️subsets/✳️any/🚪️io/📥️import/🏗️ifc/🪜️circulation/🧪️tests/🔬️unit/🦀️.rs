@@ -15,7 +15,7 @@ fn without_row(model: &ModelSnapshot, row: &str) -> (ModelSnapshot, Vec<String>)
             }
         }
     }
-    import_ifc2x3(&semio_s_artifact_bim_model_schema::standards::v1::subsets::any::io::export::ifc::codec::encode_document(document).expect("the document encodes")).expect("the file imports")
+    import_ifc2x3(&semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::encode(semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema::Ifc2x3, document).expect("the document encodes")).expect("the file imports")
 }
 
 #[test]

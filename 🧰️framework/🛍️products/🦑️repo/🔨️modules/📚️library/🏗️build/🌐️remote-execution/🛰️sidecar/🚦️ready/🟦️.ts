@@ -1080,14 +1080,18 @@ export function readyWriteStoreFileV1(file:string,text:string,rename:(from:strin
 
 let readyStoreTemporaryId=0;
 
-/** 🗃️ Publishes the latest pending text for each file through a private temporary path. A timed-out private preparation cleans up independently. A timed-out rename loses its temporary file before the next publication can proceed. A direct fallback that has already started must settle before a newer record can be written. `flush` waits for the current queue.
+/** 🗃️ Publishes the latest pending text for each file through a private temporary path. Timed-out operations still occupy a per-file slot until their I/O and cleanup settle. A timed-out rename loses its temporary file before the next publication can proceed. A direct fallback that has already started must settle before a newer record can be written. `flush` waits for the publication queue.
  * @see ./🧪️tests/🗃️store-writer/🟦️.ts */
 export function createReadyStoreWriterV1(input:Readonly<{rename?:(from:string,to:string)=>Promise<void>;write?:(file:string,text:string)=>Promise<void>;remove?:(file:string)=>Promise<void>;deadlineMilliseconds?:number}>={}):ReadyStoreWriterV1{
- const rename=input.rename??renameFileV1,write=input.write??writeFile,remove=input.remove??((file:string)=>removeFileV1(file,{force:true})),deadline=input.deadlineMilliseconds??P.storeWriteDeadlineMilliseconds,slots=new Map<string,{text:string|undefined}>(),waiting:(()=>void)[]=[];
- const run=async(file:string,slot:{text:string|undefined}):Promise<void>=>{
+ type Slot={text:string|undefined;running:boolean;inFlight:number;resume:(()=>void)|undefined};
+ const rename=input.rename??renameFileV1,write=input.write??writeFile,remove=input.remove??((file:string)=>removeFileV1(file,{force:true})),deadline=input.deadlineMilliseconds??P.storeWriteDeadlineMilliseconds,slots=new Map<string,Slot>(),waiting:(()=>void)[]=[];
+ let pending=0;
+ const run=async(file:string,slot:Slot):Promise<void>=>{
   while(slot.text!==undefined){
+   if(slot.inFlight>=P.storeWriteConcurrencyPerFile)await new Promise<void>(done=>{slot.resume=done;});
    const text=slot.text,temporary=`${file}.${process.pid}-${(++readyStoreTemporaryId).toString(16)}.tmp`;
    slot.text=undefined;
+   slot.inFlight++;
    let expired=false,publishing=false,directWrite:Promise<void>|undefined;
    const attempt=(async():Promise<void>=>{
     try{
@@ -1103,7 +1107,13 @@ export function createReadyStoreWriterV1(input:Readonly<{rename?:(from:string,to
      }
     }catch{}
     try{await remove(temporary);}catch{}
-   })();
+   })().finally(()=>{
+    slot.inFlight--;
+    const resume=slot.resume;
+    slot.resume=undefined;
+    resume?.();
+    if(!slot.running&&slot.inFlight===0)slots.delete(file);
+   });
    let expire:ReturnType<typeof setTimeout>|undefined;
    const finished=await Promise.race([attempt.then(()=>true),new Promise<false>(done=>{expire=setTimeout(()=>done(false),deadline);expire.unref?.();})]);
    clearTimeout(expire);
@@ -1114,13 +1124,22 @@ export function createReadyStoreWriterV1(input:Readonly<{rename?:(from:string,to
     try{await remove(temporary);}catch{await attempt;}
    }
   }
-  slots.delete(file);
-  if(slots.size===0)for(const done of waiting.splice(0))done();
+  slot.running=false;
+  if(slot.inFlight===0)slots.delete(file);
+  if(--pending===0)for(const done of waiting.splice(0))done();
  };
  return Object.freeze({
-  write(file:string,text:string):void{const slot=slots.get(file);if(slot!==undefined){slot.text=text;return;}const fresh={text};slots.set(file,fresh);void run(file,fresh);},
-  flush:()=>slots.size===0?Promise.resolve():new Promise<void>(done=>{waiting.push(done);}),
-  pending:()=>slots.size,
+  write(file:string,text:string):void{
+   const slot=slots.get(file)??{text:undefined,running:false,inFlight:0,resume:undefined};
+   slot.text=text;
+   if(slot.running)return;
+   slots.set(file,slot);
+   slot.running=true;
+   pending++;
+   void run(file,slot);
+  },
+  flush:()=>pending===0?Promise.resolve():new Promise<void>(done=>{waiting.push(done);}),
+  pending:()=>pending,
  });
 }
 export type ReadyStoreWriterV1=Readonly<{write(file:string,text:string):void;flush():Promise<void>;pending():number}>;

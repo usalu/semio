@@ -1,0 +1,17 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/🎠️kernel",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/kernel/framework-notices/schema.json": "🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️framework-notices/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/kernel/history-notices/schema.json": "🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️history-notices/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/kernel/history-patch/schema.json": "🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️history-patch/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/kernel/package-components/cases.json": "🧰️framework/🔨️modules/🎠️kernel/🧩️package-components/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/kernel/poll/composition/schema.json": "🧰️framework/🔨️modules/🎠️kernel/📥️poll/🏘️composition/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/kernel/return/content/schema.json": "🧰️framework/🔨️modules/🎠️kernel/📤️return/📦️content/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/kernel/schema.json": "🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/pure-command/schema.json": "🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️pure-command/🔣️.json",
+    "https://semio.tech/framework/kernel/clipboard/envelope": "🧰️framework/🔨️modules/🎠️kernel/📋️clipboard/🧬️schema/🔣️.json",
+    "https://semio.tech/framework/kernel/descriptor-text-policy/v1": "🧰️framework/🔨️modules/🎠️kernel/📇️descriptor/📥️text/🧬️schema/🔣️.json",
+    "https://semio.tech/framework/kernel/package-receipt/v1": "🧰️framework/🔨️modules/🎠️kernel/📇️descriptor/📦️package/🧬️schema/🔣️.json"
+  }
+}

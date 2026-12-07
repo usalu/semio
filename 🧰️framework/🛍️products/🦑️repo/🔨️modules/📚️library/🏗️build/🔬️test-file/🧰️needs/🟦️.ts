@@ -11,10 +11,10 @@ type Conditions=TestFilePolicyV1["needs"]["conditions"];
 type Condition=Conditions[keyof Conditions];
 type Platform="darwin"|"linux"|"win32";
 
-/** 🔌️ The seams of a machine's answer to the needs of a test file: which managed tools match their pin (`present`), the repository tool setup that provisions missing ones (`provision`), a system tool (`system`) and a condition of the machine (`condition`). Tests replace them with a fake fleet; production asks the machine itself. */
-export type TestFileNeedsPortsV1=Readonly<{platform:NodeJS.Platform;present:(ids:readonly string[],signal:AbortSignal)=>Promise<readonly string[]>;provision:(ids:readonly string[],signal:AbortSignal)=>Promise<void>;system:(name:string,args:readonly string[],signal?:AbortSignal)=>Promise<boolean>;condition:(name:string,rule:Condition,signal?:AbortSignal)=>Promise<boolean>}>;
+/** 🔌️ The seams of a machine's answer to the needs of a test file: which managed tools match their pin (`present`), the repository tool setup that provisions missing ones (`provision`), a system tool (`system`) and a condition of the machine (`condition`). Tests replace them with a fake fleet; production asks the machine itself. `unusable` names why the machine cannot answer at all (its `repo` tool could not run, which is not the same as a tool that is missing): then nothing is provisioned and every managed need is unmet at once. */
+export type TestFileNeedsPortsV1=Readonly<{platform:NodeJS.Platform;present:(ids:readonly string[],signal:AbortSignal)=>Promise<readonly string[]>;provision:(ids:readonly string[],signal:AbortSignal)=>Promise<void>;system:(name:string,args:readonly string[],signal?:AbortSignal)=>Promise<boolean>;condition:(name:string,rule:Condition,signal?:AbortSignal)=>Promise<boolean>;unusable?:()=>string|undefined}>;
 
-export type ManagedToolProgressV1=Readonly<{phase:"verify"|"provision";state:"started"|"waiting";tools:readonly string[]}>;
+export type ManagedToolProgressV1=Readonly<{phase:"verify"|"provision";state:"started"|"waiting"|"unusable";tools:readonly string[];detail?:string}>;
 export type ManagedToolProgressPortV1=Readonly<{report:(event:ManagedToolProgressV1)=>void;intervalMilliseconds?:number}>;
 
 async function managedToolPhaseV1<T>(phase:ManagedToolProgressV1["phase"],tools:readonly string[],port:ManagedToolProgressPortV1|undefined,work:()=>Promise<T>):Promise<T>{
@@ -46,7 +46,11 @@ export async function ensureTestFileNeedsV1(need:TestFileNeedV1,ports:TestFileNe
  if(wanted.length>0){
   const have=new Set(await managedToolPhaseV1("verify",wanted,progress,()=>ports.present(wanted,signal))),missing=wanted.filter(id=>!have.has(id));
   signal.throwIfAborted();
-  if(missing.length>0){
+  const broken=missing.length>0?ports.unusable?.():undefined;
+  if(broken!==undefined){
+   progress?.report({phase:"verify",state:"unusable",tools:missing,detail:broken});
+   for(const id of missing)unmet.push({kind:"managed",id});
+  }else if(missing.length>0){
    await managedToolPhaseV1("provision",missing,progress,()=>ports.provision(missing,signal)).catch(()=>undefined);
    signal.throwIfAborted();
    const after=new Set(await managedToolPhaseV1("verify",missing,progress,()=>ports.present(missing,signal)));
@@ -82,9 +86,9 @@ export async function trackedCheckoutV1(root:string,home:string=toolPolicy.home,
 }
 
 /** 🏠️ The needs ports of this machine with its own `repo` binary (the one of the account, as the worker finds it). */
-export async function localTestFileNeedsPortsV1(root:string,environment:Readonly<Record<string,string|undefined>>):Promise<TestFileNeedsPortsV1>{
+export async function localTestFileNeedsPortsV1(root:string,environment:Readonly<Record<string,string|undefined>>,toolRoot?:string):Promise<TestFileNeedsPortsV1>{
  const ready=await import("../../🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts");
- return machineTestFileNeedsPortsV1({root,repo:ready.readyRepoBinaryV1(homedir(),environment),environment});
+ return machineTestFileNeedsPortsV1({root,repo:ready.readyRepoBinaryV1(homedir(),environment),environment,...toolRoot===undefined?{}:{toolRoot}});
 }
 
 /** 🧠️ Whether the memory a machine has free covers a declared headroom: the megabytes the file asks for on top of the floor the host keeps for itself, the measure the Cargo admission of the checkout applies before it grants a compile job. */
@@ -119,27 +123,34 @@ export async function holdsTypeScriptV1(directory:string,signal?:AbortSignal):Pr
 }
 
 /** 🏭️ The needs ports of this machine: managed tools are verified and provisioned by the `repo` binary (`repo tools verify <id>`, `repo tools setup toolchains <ids>`), system tools by running them, the conditions by looking at the temporary volume of the machine and at the source roots the checkout declares. Without a `repo` binary no managed tool is present and none can be provisioned. */
-export function machineTestFileNeedsPortsV1(input:Readonly<{root:string;repo:string|undefined;environment:Readonly<Record<string,string|undefined>>;platform?:NodeJS.Platform}>):TestFileNeedsPortsV1{
+export function machineTestFileNeedsPortsV1(input:Readonly<{root:string;toolRoot?:string;repo:string|undefined;environment:Readonly<Record<string,string|undefined>>;platform?:NodeJS.Platform}>):TestFileNeedsPortsV1{
  const environment=Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined));
- async function command(program:string|undefined,args:readonly string[],signal?:AbortSignal,timeout?:number):Promise<boolean>{
+ async function status(program:string|undefined,args:readonly string[],folder:string,signal?:AbortSignal,timeout?:number):Promise<number|null>{
   signal?.throwIfAborted();
-  if(program===undefined)return false;
-  const status=await new Promise<number|null>(done=>{
-   const child=spawn(program,[...args],{cwd:input.root,env:environment,stdio:"ignore",signal,timeout});
+  if(program===undefined)return null;
+  const code=await new Promise<number|null>(done=>{
+   const child=spawn(program,[...args],{cwd:folder,env:environment,stdio:"ignore",signal,timeout});
    child.on("error",()=>undefined);
    child.once("close",done);
   });
   signal?.throwIfAborted();
-  return status===0;
+  return code;
  }
+ const command=async(program:string|undefined,args:readonly string[],signal?:AbortSignal,timeout?:number):Promise<boolean>=>await status(program,args,input.root,signal,timeout)===0,toolFolder=input.toolRoot??input.root;
+ let broken:string|undefined;
  return Object.freeze({
   platform:input.platform??process.platform,
   async present(ids,signal){
    const present:string[]=[];
-   for(const id of ids)if(await command(input.repo,["tools","verify",id],signal))present.push(id);
+   for(const id of ids){
+    const code=await status(input.repo,["tools","verify",id],toolFolder,signal);
+    if(code===0)present.push(id);
+    else if(code!==1){broken=input.repo===undefined?"no repo binary":"exit "+String(code);break;}
+   }
    return present;
   },
-  async provision(ids,signal){await command(input.repo,["tools","setup","toolchains",...ids],signal);},
+  async provision(ids,signal){signal?.throwIfAborted();if(broken===undefined)await status(input.repo,["tools","setup","toolchains",...ids],toolFolder,signal);},
+  unusable(){return broken;},
   async system(name,args,signal){return command(name,args,signal,10000);},
   async condition(_name,rule,signal){
    signal?.throwIfAborted();

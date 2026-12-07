@@ -1,0 +1,11 @@
+[
+  {"rules":["units/"],"directory":"units","omit":true,"paths":["units/one.rs","units/deep/two.ts"],"ignored":[true,true]},
+  {"rules":["units"],"directory":"units","omit":false,"paths":["units/one.rs","units/deep/two.ts"],"ignored":[false,false]},
+  {"rules":["units/","!units/deep/keep.ts"],"directory":"units","omit":false,"paths":["units/one.rs","units/deep/keep.ts"],"ignored":[true,false]},
+  {"rules":["units/","!units/deep/keep.ts","units/**"],"directory":"units","omit":true,"paths":["units/one.rs","units/deep/keep.ts"],"ignored":[true,true]},
+  {"rules":["**/{cache,输出}/**","**/*.ts"],"directory":"nested/输出","omit":true,"paths":["nested/输出/deep/value.rs","nested/输出/one.ts"],"ignored":[true,true]},
+  {"rules":["**/cache/*"],"directory":"nested/cache","omit":false,"paths":["nested/cache/one.rs","nested/cache/deep/two.ts"],"ignored":[true,false]},
+  {"rules":["**/cache/**"],"directory":"nested/caches","omit":false,"paths":["nested/caches/one.rs","nested/caches/deep/two.ts"],"ignored":[false,false]},
+  {"rules":["**/cache/**"],"directory":"nested/cache/deep","omit":true,"paths":["nested/cache/deep/one.rs","nested/cache/deep/deeper/two.ts"],"ignored":[true,true]},
+  {"rules":["ignored/","!other/deep/keep.ts"],"directory":"ignored","omit":false,"paths":["ignored/one.rs","ignored/deep/keep.ts"],"ignored":[true,true]}
+]

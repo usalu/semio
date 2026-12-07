@@ -1,7 +1,7 @@
 //! 🤝️ Actual Host input and guest authorities conserve one total source across bounded loans.
 use semio_framework_actor::retained_turn::{ActorGuestPhase, OriginalActorInput, OriginalActorTurnWork, RetainedTurnInput, RetainedTurnReceipt};
 use semio_framework_actor::retained_context as guest_context;
-use semio_framework_job::{StepBudget, StepContext};
+use semio_framework_job::{OriginalCallerSourceAdmission, StepBudget, StepContext};
 use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress};
 
 fn clock() -> Option<u64> { Some(1) }
@@ -39,6 +39,14 @@ fn release_input(cx: &mut StepContext<'_>, source: &mut Vec<u8>) {
  cx.consume_fuel(1);
  drop(std::mem::take(source));
 }
+fn physical(phase: &str) -> Option<semio_framework_value::RetirementDemand> {
+ match phase {
+  "prepare" => Some(OriginalCallerSourceAdmission::prepare_demand()),
+  "backing" => Some(OriginalCallerSourceAdmission::backing_demand().unwrap()),
+  "publish" => Some(OriginalCallerSourceAdmission::publish_demand()),
+  _ => None,
+ }
+}
 fn observe<T>(body: impl FnOnce() -> T) -> (T, (usize, usize)) {
  let (value, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(body);
  (value, (heap.requested_bytes, heap.released_bytes))
@@ -54,16 +62,18 @@ fn original_public_actor_paired_admission_retains_exact_host_input_and_native_gu
  assert_eq!(heap, (0, 0));
  let mut guest = guest_context::OriginalActorContext::new((), incoming).ok().unwrap();
  let mut births = 0;let mut spent=RetainedCloneProgress::default();let mut total_work=0;
- for index in 0..6 {
+ let phases = law["phases"].as_array().unwrap();
+ for index in 0..phases.len() {
+  let dispatch = index + 1 == phases.len();
   if index > 0 { host.receive_next_issued(incoming).unwrap(); }
-  let mut policy = grant(&law[if index == 5 { "bodyPolicy" } else { "guestPolicy" }]);
+  let mut policy = grant(&law[if dispatch { "bodyPolicy" } else { "guestPolicy" }]);
   if index == 0 { policy.maximum_capacity_bytes = 0; }
   let checked = host.checkout_guest(policy).unwrap().unwrap();
   let policy = host.guest_policy(checked).unwrap();
   assert_eq!(checked.grant, incoming.grant);
   assert!(host.checkout_guest(policy).is_err());
   let mut external = RetainedCloneProgress::default();
-  let (progress, phase, heap) = if index == 5 {
+  let (progress, phase, heap) = if dispatch {
    guest.begin_dispatch(checked).unwrap();
    let (_, heap) = observe(|| {
     let mut cx = guest.borrow_context(checked, budget(checked, policy), &mut external, clock).unwrap();
@@ -83,8 +93,9 @@ fn original_public_actor_paired_admission_retains_exact_host_input_and_native_gu
   assert!(host.receive_guest(receipt, phase).is_err());
   assert_eq!(host.original().unwrap().as_ptr(), pointer);
   let expected = &law["spent"][index];
+  assert_eq!(matches!(phase, ActorGuestPhase::Ready), phases[index] == "ready");
   assert_eq!(progress.copied_items, expected["items"].as_u64().unwrap() as usize);
-  assert_eq!(progress.copied_bytes,if index==3{std::mem::size_of::<Option<usize>>()}else{expected["copy"].as_u64().unwrap()as usize});
+  assert_eq!(progress.copied_bytes, expected["copy"].as_u64().map_or_else(|| physical(phases[index].as_str().unwrap()).unwrap().copy_bytes, |bytes| bytes as usize));
   assert_eq!(progress.retained_capacity_bytes,heap.0);
   incoming = next(host.return_actor_turn().unwrap());
   assert!(host.return_actor_turn().is_err());
@@ -137,13 +148,15 @@ fn original_public_actor_guest_call_returns_actual_failed_body_receipt_and_paid_
  let mut host = OriginalActorInput::new(source, incoming).ok().unwrap();
  let mut guest = guest_context::OriginalActorContextSlot::empty();
  let mut births = 0;let mut spent=RetainedCloneProgress::default();let mut total_work=0;
- for index in 0..7 {
+ let phases = law["phases"].as_array().unwrap();
+ for index in 0..=phases.len() {
+  let dispatch = index == phases.len();
   if index > 0 { host.receive_next_issued(incoming).unwrap(); }
-  let mut policy = grant(&law[if index == 6 { "bodyPolicy" } else { "guestPolicy" }]);
+  let mut policy = grant(&law[if dispatch { "bodyPolicy" } else { "guestPolicy" }]);
   if index < 2 { policy.maximum_capacity_bytes = 0; }
   let checked = host.checkout_guest(policy).unwrap().unwrap();
   let policy = host.guest_policy(checked).unwrap();
-  let (receipt, phase, heap) = if index == 6 {
+  let (receipt, phase, heap) = if dispatch {
    let mut external = RetainedCloneProgress::default();
    let (call, heap) = observe(|| guest.dispatch_step(checked, budget(checked, policy), &mut external, clock, |cx| {
     copy_input(cx, host.original().unwrap()); Err::<(), _>("original semantic refusal")

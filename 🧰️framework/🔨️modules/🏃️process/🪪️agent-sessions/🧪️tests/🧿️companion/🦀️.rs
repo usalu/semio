@@ -1,11 +1,11 @@
 //! 🧿️ Companion tests of the agent-session registry, its process ancestry and the test sandbox reclaim.
 //!
-//! 🧭️ The tests are mounted unchanged from the production tree and reach the repo CLI through its explicit test seam only.
+//! 🧭️ The tests are mounted unchanged from the production tree and reach the process session store through its test seam.
 #![cfg(test)]
 
 #[path = "../.."]
 mod sessions {
-    use semio_framework_repo_cli::repo_cli::test_seam::sessions::{
+    use semio_framework_agent_sessions::seam::{
         atomic, attach, client_process, close, derive, list, now, number, open, read, registry_milliseconds, rows, shares, state, text, token_exists, Close,
     };
     use serde_json::{json, Value};
@@ -19,7 +19,7 @@ mod sessions {
 
     #[path = "🧪️tests/🧭️ancestry"]
     mod ancestry {
-        use semio_framework_repo_cli::repo_cli::test_seam::sessions::ancestry::{linux, ps, windows};
+        use semio_framework_agent_sessions::seam::ancestry::{linux, ps, windows};
         use serde_json::{json, Value};
 
         #[path = "🦀️.rs"]
@@ -28,8 +28,8 @@ mod sessions {
 
     #[path = "../🧪️testing/🏖️sandbox/🧪️tests"]
     mod sandbox {
-        use semio_framework_repo_cli::repo_cli::test_seam::sessions::{number, rows, text};
-        use semio_framework_repo_cli::repo_cli::test_seam::sessions::sandbox::{abandoned, count, reclaim, PROTOCOL};
+        use semio_framework_agent_sessions::seam::{number, rows, text};
+        use semio_framework_agent_sessions::seam::sandbox::{abandoned, count, reclaim, PROTOCOL};
         use serde_json::Value;
         use std::{fs, path::PathBuf};
 

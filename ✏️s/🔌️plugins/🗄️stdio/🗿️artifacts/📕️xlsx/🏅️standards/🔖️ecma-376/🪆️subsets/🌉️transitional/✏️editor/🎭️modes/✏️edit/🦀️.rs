@@ -4,7 +4,6 @@
 use crate::editor::xlsx::standards::v_ecma_376::subsets::transitional::modes::edit::windows::main;
 use semio_plugin::ModeDefinition;
 use semio_plugin::WindowLayout;
-use semio_plugin::WindowLayoutNode;
 use semio_ui_locale::LocalizedLabel;
 
 pub const XLSX_TRANSITIONAL_EDIT_MODE_ID: &str = "edit";
@@ -19,11 +18,6 @@ pub fn definition() -> ModeDefinition {
 /// 🪟️ One worksheet-grid window filling the whole canvas.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn layout() -> WindowLayout {
-    WindowLayout {
-        root: WindowLayoutNode::Stack { size: None,
-            active_window_id: None,
-            children: vec![WindowLayoutNode::Window { window_kind_id: main::WINDOW_KIND_ID.into(), title: None, instance_id: None, template_id: None, corner: None }],
-        },
-    }
+    semio_s_artifact_stdio_xlsx_base::worksheet_pin::windows::layout(Some(semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_WINDOW_KIND_ID))
 }
 //#endregion 🔖️Definition

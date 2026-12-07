@@ -1,0 +1,32 @@
+[
+  {
+    "command": "exportStep",
+    "page": "page-a",
+    "preparedPage": "page-a",
+    "matches": true
+  },
+  {
+    "command": "exportStep",
+    "page": "page-b",
+    "preparedPage": "page-a",
+    "matches": false
+  },
+  {
+    "command": "exportStep",
+    "page": "page-a",
+    "preparedPage": null,
+    "matches": false
+  },
+  {
+    "command": "exportStep",
+    "page": null,
+    "preparedPage": "page-a",
+    "matches": true
+  },
+  {
+    "command": "exportSvg",
+    "page": "page-a",
+    "preparedPage": "page-a",
+    "matches": false
+  }
+]

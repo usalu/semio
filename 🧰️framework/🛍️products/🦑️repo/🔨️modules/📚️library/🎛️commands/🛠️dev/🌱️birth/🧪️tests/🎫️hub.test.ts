@@ -19,7 +19,7 @@ test("hub birth keeps exact argv, release and declared selections",async()=>{
  const db=new Database(":memory:"),validate=new Ajv({strict:true}).compile(schema.$defs.HubRequest);
  try{for(const row of fixture.cases){const request=rootDevHubRequestV1(row.argv),oracle=db.query("select json_extract(?1,'$[0]')='dev' and json_extract(?1,'$[1]')='hub' and (json_array_length(?1)=2 or json_array_length(?1)=3 and json_extract(?1,'$[2]') like 'http://%' or json_array_length(?1)=4 and json_extract(?1,'$[2]')='--packages' and json_extract(?1,'$[3]') not like '--%' or json_array_length(?1)=5 and json_extract(?1,'$[2]') like 'http://%' and json_extract(?1,'$[3]')='--packages') accepted").get(JSON.stringify(row.argv)) as {accepted:number};expect(Boolean(request)).toBe(Boolean(oracle.accepted));expect(Boolean(request)).toBe(row.accepted);if(request)expect(validate(request)).toBe(true);}
  const argv=fixture.cases[2]!.argv,capabilities=await rootDevHubFreshCapabilitiesV1(process.cwd(),argv,{});expect(capabilities?.buildMode).toBe("release");expect(capabilities?.arguments).toEqual(["repo",...argv]);expect(capabilities?.selection).toEqual(["repo",...argv]);expect(capabilities?.launches).toEqual([["repo",...argv]]);
- expect(await rootCommandFreshCapabilitiesV1(process.cwd(),argv,{})).toEqual(capabilities);
+ expect<unknown>(await rootCommandFreshCapabilitiesV1(process.cwd(),argv,{})).toEqual(capabilities);
  await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:dev-hub",maximumElapsedMilliseconds:10000},capabilities!,Date.now()),async original=>{expect(readOwnedBuildInvocationV1(process.cwd(),original,argv).buildMode).toBe("release");expect(()=>readOwnedBuildInvocationV1(process.cwd(),original,["dev","hub"])).toThrow();});
  await expect(rootDevHubFreshCapabilitiesV1(process.cwd(),argv,{SEMIO_BUILD_MODE:"prototype"})).rejects.toThrow();
  }finally{db.close();}
@@ -55,7 +55,7 @@ test("the neutral registry locates the lazy Hub command in its physical package"
   const loaded=await loadRootCommandOwnerV1(box,"dev",["hub","optional-tail"]);
   expect(loaded.packageRoot).toBe(packageRoot);
   expect(loaded.Owner.name).toBe("TestPackageCommand");
-  expect(new loaded.Owner(packageRoot,box,{} as never).run(["one","two"])).toBe("one|two");
+  expect<unknown>(new loaded.Owner(packageRoot,box,{} as never).run(["one","two"])).toBe("one|two");
   await expect(loadRootCommandOwnerV1(box,"dev",["storybook"])).rejects.toThrow("Declared root route package owner required");
  }finally{rmSync(box,{recursive:true,force:true});}
  const coordinator=readFileSync(resolve("📜️script.ts"),"utf8");
@@ -63,7 +63,7 @@ test("the neutral registry locates the lazy Hub command in its physical package"
 });
 
 test("dispatch refuses an incorrect Original before loading the Hub owner",async()=>{
- const argv=["dev","hub"],capabilities=await rootDevHubFreshCapabilitiesV1(process.cwd(),argv,{});let loads=0;class Command extends DevScript {protected override async loadDevHubOwnerV1(){loads++;throw Error("unexpected load");}}
+ const argv=["dev","hub"],capabilities=await rootDevHubFreshCapabilitiesV1(process.cwd(),argv,{});let loads=0;class Command extends DevScript {protected override async loadDevHubOwnerV1():Promise<never>{loads++;throw Error("unexpected load");}}
  await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:hub-refusal",maximumElapsedMilliseconds:10000},{...capabilities,buildMode:"prototype"},Date.now()),async original=>{const command=new Command(process.cwd(),process.cwd(),original);await expect(command.run(["hub"])).rejects.toThrow("release");});
  expect(loads).toBe(0);
 });

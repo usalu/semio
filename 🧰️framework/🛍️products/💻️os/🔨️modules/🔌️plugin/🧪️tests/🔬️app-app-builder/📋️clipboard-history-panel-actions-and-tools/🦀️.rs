@@ -1,21 +1,20 @@
     /// 📋️ Clipboard, history panel, actions and tools: the clipboard and history panel injection, the declared action kinds, duplicates, utilities, tools, the tool run reserved actions, action arguments and window kind references.
 
     #[semio_framework_async_macros::async_test]
-    async fn build_definition_auto_injects_clipboard_actions_and_keybindings() {
+    async fn build_definition_auto_injects_clipboard_commands_and_keybindings() {
         let definition = minimal_app("clipboard-app").await.build_definition();
-        let clipboard_ids: HashSet<&str> = declared_actions(&definition).map(|c| c.id.as_str()).collect();
-        assert!(clipboard_ids.contains("copy"));
-        assert!(clipboard_ids.contains("cut"));
-        assert!(clipboard_ids.contains("paste"));
-        let copy_action = declared_actions(&definition).find(|a| a.id == "copy").expect("copy declared");
-        assert_eq!(copy_action.kind, ActionKind::Clipboard);
-        let paste_action = declared_actions(&definition).find(|a| a.id == "paste").expect("paste declared");
-        assert!(paste_action.args.iter().any(|arg| arg.id == "anchor"));
-        let copy_binding = definition.keybindings.iter().find(|binding| binding.keys == "mod+c").expect("copy keybinding auto-injected");
-        assert_eq!(copy_binding.action.action, "copy");
-        assert_eq!(copy_binding.action.controller_id, canonical_test_app_id("clipboard-app").await);
-        let paste_binding = definition.keybindings.iter().find(|binding| binding.keys == "mod+v").expect("paste keybinding auto-injected");
-        assert_eq!(paste_binding.action.action, "paste");
+        let app_id = canonical_test_app_id("clipboard-app").await;
+        for (id, keys) in [("copy", "mod+c"), ("cut", "mod+x"), ("paste", "mod+v")] {
+            let command = definition.commands.iter().find(|command| command.id == id).expect("clipboard command declared");
+            assert_eq!(command.kind, ActionKind::Clipboard);
+            assert!(!declared_actions(&definition).any(|action| action.id == id));
+            let binding = definition.keybindings.iter().find(|binding| binding.keys == keys).expect("clipboard keybinding auto-injected");
+            assert_eq!(binding.action.action, id);
+            assert_eq!(binding.action.controller_id, app_id);
+        }
+        let paste = definition.commands.iter().find(|command| command.id == "paste").expect("paste declared");
+        assert!(paste.args.iter().any(|arg| arg.id == "anchor"));
+        assert!(paste.args.iter().any(|arg| arg.id == "position"));
     }
 
     #[semio_framework_async_macros::async_test]

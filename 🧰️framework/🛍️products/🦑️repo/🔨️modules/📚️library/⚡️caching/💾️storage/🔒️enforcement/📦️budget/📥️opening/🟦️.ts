@@ -43,7 +43,7 @@ export function repositoryCachePartitionDirectoryV1(workspace:string,id:Reposito
 /** 🧭️ Gives writer planners the same actual fixed mount namespace without provisioning. */
 export function repositoryCachePartitionRootV1(workspace:string,id:RepositoryCachePartitionIdV1):string{return repositoryCachePartitionRootDataV1(workspace,id);}
 
-/** 🗃️ Names queued lease writers inside their separate physically finite backing. */
+/** 🗃️ Names queued lease writers inside their separate physically finite backing, shared machine-wide: `machinePathV1` resolves it from the live root inside a snapshot lane. */
 export function repositoryLeaseDirectoryV1(workspace:string):string{return requireMaterializedPathV1(join(repositoryCachePartitionRootV1(workspace,"leases"),"data"));}
 
 /** 📂️ Materializes only the two authored cache ancestors before the genuine fixed lease-image opener. */

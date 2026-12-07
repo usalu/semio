@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semio:framework/blob-custody/1",
+  "$defs": {
+    "address": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "lease": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "offset": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "limit": { "type": "integer", "minimum": 1, "maximum": 8192 },
+    "page": { "type": "array", "maxItems": 8192, "items": { "type": "integer", "minimum": 0, "maximum": 255 } },
+    "request": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["kind", "document", "revision", "link", "address"], "properties": { "kind": { "const": "open" }, "document": { "type": "string", "minLength": 1, "maxLength": 256 }, "revision": { "$ref": "#/$defs/address" }, "link": { "type": "string", "minLength": 1, "maxLength": 256 }, "address": { "$ref": "#/$defs/address" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "lease", "limit"], "properties": { "kind": { "const": "verify" }, "lease": { "$ref": "#/$defs/lease" }, "limit": { "$ref": "#/$defs/limit" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "lease", "offset", "limit"], "properties": { "kind": { "const": "read" }, "lease": { "$ref": "#/$defs/lease" }, "offset": { "$ref": "#/$defs/offset" }, "limit": { "$ref": "#/$defs/limit" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "lease"], "properties": { "kind": { "enum": ["close", "cancel", "commit"] }, "lease": { "$ref": "#/$defs/lease" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "capture"], "properties": { "kind": { "const": "begin-write" }, "capture": { "$ref": "#/$defs/lease" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "lease", "offset", "limit"], "properties": { "kind": { "const": "write" }, "lease": { "$ref": "#/$defs/lease" }, "offset": { "$ref": "#/$defs/offset" }, "limit": { "$ref": "#/$defs/limit" } } }
+      ]
+    },
+    "response": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["kind", "lease"], "properties": { "kind": { "const": "opened" }, "lease": { "$ref": "#/$defs/lease" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "scanned", "total"], "properties": { "kind": { "const": "pending" }, "scanned": { "$ref": "#/$defs/offset" }, "total": { "$ref": "#/$defs/offset" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "address", "length"], "properties": { "kind": { "enum": ["ready", "stored"] }, "address": { "$ref": "#/$defs/address" }, "length": { "$ref": "#/$defs/offset" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "offset", "bytes", "end"], "properties": { "kind": { "const": "page" }, "offset": { "$ref": "#/$defs/offset" }, "bytes": { "$ref": "#/$defs/page" }, "end": { "type": "boolean" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "offset"], "properties": { "kind": { "const": "accepted" }, "offset": { "$ref": "#/$defs/offset" } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind"], "properties": { "kind": { "enum": ["closed", "missing", "cancelled"] } } },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "code"], "properties": { "kind": { "const": "fault" }, "code": { "enum": ["stale-source", "stale-lease", "invalid-range", "hash-mismatch", "permission", "io", "capacity", "deadline"] } } }
+      ]
+    }
+  },
+  "oneOf": [{ "$ref": "#/$defs/request" }, { "$ref": "#/$defs/response" }]
+}

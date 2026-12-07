@@ -23,6 +23,7 @@ semio-framework-async-slots = { workspace = true }
 serde = { version = "1.0.228", features = ["derive"] }
 
 [dev-dependencies]
+semio-framework-async = { workspace = true, features = ["entrypoint"] }
 semio-framework-trace = { workspace = true }
 semio-framework-actor-retained-turn = { path = "../../../../🎟️retained-turn/📦️packages/🦀️rust" }
 semio-framework-job = { workspace = true, features = ["testkit"] }

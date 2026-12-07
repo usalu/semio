@@ -20,13 +20,13 @@ fn owner_liveness_matches_shared_scenarios() {
 #[test]
 fn extra_planning_admission_matches_scenarios() {
     let suite: Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
-    for row in suite["scenarios"].as_array().unwrap().iter().filter(|row| matches!(text(&row["id"]), "one-plan-beyond-compile-slots" | "additional-plan-still-needs-host-memory" | "aged-head-backfill-yields" | "aged-head-strict-reservation")) {
+    for row in suite["scenarios"].as_array().unwrap().iter().filter(|row| matches!(text(&row["id"]), "one-plan-beyond-compile-slots" | "additional-plan-still-needs-host-memory" | "aged-head-backfill-yields" | "aged-head-strict-reservation" | "light-backfill-beside-blocked-top-head" | "light-backfill-never-delays-head")) {
         let jobs = row["jobs"].as_array().unwrap();
         let budget = number(&row["budgetMegabytes"]);
         let mut merged = policy().clone();
         for (name, value) in row["policy"].as_object().into_iter().flatten() { merged[name.as_str()] = value.clone(); }
         let mut state = json!({"version":1,"seq":0,"virtualTime":0,"jobs":{},"ticketJob":{},"keyJob":{},"agents":{},"finished":[]});
-        let mut arrivals: BTreeSet<_> = jobs.iter().map(|job| number(&job["at"])).collect();
+        let mut arrivals: BTreeSet<_> = jobs.iter().flat_map(|job| std::iter::once(number(&job["at"])).chain(job["topAt"].as_u64())).collect();
         let mut running = std::collections::BTreeMap::new();
         let mut starts = Vec::new();
         while let Some(at) = arrivals.pop_first() {
@@ -41,6 +41,9 @@ fn extra_planning_admission_matches_scenarios() {
                     "priority":job["priority"],"depth":job["depth"],"key":job["key"],"estimate":{"class":"fixture","floorMegabytes":0,
                     "learnedPeakMegabytes":job["peakMegabytes"],"limitMegabytes":job["peakMegabytes"]}});
                 store::apply(&merged, &mut state, &json!({"type":"submitted","at":at,"jobId":id,"request":request})).unwrap();
+            }
+            for job in jobs.iter().filter(|job| job["topAt"].as_u64() == Some(at)) {
+                store::apply(&merged, &mut state, &json!({"type":"prioritized","at":at,"jobId":text(&job["ticket"]),"priority":"top"})).unwrap();
             }
             let mut events = Vec::new();
             apply(&merged, &mut state, &mut events, at, budget, 16_384, false, &|_| None, &|_| Owner::Unknown, None).unwrap();

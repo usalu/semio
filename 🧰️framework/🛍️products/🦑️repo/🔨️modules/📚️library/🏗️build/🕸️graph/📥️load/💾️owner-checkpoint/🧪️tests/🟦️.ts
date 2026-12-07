@@ -246,6 +246,18 @@ test("every completed owner is durable at once, so retries of a killed read accu
  expect(await restore(await openOwnerCheckpointV1(directory,cases.scope,cases.format,port()))).toBe(owners);
 }));
 
+test("a pack whose owners were all saved again is retired by the publication of the newer pack, so rediscovered owners never fill the quota",()=>fixture(async directory=>{
+ const plans:{paths:readonly string[];delta:number}[]=[],writer=await openOwnerCheckpointV1(directory,cases.scope,cases.format,{...port(),publish:(paths,plan:{retainedDeltaBytes:number},write)=>{plans.push({paths,delta:plan.retainedDeltaBytes});write();return true;}});
+ writer.save(suffix(0),result(0,1));writer.save(suffix(1),result(1,1));
+ expect((await readdir(directory)).sort()).toEqual(["00.pack","01.pack"]);
+ writer.save(suffix(0),result(0,2));
+ expect((await readdir(directory)).sort()).toEqual(["01.pack","02.pack"]);
+ expect(plans.at(-1)!.paths.map(path=>path.slice(path.lastIndexOf(sep)+1))).toEqual(["02.pack","02.pack.tmp","00.pack"]);
+ expect(plans.at(-1)!.delta).toBeLessThan(plans[0]!.delta);
+ const reopened=await openOwnerCheckpointV1(directory,cases.scope,cases.format,port());
+ expect(await reopened.read(suffix(0))).toEqual(result(0,2));expect(await reopened.read(suffix(1))).toEqual(result(1,1));
+}));
+
 test("a refused publish keeps the owner pending and the next completion persists both",()=>fixture(async directory=>{
  let refuse=true;
  const writer=await openOwnerCheckpointV1(directory,cases.scope,cases.format,{...port(),publish:(_paths,_plan,write)=>{if(refuse)return false;write();return true;}});

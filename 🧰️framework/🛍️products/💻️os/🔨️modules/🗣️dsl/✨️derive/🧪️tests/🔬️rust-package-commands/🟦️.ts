@@ -2,10 +2,10 @@ import { readCargoTestPolicyV1 } from "../../../../../../../🔨️modules/🏃�
 import { createIssuedResourceControlV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { resolveTestLevel } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import Ajv from "ajv";
-import { readFileSync, writeFileSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { runAdmittedCargoTestsV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
-import { mutationSchemaDocumentIndexProjection } from "../../🗂️schema-index/🟦️.ts";
+import { SCHEMA_INDEX_DIRECTORY, schemaIndexShardPlanV1 } from "../../🗂️schema-index/🟦️.ts";
 import { BundleScript } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { resolve as scriptDirectoryResolve } from "node:path";
 
@@ -48,8 +48,6 @@ export function mutationAuthorityProjection(repoRoot: string): string {
   return `${JSON.stringify(projection, null, 2)}\n`;
 }
 
-export const SCHEMA_INDEX_PATH = join(SCRIPT_DIR, "../../🗂️schema-document-index.json");
-
 /** 🔁️ Writes a generated file only when its bytes change, so an unchanged projection keeps its inode and modification time and the replica has nothing to copy; answers what it did. */
 export function writeProjectionIfChangedV1(path: string, text: string): "written" | "unchanged" {
   let committed: string | undefined;
@@ -91,19 +89,44 @@ export class ColdReferenceTestScript extends BundleScript {
   }
 }
 
-/** 🔁️ Writes the schema document index only when its bytes change, so an unrelated edit leaves every deriving crate fresh. */
+/** 🔁️ Brings the shard directory to its plan: writes only the shards whose bytes change, removes every shard no root owns and prunes emptied directories, so a schema edit rewrites one shard and an unrelated edit rewrites none. */
+export function applySchemaIndexShardsV1(repoRoot: string): { readonly written: number; readonly unchanged: number; readonly removed: number } {
+  const { shards, staleRemovals } = schemaIndexShardPlanV1(repoRoot);
+  let written = 0;
+  for (const shard of shards) {
+    const path = join(repoRoot, shard.path);
+    mkdirSync(dirname(path), { recursive: true });
+    if (writeProjectionIfChangedV1(path, shard.text) === "written") written += 1;
+  }
+  const base = join(repoRoot, SCHEMA_INDEX_DIRECTORY);
+  for (const stale of staleRemovals) {
+    rmSync(join(repoRoot, stale), { force: true });
+    for (let directory = dirname(join(repoRoot, stale)); directory !== base && directory.startsWith(base) && readdirSync(directory).length === 0; directory = dirname(directory)) rmdirSync(directory);
+  }
+  return { written, unchanged: shards.length - written, removed: staleRemovals.length };
+}
+
+/** ✅️ The shard paths that are missing, differ from their projection or are owned by no root; empty exactly when every shard is fresh. */
+export function staleSchemaIndexShardsV1(repoRoot: string): string[] {
+  const { shards, staleRemovals } = schemaIndexShardPlanV1(repoRoot);
+  const outdated = shards.filter((shard) => !existsSync(join(repoRoot, shard.path)) || readFileSync(join(repoRoot, shard.path), "utf8") !== shard.text).map((shard) => shard.path);
+  return [...outdated, ...staleRemovals].sort();
+}
+
+/** 🔁️ Writes the schema document index shards, each only when its bytes change, so an unrelated edit leaves every deriving crate fresh. */
 export class GenerateSchemaIndexScript extends BundleScript {
   async run(): Promise<void> {
-    console.log(`schema-document-index: ${writeProjectionIfChangedV1(SCHEMA_INDEX_PATH, mutationSchemaDocumentIndexProjection(this.repoRoot))}`);
+    const { written, unchanged, removed } = applySchemaIndexShardsV1(this.repoRoot);
+    console.log(`schema-document-index: ${written} written, ${unchanged} unchanged, ${removed} removed`);
   }
 }
 
-/** 👁️ Prints the generator-contract preview of the schema document index. */
+/** 👁️ Prints the generator-contract preview of the schema document index shards. */
 export class PreviewSchemaIndexScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
     if (segments[0] !== "preview") throw new Error("unknown schema-index subcommand");
-    const path = relative(this.repoRoot, SCHEMA_INDEX_PATH).split(sep).join("/").normalize("NFC");
-    const nodes = [{ bytesBase64: Buffer.from(mutationSchemaDocumentIndexProjection(this.repoRoot)).toString("base64"), mode: 0o644, nodeKind: "file", path }];
-    process.stdout.write(`${JSON.stringify({ contractId: "mutation-schema-document-index", nodes, schemaVersion: 1, staleRemovals: [] })}\n`);
+    const { shards, staleRemovals } = schemaIndexShardPlanV1(this.repoRoot);
+    const nodes = shards.map((shard) => ({ bytesBase64: Buffer.from(shard.text).toString("base64"), mode: 0o644, nodeKind: "file", path: shard.path }));
+    process.stdout.write(`${JSON.stringify({ contractId: "mutation-schema-document-index", nodes, schemaVersion: 1, staleRemovals })}\n`);
   }
 }

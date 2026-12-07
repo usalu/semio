@@ -1,5 +1,8 @@
 /** ⛓️ Laws of the keyboard dispatch chain: eight rapid presses run strictly one after another in press order, and a failing press does not stop the chain. */
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createKeyChainV1 } from "../🟦️.ts";
 
 describe("key chain", () => {
@@ -22,6 +25,13 @@ describe("key chain", () => {
     const failed = chain(async () => { throw new Error("refused"); });
     await expect(failed).rejects.toThrow("refused");
     await expect(chain(async () => "next")).resolves.toBe("next");
+  });
+
+  test("every bound command and history chord dispatches through the chain, after the gesture lanes", () => {
+    const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx"), "utf8");
+    expect(source).toContain("event.preventDefault(); void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ ...binding.action }))); return;");
+    expect(source).toContain("void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ controllerId: keyApp.controllerId, action: historyVerb })));");
+    expect(source).not.toMatch(/^\s*(?:void )?onAction\(\{ controllerId: keyApp\.controllerId, action: historyVerb \}\);/m);
   });
 
   test("a press waits for its predecessor without a timeout", async () => {

@@ -1,0 +1,7 @@
+# Cargo Diagnostic Source Ownership
+
+The sealed Layout Viewer build reported the Editor diagnostic source under a false `🌎️hub/✏️s/...` path. The source really belongs to the repository-level `✏️s` tree; the previous resolver only recognized a repository span when it matched the target or sat beneath its immediate source directory.
+
+The resolver now uses the candidate file and its first path component as ownership evidence when distinguishing a repository-relative span from a nested Cargo-workspace span. Existing target and manifest evidence still takes priority, and a workspace candidate wins an otherwise ambiguous match. The owner remains identifiable when the leaf is missing but its root tree remains, so a genuine vanished-file retry is preserved. Relative paths with no owner evidence retain the existing workspace fallback.
+
+The neutral SQLite-backed cases include the exact Unicode Layout Editor span, root and workspace sources, missing files, package remapping and ambiguous candidates. The focused case passed with 21 assertions; seven existing framework-root, nested-workspace, macro and changed-or-vanished cases passed with 27 assertions. A direct check against the retained `0ef1f27f6f8c` sealed snapshot also resolved the actual reported source at the repository root. The first broader test invocation lacked `SEMIO_TEST_ARTIFACT_DIR` and failed during setup; its rerun with the ticket's generated directory passed. This change has not been exercised by a complete Layout component build.

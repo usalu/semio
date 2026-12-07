@@ -87,6 +87,11 @@ def simulate(scenario):
             elif not head["top"] and p["agingMs"]>0 and t-head["at"]>=2*p["agingMs"]:
                 newer=sum(r["reserve"] for r in run if r["started"]>=head["at"])
                 chosen=pick([j for j in elig if j is not head and fits(j) and newer+j["reserve"]+head["reserve"]<=budget],t)
+            if chosen is None and not fits(head) and p["backfillMaxRunning"]>0:
+                def light(j): return j["class"] in p["backfillClasses"] or j["reserve"]<=p["backfillMaxMegabytes"]
+                lights=[r for r in run if light(r)];held=sum(r["reserve"] for r in lights)
+                if len(lights)<p["backfillMaxRunning"]:
+                    chosen=pick([j for j in elig if j is not head and light(j) and fits(j) and held+j["reserve"]+head["reserve"]<=budget],t)
             if chosen is None: break
             runner=live(chosen)[0];chosen["status"]="running";chosen["runner"]=runner;chosen["started"]=t
             if chosen["group"] is not None and group_job.get(chosen["group"])==chosen["id"]: group_job.pop(chosen["group"])

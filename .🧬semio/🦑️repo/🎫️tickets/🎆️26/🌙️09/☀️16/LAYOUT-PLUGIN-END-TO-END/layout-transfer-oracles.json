@@ -1,0 +1,18 @@
+{
+  "expected": {
+    "frame": "frame-1",
+    "story": "Hello layout",
+    "document": "Demo",
+    "pages": 2
+  },
+  "step": "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('Layout fixture'),'2;1');\nFILE_NAME('layout.step','',(''),(''),'','','');\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN'));\nENDSEC;\nDATA;\n#1=CARTESIAN_POINT('',(0.,0.,0.));\n#2=CARTESIAN_POINT('',(1.,1.,0.));\n#3=POLYLINE('frame-1',(#1,#2));\n#4=TEXT_LITERAL_WITH_EXTENT('frame-text-1','Hello layout',#1,'left',.RIGHT.,#2);\nENDSEC;\nEND-ISO-10303-21;\n",
+  "idml": {
+    "mimetype": "application/vnd.adobe.indesign-idml-package",
+    "designmap.xml": "<Document DOMVersion=\"8.0\" Name=\"Demo\" xmlns:idPkg=\"http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging\"><idPkg:Story src=\"Stories/Story_0.xml\"/><idPkg:Spread src=\"Spreads/Spread_0.xml\"/><idPkg:Styles src=\"Resources/Styles.xml\"/><idPkg:Graphic src=\"Resources/Graphic.xml\"/></Document>",
+    "META-INF/container.xml": "<container xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\"><rootfiles><rootfile full-path=\"designmap.xml\"/></rootfiles></container>",
+    "Stories/Story_0.xml": "<idPkg:Story xmlns:idPkg=\"http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging\"><Story><Content>Hello </Content><Content>layout</Content></Story></idPkg:Story>",
+    "Spreads/Spread_0.xml": "<idPkg:Spread xmlns:idPkg=\"http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging\"><Spread><Page/><Page/></Spread></idPkg:Spread>",
+    "Resources/Styles.xml": "<idPkg:Styles xmlns:idPkg=\"http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging\"/>",
+    "Resources/Graphic.xml": "<idPkg:Graphic xmlns:idPkg=\"http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging\"/>"
+  }
+}

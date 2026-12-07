@@ -1,6 +1,7 @@
 //! 🪪️ Native ownership of the shared agent-session registry.
 
-use serde_json::{json, Value};
+pub use serde_json::Value;
+use serde_json::json;
 use std::fs::{self, DirBuilder, File, FileTimes, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -8,16 +9,17 @@ use std::sync::LazyLock;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🧬️schema/🔣️.json")).expect("agent-session schema"));
-pub(crate) type Environment<'a> = &'a dyn Fn(&str) -> Option<String>;
+pub type Environment<'a> = &'a dyn Fn(&str) -> Option<String>;
+pub type SpawnCommand = fn(&str) -> std::process::Command;
 
-pub(crate) fn policy() -> &'static Value { &SCHEMA["definitions"]["Policy"]["const"] }
+pub fn policy() -> &'static Value { &SCHEMA["definitions"]["Policy"]["const"] }
 pub fn text(value: &Value) -> &str { value.as_str().unwrap_or_default() }
 pub fn rows(value: &Value) -> &[Value] { value.as_array().map(Vec::as_slice).unwrap_or_default() }
 pub fn number(value: &Value) -> u64 { value.as_u64().unwrap_or_default() }
-pub(crate) fn milliseconds(time: SystemTime) -> u64 { time.duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64 }
+pub fn milliseconds(time: SystemTime) -> u64 { time.duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64 }
 pub fn now() -> u64 { milliseconds(SystemTime::now()) }
 
-pub(crate) fn message(language: &str, key: &str, pairs: &[(&str, &str)]) -> String {
+pub fn message(language: &str, key: &str, pairs: &[(&str, &str)]) -> String {
     let template = text(&SCHEMA["definitions"]["Messages"]["const"][language][key]);
     pairs.iter().fold(template.to_owned(), |message, (name, value)| message.replace(&format!("{{{name}}}"), value))
 }
@@ -27,7 +29,7 @@ fn digest(parts: &[&str]) -> String {
     semio_framework_hash::sha256_hex(format!("{prefix}\0{}", parts.join("\0")).as_bytes())
 }
 
-pub(crate) fn physical(path: &Path) -> PathBuf {
+pub fn physical(path: &Path) -> PathBuf {
     let path = path.canonicalize().or_else(|_| std::path::absolute(path)).unwrap_or_else(|_| path.to_owned());
     #[cfg(windows)]
     {
@@ -38,18 +40,18 @@ pub(crate) fn physical(path: &Path) -> PathBuf {
     path
 }
 
-pub(crate) fn worktree(root: &Path) -> String {
+pub fn worktree(root: &Path) -> String {
     let mut name = physical(root).to_string_lossy().replace('\\', "/");
     if cfg!(any(windows, target_os = "macos")) { name = name.to_lowercase(); }
     digest(&["worktree", &name])[..number(&policy()["store"]["worktreeCharacters"]) as usize].into()
 }
 
-pub(crate) fn registry(env: Environment<'_>) -> PathBuf {
+pub fn registry(env: Environment<'_>) -> PathBuf {
     if let Some(root) = env(text(&policy()["environment"]["registry"])).filter(|value| !value.is_empty()) { return root.into(); }
     cache(env).join(text(&policy()["store"]["folder"]))
 }
 
-pub(crate) fn cache(env: Environment<'_>) -> PathBuf {
+pub fn cache(env: Environment<'_>) -> PathBuf {
     let home = std::env::home_dir().unwrap_or_default();
     let base = if cfg!(windows) { env("LOCALAPPDATA").map_or_else(|| home.join("AppData/Local"), PathBuf::from) }
         else if cfg!(target_os = "macos") { home.join("Library/Caches") }
@@ -60,7 +62,7 @@ pub(crate) fn cache(env: Environment<'_>) -> PathBuf {
 #[path = "../🧬️record-schema/🦀️.rs"]
 mod record_schema;
 use record_schema::pattern;
-pub(crate) use record_schema::{address_parts, validates};
+pub use record_schema::{address_parts, validates};
 
 fn valid(value: &Value, rule: &Value) -> bool { validates(value, rule, &SCHEMA) }
 
@@ -70,7 +72,7 @@ pub fn read(registry: &Path, worktree: &str, id: &str) -> Option<Value> {
     (value["id"] == id && value["worktree"] == worktree && valid(&value, &SCHEMA["definitions"]["AgentSession"])).then_some(value)
 }
 
-pub(crate) fn trees(registry: &Path) -> Vec<String> {
+pub fn trees(registry: &Path) -> Vec<String> {
     fs::read_dir(registry).into_iter().flatten().filter_map(Result::ok)
         .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
         .filter_map(|entry| entry.file_name().into_string().ok())
@@ -78,7 +80,7 @@ pub(crate) fn trees(registry: &Path) -> Vec<String> {
 }
 
 /// 📊️ Visits bounded physical session publications and reports their observed activity.
-pub(crate) fn visit_capacity(registry:&Path,now:u64,maximum:usize,cancelled:&dyn Fn()->bool,
+pub fn visit_capacity(registry:&Path,now:u64,maximum:usize,cancelled:&dyn Fn()->bool,
     read:&dyn Fn(&Path)->Option<Value>,needed:&dyn Fn(&str,&str)->bool,visit:&mut dyn FnMut(&Value,&str,bool))->Option<()> {
     let mut budget=maximum;
     let idle_milliseconds=number(&policy()["liveness"]["idleSeconds"])*1000;
@@ -124,7 +126,7 @@ pub fn shares(items: &[(&str, u64)]) -> std::collections::BTreeMap<String, u64> 
 }
 
 /// 🥧️ Apportions an authored whole among weighted session or agent identifiers.
-pub(crate) fn share_amounts(items: &[(&str, u64)], whole:u64) -> std::collections::BTreeMap<String, u64> {
+pub fn share_amounts(items: &[(&str, u64)], whole:u64) -> std::collections::BTreeMap<String, u64> {
     let total: u64 = items.iter().map(|(_, weight)| weight).sum();
     if total == 0 { return Default::default(); }
     let mut ranked: Vec<_> = items.iter().map(|(id, weight)| (*id, weight * whole / total, weight * whole % total)).collect();
@@ -163,13 +165,13 @@ fn activity(registry: &Path, session: &Value, time: u64, alive: impl Fn(u64) -> 
 }
 
 #[cfg(unix)]
-pub(crate) fn alive(pid: u64) -> bool {
+pub fn alive(pid: u64) -> bool {
     unsafe extern "C" { fn kill(pid: i32, signal: i32) -> i32; }
     i32::try_from(pid).ok().filter(|pid| *pid > 0).is_some_and(|pid| unsafe { kill(pid, 0) == 0 } || io::Error::last_os_error().kind() == io::ErrorKind::PermissionDenied)
 }
 
 #[cfg(windows)]
-pub(crate) fn alive(pid: u64) -> bool {
+pub fn alive(pid: u64) -> bool {
     use std::ffi::c_void;
     #[link(name = "kernel32")]
     unsafe extern "system" {
@@ -188,7 +190,7 @@ pub(crate) fn alive(pid: u64) -> bool {
 }
 
 #[cfg(not(any(unix, windows)))]
-pub(crate) fn alive(_: u64) -> bool { false }
+pub fn alive(_: u64) -> bool { false }
 
 fn sanitize(raw: &str) -> String {
     raw.chars().take(64).map(|character| {
@@ -296,7 +298,7 @@ pub fn derive(seed: &Value) -> Result<(Value, Option<Value>), String> {
     }), anchor))
 }
 
-pub(crate) fn private_directory(path: &Path) -> io::Result<()> {
+pub fn private_directory(path: &Path) -> io::Result<()> {
     let mut builder = DirBuilder::new();
     builder.recursive(true);
     #[cfg(unix)]
@@ -426,7 +428,7 @@ pub enum Close {
     Complete { session: Value, released: usize, kept: usize, closed: bool },
 }
 
-pub(crate) fn session_id(id: &str) -> bool { pattern(id, "^[a-z][a-z0-9]{0,11}$") }
+pub fn session_id(id: &str) -> bool { pattern(id, "^[a-z][a-z0-9]{0,11}$") }
 
 pub fn token_exists(registry: &Path, session: &Value) -> bool {
     let path = registry.join(text(&session["worktree"])).join(format!("{}.token", text(&session["id"])));
@@ -463,11 +465,11 @@ pub fn close(registry: &Path, tree: &str, id: &str, time: u64, force: bool, coll
     Ok(Close::Complete { session, released, kept, closed })
 }
 
-pub(crate) fn has_client_environment(env: Environment<'_>) -> bool {
+pub fn has_client_environment(env: Environment<'_>) -> bool {
     env(text(&policy()["identity"]["agentEnvironment"])).is_some_and(|value| !value.is_empty()) || clients().iter().filter_map(|row| row["environment"].as_str()).any(|name| env(name).is_some_and(|value| !value.is_empty()))
 }
 
-pub(crate) fn client_environment(env: Environment<'_>) -> Value {
+pub fn client_environment(env: Environment<'_>) -> Value {
     let agent = text(&policy()["identity"]["agentEnvironment"]);
     let values: serde_json::Map<_, _> = clients().iter().map(|row| row["environment"].as_str()).chain([Some(agent)]).filter_map(|name| {
         let name = name?;
@@ -477,15 +479,14 @@ pub(crate) fn client_environment(env: Environment<'_>) -> Value {
 }
 
 fn managed_native_parent(path: &Path) -> bool {
-    let images: Value = serde_json::from_str(include_str!("../📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️.json")).expect("image schema");
     let backends: Value = serde_json::from_str(include_str!("../📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧬️schema/🔣️.json")).expect("backend schema");
-    let mount = text(&images["definitions"]["ImageProtocol"]["const"]["mountDirectory"]);
+    let mount = semio_framework_native_storage_contract::definitions()["ImageProtocol"]["const"]["mountDirectory"].as_str().unwrap_or_default();
     path.ancestors().any(|directory| directory.file_name().and_then(|name| name.to_str()) == Some(mount)
         && directory.parent().is_some_and(|root| rows(&backends["definitions"]["Protocol"]["const"]["backends"]).iter()
             .any(|backend| root.join(text(&backend["backingFilename"])).exists())))
 }
 
-pub(crate) fn paths(session: &Value) -> (PathBuf, PathBuf) {
+pub fn paths(session: &Value) -> (PathBuf, PathBuf) {
     let layout = &sandbox::protocol()["layout"];
     let base = physical(&std::env::temp_dir());
     let mut parent = base.join(text(&layout["parent"]));
@@ -510,18 +511,18 @@ pub(crate) fn paths(session: &Value) -> (PathBuf, PathBuf) {
 
 #[path = "🧭️ancestry/🦀️.rs"]
 mod ancestry;
-pub(crate) use ancestry::parent as parent_process_id;
-pub(crate) use ancestry::system as system_ancestry;
+pub use ancestry::parent as parent_process_id;
+pub use ancestry::system as system_ancestry;
 
 #[path = "../🧪️testing/🏖️sandbox/♻️reclaim/🦀️.rs"]
-pub(crate) mod sandbox;
+pub mod sandbox;
 
 #[path = "📊️usage/🦀️.rs"]
-pub(crate) mod usage;
+pub mod usage;
 
 #[path = "🌿️current/🦀️.rs"]
 mod current;
-pub(crate) use current::scheduled_session;
+pub use current::scheduled_session;
 
 /// 🔬️ The registry internals the companion sessions tests exercise.
 #[doc(hidden)]

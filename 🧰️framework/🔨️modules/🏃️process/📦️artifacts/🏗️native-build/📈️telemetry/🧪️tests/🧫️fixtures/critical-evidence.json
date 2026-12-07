@@ -1,0 +1,54 @@
+{
+  "units": [
+    {
+      "artifact": "/build/a/out/foo-actual",
+      "pass": "p",
+      "crate": "foo",
+      "package": "foo",
+      "startMs": 0,
+      "endMs": 10,
+      "rmetaMs": 6,
+      "dependencies": []
+    },
+    {
+      "artifact": "/build/b/out/bar-actual",
+      "pass": "p",
+      "crate": "bar",
+      "package": "bar",
+      "startMs": 12,
+      "endMs": 20,
+      "rmetaMs": null,
+      "dependencies": [
+        {
+          "artifacts": [
+            "/build/a/out/foo-alias",
+            "/build/a/out/libfoo-alias"
+          ],
+          "edge": "rmeta"
+        }
+      ]
+    }
+  ],
+  "expected": {
+    "ids": [
+      "/build/a/out/foo-actual",
+      "/build/b/out/bar-actual"
+    ],
+    "evidence": [
+      "root",
+      "owner-inferred"
+    ],
+    "coverage": {
+      "exact": 0,
+      "inferred": 1,
+      "missing": 0,
+      "missingRuns": 0
+    }
+  },
+  "oracleEdges": [
+    {
+      "producer": "/build/a/out/foo-actual",
+      "consumer": "/build/b/out/bar-actual"
+    }
+  ]
+}

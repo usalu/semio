@@ -26,6 +26,9 @@
         },
         "windowsDumpDirectory": "CrashDumps",
         "stopRequestWindowMilliseconds": 180000,
+        "killRecordDirectory": "stop-requests",
+        "killRecordSenderLimit": 3,
+        "reasonKinds": [["^cancel", "cancellation"], ["^deadline", "deadline"], ["^timeout", "timeout"], ["^SIG(INT|TERM)$", "interrupt"], ["warden", "warden-cancel"], ["lease", "lease-revoke"], ["parent|owner", "parent-exit"]],
         "wardenAlarmWindowMilliseconds": 120000
       }
     },

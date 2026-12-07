@@ -17,5 +17,42 @@
     "maximumRowsVisited": 1,
     "error": "BrokenPipe"
   },
-  "pretty": "[\n  {\n    \"command\": \"git\",\n    \"label\": \"Grüße\"\n  },\n  {\n    \"command\": \"cargo\",\n    \"label\": \"工具\"\n  },\n  {\n    \"command\": \"go\",\n    \"label\": \"🦑\"\n  }\n]\n"
+  "pretty": "[\n  {\n    \"command\": \"git\",\n    \"label\": \"Grüße\"\n  },\n  {\n    \"command\": \"cargo\",\n    \"label\": \"工具\"\n  },\n  {\n    \"command\": \"go\",\n    \"label\": \"🦑\"\n  }\n]\n",
+  "projection": {
+    "entry": {
+      "id": "build",
+      "kind": "program",
+      "summary": {
+        "de": "Größe",
+        "en": "Build"
+      },
+      "capabilities": [
+        "execute"
+      ],
+      "adapter": {
+        "kind": "external"
+      },
+      "allowedCallers": [
+        "repo"
+      ]
+    },
+    "resolution": {
+      "pin": {
+        "state": "pinned",
+        "version": "1.0"
+      },
+      "source": "declared",
+      "command": "/tools/工具",
+      "prefix": [
+        "first"
+      ],
+      "suffix": [
+        "last"
+      ],
+      "tried": [
+        "ENV",
+        "/tools/工具"
+      ]
+    }
+  }
 }

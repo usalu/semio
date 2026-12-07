@@ -220,7 +220,7 @@ impl OriginalActorGuestEntry{
  }
  pub fn terminal_is_empty(&self)->bool{self.pending_input.is_none()&&self.input_failure_identity.is_none()&&self.failure_origin.is_none()&&self.cleanup_origin.is_none()&&self.source_header.terminal_is_empty()&&self.ui_arena.terminal_is_empty()&&!self.has_close_failure()&&!self.jobs.is_registered()&&self.context.terminal_is_empty()&&self.fault.is_none()&&self.retirement.is_none()&&self.value_fault.is_none()&&self.value_retirement.is_none()&&self.publication.terminal_is_empty()&&self.value_publication.terminal_is_empty()&&!self.has_original_job_source()&&!self.has_original_job_output()&&self.jobs.output_identity().is_none()&&self.cleanup_fault.is_none()&&self.cleanup_fault_retirement.is_none()}
 }
-impl OriginalActorGuestEntry{pub fn original_loans_are_returned(&self)->bool{self.context.original_loans_are_returned()}}
+impl OriginalActorGuestEntry{pub fn original_loans_are_returned(&self)->bool{self.context.original_loans_are_returned()}pub fn original_return_pinned(&self)->bool{self.context.original_return_pinned()}}
 impl Drop for OriginalActorGuestEntry{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original guest entry reached Drop before its paid fault and context closure")}}
 
 impl Default for OriginalActorGuestEntry{fn default()->Self{Self::new()}}

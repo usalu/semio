@@ -1,0 +1,7 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db",
+  "documents": {
+    "semio.db.security.document-lane.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🔒️security/🧬️schema/document-lane.json"
+  }
+}

@@ -7,6 +7,7 @@ import {brokenCrateOfV1,type BrokenIndexV1} from "../💥️broken/🟦️.ts";
 import {storeGateV1} from "../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {limitsTextFitV1,limitsTextV1,type LimitsTextKeyV1} from "./📖️texts/🟦️.ts";
 import {lockCheckV1,type LockFindingV1} from "./🔒️lock/🟦️.ts";
+import {modulePathFindingsV1,moduleScopeV1} from "./🧭️module-paths/🟦️.ts";
 import {deriveAggregatesV1,deriveContractV1,deriveFindingsV1,type DeriveContractV1} from "./🔁️retire-cold/🟦️.ts";
 import {estimateCapacityV1,estimateUnitsV1} from "./📐️estimate/🟦️.ts";
 import {limitsCratesOfV1,limitsExcessV1,limitsMeasureCrateV1,limitsReadCrateV1,type LimitsCratePortsV1,type LimitsCrateV1,type LimitsClosureV1} from "./🦀️crates/🟦️.ts";
@@ -25,7 +26,7 @@ export type LimitsStatusV1="ok"|"near"|"over";
 /** 📋️ A measured finding: a source file against the line limit, a crate's source closure against its active line boundary, a compile unit against the memory ceiling (recorded peak) or against its predicted peak, with the share in basis points (10000 = the limit). */
 export type LimitsMeasureRowV1=Readonly<{kind:"lines"|"memory"|"estimate"|"crate"|"predict"|"source-files"|"source-bytes"|"path";subject:string;value:number;limit:number;basisPoints:number;status:LimitsStatusV1;origin?:string;atMs?:number;detail?:Readonly<Record<string,string|number>>}>;
 /** 🧯️ A typed finding that is always over: a `Cargo.lock` that does not resolve its manifest, a `#[derive(Mutations)]` type the derive refuses or that drops a hot value, or a temporary debug probe (a marker, a print macro in library code, a `debugger` statement); it names the file, the item and the facts of its message. */
-export type LimitsFindingRowV1=Readonly<{kind:"lock"|"derive"|"debug";code:string;subject:string;file:string;item:string;status:"over";detail:Readonly<Record<string,string|number>>;line?:number}>;
+export type LimitsFindingRowV1=Readonly<{kind:"lock"|"module"|"derive"|"debug";code:string;subject:string;file:string;item:string;status:"over";detail:Readonly<Record<string,string|number>>;line?:number}>;
 /** 📋️ One row of a report. */
 export type LimitsRowV1=LimitsMeasureRowV1|LimitsFindingRowV1;
 /** 🧾️ What a check found. A check of many crates is paged (`page` of `pages`, the declared number of crates per page, ordered by manifest). */
@@ -33,7 +34,7 @@ export type LimitsReportV1=Readonly<{version:1;rows:readonly LimitsRowV1[];count
 /** 📈️ The highest recorded memory peak of a compile unit (name with underscores), where it was seen and, from build telemetry, how long the unit took. */
 export type LimitsPeakV1=Readonly<{megabytes:number;origin:string;atMs:number;wallMs?:number}>;
 /** 🔌️ The seams of a check; tests replace them. `telemetry` is the folder of the unit history (default: the declared folder of the checkout), `toml` reads manifests and locks, `contract` the derive contract. */
-export type LimitsPortsV1=Readonly<{store?:string;nowMs?:number;peaks?:ReadonlyMap<string,LimitsPeakV1>;index?:BrokenIndexV1;telemetry?:string;toml?:(text:string)=>unknown;contract?:DeriveContractV1|null;debug?:boolean;pathRoot?:string;environment?:Readonly<Record<string,string|undefined>>}>;
+export type LimitsPortsV1=Readonly<{store?:string;nowMs?:number;peaks?:ReadonlyMap<string,LimitsPeakV1>;index?:BrokenIndexV1;telemetry?:string;toml?:(text:string)=>unknown;contract?:DeriveContractV1|null;debug?:boolean;pathRoot?:string;removed?:readonly string[];environment?:Readonly<Record<string,string|undefined>>}>;
 
 const rules=policy as LimitsPolicyV1;
 
@@ -116,9 +117,9 @@ export function limitsTelemetryPeaksV1(directory:string,nowMs:number,limits:Limi
 }
 
 const order=(a:LimitsRowV1,b:LimitsRowV1):number=>(a.status===b.status?0:a.status==="over"?-1:1)||rank(b)-rank(a)||(a.subject<b.subject?-1:a.subject>b.subject?1:0);
-const isFinding=(row:LimitsRowV1):row is LimitsFindingRowV1=>row.kind==="lock"||row.kind==="derive"||row.kind==="debug";
+const isFinding=(row:LimitsRowV1):row is LimitsFindingRowV1=>row.kind==="lock"||row.kind==="module"||row.kind==="derive"||row.kind==="debug";
 const rank=(row:LimitsRowV1):number=>isFinding(row)?Number.MAX_SAFE_INTEGER:row.basisPoints;
-const finding=(kind:"lock"|"derive"|"debug",row:Readonly<{code:string;file:string;item:string;detail:Readonly<Record<string,string|number>>;line?:number}>):LimitsFindingRowV1=>({kind,code:row.code,subject:row.file+" "+row.item,file:row.file,item:row.item,status:"over",detail:row.detail,...row.line===undefined?{}:{line:row.line}});
+const finding=(kind:"lock"|"module"|"derive"|"debug",row:Readonly<{code:string;file:string;item:string;detail:Readonly<Record<string,string|number>>;line?:number}>):LimitsFindingRowV1=>({kind,code:row.code,subject:row.file+" "+row.item,file:row.file,item:row.item,status:"over",detail:row.detail,...row.line===undefined?{}:{line:row.line}});
 
 /** 🔍️ Checks changed files against every limit in one pass, with typed findings: every source file at the warning share of the line limit; every compile unit that owns a changed Rust file at its warning share of the memory ceiling by recorded peak (wardens and build telemetry, never guessed); every unit holding a changed `#[derive(Mutations)]` aggregate whose predicted peak (variants times the declared cost) reaches its warning share while no peak is recorded; every temporary debug probe (the markers `[DEBUG]`, `CLOSEDIAG`, `TEMPDIAG`, `VPHASE` and `TRACE-`, `dbg!` and the print macros of library code, a `debugger` statement); every changed `Cargo.toml` the `Cargo.lock` does not resolve; every `#[derive(Mutations)]` type the derive refuses or that would silently drop a hot value. Rows are sorted over before near, findings first, then by share. */
 export function limitsCheckV1(root:string,paths:readonly string[],ports:LimitsPortsV1={},limits:LimitsPolicyV1=rules):LimitsReportV1{
@@ -195,6 +196,7 @@ function* limitsFilesCheckV1(root:string,inventory:LimitsInventoryV1,ports:Limit
  }
  const locks:readonly LockFindingV1[]=manifests.length?lockCheckV1(root,manifests,ports.toml===undefined?{}:{toml:ports.toml}):[];
  for(const one of locks)rows.push(finding("lock",one));
+ for(const one of modulePathFindingsV1(root,moduleScopeV1(root,files,ports.removed,limits),limits))rows.push(finding("module",one));
  for(const one of limitsPathRowsV1(root,named,limits,signal,limitsPathBudgetV1(ports.pathRoot??root,ports.environment)))rows.push(one);
  rows.sort(order);
  const counts={near:rows.filter(row=>row.status==="near").length,over:rows.filter(row=>row.status==="over").length};
@@ -282,6 +284,9 @@ export function limitsFormatV1(report:LimitsReportV1,language:"en"|"de",limits:L
  if(report.truncated===true)lines.push(limitsTextV1(language,"truncated"));
  return [...lines,...paged];
 }
+
+/** 🛑️ The findings a landing refuses because a build refuses them later: every module finding of the declared kinds and every lock finding of the declared codes (`consistency` of the policy); the other lock findings only warn. */
+export const limitsRefusalsV1=(report:LimitsReportV1,limits:LimitsPolicyV1=rules):readonly LimitsFindingRowV1[]=>report.rows.filter((row):row is LimitsFindingRowV1=>isFinding(row)&&row.status==="over"&&(limits.consistency.refusedKinds.includes(row.kind)||row.kind==="lock"&&limits.consistency.refusedLockCodes.includes(row.code)));
 
 /** 📈️ The folder of the build telemetry of a checkout. */
 export const limitsTelemetryDirectoryV1=(root:string,limits:LimitsPolicyV1=rules):string=>join(root,...limits.telemetry.directory);

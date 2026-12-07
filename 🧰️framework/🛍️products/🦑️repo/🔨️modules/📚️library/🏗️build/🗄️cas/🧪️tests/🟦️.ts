@@ -999,6 +999,11 @@ test("the unreferenced sweep runs while another collector holds the lock, frees 
  const {pinCasV1}=await import("../📌️pins/🟦️.ts");await pinCasV1(root,small,"keeper",[hashes[0]!],3_600_000,Date.now());
  const lock=join(root,"v1","gc.lock");writeFileSync(lock,JSON.stringify({...ownProcessIdentityV1(),atMs:Date.now()}));clock.value+=60_000;
  expect((await collectCasV1({root,policy:small,now:()=>clock.value})).status).toBe("locked");
+ let previewEntered=0;
+ const preview=await collectCasV1({root,policy:small,unreferencedOnly:true,requireLock:true,dryRun:true,now:()=>clock.value,onLockAcquired:()=>{previewEntered++;}});
+ expect(preview).toMatchObject({status:"locked",evicted:0,freedBytes:0});
+ expect(previewEntered).toBe(0);
+ expect(hashes.every(hash=>existsSync(join(root,"v1","o",hash.slice(0,2),hash.slice(2))))).toBe(true);
  const swept=await collectCasV1({root,policy:small,unreferencedOnly:true,now:()=>clock.value});
  expect(swept).toMatchObject({status:"collected",lockless:true,evicted:5});expect(existsSync(lock)).toBe(true);
  expect(existsSync(join(root,"v1","o",hashes[0]!.slice(0,2),hashes[0]!.slice(2)))).toBe(true);

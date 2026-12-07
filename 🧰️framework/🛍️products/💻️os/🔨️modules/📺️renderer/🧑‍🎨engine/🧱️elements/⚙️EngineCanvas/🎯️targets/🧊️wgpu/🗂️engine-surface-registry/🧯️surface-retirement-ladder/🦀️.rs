@@ -249,6 +249,7 @@ impl EngineSurfaceRetirement {
             || cache.brush.take().is_some()
             || Self::close_string(&mut cache.theme_json)
             || Self::close_string(&mut cache.size_key)
+            || cache.composite_viewport_report.take().is_some()
         {
             return false;
         }

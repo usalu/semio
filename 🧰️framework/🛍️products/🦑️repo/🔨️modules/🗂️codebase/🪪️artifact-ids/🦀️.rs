@@ -73,7 +73,7 @@ impl Codebase {
         let directory = self.root_dir.join(path);
         let required = REQUIRED_MARKERS.iter().any(|marker| directory.join(marker).exists())
             || std::fs::read_dir(&directory).into_iter().flatten().flatten()
-                .any(|entry| solution_file(&directory, &entry.file_name().to_string_lossy(), None));
+                .any(|entry| entry.file_name().to_str().is_some_and(|name| solution_file(&directory, name, None)));
         let kind = if required { FolderKind::Required } else { FolderKind::Organization };
         self.remember_folder_kind(path, kind, epoch);
         kind
@@ -90,18 +90,34 @@ impl Codebase {
 
     /// 🛤️ Builds the id of the folder chain leading to a directory.
     fn resolve_parent_id_from_path(&self, dir_path: &str) -> String {
-        self.memoized_id(dir_path, |memo| &mut memo.parent_ids, |path| self.compute_parent_id(path))
+        self.memoized_id(dir_path, |memo| &mut memo.parent_ids, |path, epoch| self.compute_parent_id(path, epoch))
     }
 
-    fn compute_parent_id(&self, normalized: &str) -> String {
+    fn compute_parent_id(&self, normalized: &str, epoch: u64) -> String {
         if normalized == "." || normalized.is_empty() {
             return self.bundle_id_by_path(".").unwrap_or_default();
         }
         let inventory = self.technology_inventory();
-        if let Some((bundle_root, id)) = inventory.owner_identity(normalized) {
-            if normalized == bundle_root {
-                return id.to_owned();
+        let bundle = inventory.owner_identity(normalized);
+        if let Some((_, id)) = bundle.filter(|(root, _)| *root == normalized) {
+            return id.to_owned();
+        }
+        let parent = normalized.rsplit_once('/').filter(|(prefix, _)| {
+            !normalized.starts_with('/') && !prefix.is_empty() && *prefix != "."
+                && bundle.is_none_or(|(root, _)| prefix.len() >= root.len())
+        });
+        if let Some((prefix, name)) = parent {
+            let cached = {
+                let memo = self.folder_memo.lock().expect("folder memo");
+                (memo.epoch == epoch).then(|| memo.parent_ids.get(prefix)).flatten().cloned()
+            };
+            if let Some(mut id) = cached {
+                id.push_str(&folder_kind_emoji(self.derive_folder_kind(normalized)));
+                id.push_str(&flat(name));
+                return id;
             }
+        }
+        if let Some((bundle_root, id)) = bundle {
             if let Some(relative) = normalized.strip_prefix(&format!("{bundle_root}/")) {
                 let mut parent_id = id.to_owned();
                 let mut current = bundle_root.to_owned();
@@ -125,17 +141,17 @@ impl Codebase {
 
     /// 🔨️ Builds the emoji id of a folder.
     pub fn build_folder_id(&self, path: &str) -> String {
-        self.memoized_id(path, |memo| &mut memo.ids, |path| self.compute_folder_id(path))
+        self.memoized_id(path, |memo| &mut memo.ids, |path, _| self.compute_folder_id(path))
     }
 
-    fn memoized_id(&self, path: &str, ids: fn(&mut FolderMemo) -> &mut HashMap<String, String>, compute: impl FnOnce(&str) -> String) -> String {
+    fn memoized_id(&self, path: &str, ids: fn(&mut FolderMemo) -> &mut HashMap<String, String>, compute: impl FnOnce(&str, u64) -> String) -> String {
         let path = id_path(path);
         let epoch = {
             let mut memo = self.folder_memo.lock().expect("folder memo");
             if let Some(id) = ids(&mut memo).get(path.as_ref()) { return id.clone(); }
             memo.epoch
         };
-        let id = compute(&path);
+        let id = compute(&path, epoch);
         let mut memo = self.folder_memo.lock().expect("folder memo");
         if memo.epoch == epoch { ids(&mut memo).entry(path.into_owned()).or_insert_with(|| id.clone()); }
         id

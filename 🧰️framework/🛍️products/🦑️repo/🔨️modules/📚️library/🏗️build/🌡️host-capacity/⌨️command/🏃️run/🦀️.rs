@@ -45,7 +45,7 @@ pub(crate) fn tool_admission(root:&Path,operation:&str,kind:&str,language:&str,c
     if !cfg!(any(target_os="linux",target_os="macos")) || !matches!(language,"en"|"de"){return None;}
     let env=|name:&str|std::env::var(name).ok();
     let directory=host_capacity::directory(&env)?;
-    if !LedgerTransaction::recognizes(&directory).ok()? || !policy_holds(root){return None;}
+    if !policy_holds(root){return None;}
     let protocol=&host_capacity::SCHEMA["definitions"]["Protocol"]["const"];
     let setting=|key:&str|protocol[key].as_str().and_then(&env);
     let inherited=setting("grantEnvironment").filter(|id|!id.is_empty());
@@ -67,6 +67,11 @@ pub(crate) fn tool_admission(root:&Path,operation:&str,kind:&str,language:&str,c
         }
         None=>(gate.request_policy().fixed_tool(&id,operation,kind,priority.as_deref(),total).ok()?,None),
     };
+    LedgerTransaction::initialize(&directory).ok()?;
+    if let Some(id) = &inherited {
+        let transaction = LedgerTransaction::try_acquire(&directory).ok()??;
+        if !transaction.versioned_grant(id).ok()? { return None; }
+    }
     Some(ToolAdmission{directory,gate,request,cargo_history,inherited,plan:setting("planEnvironment"),german:language=="de"})
 }
 
@@ -230,14 +235,7 @@ pub(super) fn owned(directory:&Path,prepared:&request::Prepared,gate:&GatePolicy
         previous=serde_json::json!({"host":{"atMs":measured.host["atMs"]},"swappedOutMegabytes":measured.swapped_out_megabytes});
         Some(measured)
     };
-    let mut progress=|wait:&Wait|{
-        let (en,german)=match wait {
-            Wait::FreshSample=>("fresh host measurement","aktuelle Hostmessung"),Wait::Ledger=>("capacity ledger","Kapazitätsverzeichnis"),
-            Wait::Warden=>("host recovery","Host-Freigabe"),Wait::Capacity(_)=>("host capacity","Hostkapazität"),Wait::Lane=>("execution slot","Ausführungsplatz"),
-            Wait::Loan=>("released memory","freigegebenen Speicher"),Wait::ExactReservation=>("full reservation","vollständige Reservierung"),
-        };
-        if de{eprintln!("Warte auf {german}.");}else{eprintln!("Waiting for {en}.");}
-    };
+    let mut progress=|wait:&Wait| eprintln!("{}", wait_notice(wait,de));
     let session=match &launch{Launch::Scheduled{session,..}=>Some(*session),Launch::Capture{session,..}=>*session,Launch::Tool(_)|Launch::Cargo{..}=>None};
     let mut granted=match profile::phase("capacity.native.admission",None,||{
         let ports=Ports{session,sample:&mut sample,holder:&admission::observe_holder,now:&session_store::now,
@@ -350,3 +348,35 @@ pub(super) fn dispatch(args:&[OsString])->Option<i32>{
 
 mod schedule;
 pub(super) mod unit_history;
+
+
+fn wait_notice(wait: &Wait, german: bool) -> String {
+    let words = match wait {
+        Wait::FreshSample => ("fresh host measurement", "aktuelle Hostmessung"),
+        Wait::Ledger => ("capacity ledger", "Kapazitätsverzeichnis"),
+        Wait::Warden => ("host recovery", "Host-Freigabe"),
+        Wait::Capacity(_) => ("host capacity", "Hostkapazität"),
+        Wait::Lane => ("execution slot", "Ausführungsplatz"),
+        Wait::Loan => ("released memory", "freigegebenen Speicher"),
+        Wait::ExactReservation => ("full reservation", "vollständige Reservierung"),
+    };
+    let (prefix, subject, language) = if german { ("Warte auf", words.1, "de") } else { ("Waiting for", words.0, "en") };
+    if let Wait::Capacity(reason) = wait {
+        if let Some(detail) = host_capacity::SCHEMA["definitions"]["Messages"]["const"][language]["reasons"][reason].as_str() {
+            return format!("{prefix} {subject} ({detail}).");
+        }
+    }
+    format!("{prefix} {subject}.")
+}
+
+#[cfg(test)]
+#[test]
+fn native_capacity_wait_names_the_authored_reason() {
+    let cases: Value = serde_json::from_str(include_str!("🧪️tests/wait-reasons.json")).unwrap();
+    for row in cases.as_array().unwrap() {
+        let wait = Wait::Capacity(row["reason"].as_str().unwrap().to_owned());
+        for language in ["en", "de"] {
+            assert_eq!(wait_notice(&wait, language == "de"), row[language]);
+        }
+    }
+}

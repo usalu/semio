@@ -1,0 +1,22 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/os/dev/activation/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/dev/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/dev/contribution/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧩️contribution/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/dev/distribution/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/dev/local-hub/provider/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚀️local-hub/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/dev/playground-session/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🎮️playground-session/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/dev/verification/publication/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔎️verification/🧾️publication/🧬️schema/🔣️.json",
+    "https://semio.tech/os/dev/distribution/browser-components/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🔌️components/🧬️schema/🔣️.json",
+    "https://semio.tech/os/dev/distribution/build-inputs/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/⚙️inputs/🧬️schema/🔣️.json",
+    "semio.os.dev.serve-instance.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🧬️schema/🔣️.json",
+    "semio.os.dev.testing.journeys.receipts.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧾️receipts/🧬️schema/🔣️.json",
+    "semio.os.dev.testing.journeys.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧬️schema/🔣️.json",
+    "semio.os.dev.testing.label-catalogues.v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🏷️catalogues/🧬️schema/🔣️.json",
+    "semio.os.prepared-renderer-engine/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/📸️prepared/🧬️schema/🔣️.json",
+    "semio:renderer-parity:complete-evidence:v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/⚖️parity/🧬️schema/✅️verdict/🔣️.json",
+    "urn:semio:os:channel-version-contributions:v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔖️channel-version/📣️contributions/🧬️schema/🔣️.json"
+  }
+}

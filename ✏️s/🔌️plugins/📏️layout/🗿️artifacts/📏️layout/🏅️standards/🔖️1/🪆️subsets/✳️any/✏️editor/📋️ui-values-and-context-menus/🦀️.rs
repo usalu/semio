@@ -52,10 +52,6 @@ fn layout_link_referencing_frame_ids(doc: &LayoutSnapshot, link_id: &str) -> Vec
         .collect()
 }
 
-fn layout_authoring_surface(surface: Option<&ContextMenuSurfaceTarget>) -> bool {
-    surface.map_or(true, |target| target.surface_id != LAYOUT_PLAY_SURFACE_PREVIEW)
-}
-
 fn layout_context_menu_item(id: &str, label: &str, icon: &str, action: &str, args: Option<DslValue>, destructive: bool, disabled: bool) -> ContextMenuItemSpec {
     ContextMenuItemSpec {
         id: id.into(),
@@ -67,6 +63,15 @@ fn layout_context_menu_item(id: &str, label: &str, icon: &str, action: &str, arg
         disabled: disabled.then_some(true),
         ..Default::default()
     }
+}
+
+pub(super) fn layout_page_target_window(view: &semio_plugin::ViewModel) -> Option<&str> {
+    let windows = || view.window_instances.iter().filter(|window| matches!(window.window_kind_id.as_str(), LAYOUT_PLAY_WINDOW_BLUEPRINT | preview::LAYOUT_PLAY_WINDOW_PREVIEW));
+    windows().find(|window| Some(window.id.as_str()) == view.focused_window_id.as_deref())
+        .or_else(|| windows().find(|window| Some(window.id.as_str()) == view.window_id.as_deref()))
+        .or_else(|| windows().find(|window| window.window_kind_id == LAYOUT_PLAY_WINDOW_BLUEPRINT))
+        .or_else(|| windows().next())
+        .map(|window| window.id.as_str())
 }
 
 fn layout_add_frame_items<'a>(menu: semio_plugin::Menu<'a>, labels: &'a LayoutLabels, page_id: &str, kind: &'a str) -> semio_plugin::Menu<'a> {
@@ -93,12 +98,17 @@ pub(super) fn layout_context_menu_items(
     let is_de = view_state.locale == semio_ui_locale::Locale::De;
 
     let hits = surface.map_or(&[][..], |target| target.hits.as_slice());
-    let authoring = layout_authoring_surface(surface);
-    let preview = surface.is_some_and(|target| target.surface_id == LAYOUT_PLAY_SURFACE_PREVIEW);
+    let preview_canvas = surface.is_some_and(|target| target.surface_id == LAYOUT_PLAY_SURFACE_PREVIEW)
+        || (surface.is_none_or(|target| target.kind == "canvas2d")
+            && view_state.active_window_kind_id.as_deref() == Some(preview::LAYOUT_PLAY_WINDOW_PREVIEW));
+    if preview_canvas {
+        return Vec::new();
+    }
 
     if let Some(hit) = hits.first().filter(|hit| hit.id.starts_with("layout-document.page.")) {
         if let Some(page_id) = hit.id.strip_prefix("layout-document.page.") {
-            return Menu::of(registry, view_state).item(layout_context_menu_item("set-active-page", labels.active_page.as_str(), "file", "setActivePage", Some(semio_framework::dsl_value!({ "pageId": page_id })), false, false)).build();
+            let Some(window_id) = layout_page_target_window(view_state) else { return Vec::new() };
+            return Menu::of(registry, view_state).item(layout_context_menu_item("set-active-page", labels.active_page.as_str(), "file", "setActivePage", Some(semio_framework::dsl_value!({ "pageId": page_id, "windowId": window_id })), false, false)).build();
         }
     }
 
@@ -121,7 +131,7 @@ pub(super) fn layout_context_menu_items(
     }
 
     if let Some(hit) = hits.first().filter(|hit| hit.id.starts_with("layout-preflight.")) {
-        if let Some(issue) = layout_preflight_issue_for_row(doc, labels, &hit.id) {
+        if let (Some(issue), Some(window_id)) = (layout_preflight_issue_for_row(doc, labels, &hit.id), layout_page_target_window(view_state)) {
             let issue_value = semio_framework::dsl_value!({
                 "severity": issue.severity,
                 "code": issue.code,
@@ -129,7 +139,7 @@ pub(super) fn layout_context_menu_items(
                 "objectId": issue.object_id,
                 "pageId": issue.page_id,
             });
-            return Menu::of(registry, view_state).item(layout_context_menu_item("focus-preflight-issue", labels.preflight.as_str(), "alert-triangle", "focusPreflightIssue", Some(semio_framework::dsl_value!({ "issue": issue_value })), false, false)).build();
+            return Menu::of(registry, view_state).item(layout_context_menu_item("focus-preflight-issue", labels.preflight.as_str(), "alert-triangle", "focusPreflightIssue", Some(semio_framework::dsl_value!({ "windowId": window_id, "issue": issue_value })), false, false)).build();
         }
     }
 
@@ -137,9 +147,6 @@ pub(super) fn layout_context_menu_items(
     let element_hit = hits.iter().find(|hit| hit.domain == LAYOUT_GRANULARITY_ELEMENT);
 
     if selected.is_empty() {
-        if preview {
-            return Menu::of(registry, view_state).action("selectAll").build();
-        }
         let mut menu = Menu::of(registry, view_state);
         if let Some(hit) = element_hit {
             menu = menu.item(layout_context_menu_item(
@@ -153,7 +160,7 @@ pub(super) fn layout_context_menu_items(
             ));
         }
         menu = menu.group("create", |group| layout_add_frame_items(layout_add_frame_items(layout_add_frame_items(group, labels, active_page_id, "rect"), labels, active_page_id, "text"), labels, active_page_id, "image"));
-        return menu.action("addPage").action("selectAll").action("paste").destructive("clearSelection").disabled_because(&semio_plugin::nothing_selected()).build();
+        return menu.command("addPage").action("selectAll").command("paste").destructive("clearSelection").disabled_because(&semio_plugin::nothing_selected()).build();
     }
 
     let phrase = selection_count_phrase(view_state.locale, &[(selected.len(), SelectionKind::Frame)]).unwrap_or_default();
@@ -174,18 +181,16 @@ pub(super) fn layout_context_menu_items(
             menu = layout_add_frame_items(menu.group("create", |group| group), labels, active_page_id, kind);
         }
     }
-    menu = menu.action("copy").action("cut").action("paste");
-    if authoring {
-        menu = menu.item(layout_context_menu_item(
-            "delete-selection",
-            &format!("{} ({phrase})", if is_de { "Löschen" } else { "Delete" }),
-            "trash",
-            "deleteSelection",
-            None,
-            true,
-            false,
-        ));
-    }
+    menu = menu.command("copy").command("cut").command("paste");
+    menu = menu.item(layout_context_menu_item(
+        "delete-selection",
+        &format!("{} ({phrase})", if is_de { "Löschen" } else { "Delete" }),
+        "trash",
+        "deleteSelection",
+        None,
+        true,
+        false,
+    ));
     menu.destructive("clearSelection").build()
 }
 //#endregion 🔖️ContextMenu

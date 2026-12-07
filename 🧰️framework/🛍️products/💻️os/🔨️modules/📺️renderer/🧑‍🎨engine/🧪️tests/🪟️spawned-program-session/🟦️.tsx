@@ -9,9 +9,10 @@
  *
  * The canvas half is driven against the REAL `Mode` renderer, not an oracle of it: the pruning that
  * emptied the shell is `resolveModeLayout` → `reconcileWindows` inside that component. */
-import { cleanup, render } from "@semio-tech/ui-react/test";
+import { cleanup, render, fireEvent } from "@semio-tech/ui-react/test";
 import { Mode, type ModeWindowDescriptor } from "@semio-tech/ui-react";
-import { type WindowLayoutNode, collectWindowIds } from "@semio-tech/ui-layout";
+import { type WindowLayoutDropZone, type WindowLayoutNode, collectWindowIds } from "@semio-tech/ui-layout";
+import { createNamedLayout } from "@semio-tech/framework";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Ajv from "ajv";
 import { manifestUtilitiesInitialFixture as initialUtilityCases, manifestViewContextSchema as viewContextSchema } from "@semio-tech/framework-manifest/testing/fixtures";
@@ -64,10 +65,73 @@ import declaredInstancesFixture from "../../🧱️elements/🏛️ShellHost/�
 import contributionsReceiverFixture from "../../🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/🧩️contributions-receiver.json";
 import { resolveAppSurfaceSessionFactory } from "../../🧱️elements/🪪️WasmSessionLoader/🟦️.tsx";
 import { type AppSurfaceSessionFactory } from "@semio-tech/framework/canvas/react-renderer";
+import { useApplyNamedLayoutState } from "../../🧱️elements/🏛️ShellHost/📐️layout-hotkeys/🔸️apply-named-layout/🟦️.ts";
+import { useHandleTemplateDropState } from "../../🧱️elements/🏛️ShellHost/📐️layout-hotkeys/🟠️handle-template-drop/🟦️.ts";
+import { SpawnedWorkspaceStoreV1 } from "../../🧱️elements/🏛️ShellHost/🪟️spawned-program/🗂️workspace/🟦️.ts";
+import workspaceFixture from "../../🧱️elements/🏛️ShellHost/🪟️spawned-program/🗂️workspace/🧪️tests/🔣️.json";
 
 afterEach(cleanup);
 beforeEach(() => vi.stubGlobal("ResizeObserver", class { observe(): void {} unobserve(): void {} disconnect(): void {} }));
 afterEach(() => vi.unstubAllGlobals());
+
+it("keeps a mounted Display template drop with its exact spawned workbook owner", () => {
+  const first = { ...workspaceFixture.binding, label: "First", breadcrumb: [] };
+  const second = { ...first, id: "spawned-2", instanceId: 4, label: "Second" };
+  const store = new SpawnedWorkspaceStoreV1();
+  const layout = workspaceFixture.layout as WindowLayoutNode;
+  if (layout.kind === "window") throw new Error("Expected a layout with both worksheet windows.");
+  const firstBefore = store.seed(first, { kind: "ephemeral", slotId: "first" }, layout, workspaceFixture.kinds, "edit");
+  const secondBefore = store.seed(second, { kind: "ephemeral", slotId: "second" }, layout, workspaceFixture.kinds, "edit");
+  const panel = (activeSpawnedId: string) => JSON.stringify(buildSpacePanelState([first, second], "display", activeSpawnedId));
+  const live = { pluginId: "shell", instanceId: 0, app: { id: "home" }, viewState: { panelJson: panel(first.id) } };
+  const namedLayout = createNamedLayout("original", "Original", { root: layout }, "builtin");
+  const focusedApp = {
+    id: first.appId,
+    windowKinds: workspaceFixture.kinds.map(kind => ({ ...kind, label: kind.id, iconId: "app-window" })),
+    namedLayouts: [namedLayout],
+  };
+  const refreshUi = vi.fn(), dispatch = vi.fn(), reportRefreshFault = vi.fn(), applyNamedLayout = vi.fn();
+  const retireWindow = vi.fn(), writeUtilityRegister = vi.fn();
+  const core = {
+    session: live, sessionRef: { current: live }, hostMode: true,
+    focusedProgram: focusedProgramV1({ pluginId: live.pluginId, appId: live.app.id, instanceId: live.instanceId }, first),
+    focusedApp, activeSpawnedEntry: first, spawnedWorkspacesRef: { current: store },
+    extraWindowCounterRef: { current: 0 }, extraWindowInstancesRef: { current: [] },
+    appLabelsOverlay: EMPTY_APP_LABELS_OVERLAY, uiTerminology: "native", uiLocale: "en",
+    dispatch, refreshUi, reportRefreshFault, noteShellCommand: vi.fn(), uiNamedLayouts: {}, shellLayout: null,
+    commitUiPreferenceRef: { current: vi.fn() }, world3dWindowViewRegistry: { retireWindow }, writeUtilityRegister,
+  };
+  let hook!: ReturnType<typeof useHandleTemplateDropState>;
+  function Mounted() {
+    hook = useHandleTemplateDropState(core as unknown as Parameters<typeof useHandleTemplateDropState>[0], applyNamedLayout);
+    return null;
+  }
+  render(<Mounted />);
+  const ownerKey = hook.displayHost.windowTemplateOwnerKey!;
+  const target = workspaceFixture.templateDrop.target as WindowLayoutDropZone;
+  hook.handleTemplateDrop({ windowKindId: "table", ownerKey: "other" }, target);
+  live.viewState.panelJson = panel(second.id);
+  hook.handleTemplateDrop({ windowKindId: "table", ownerKey }, target);
+  expect(store.read(first)).toBe(firstBefore);
+  expect(store.read(second)).toBe(secondBefore);
+  expect(dispatch).not.toHaveBeenCalled();
+  expect(refreshUi).not.toHaveBeenCalled();
+  live.viewState.panelJson = panel(first.id);
+  hook.handleTemplateDrop({ windowKindId: "table", ownerKey }, target);
+  expect(reportRefreshFault).not.toHaveBeenCalled();
+  expect(store.read(first)?.windows.map(window => window.id)).toContain(workspaceFixture.templateDrop.addedId);
+  expect(store.read(second)).toBe(secondBefore);
+  expect(core.extraWindowCounterRef.current).toBe(0);
+  expect(refreshUi).not.toHaveBeenCalled();
+  hook.displayHost.applyNamedLayout(namedLayout.id);
+  const retiredId = spawnedWindowInstanceIdV1(first.id, workspaceFixture.templateDrop.addedId);
+  expect(retireWindow).toHaveBeenCalledExactlyOnceWith(retiredId);
+  expect(writeUtilityRegister).toHaveBeenCalledExactlyOnceWith(retiredId, null, null);
+  expect(store.read(first)?.windows.map(window => window.id)).toEqual(workspaceFixture.expected);
+  expect(store.read(second)).toBe(secondBefore);
+  expect(applyNamedLayout).not.toHaveBeenCalled();
+  expect(reportRefreshFault).not.toHaveBeenCalled();
+});
 
 const DRAW_KINDS = [
   { id: "draw-main", bodyKey: "draw.canvas" },
@@ -284,7 +348,7 @@ describe("🪟️ the canvas, driven against the real Mode renderer", () => {
 describe("🪟️ the ShellHost decision sites route through the focused program", () => {
   it("seeds the canvas layout on a focused-program change", () => {
     expect(shellHostSource).toContain("focusedProgramKeyV1(focusedProgram)");
-    expect(shellHostSource).toContain("spawnedLayoutRenameV1(focusedSpawnedId, focusedApp.windowKinds, frameworkLayoutDeclaredInstances(focusedApp.defaultLayout, focusedApp.windowKinds))");
+    expect(shellHostSource).toContain("spawnedGuestLayoutToShellV1(focusedSpawnedId, workspace.layout, focusedApp.windowKinds)");
   });
 
   it("offers the FOCUSED program's window kinds in Display ▸ Windows", () => {
@@ -300,8 +364,8 @@ describe("🪟️ the ShellHost decision sites route through the focused program
 
   it("routes a window's utility activation and tool arming to the program that owns that window, through one resolution", () => {
     expect(shellHostSource).toContain("const spawnedId = spawnedIdOfWindowInstanceV1(windowId, spawnedIdsRef.current);");
-    expect(shellHostSource).toContain("session: utilitySession, extraInstances: utilityExtraInstances, guestWindowId: utilityGuestWindowId } = programOfWindow(windowId);");
-    expect(shellHostSource).toContain("session: toolSession, extraInstances: toolExtraInstances, guestWindowId: toolGuestWindowId } = programOfWindow(activeWindowIdRef.current ?? \"\");");
+    expect(shellHostSource).toContain("session: utilitySession, extraInstances: utilityExtraInstances, guestWindowId: utilityGuestWindowId, spawnedWindows: utilityWindows } = target;");
+    expect(shellHostSource).toContain("session: toolSession, extraInstances: toolExtraInstances, guestWindowId: toolGuestWindowId, spawnedWindows: toolWindows } = target;");
     expect(shellHostSource).toContain("handleAction(utilitySession.instanceId");
   });
 
@@ -574,8 +638,17 @@ describe("🧩️ contributions receiver session", () => {
     });
   }
 
+  it("uses workspace mode only for the exact receiver binding", () => {
+    const receiver = cases[1]!.receiver;
+    const binding = { pluginId: receiver.pluginId, appId: receiver.app.id, instanceId: receiver.instanceId };
+    expect(contributionsReceiverSessionV1(receiver, live, { binding, activeModeId: "edit" }).viewState.activeModeId).toBe("edit");
+    for (const mismatch of [{ ...binding, pluginId: "other" }, { ...binding, appId: "other" }, { ...binding, instanceId: binding.instanceId + 1 }]) {
+      expect(contributionsReceiverSessionV1(receiver, live, { binding: mismatch, activeModeId: "edit" }).viewState.activeModeId).toBe("graph");
+    }
+  });
+
   it("the live shell dispatches an install's effects through the receiver, never a primary-derived target", () => {
-    expect(shellHostSource).toContain("const target = contributionsReceiverSessionV1(receiver, live);");
+    expect(shellHostSource).toContain("const target = contributionsReceiverSessionV1(receiver, live, workspace);");
     expect(shellHostSource).not.toContain("{ ...live, pluginId: deferredPluginId, instanceId: deferredInstanceId }");
     expect(shellHostSource).not.toMatch(/dispatchDeferredEffects[\s\S]{0,600}\.catch\(\(error\) => undefined\)/u);
   });
@@ -635,4 +708,30 @@ it("retargets a Workflow node through both roles while keeping its single docume
     });
     expect(valid(attributes)).toBe(true);
   }
+});
+
+
+it("changes the focused spawned mode from the control and keyboard without touching primary", () => {
+  const first = { ...workspaceFixture.binding, label: "First", breadcrumb: [] };
+  const second = { ...first, id: "second", instanceId: 4 };
+  const layout = workspaceFixture.layout as WindowLayoutNode;
+  if (layout.kind === "window") throw new Error("Expected a panel layout");
+  const app = { id: first.appId, defaultModeId: "view", modes: [{ id: "view" }, { id: "edit" }], windowKinds: workspaceFixture.kinds.map(kind => ({ ...kind, label: kind.id })), defaultLayout: { root: layout }, namedLayouts: [] };
+  const store = new SpawnedWorkspaceStoreV1();
+  store.seed(first, { kind: "ephemeral", slotId: first.id }, layout, app.windowKinds, "view");
+  store.seed(second, { kind: "ephemeral", slotId: second.id }, layout, app.windowKinds, "view");
+  const primary = { pluginId: "shell", instanceId: 0, app: { id: "home", modes: [{ id: "home" }] }, viewState: { activeModeId: "home", panelJson: JSON.stringify(buildSpacePanelState([first, second], "display", first.id)) } };
+  const dispatch = vi.fn(), refreshUi = vi.fn();
+  const core = { spawnedWorkspacesRef: { current: store }, world3dWindowViewRegistry: { retireWindow: vi.fn() }, writeUtilityRegister: vi.fn(), writeToolRegister: vi.fn() };
+  const props = { core, session: primary, sessionRef: { current: primary }, loadedPluginsRef: { current: [{ handle: { pluginId: first.pluginId }, manifest: { apps: [app] } }] }, focusedSpawnedId: first.id, dispatch, refreshUi, reportRefreshFault: vi.fn(), appLabelsOverlay: EMPTY_APP_LABELS_OVERLAY, uiTerminology: "native", uiLocale: "en", uiKeybindingOverrides: { "ui.shell.mode.next": "ctrl+shift+9" }, extraWindowInstancesRef: { current: [] }, extraWindowCounterRef: { current: 0 }, canGoForward: false, canGoUp: false, goForward: vi.fn(), goUp: vi.fn() };
+  function Harness() { const { applyModeChange } = useApplyNamedLayoutState(props as never); return <button onClick={() => applyModeChange("edit")}>Edit</button>; }
+  const view = render(<Harness />);
+  fireEvent.click(view.getByRole("button", { name: "Edit" }));
+  expect(store.read(first)?.activeModeId).toBe("edit");
+  expect(store.read(second)?.activeModeId).toBe("view");
+  expect(primary.viewState.activeModeId).toBe("home");
+  expect(dispatch.mock.calls.some(([event]) => event.type === "SET_SESSION")).toBe(false);
+  expect(refreshUi).not.toHaveBeenCalled();
+  fireEvent.keyDown(document, { key: "9", code: "Digit9", ctrlKey: true, shiftKey: true });
+  expect(store.read(first)?.activeModeId).toBe("view");
 });

@@ -188,10 +188,10 @@ fn supplied(issued:Option<(RetainedCloneGrant,RetainedCloneProgress)>,effect:&Re
  issued.map(|(original,progress)|if original==effect.grant(){(grant,progress)}else{(original,progress)})
 }
 
-fn close_recipient(control:&mut NativeDecodeControl<'_>,demand:RetirementDemand,grant:RetainedCloneGrant,last_work:&mut u128)->Result<RetainedCloneStep,OriginalRetirementFailure>{
+fn close_recipient(control:&mut NativeDecodeControl<'_>,demand:RetirementDemand,grant:RetainedCloneGrant,last_work:&mut u128)->Result<Option<RetainedCloneStep>,OriginalRetirementFailure>{
  match control.with_allocated_effect_reported(quoted(demand,grant),RetainedHistorySourceDecode::work_demand(grant),|control,effect|control.close_retirement_recipient(effect.grant().maximum_copy_bytes,effect)){
-  Ok(Some((poll,spent)))=>{let step=polled(poll,last_work);*last_work=spent;step},
-  Ok(None)=>Ok(RetainedCloneStep::Progress(Default::default())),
+  Ok(Some((poll,spent)))=>{let idle=poll.work()==0&&match &poll{RetainedWorkPoll::Pending{..}=>true,RetainedWorkPoll::Complete(turn)=>matches!(&turn.result,Ok(RetainedCloneStep::Progress(progress)) if *progress==RetainedCloneProgress::default())};let step=polled(poll,last_work);*last_work=spent;if idle{Ok(None)}else{step.map(Some)}},
+  Ok(None)=>Ok(None),
   Err(error)=>Err(OriginalRetirementFailure::from_work_refusal(error)),
  }
 }
@@ -418,8 +418,9 @@ impl RetainedHistoryDecode {
         let (result, issued) = with_control(&mut self.receipt, &mut self.recipient, &mut self.allocation, self.maximum, turn, grant, false, work, &mut self.last_native_work, |control| {
             if control.has_retirement_pending_close()||finish_storage {
                 let raw = close_recipient(control,demand,grant,last_work);
+                if matches!(raw, Ok(None)) { *block = "close-blocked"; return (Ok(RetainedHistorySourceStep::Blocked), None); }
                 let progress = match &raw {
-                    Ok(step) => step.progress(),
+                    Ok(step) => step.as_ref().map_or_else(Default::default, |step| step.progress()),
                     Err(error) => error.retained_progress(),
                 };
                 return (raw.map(|_| RetainedHistorySourceStep::Progress).map_err(RetainedHistoryOpMetaFault::from), Some((grant, progress)));
@@ -469,6 +470,7 @@ impl RetainedHistoryDecode {
                 Err(error) => (Err(error.into()), None),
             }
         })?;
+        if self.last_block == "close-blocked" { self.last_quote = Some((demand, grant)); }
         let step = match result {
             Ok(step) => step,
             Err(RetainedHistoryOpMetaFault::Value(primary)) => {
@@ -486,10 +488,10 @@ impl RetainedHistoryDecode {
         if self.fault.is_some() {
             return Ok(RetainedHistorySourceStep::Fault);
         }
-        if self.admitted && self.decoder.is_none() && self.recipient.terminal_is_empty() && issued.is_none() {
+        if self.admitted && self.decoder.is_none() && self.recipient.terminal_is_empty() {
             self.receipt.take();
             self.closed = true;
-            self.issued = Some((grant, RetainedCloneProgress { copied_items: 1, ..Default::default() }));
+            self.issued = Some((grant, progress.checked_add(RetainedCloneProgress { copied_items: 1, ..Default::default() })?));
             return Ok(RetainedHistorySourceStep::Ready);
         }
         Ok(if progress.copied_items > 0 || step == RetainedHistorySourceStep::Closed { RetainedHistorySourceStep::Progress } else { step })
@@ -587,7 +589,7 @@ impl RetainedHistoryDecode {
             return Ok(RetainedCloneStep::Progress(progress));
         }
         if !self.recipient.terminal_is_empty() {
-            let raw = with_control(&mut self.receipt, &mut self.recipient, &mut self.allocation, self.maximum, turn, grant, true, work, &mut self.last_native_work, |control| close_recipient(control,demand,grant,last_work))?;
+            let raw = with_control(&mut self.receipt, &mut self.recipient, &mut self.allocation, self.maximum, turn, grant, true, work, &mut self.last_native_work, |control| close_recipient(control,demand,grant,last_work).map(|step| step.unwrap_or(RetainedCloneStep::Progress(Default::default()))))?;
             let progress=raw.as_ref().map(|step|step.progress()).unwrap_or_else(|error|error.retained_progress());self.issued=Some((grant,progress));return raw.map_err(Into::into);
         }
         let paid = with_control(&mut self.receipt, &mut self.recipient, &mut self.allocation, self.maximum, turn, grant, true, work, &mut self.last_native_work, |control| funded(control, demand, grant, last_work, |_, _, last_work| { *last_work=1; }))?;

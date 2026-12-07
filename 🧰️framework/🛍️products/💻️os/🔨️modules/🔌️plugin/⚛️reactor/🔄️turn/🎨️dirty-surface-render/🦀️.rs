@@ -59,12 +59,14 @@ pub(super) async fn render_dirty_surfaces<PA: PluginApp>(runtime: &PluginRuntime
                 Ok(Some(presence)) => {
                     let unbuilt = semio_plugin_window_kits_rich::tree_kit::take_arena_unbuilt_rows();
                     ARENA_STARVED.with(|starved| starved.borrow_mut().note(instance, surface_key.as_str(), unbuilt));
+                    let turn_us = cx.now_us().map_or(0, |now_us| cx.deadline_us().saturating_sub(now_us));
                     for update in presence {
+                        let ttl_ms = semio_framework_trace::turn_scaled_ttl_ms(u64::from(update.ttl_ms), turn_us);
                         PRESENCE.with(|hub| {
                             let mut hub = hub.borrow_mut();
-                            hub.record_own(update.surface.clone(), update.node_key.clone(), update.own, update.ttl_ms);
+                            hub.record_own(update.surface.clone(), update.node_key.clone(), update.own, ttl_ms);
                             for peer in update.peers {
-                                hub.record_peer(update.surface.clone(), update.node_key.clone(), peer, update.ttl_ms, now_ms);
+                                hub.record_peer(update.surface.clone(), update.node_key.clone(), peer, ttl_ms, now_ms);
                             }
                         });
                     }

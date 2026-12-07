@@ -17,10 +17,10 @@ const policy=readHostCapacityPolicyV1((buildPolicy as unknown as {hostCapacity:u
 const request=(id:string,megabytes:number)=>({id,operation:"run",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1});
 
 const play=(row:Case)=>{
- const grants=(row.grants??fixture.grants) as number[][],ledger:HostGrantV1[]=grants.map(([reserved,observed],at)=>({id:`grant${at}xxxxxxxx`,operation:"run",jobs:1,cpu:1,reservedMegabytes:reserved!,admittedAtMs:now-fixture.grantAgeSeconds*1000,observedMegabytes:observed!,pid:1,bootAtMs:0}));
+ const grants=(row.grants??fixture.grants) as number[][],ledger:HostGrantV1[]=grants.map(([reserved,observed],at)=>({id:`grant${at}xxxxxxxx`,operation:"run",jobs:1,cpu:1,reservedMegabytes:reserved!,admittedAtMs:now-fixture.grantAgeSeconds*1000,observedMegabytes:observed!,pid:1,startMs:1,bootAtMs:0}));
  const host:HostSampleV1=withUnmanagedHostV1({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.availableMegabytes??fixture.availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:0,openFiles:1000,openFilesMaximum:245760,attachedImages:0},ledger);
  const stream=row.stream??fixture.stream,arrived=now-row.headWaitedSeconds*1000;
- const queue:HostWaiterV1[]=[{request:request("head",row.headMegabytes??fixture.headMegabytes),arrivedAtMs:arrived,pid:1},...stream.map((megabytes,at)=>({request:request(`later${at}xxxxxx`,megabytes),arrivedAtMs:arrived+at+1,pid:1}))];
+ const queue:HostWaiterV1[]=[{request:request("head",row.headMegabytes??fixture.headMegabytes),arrivedAtMs:arrived,pid:1,startMs:1},...stream.map((megabytes,at)=>({request:request(`later${at}xxxxxx`,megabytes),arrivedAtMs:arrived+at+1,pid:1,startMs:1}))];
  const admitted=evaluateHostCapacityV1(policy,host,ledger,queue,now).decisions.filter(decision=>decision.verdict==="admit").map(decision=>decision.id);
  return {ahead:stream.flatMap((_,at)=>admitted.includes(`later${at}xxxxxx`)?[at]:[]),head:admitted.includes("head")};
 };
@@ -30,8 +30,8 @@ test("the requests that run ahead of the head, and the head itself, equal the in
 });
 
 test("the reservation of a head ends at the starved bound of the policy, never for a policy without one",()=>{
- expect(hostReservationEndMillisecondsV1(policy)).toBe(policy.wait.starvedMilliseconds);
- expect(hostReservationEndMillisecondsV1(policy,true)).toBe(policy.wait.farHeadMilliseconds);
+ expect(hostReservationEndMillisecondsV1(policy)).toBe(policy.wait.starvedMilliseconds!);
+ expect(hostReservationEndMillisecondsV1(policy,true)).toBe(policy.wait.farHeadMilliseconds!);
  const without={...policy,wait:{...policy.wait,starvedMilliseconds:undefined}};
  expect(hostReservationEndMillisecondsV1(without as never)).toBe(Infinity);
 });

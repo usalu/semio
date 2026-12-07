@@ -5,7 +5,8 @@ import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{brotliCompressSync}from"node:zlib";
 import{createHash}from"node:crypto";
-import{closureLeafPresentV1,closureMissingErrorV1,closureMissingLineV1,closureOwnersV1,closureReferencesOfTextV1,closuresOfFragmentsV1,obtainClosureLeafV1,purgeClosureReferencesV1,readClosureLeafV1,settleClosureLeafV1}from"../🟨️.mjs";
+import{testPythonV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+import{closureLeafPresentV1,closureMissingErrorV1,closureMissingLineV1,closureMissingSetErrorV1,mergeMissingClosuresV1,readClosureLeafOfPassV1,closureOwnersV1,closureReferencesOfTextV1,closuresOfFragmentsV1,obtainClosureLeafV1,purgeClosureReferencesV1,readClosureLeafV1,settleClosureLeafV1}from"../🟨️.mjs";
 
 const KEY="b".repeat(64),OTHER="c".repeat(64);
 const put=(file:string,text:string)=>writeFileSync(file,brotliCompressSync(Buffer.from(text)));
@@ -100,4 +101,41 @@ test("an absent leaf is settled in the request: refetched when the fleet has it,
  expect(purged).toEqual([LEAF]);
  expect(await settleClosureLeafV1({key:LEAF,namespace:NS,projects,obtain:async()=>"missing",purge:async key=>{purged.push(key);},heavy:names=>names.includes("c"),say})).toBe("asked of the fleet");
  expect(lines).toEqual(["refetched","re-derived","asked of the fleet"].map(outcome=>"[graph] closure-missing "+LEAF+" named by 3 projects: "+outcome));
+});
+
+const one0=(rows:Parameters<typeof closureMissingSetErrorV1>[0])=>closureMissingSetErrorV1(rows);
+const mergedByPython=(rows:unknown,maximum:number)=>JSON.parse(Bun.spawnSync([testPythonV1()!,"-I","-c","import json,sys\nrows,maximum=json.load(sys.stdin)\nout={}\nfor r in rows:\n k=(r['namespace'],r['key'])\n if k not in out and len(out)>=maximum: continue\n out.setdefault(k,set()).update(r.get('projects',[]))\nprint(json.dumps([{'namespace':n,'key':k,'projects':sorted(p)} for (n,k),p in out.items()]))"],{stdin:Buffer.from(JSON.stringify([rows,maximum]))}).stdout.toString());
+
+test("every absent leaf of one pass is one typed failure: one row per leaf with the projects united, the first leaf as the singular tags, the policy bound as the cap, equal to the Python merge",()=>{
+ const rows=[{namespace:"build-input-closures",key:KEY,projects:["p2","p1"]},{namespace:"build-lock-closures",key:KEY,projects:["c"]},{namespace:"build-input-closures",key:OTHER,projects:[]},{namespace:"build-input-closures",key:KEY,projects:["p3","p1"]}];
+ expect(mergeMissingClosuresV1(rows)).toEqual(mergedByPython(rows,4096));
+ const failure=closureMissingSetErrorV1(rows,Error("cause"),{en:"Repair with fresh.",de:"Mit fresh reparieren."});
+ expect(failure.code).toBe("closure-missing");expect(failure.missingClosures).toEqual(mergedByPython(rows,4096));
+ expect([failure.missingClosure,failure.missingNamespace,failure.missingProjects]).toEqual([KEY,"build-input-closures",["p1","p2","p3"]]);
+ expect(failure.message).toBe("closure-missing:"+KEY+" build-input-closures leaf is not on this machine (and 2 more)");expect(failure.texts).toEqual({en:"Repair with fresh.",de:"Mit fresh reparieren."});expect(one0(rows).texts).toBeUndefined();
+ expect((failure.cause as Error).message).toBe("cause");
+ const one=closureMissingErrorV1({namespace:"build-lock-closures",key:OTHER,projects:["z"]});
+ expect(one.missingClosures).toEqual([{namespace:"build-lock-closures",key:OTHER,projects:["z"]}]);expect(one.message).toBe("closure-missing:"+OTHER+" build-lock-closures leaf is not on this machine");
+ const many=Array.from({length:4100},(_,at)=>({namespace:"build-input-closures",key:at.toString(16).padStart(64,"0"),projects:["p"+at]}));
+ expect(mergeMissingClosuresV1(many)).toEqual(mergedByPython(many,4096));expect(mergeMissingClosuresV1(many).length).toBe(4096);
+ expect(()=>closureMissingSetErrorV1([])).toThrow("At least one missing closure leaf");
+});
+
+test("a pass over many leaves notes each absent one and reads on, stops at any other failure, and ends with one typed failure of every absent leaf equal to the files the Python walk finds absent",async()=>{
+ const base=mkdtempSync(join(realpathSync(tmpdir()),"closure-pass-"));
+ try{
+  mkdirSync(join(base,NS),{recursive:true});
+  const keys=Array.from({length:8},(_,at)=>sha("leaf"+at)),present=new Set([0,2,3,6]);
+  for(const at of present)writeFileSync(join(base,NS,keys[at]+".json"),"x");
+  const read=(key:string)=>()=>{const path=join(base,NS,key+".json");if(!existsSync(path))throw Object.assign(Error("ENOENT: no such file"),{code:"ENOENT"});return readFileSync(path,"utf8");};
+  const absent:{namespace:string;key:string;projects:readonly string[]}[]=[],seen:(string|undefined)[]=[];
+  for(const[at,key]of keys.entries())seen.push(await readClosureLeafOfPassV1({absent,namespace:NS,key,read:read(key),projects:["p"+at]}));
+  const oracle=JSON.parse(Bun.spawnSync([testPythonV1()!,"-I","-c","import json,os,sys\nbase,keys=json.loads(sys.stdin.read())\nprint(json.dumps([[k,not os.path.exists(os.path.join(base,'build-input-closures',k+'.json'))] for k in keys]))"],{stdin:Buffer.from(JSON.stringify([base,keys]))}).stdout.toString()) as [string,boolean][];
+  expect(absent.map(row=>row.key)).toEqual(oracle.filter(([,gone])=>gone).map(([key])=>key));
+  expect(seen.map(value=>value===undefined)).toEqual(oracle.map(([,gone])=>gone));
+  const failure=closureMissingSetErrorV1(absent);
+  expect(failure.missingClosures.map(row=>[row.key,row.projects])).toEqual([[keys[1],["p1"]],[keys[4],["p4"]],[keys[5],["p5"]],[keys[7],["p7"]]]);
+  await expect(readClosureLeafOfPassV1({absent,namespace:NS,key:keys[0]!,read:()=>{throw Object.assign(Error("EACCES"),{code:"EACCES"});}})).rejects.toThrow("EACCES");
+  expect(absent.length).toBe(4);
+ }finally{rmSync(base,{recursive:true,force:true});}
 });

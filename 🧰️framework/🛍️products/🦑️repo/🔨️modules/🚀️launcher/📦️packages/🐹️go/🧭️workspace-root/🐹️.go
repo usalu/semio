@@ -56,7 +56,52 @@ var invocationRoot string
 // 📍️SelectedRoot returns the explicit repository selected during process startup.
 func SelectedRoot() string { return invocationRoot }
 
+// 🧭️invocationPrefixWidth reads one leading `--repo` or `--lang` option and tells whether it selects the repository.
+func invocationPrefixWidth(args []string) (repository bool, width int) {
+	if len(args) == 0 {
+		return false, 0
+	}
+	switch first := args[0]; {
+	case (first == "--repo" || first == "--lang") && len(args) >= 2:
+		return first == "--repo", 2
+	case strings.HasPrefix(first, "--repo="):
+		return true, 1
+	case strings.HasPrefix(first, "--lang="):
+		return false, 1
+	}
+	return false, 0
+}
+
+// 🧭️orderInvocationRootPrefix places the repository selector first and keeps the language prefix and the command tail, as the native entrypoint does (shared fixture `repo-prefix.json`).
+func orderInvocationRootPrefix(args []string) ([]string, error) {
+	index, selectedAt, selectedWidth, selected := 0, 0, 0, false
+	for {
+		repository, width := invocationPrefixWidth(args[index:])
+		if width == 0 {
+			break
+		}
+		if repository {
+			if selected {
+				return nil, errors.New("--repo specified twice / --repo zweimal angegeben")
+			}
+			selected, selectedAt, selectedWidth = true, index, width
+		}
+		index += width
+	}
+	if !selected || selectedAt == 0 {
+		return args, nil
+	}
+	ordered := append([]string{}, args...)
+	copy(ordered, args[selectedAt:selectedAt+selectedWidth])
+	copy(ordered[selectedWidth:], args[:selectedAt])
+	return ordered, nil
+}
+
 func invocationRootPrefix(args []string) (string, []string, error) {
+	args, err := orderInvocationRootPrefix(args)
+	if err != nil {
+		return "", nil, err
+	}
 	if len(args) == 0 {
 		return "", args, nil
 	}

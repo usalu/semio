@@ -1,0 +1,7 @@
+[
+  {"name":"complete","kinds":["prepared","prepared","prepared","prepared"],"ingress":true,"status":"advisory","build":[]},
+  {"name":"missing and stale","kinds":["prepared","unstaged","stale","prepared"],"ingress":true,"status":"advisory","build":["sourcing-module-beams","sourcing-module-slabs"]},
+  {"name":"main stale","kinds":["stale","prepared","prepared","prepared"],"ingress":true,"status":"blocked"},
+  {"name":"ingress mismatch","kinds":["prepared","prepared","prepared","prepared"],"ingress":false,"status":"blocked"},
+  {"name":"incomplete uncertain","kinds":["prepared","incomplete","prepared","prepared"],"ingress":true,"status":"blocked"}
+]

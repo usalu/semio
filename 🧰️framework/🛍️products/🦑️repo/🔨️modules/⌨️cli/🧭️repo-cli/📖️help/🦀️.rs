@@ -13,7 +13,37 @@ use layout::*;
 
 include!(concat!(env!("OUT_DIR"), "/build-help.rs"));
 static HELP_INDEX: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/build-help-index.json"))).expect("compiled help index"));
+static LANGUAGES: LazyLock<Vec<Value>> = LazyLock::new(|| serde_json::from_str(HELP_LANGUAGES).expect("compiled help languages"));
 static DOOR_POLICY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(DOOR).expect("build door policy"));
+
+/// 📖️ Serves ordinary workspace help from the registry compiled into this frontend.
+pub(super) fn workspace_help(root: &std::path::Path, args: &[String], launcher: &Value, env: super::version::Environment<'_>) -> Option<i32> {
+    use super::script_runtime::namespace::bounded_file;
+    const ROUTER: &[u8] = include_bytes!("../../../../../../../📜️script.ts");
+    const REGISTRY: &[u8] = include_bytes!("../../../📚️library/🎛️commands/🗂️registry/🔣️.json");
+    const REGISTRY_PATH: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🗂️registry/🔣️.json";
+    let command = args.first()?;
+    if !args.iter().take_while(|word| word.as_str() != "--").any(|word| matches!(word.as_str(), "-h" | "--help")) { return None; }
+    let workspace = &launcher["implementation"]["entries"]["workspace"];
+    if workspace["script"] != "📜️script.ts" || !workspace["prefix"].as_array().is_some_and(Vec::is_empty) { return None; }
+    let page = if command == "repo" {
+        let nested = &args[1..];
+        let (operands, language, globals) = build_options(nested, &env)?;
+        if operands.is_empty() && globals { std::borrow::Cow::Owned(render_root(language)) }
+        else { std::borrow::Cow::Owned(render_requested_help(nested, &env)?) }
+    } else {
+        let language = requested_language(args, env, super::version::system_languages)?;
+        std::borrow::Cow::Borrowed(super::entrypoint::workspace_help_page(command, language)?)
+    };
+    let root = root.to_owned();
+    let matched = semio_framework_store_gate::read_bounded(move || {
+        let matches = |path: std::path::PathBuf, expected: &[u8]| bounded_file(&path, expected.len() as u64).as_deref() == Some(expected);
+        matches(root.join("📜️script.ts"), ROUTER) && matches(root.join(REGISTRY_PATH), REGISTRY)
+    });
+    if matched != Some(true) { return None; }
+    semio_framework_repo_profile::mark("cli.native.served", Some("workspace-help"));
+    Some(print_help(&page))
+}
 
 fn render_operation(operation: &Value, subcommand: Option<&Value>, language: &str) -> String {
     let label = |key: &str| string(&HELP_INDEX["labels"][key][language]);
@@ -70,12 +100,12 @@ static LANGUAGE_PROTOCOL: LazyLock<Value> = LazyLock::new(|| {
 });
 
 fn requested_language(args: &[String], env: super::version::Environment<'_>, system: impl FnOnce() -> Vec<String>) -> Option<&'static str> {
-    super::version::language(&LANGUAGE_PROTOCOL, rows(&HELP_INDEX["languages"]), args, env, system).ok()
+    super::version::language(&LANGUAGE_PROTOCOL, &LANGUAGES, args, env, system).ok()
 }
 
 pub(super) fn domain_language(explicit: Option<&str>) -> Result<&'static str, String> {
     let args: Vec<_> = explicit.map(|value| format!("--lang={value}")).into_iter().collect();
-    super::version::language(&LANGUAGE_PROTOCOL, rows(&HELP_INDEX["languages"]), &args, &|name| std::env::var(name).ok(), super::version::system_languages)
+    super::version::language(&LANGUAGE_PROTOCOL, &LANGUAGES, &args, &|name| std::env::var(name).ok(), super::version::system_languages)
 }
 
 pub(super) fn domain_help(parsed: &semio_framework_repo_cli_command_framework::Parsed<'_>) -> Result<String, String> {
@@ -117,22 +147,9 @@ fn build_syntax_refusal(args: &[String], registry: &Value, env: &dyn Fn(&str) ->
     Some((super::language::expand(message, &[("command", command), ("known", &choices.join(", ")), (value_key, value)]), code))
 }
 
-fn native_summaries(messages: &Value, language: &str) -> Vec<(String,String)> {
-    let mut commands = super::command_tree::summaries(language);
-    for key in ["helpDashboard", "helpOsMcp"] {
-        let (name, description) = string(&messages[key][language]).split_once("   ").expect("launcher help row");
-        commands.push((name.into(), description.trim_start().into()));
-    }
-    commands
-}
-
-/// 📋️ Every first word the unknown-command refusal lists as known.
-pub(super) fn known_command_words(language: &str) -> Vec<String> {
-    let registry:Value=serde_json::from_str(LAUNCHER).expect("launcher registry");
-    let native=native_summaries(&registry["messages"],language);
-    rows(&HELP_INDEX["operations"]).iter().map(string)
-        .chain(native.iter().filter_map(|(usage,_)|usage.split_ascii_whitespace().next()))
-        .collect::<std::collections::BTreeSet<_>>().into_iter().map(str::to_owned).collect()
+/// 📋️ Lists public command names in the order used by the localized refusal.
+pub(super) fn known_command_words(language: &str) -> &'static str {
+    root_appendix(language).1
 }
 
 pub(super) fn unknown_domain_command(parsed: &semio_framework_repo_cli_command_framework::Parsed<'_>, word: &str, language: &str) -> String {
@@ -143,21 +160,19 @@ pub(super) fn unknown_domain_command(parsed: &semio_framework_repo_cli_command_f
         return super::language::expand(string(&DOOR_POLICY["texts"]["unknownSubcommand"][language]),
             &[("subcommand",word),("command",&parent),("known",&known)]);
     }
-    let known=known_command_words(language).join(", ");
-    super::language::expand(string(&DOOR_POLICY["texts"]["unknownCommand"][language]), &[("command",word),("known",&known)])
+    let known=known_command_words(language);
+    super::language::expand(string(&DOOR_POLICY["texts"]["unknownCommand"][language]), &[("command",word),("known",known)])
 }
 
 fn render_native_root(language: &str) -> String {
-    let registry: Value = serde_json::from_str(LAUNCHER).expect("launcher registry");
-    let messages = &registry["messages"];
-    let mut lines = vec![render_root(language), String::new(), string(&messages["helpNative"][language]).into()];
-    table(&mut lines, native_summaries(messages,language), usize::MAX);
-    lines.join("\n")
+    let mut page = render_root(language);
+    page.push_str("\n\n");
+    page.push_str(root_appendix(language).0);
+    page
 }
 
 fn build_options<'a>(args: &'a [String], env: &dyn Fn(&str) -> Option<String>) -> Option<(Vec<&'a str>, &'static str, bool)> {
     let mut head = args.iter().map(String::as_str).take_while(|arg| *arg != "--").peekable();
-    let flags = rows(&HELP_INDEX["flags"]);
     let mut positional = Vec::new();
     let mut tool = env("SEMIO_BUILD_TOOL");
     let mut workers = env("SEMIO_BUILD_WORKERS");
@@ -168,18 +183,17 @@ fn build_options<'a>(args: &'a [String], env: &dyn Fn(&str) -> Option<String>) -
             continue;
         }
         let (name, value) = argument.split_once('=').map_or((argument, None), |(name, value)| (name, Some(value)));
-        let flag = flags.iter().filter(|flag| flag["name"] == name || rows(&flag["aliases"]).iter().any(|alias| alias == name))
-            .max_by_key(|flag| flag["value"] == "required");
-        root_options &= flag.is_some_and(|flag| flag.get("operations").is_none());
-        let Some(flag) = flag.filter(|flag| flag["value"] == "required") else { continue };
+        let flag = help_flag(name);
+        root_options &= flag.is_some_and(|(_, _, global)| global);
+        let Some((canonical, true, _)) = flag else { continue };
         let value = value.or_else(|| head.next_if(|next| !next.starts_with('-')));
-        match string(&flag["name"]) {
+        match canonical {
             "--tool" => tool = Some(value?.into()),
             "--workers" => workers = Some(value?.into()),
             _ => {}
         }
     }
-    if tool.as_deref().is_some_and(|value| !string(&HELP_INDEX["alternatives"]).split('|').any(|allowed| value == allowed))
+    if tool.as_deref().is_some_and(|value| !HELP_BACKENDS.split('|').any(|allowed| value == allowed))
         || workers.as_deref().is_some_and(|value| !matches!(value, "" | "on" | "off")) {
         return None;
     }
@@ -189,7 +203,13 @@ fn build_options<'a>(args: &'a [String], env: &dyn Fn(&str) -> Option<String>) -
 
 fn render_requested_help(args: &[String], env: impl Fn(&str) -> Option<String>) -> Option<String> {
     let head = args.iter().map(String::as_str).take_while(|arg| *arg != "--");
-    if !args.is_empty() && !head.clone().any(|arg| matches!(arg, "--help" | "-h")) {
+    let implicit_root = match args {
+        [] => true,
+        [flag] => flag.strip_prefix("--lang=").is_some_and(|value| !value.is_empty()),
+        [flag, language] => flag == "--lang" && !language.is_empty() && !language.starts_with('-'),
+        _ => false,
+    };
+    if !implicit_root && !head.clone().any(|arg| matches!(arg, "--help" | "-h")) {
         return None;
     }
     let (positional, language, root_options) = build_options(args, &env)?;
@@ -210,11 +230,15 @@ fn render_requested_help(args: &[String], env: impl Fn(&str) -> Option<String>) 
 /// 🚪️ Prints catalogue help in process when the build request and its locale can be resolved locally.
 pub fn show_fast_help(args: &[String]) -> Option<i32> {
     let help = render_requested_help(args, |name| std::env::var(name).ok())?;
-    Some(match writeln!(io::stdout().lock(), "{help}") {
+    Some(print_help(&help))
+}
+
+fn print_help(help: &str) -> i32 {
+    match writeln!(io::stdout().lock(), "{help}") {
         Ok(()) => 0,
         Err(error) if error.kind() == io::ErrorKind::BrokenPipe => 0,
         Err(error) => { eprintln!("{error}"); 1 }
-    })
+    }
 }
 
 #[cfg(test)]
@@ -241,9 +265,30 @@ mod tests {
     }
 
     #[test]
+    fn flag_dispatch_matches_authored_catalogue() {
+        let flags = rows(&HELP_INDEX["flags"]);
+        for flag in flags {
+            for spelling in std::iter::once(string(&flag["name"])).chain(rows(&flag["aliases"]).iter().map(string)) {
+                let chosen = flags.iter()
+                    .filter(|item| item["name"] == spelling || rows(&item["aliases"]).iter().any(|alias| alias == spelling))
+                    .max_by_key(|item| item["value"] == "required").unwrap();
+                assert_eq!(help_flag(spelling), Some((string(&chosen["name"]), chosen["value"] == "required", chosen.get("operations").is_none())));
+            }
+        }
+        assert_eq!(help_flag("--missing-flag"), None);
+    }
+
+    #[test]
     fn published_root_commands_match_the_executable_tree_in_order() {
         let commands = super::super::root_command().children.into_iter().map(|command| (command.use_line, command.short)).collect::<Vec<_>>();
         assert_eq!(super::super::command_tree::summaries("en"), commands);
+        for language in ["en", "de"] {
+            let appendix = root_appendix(language).0;
+            for ((usage, summary), line) in super::super::command_tree::summaries(language).iter().zip(appendix.lines().skip(1)) {
+                assert_eq!(line.trim_start().strip_prefix(usage).unwrap().trim_start(), summary);
+            }
+            assert_eq!(appendix.lines().count(), commands.len() + 3);
+        }
     }
 
     #[test]
@@ -294,6 +339,12 @@ mod tests {
         let env = |name: &str| (name == "LANG").then(|| "de_CH.UTF-8".into());
         let render = |args: &[&str]| render_requested_help(&args.iter().map(|arg| (*arg).into()).collect::<Vec<_>>(), env);
         assert!(render(&[]).unwrap().starts_with("repo - "));
+        let cases: Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚪️entrypoint/implicit-help.json")).unwrap();
+        for row in rows(&cases) {
+            let args = rows(&row["args"]).iter().map(string).collect::<Vec<_>>();
+            let explicit = rows(&row["explicit"]).iter().map(string).collect::<Vec<_>>();
+            assert_eq!(render(&args), Some(render(&explicit).unwrap()));
+        }
         assert!(render(&["--lang=en", "-h"]).unwrap().contains("\nUsage:\n"));
         assert_eq!(render(&["--tool", "bazel", "cache", "--workers", "on", "clear", "--help"]), render(&["cache", "clear", "-h"]));
         assert_eq!(render(&["run-many", "-t", "test", "-p", "a", "--help"]), render(&["run-many", "-h"]));

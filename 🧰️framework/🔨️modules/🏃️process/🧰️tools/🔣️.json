@@ -271,8 +271,8 @@
       "de": "{tool} fehlgeschlagen ({status})."
     },
     "execUsage": {
-      "en": "Expected repo tools exec [--cwd=<path>] [--memory=<megabytes>] <tool> -- <arguments>.",
-      "de": "Erwartet: repo tools exec [--cwd=<Pfad>] [--memory=<Megabyte>] <Werkzeug> -- <Argumente>."
+      "en": "Expected repo tools exec [--cwd=<path>] [--light] <tool> -- <arguments>.",
+      "de": "Erwartet: repo tools exec [--cwd=<Pfad>] [--light] <Werkzeug> -- <Argumente>."
     },
     "listHeader": {
       "en": "Registered tools (id, pin, state, path):",

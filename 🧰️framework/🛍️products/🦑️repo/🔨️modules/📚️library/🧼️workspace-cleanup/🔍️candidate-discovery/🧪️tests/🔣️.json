@@ -410,7 +410,7 @@
  ],
  "git": {
   "files": {
-   ".gitignore": "big.bin\nignored-dir/\nnode_modules/\n*.tmp\n",
+   ".gitignore": "big.bin\nignored-dir/\nnode_modules/\n*.tmp\n*.budget\n",
    "tracked.txt": "t",
    "big.bin": null,
    "small.tmp": "s",
@@ -421,13 +421,19 @@
    ".🧬semio/🦑️repo/🎫️tickets/26/10/21/SLUG/big.bin": null,
    ".🧬semio/🦑️repo/🎫️tickets/26/10/21/SLUG/🎫️ticket.json": "{}",
    "tickets/26/10/21/ASCII/ignored.tmp": "i",
-   "tickets/26/10/21/ASCII/readme.md": "r"
+   "tickets/26/10/21/ASCII/readme.md": "r",
+   " leading.budget": null,
+   "leading.budget": "retained",
+   "Übung.budget": null
   },
   "sizes": {
    "big.bin": 105906176,
    "ignored-dir/inner.bin": 105906176,
    "node_modules/pkg/big.bin": 105906176,
-   ".🧬semio/🦑️repo/🎫️tickets/26/10/21/SLUG/big.bin": 105906176
+   ".🧬semio/🦑️repo/🎫️tickets/26/10/21/SLUG/big.bin": 105906176,
+   " leading.budget": 105906176,
+   "tickets/26/10/21/ASCII/ignored.tmp": 105906176,
+   "Übung.budget": 105906176
   },
   "oversized": [
    {
@@ -436,28 +442,20 @@
     "bytes": 105906176
    },
    {
-    "kind": "ticket-generated",
-    "path": ".🧬semio/🦑️repo/🎫️tickets/26/10/21/SLUG/big.bin",
+    "kind": "gitignore",
+    "path": " leading.budget",
+    "bytes": 105906176
+   },
+   {
+    "kind": "gitignore",
+    "path": "Übung.budget",
     "bytes": 105906176
    }
   ],
   "ticketRoots": [
-   ".🧬semio/🦑️repo/🎫️tickets"
-  ],
-  "ignoredMap": {
-   ".🧬semio/🦑️repo/🎫️tickets/26/10/21/SLUG": [
-    ".🧬semio/🦑️repo/🎫️tickets/26/10/21/SLUG/big.bin",
-    ".🧬semio/🦑️repo/🎫️tickets/26/10/21/SLUG/ignored.tmp"
-   ]
-  },
-  "asciiRoots": [
+   ".🧬semio/🦑️repo/🎫️tickets",
    "tickets"
-  ],
-  "asciiMap": {
-   "tickets/26/10/21/ASCII": [
-    "tickets/26/10/21/ASCII/ignored.tmp"
-   ]
-  }
+  ]
  },
  "illegal": {
   "files": {

@@ -5,13 +5,23 @@
     "Policy": {
       "const": {
         "compilerPrograms": ["cargo", "rustc", "rustup", "rustdoc", "wasm-pack", "wasm-bindgen", "cc", "clang", "gcc", "g++", "swiftc", "xcodebuild", "gradle", "tsc", "esbuild", "vite", "webpack", "rollup"],
-        "scriptOnlySubcommands": ["journeys", "journeys-*"],
         "scriptClass": "phase:script",
         "scriptFloorMegabytes": 2048,
         "compileClass": "phase:compile",
         "compileFloorMegabytes": 512,
         "cargoClassPrefix": "phase:cargo:le",
-        "cargoClosureBuckets": [1, 4, 16, 64]
+        "cargoClosureBuckets": [1, 4, 16, 64],
+        "cargoLightSubcommands": ["metadata", "tree", "locate-project", "generate-lockfile", "update", "fmt", "pkgid", "verify-project", "read-manifest", "search", "version", "help"],
+        "cargoLightClass": "phase:cargo-meta",
+        "cargoLightFloorMegabytes": 512
+      }
+    },
+    "Target": {
+      "type": "object",
+      "required": ["execution"],
+      "properties": {
+        "execution": {"$ref": "#/definitions/Execution"},
+        "metadata": {"type": "object"}
       }
     },
     "Execution": {
@@ -31,7 +41,7 @@
       "required": ["name", "tasks", "expected"],
       "properties": {
         "name": {"type": "string"},
-        "tasks": {"type": "object", "additionalProperties": {"oneOf": [{"$ref": "#/definitions/Execution"}, {"type": "null"}]}},
+        "tasks": {"type": "object", "additionalProperties": {"oneOf": [{"$ref": "#/definitions/Target"}, {"type": "null"}]}},
         "expected": {"enum": ["script", "compile"]}
       }
     },
@@ -42,6 +52,16 @@
       "properties": {
         "closure": {"type": ["integer", "null"], "minimum": 1},
         "estimateClass": {"type": ["string", "null"]}
+      }
+    },
+    "SubcommandVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["arguments", "subcommand", "light"],
+      "properties": {
+        "arguments": {"type": "array", "items": {"type": "string"}},
+        "subcommand": {"type": ["string", "null"]},
+        "light": {"type": "boolean"}
       }
     },
     "CargoVector": {
@@ -61,11 +81,12 @@
     "Vectors": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["classes", "buckets", "cargo"],
+      "required": ["classes", "buckets", "cargo", "subcommands"],
       "properties": {
         "classes": {"type": "array", "items": {"$ref": "#/definitions/ClassVector"}},
         "buckets": {"type": "array", "items": {"$ref": "#/definitions/BucketVector"}},
-        "cargo": {"type": "array", "items": {"$ref": "#/definitions/CargoVector"}}
+        "cargo": {"type": "array", "items": {"$ref": "#/definitions/CargoVector"}},
+        "subcommands": {"type": "array", "items": {"$ref": "#/definitions/SubcommandVector"}}
       }
     }
   }

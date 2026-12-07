@@ -117,7 +117,7 @@ impl LayoutMediaExportJob{
     return Ok(None)
    }
    let index=match address{semio_s_artifact_layout_layout_model::DrawingSourceAddress::Document=>0,semio_s_artifact_layout_layout_model::DrawingSourceAddress::Page(0)=>1,_=>return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"layout media source differs from its captured first page").into())};
-   let parent=sources.parent.as_ref().ok_or_else(||ValueError::invariant("layout media parent absent"))?;let read=&mut sources.drawings[index];if !read.advance(parent,address,OriginalExportDrawingContext{snapshot:parent.try_borrow()?.get(),children:&sources.children,operation:semio_plugin::app::child_read::OriginalChildMemberOperation::Command(&sources.operation)},cx)?{return Ok(None)}return read.step_core(parent,address,inner,cx)
+   let parent=sources.parent.as_ref().ok_or_else(||ValueError::invariant("layout media parent absent"))?;let read=&mut sources.drawings[index];if !read.advance(parent,address,OriginalExportDrawingContext{snapshot:parent.try_borrow()?.get(),children:&sources.children,operation:&sources.operation},cx)?{return Ok(None)}return read.step_core(parent,address,inner,cx)
   }
   inner.step_with_drawing_read(cx, None)
  }
@@ -186,7 +186,7 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for LayoutMediaExportJobFactory {
 
 impl LayoutExportJobFactory {
     pub(super) fn layout_export_contract() -> ToolExecutionContract {
-        ToolExecutionContract::resumable(MAX_LAYOUT_EXPORT_COMMAND_RAW_BYTES, MAX_LAYOUT_EXPORT_DECODED_ITEMS, 1, MAX_LAYOUT_EXPORT_OUTPUT_BYTES, 2_000, 64, 1)
+        ToolExecutionContract::resumable(MAX_LAYOUT_EXPORT_COMMAND_RAW_BYTES, MAX_LAYOUT_EXPORT_DECODED_ITEMS, 2, MAX_LAYOUT_EXPORT_OUTPUT_BYTES, 2_000, 64, 1)
     }
 
     pub fn new(controller_id: &str) -> Self {

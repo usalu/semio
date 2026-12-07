@@ -58,9 +58,6 @@ async fn raster_config_operation_round_trips_and_backwards_restores_snapshot() {
 async fn raster_config_operation_op_text_round_trips_every_variant() {
     semio_os_store_test_support::assert_op_line_round_trip(&RasterConfigMutation::SetBrushSize(SetBrushSizeEdit { value: 40.0 }));
     semio_os_store_test_support::assert_op_line_round_trip(&RasterConfigMutation::SetBrushOpacity(SetBrushOpacityEdit { value: 0.5 }));
-    semio_os_store_test_support::assert_op_line_round_trip(&RasterConfigMutation::SetCompositeViewport(SetCompositeViewportEdit { viewport: Some(RasterConfigViewportSize { width: 640.0, height: 480.0 }) }));
-    semio_os_store_test_support::assert_op_line_round_trip(&RasterConfigMutation::SetCompositeViewport(SetCompositeViewportEdit { viewport: None }));
-    semio_os_store_test_support::assert_op_line_round_trip(&RasterConfigMutation::SetCamera(SetCameraEdit { camera: RasterCamera { x: 1.0, y: -2.0, zoom: 3.0 } }));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -72,7 +69,7 @@ async fn raster_config_default_matches_brush_controls() {
 
 #[semio_framework_async_macros::async_test]
 async fn raster_config_dsl_round_trips() {
-    let config = RasterConfig { brush_size: 40.0, brush_opacity: 0.5, brush_color: "#e07020".into(), brush_hardness: 0.25,paint_target:"mask".into(),mask_value:96,fill_tolerance:40,filter_kind:"gamma".into(),filter_amount:1.25,image_grid:RasterImageGrid::default(),pixel_selection:None,composite_viewport: Some(RasterConfigViewportSize { width: 640.0, height: 480.0 }), camera: RasterCamera { x: 5.0, y: -3.0, zoom: 2.0 } };
+    let config = RasterConfig { brush_size: 40.0, brush_opacity: 0.5, brush_color: "#e07020".into(), brush_hardness: 0.25,paint_target:"mask".into(),mask_value:96,fill_tolerance:40,filter_kind:"gamma".into(),filter_amount:1.25,image_grid:RasterImageGrid::default(),pixel_selection:None };
     semio_os_store_test_support::assert_dsl_round_trip(&config);
 }
 
@@ -174,7 +171,7 @@ async fn completed_selection_contract_round_trips_and_survives_style_changes(){
 #[semio_framework_async_macros::async_test]
 async fn raster_config_inverses_sum_to_the_negative_diff() {
     use protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law;
-    let base = RasterConfig { composite_viewport: Some(RasterConfigViewportSize { width: 640.0, height: 480.0 }), ..RasterConfig::default() };
+    let base = RasterConfig::default();
     for mutation in [
         RasterConfigMutation::SetBrushSize(SetBrushSizeEdit { value: 40.0 }),
         RasterConfigMutation::SetBrushOpacity(SetBrushOpacityEdit { value: 0.5 }),
@@ -183,8 +180,6 @@ async fn raster_config_inverses_sum_to_the_negative_diff() {
         RasterConfigMutation::SetPaintTarget(SetPaintTargetEdit { value: "mask".into() }),
         RasterConfigMutation::SetMaskValue(SetMaskValueEdit { value: 7 }),
         RasterConfigMutation::SetFillTolerance(SetFillToleranceEdit { value: 3 }),
-        RasterConfigMutation::SetCompositeViewport(SetCompositeViewportEdit { viewport: None }),
-        RasterConfigMutation::SetCamera(SetCameraEdit { camera: RasterCamera { x: 1.0, y: -2.0, zoom: 3.0 } }),
     ] {
         assert_mutation_inverse_sum_law(&mutation, &base).await;
     }
@@ -202,8 +197,6 @@ async fn raster_config_mutation_wire_is_identical_to_the_named_variant_shape() {
         (RasterConfigMutation::SetMaskValue(SetMaskValueEdit { value: 96 }), r#"{"SetMaskValue":{"value":96}}"#),
         (RasterConfigMutation::SetFillTolerance(SetFillToleranceEdit { value: 40 }), r#"{"SetFillTolerance":{"value":40}}"#),
         (RasterConfigMutation::SetPixelSelection(SetPixelSelectionEdit { selection: None }), r#"{"SetPixelSelection":{"selection":null}}"#),
-        (RasterConfigMutation::SetCompositeViewport(SetCompositeViewportEdit { viewport: Some(RasterConfigViewportSize { width: 640.0, height: 480.0 }) }), r#"{"SetCompositeViewport":{"viewport":{"width":640.0,"height":480.0}}}"#),
-        (RasterConfigMutation::SetCamera(SetCameraEdit { camera: RasterCamera { x: 1.0, y: -2.0, zoom: 3.0 } }), r#"{"SetCamera":{"camera":{"x":1.0,"y":-2.0,"zoom":3.0}}}"#),
     ];
     for (mutation, legacy) in rows {
         let encoded: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&mutation)).unwrap();

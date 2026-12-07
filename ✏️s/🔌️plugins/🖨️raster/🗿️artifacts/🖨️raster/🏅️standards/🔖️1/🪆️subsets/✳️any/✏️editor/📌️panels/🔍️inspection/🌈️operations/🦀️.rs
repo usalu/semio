@@ -23,6 +23,17 @@ pub(super) fn render(document: &RasterDocument, config: &RasterConfig, layer: &R
     if pixel || config.paint_target == "mask" && matches!(layer, RasterLayerNode::Group { .. }) {
         rows.push(action("fill-selection", "fillSelection", labels.fill_selection, id, editable && if config.paint_target == "mask" { masked } else { pixel }, vec![])?);
     }
+    let selection_target = if config.paint_target == "mask" { masked } else { pixel };
+    if pixel || masked {
+        for (key, method, label) in [("select-all", "all", labels.select_all), ("select-none", "none", labels.select_none), ("select-invert", "invert", labels.select_invert)] {
+            rows.push(action(key, "selectPixels", label, id, editable && selection_target, vec![("target", ui_value_text(&config.paint_target)?), ("method", ui_value_text(method)?)])?);
+        }
+    }
+    if let RasterLayerNode::Pixel { image_key, .. } = layer {
+        let expected = match image_key { Some(key) => ui_value_text(key)?, None => UiValue::Null };
+        let selected = config.pixel_selection.as_ref().is_some_and(|selection| selection.layer_id == id && selection.target == "pixels");
+        rows.push(action("mask-from-selection", "maskFromSelection", labels.mask_from_selection, id, editable && selected, vec![("expectedImageKey", expected)])?);
+    }
     if !pixel { return Ok(rows); }
     let filters = [("invert", labels.invert_pixels), ("grayscale", labels.grayscale), ("clear", labels.clear_pixels), ("flipHorizontal", labels.flip_horizontal), ("flipVertical", labels.flip_vertical), ("brightness", labels.brightness), ("contrast", labels.contrast), ("saturation", labels.saturation), ("gamma", labels.gamma), ("threshold", labels.threshold), ("posterize", labels.posterize), ("blur", labels.blur), ("sharpen", labels.sharpen)];
     for (key, filter, label) in [("invert", "invert", labels.invert_pixels), ("grayscale", "grayscale", labels.grayscale), ("clear", "clear", labels.clear_pixels), ("flip-horizontal", "flipHorizontal", labels.flip_horizontal), ("flip-vertical", "flipVertical", labels.flip_vertical)] {
@@ -31,6 +42,8 @@ pub(super) fn render(document: &RasterDocument, config: &RasterConfig, layer: &R
     for (key, operation, label) in [("rotate-clockwise", "rotateClockwise", labels.rotate_clockwise), ("rotate-counterclockwise", "rotateCounterclockwise", labels.rotate_counterclockwise)] {
         rows.push(action(key, "transformImage", label, id, enabled, vec![("operation", ui_value_text(operation)?), ("x", ui_value_number(0.0)), ("y", ui_value_number(0.0)), ("width", ui_value_number(0.0)), ("height", ui_value_number(0.0)), ("bilinear", ui_value_bool(false))])?);
     }
+    let selection = config.pixel_selection.as_ref().is_some_and(|selection| selection.layer_id == id && selection.target == "pixels" && !selection.spans.is_empty());
+    rows.push(action("crop-to-selection", "transformImage", labels.crop_to_selection, id, enabled && selection, vec![("operation", ui_value_text("cropToSelection")?), ("x", ui_value_number(0.0)), ("y", ui_value_number(0.0)), ("width", ui_value_number(0.0)), ("height", ui_value_number(0.0)), ("bilinear", ui_value_bool(false))])?);
     let (command, args) = raster_action("setFilterKind", Some(ui_value_map([])?))?;
     let mut picker = ui::select(text(&config.filter_kind)?).try_id(format!("{ROOT}.filter-kind.input")).map_err(|_| capacity())?.try_label(labels.filter.as_str()).map_err(|_| capacity())?;
     for (kind, label) in filters { picker = picker.try_item(text(kind)?, ui_label(label.as_str())?).map_err(|_| capacity())?; }
@@ -40,7 +53,7 @@ pub(super) fn render(document: &RasterDocument, config: &RasterConfig, layer: &R
         let step = if matches!(config.filter_kind.as_str(), "posterize" | "blur" | "threshold") { 1.0 } else { 0.01 };
         rows.push(control("filter-amount", labels.filter_amount, ui::input(InputKind::Number).value(text(&config.filter_amount.to_string())?).min(min).max(max).step(step).commit(text("blur")?).try_id(format!("{ROOT}.filter-amount.input")).map_err(|_| capacity())?.try_label(labels.filter_amount.as_str()).map_err(|_| capacity())?.try_on_with(Trigger::Commit, command, args.ok_or_else(capacity)?).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?)?);
     }
-    rows.push(action("apply-filter", "applyFilter", labels.apply_filter, id, enabled && crate::config::valid_filter_options(&config.filter_kind, config.filter_amount), vec![("filter", ui_value_text(&config.filter_kind)?), ("amount", ui_value_number(config.filter_amount))])?);
+    rows.push(action("apply-filter", "applyFilter", labels.apply_filter, id, enabled, vec![("filter", ui_value_text("currentFilterConfiguration")?), ("amount", ui_value_number(0.0))])?);
     let grid = &config.image_grid;
     for (field, label, value, min) in [("width", labels.pixel_width, grid.width, 1.0), ("height", labels.pixel_height, grid.height, 1.0), ("x", labels.crop_x, grid.x, 0.0), ("y", labels.crop_y, grid.y, 0.0)] {
         let (command, args) = raster_action("setImageGrid", Some(ui_value_map([("field", ui_value_text(field)?)])?))?;
@@ -51,18 +64,8 @@ pub(super) fn render(document: &RasterDocument, config: &RasterConfig, layer: &R
     let (command, args) = raster_action("setImageGrid", Some(ui_value_map([("field", ui_value_text("bilinear")?)])?))?;
     let input = ui::toggle(grid.bilinear).try_id(format!("{ROOT}.image-grid-bilinear.input")).map_err(|_| capacity())?.try_label(labels.bilinear.as_str()).map_err(|_| capacity())?.try_on_with(Trigger::Change, command, args.ok_or_else(capacity)?).map_err(|_| capacity())?.try_build().map_err(|_| capacity())?;
     rows.push(control("image-grid-bilinear", labels.bilinear, input)?);
-    let extent_valid = semio_framework_pixels::editing::validate_extent(grid.width, grid.height).is_ok();
-    let (source_width, source_height) = match layer {
-        RasterLayerNode::Pixel { image_key, width, height, .. } => {
-            let image = image_key.as_ref().and_then(|key| document.assets.get(key)).and_then(|asset| asset.local_owner::<semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageSnapshot>());
-            (image.as_ref().map(|image| image.width).or(*width).unwrap_or(512), image.map(|image| image.height).or(*height).unwrap_or(512))
-        }
-        _ => unreachable!(),
-    };
-    for (key, operation, label) in [("resize-pixels", "resize", labels.resize_pixels), ("crop-pixels", "crop", labels.crop_pixels)] {
-        let crop = operation == "crop";
-        let fits = !crop || u64::from(grid.x) + u64::from(grid.width) <= u64::from(source_width) && u64::from(grid.y) + u64::from(grid.height) <= u64::from(source_height);
-        rows.push(action(key, "transformImage", label, id, enabled && extent_valid && fits, vec![("operation", ui_value_text(operation)?), ("x", ui_value_number(if crop { grid.x } else { 0 })), ("y", ui_value_number(if crop { grid.y } else { 0 })), ("width", ui_value_number(grid.width)), ("height", ui_value_number(grid.height)), ("bilinear", ui_value_bool(!crop && grid.bilinear))])?);
+    for (key, operation, label) in [("resize-pixels", "resizeFromGrid", labels.resize_pixels), ("crop-pixels", "cropFromGrid", labels.crop_pixels)] {
+        rows.push(action(key, "transformImage", label, id, enabled, vec![("operation", ui_value_text(operation)?), ("x", ui_value_number(0.0)), ("y", ui_value_number(0.0)), ("width", ui_value_number(0.0)), ("height", ui_value_number(0.0)), ("bilinear", ui_value_bool(false))])?);
     }
     Ok(rows)
 }

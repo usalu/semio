@@ -1,0 +1,7 @@
+#!/bin/zsh
+# 🚪 repo shim for the train: the native launcher first, the bun door when the launcher refuses its workspace binding (see 🚀️launcher/README.md, bun door hand-over).
+R=/Users/ueli/Documents/semio
+if out=$(/Users/ueli/.local/bin/repo --version 2>&1) && [[ $out != *"binding required"* ]] && /Users/ueli/.local/bin/repo show projects --help >/dev/null 2>&1; then exec /Users/ueli/.local/bin/repo "$@"; fi
+B=$(ls -d $R/.cache/b/t/m/bun/*/bun(N) | head -1)
+export BUN_RUNTIME_TRANSPILER_CACHE_PATH=0
+exec "$B" "$R/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts" repo "$@"

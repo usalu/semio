@@ -1,0 +1,31 @@
+[
+  {
+    "key": "ArrowRight",
+    "repeat": false,
+    "alt": false,
+    "consumed": true,
+    "action": null
+  },
+  {
+    "key": "Enter",
+    "repeat": true,
+    "alt": false,
+    "consumed": true,
+    "action": null
+  },
+  {
+    "key": "Enter",
+    "repeat": false,
+    "alt": true,
+    "consumed": false,
+    "action": null
+  },
+  {
+    "key": "Enter",
+    "repeat": false,
+    "alt": false,
+    "consumed": true,
+    "action": "setBrushColor",
+    "value": "#000000"
+  }
+]

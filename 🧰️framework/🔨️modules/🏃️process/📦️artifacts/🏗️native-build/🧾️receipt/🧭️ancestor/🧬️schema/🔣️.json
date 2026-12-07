@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "kept"
+  ],
+  "properties": {
+    "kind": {
+      "enum": [
+        "registry",
+        "sibling",
+        "workspace"
+      ]
+    },
+    "kept": {
+      "type": "boolean"
+    }
+  }
+}

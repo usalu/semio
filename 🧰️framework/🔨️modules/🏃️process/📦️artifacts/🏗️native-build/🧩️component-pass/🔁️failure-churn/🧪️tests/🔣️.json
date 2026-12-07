@@ -72,5 +72,10 @@
     {"stderr":"error: cannot update the lock file /workspace/Cargo.lock because --locked was passed to prevent this", "replan":true},
     {"stderr":"error: no matching package named `registry-package` found", "replan":false},
     {"stderr":"error: option --unit-graph requires unstable options", "replan":false}
+  ],
+  "diagnosticRoots": [
+    {"name":"repository-relative framework span in a nested Cargo workspace","manifest":"framework/kernel/history/packages/rust/Cargo.toml","target":"framework/kernel/history/lib.rs","span":"framework/kernel/history/lib.rs","expected":"framework/kernel/history/lib.rs"},
+    {"name":"repository-relative mutation span under the crate source target","manifest":"framework/store/schema/packages/rust/Cargo.toml","target":"framework/store/schema/lib.rs","span":"framework/store/schema/mutations/commit.rs","expected":"framework/store/schema/mutations/commit.rs"},
+    {"name":"nested workspace path remains relative to Cargo","manifest":"hub/components/note/packages/rust/Cargo.toml","target":"hub/components/note/packages/rust/lib.rs","span":"components/note/packages/rust/../../lib.rs","expected":"hub/components/note/lib.rs"}
   ]
 }

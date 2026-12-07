@@ -1,0 +1,11 @@
+# Typecheck Import Index
+
+The native importer planner previously materialized every cached index row as generic JSON on load and again while scanning, including unchanged runs. It now parses the normal cache directly into typed tuples and retains those tuples until a changed index must be published. The existing per-row tolerant parser handles malformed or extended cache rows. Source scanning, timestamps, importer matching, cancellation, bounded reads, and the published cache representation remain unchanged.
+
+The language-neutral vectors in `import-index.json` passed an independent SQLite JSON1 query for both normal and partially malformed inputs. The Rust regression consumes the same vectors; the existing planner vectors also exercise cache reuse and changed source detection. Native execution and before/after measurements remain pending: host capacity reported -277 MB spare with another 2048 MB request already waiting, so no additional compiler job was started. A live one-file native dry-run completed successfully before this change; no after timing has been claimed.
+
+The exact native planner file was accepted by the Cargo test router. I tried the Linux fleet route and the normal remote-only path. The latter found 15 workers, 12 compatible and seven with sufficient reported headroom, with zero eligible for this action. The test did not execute. Local admission headroom was negative at the next sample. The remote-only attempt sealed a warm 182,168-file snapshot in 10.05 seconds. This is a separate observation and does not isolate a causal before/after speedup.
+
+The later exact local regression entered the native route under a 768 MB reservation, but spent its time in the edit-health wait, source capture and implementation admission. I cancelled it before compilation so the recovered Sourcing component could proceed. The native regression and timing remain pending.
+
+The managed retry ran the exact native test from a held snapshot and reported one passing Rust test. The internal repository stage printed completion, and the 720-second enclosing watchdog timed out without a terminal receipt. The test verdict is verified for that snapshot. End-to-end command exit and teardown latency remain unverified. [Native test lifecycle audit](native-test-lifecycle-audit.md)

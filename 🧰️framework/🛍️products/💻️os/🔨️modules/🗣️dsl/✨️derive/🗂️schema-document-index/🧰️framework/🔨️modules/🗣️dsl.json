@@ -1,0 +1,8 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/🗣️dsl",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/os/dsl/component.json": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🔣️.json",
+    "semio:framework:dsl:record:original-receiving": "🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/🧬️schema/🔣️.json"
+  }
+}

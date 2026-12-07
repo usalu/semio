@@ -21,6 +21,34 @@ fn image_key(layers:&[LayerNode],id:&str,target:PaintTarget)->Option<String>{
 }
 
 impl RasterHost {
+    /// 🎨️ Reads the selected layer's source pixel at a surface-local position.
+    pub fn sample_color_screen(&mut self, x:f64, y:f64)->Option<[u8;4]>{
+        let target=self.paint_target;
+        self.paint_target=PaintTarget::Pixels;
+        let intent=self.pixel_selection_intent(&[[x,y]]);
+        self.paint_target=target;
+        self.sample_color_intent(intent?)
+    }
+
+    /// 🎨️ Samples the selected layer at a keyboard cursor in image-pixel coordinates.
+    pub fn sample_color_local(&mut self, x:f64, y:f64)->Option<[u8;4]>{
+        let target=self.paint_target;
+        self.paint_target=PaintTarget::Pixels;
+        let intent=self.pixel_selection_intent_local(&[[x,y]]);
+        self.paint_target=target;
+        self.sample_color_intent(intent?)
+    }
+
+    fn sample_color_intent(&self,intent:RasterSelectionIntent)->Option<[u8;4]>{
+        let [x,y]=intent.points[0];
+        if x<0.0 || y<0.0 || x>=f64::from(intent.width) || y>=f64::from(intent.height){return None;}
+        let fallback=RasterHost::layer_pixel_buffer_key(&intent.layer_id);
+        let image=self.buffers.paint.get(intent.image_key.as_deref().unwrap_or(&fallback));
+        let Some(image)=image else{return intent.image_key.is_none().then_some([0,0,0,0]);};
+        let offset=((y.floor() as usize)*image.width as usize+x.floor() as usize)*4;
+        image.pixels.get(offset..offset+4)?.try_into().ok()
+    }
+
     pub fn pixel_selection_intent(&self,points:&[[f64;2]])->Option<RasterSelectionIntent>{
         if points.len()>4096{return None;}
         let id=self.selected_ids.first()?;let (world,(width,height))=gesture::target(self,&self.document.layers,id,Affine::IDENTITY,true)?;

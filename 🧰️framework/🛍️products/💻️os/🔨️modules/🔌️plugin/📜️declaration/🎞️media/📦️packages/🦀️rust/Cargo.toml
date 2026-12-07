@@ -24,6 +24,7 @@ path = "../../🦀️.rs"
 [dependencies]
 semio-framework = { workspace = true }
 semio-framework-job = { workspace = true }
+semio-framework-hash = { workspace = true }
 semio-framework-job-payload = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-framework-replication-command-ingress = { path = "../../../../../../../../🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/📦️packages/🦀️rust" }

@@ -1,0 +1,9 @@
+{
+  "platforms": ["darwin", "linux", "win32"],
+  "arrivals": [
+    {"workspace": "one", "gate": "a", "starts": true},
+    {"workspace": "one", "gate": "b", "starts": false},
+    {"workspace": "alias", "gate": "c", "starts": false},
+    {"workspace": "two", "gate": "d", "starts": true}
+  ]
+}

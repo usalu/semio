@@ -63,7 +63,7 @@ impl RendererSourceIoError{
 impl std::fmt::Debug for RendererSourceIoError{fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result{std::fmt::Display::fmt(self,f)}}
 impl std::fmt::Display for RendererSourceIoError{fn fmt(&self,f:&mut std::fmt::Formatter<'_>)->std::fmt::Result{
  if let Some(error)=self.launch.as_ref(){return std::fmt::Display::fmt(error,f)}
- if let Some(handle)=self.handle.as_ref(){if let Some(result)=with_node(handle.slot,handle.generation,|node|{
+ if let Some(handle)=self.handle.as_ref(){if let Some(result)=with_node_retry(handle.slot,handle.generation,|node|{
   if let Some((source,child))=node.request_admission.failure_view(){return write!(f,"original native path construction: source={source:?} child={child:?}")}
   if let Some(error)=node.refusals.iter().flatten().next(){return write!(f,"{error}")}
   if let Some(error)=node.caller.original_failure(){return write!(f,"{error:?}")}
@@ -85,6 +85,7 @@ fn with_node<T>(index:usize,generation:u64,visit:impl FnOnce(&mut RendererSource
  let guard=match slot.node.try_lock(){Ok(guard)=>guard,Err(_)=>{slot.state.store(LIVE,Ordering::Release);return None}};let mut checked=SlotBorrow{slot,guard:Some(guard)};
  if slot.generation.load(Ordering::Relaxed)!=generation{return None}checked.guard.as_mut().unwrap().as_mut().map(visit)
 }
+fn with_node_retry<T>(index:usize,generation:u64,mut visit:impl FnMut(&mut RendererSourceIoNode)->T)->Option<T>{for _ in 0..1_000_000{if let Some(value)=with_node(index,generation,&mut visit){return Some(value)}if !generation_live(index,generation){return None}std::thread::yield_now();}None}
 fn generation_live(index:usize,generation:u64)->bool{SLOTS.get(index).is_some_and(|slot|slot.generation.load(Ordering::Acquire)==generation&&matches!(slot.state.load(Ordering::Acquire),LIVE|CHECKED))}
 
 struct RendererSourceIoNode{
@@ -117,12 +118,11 @@ struct RendererSourceIoNode{
  root_failure:Option<OriginalActorContextError>,
  closing:bool,
  close_idle:u8,
- native_closed:bool,
  closed:bool,
  waker:Option<Waker>,
 }
 impl RendererSourceIoNode{
- fn new(caller:NativeFrameCaller,mode:RendererSourceIoMode)->Self{Self{caller,mode,request:None,request_admission:Default::default(),request_committed:false,prepare_wake:false,invocation:RendererOriginalIoNode::new(&RETURNS),invocation_committed:false,orphan:None,page:None,page_committed:false,page_requested:false,contiguous:None,contiguous_extent:None,contiguous_stage:ContiguousStage::AwaitingPage,bytes_reservation:None,bytes_identity:None,published_bytes:None,path_reservation:None,path_identity:None,published_path:None,metadata_consumed:false,ready:false,status:None,failure:None,refusals:std::array::from_fn(|_|None),root_failure:None,closing:false,close_idle:0,native_closed:false,closed:false,waker:None}}
+ fn new(caller:NativeFrameCaller,mode:RendererSourceIoMode)->Self{Self{caller,mode,request:None,request_admission:Default::default(),request_committed:false,prepare_wake:false,invocation:RendererOriginalIoNode::new(&RETURNS),invocation_committed:false,orphan:None,page:None,page_committed:false,page_requested:false,contiguous:None,contiguous_extent:None,contiguous_stage:ContiguousStage::AwaitingPage,bytes_reservation:None,bytes_identity:None,published_bytes:None,path_reservation:None,path_identity:None,published_path:None,metadata_consumed:false,ready:false,status:None,failure:None,refusals:std::array::from_fn(|_|None),root_failure:None,closing:false,close_idle:0,closed:false,waker:None}}
  fn room(&self)->bool{self.refusals.iter().any(Option::is_none)}
  fn retain(&mut self,error:ValueError){*self.refusals.iter_mut().find(|slot|slot.is_none()).expect("an original callback reserved a refusal slot")=Some(error);self.failure.get_or_insert(RendererSourceIoFailureKind::Source);}
  fn accept<T>(&mut self,result:Result<OriginalActorCall<T,OriginalActorEntryFailure>,ValueError>)->Option<T>{match result{Ok(call)=>match call.result{Ok(value)=>Some(value),Err(OriginalActorEntryFailure::Semantic)=>{self.failure.get_or_insert(RendererSourceIoFailureKind::Source);None},Err(OriginalActorEntryFailure::Authority(error))=>{self.retain(error);None}},Err(error)=>{self.retain(error);None}}}
@@ -157,7 +157,7 @@ impl RendererSourceIoNode{
   }
   let moved=before!=(self.caller.retained_spent(),self.caller.fuel_remaining(),self.frontier());
   if moved||!self.closing||self.closed{self.close_idle=0;return moved}
-  self.close_idle=self.close_idle.saturating_add(1);self.close_idle<=4
+  self.close_idle=self.close_idle.saturating_add(1);self.close_idle<=64&&!self.caller.original_return_pinned()
  }
  fn advance_invocation(&mut self)->bool{let invocation=&mut self.invocation;let call=self.caller.dispatch_step(|cx|invocation.advance(cx));match self.accept(call){Some(RendererOriginalIoStep::Complete)=>true,Some(RendererOriginalIoStep::Cancelled)=>{self.failure=Some(RendererSourceIoFailureKind::Cancelled);false},Some(RendererOriginalIoStep::Continuation)=>{self.failure=Some(RendererSourceIoFailureKind::Source);false},Some(RendererOriginalIoStep::Pending)|None=>false}}
  fn pump_directory(&mut self){
@@ -230,8 +230,6 @@ impl RendererSourceIoNode{
   if let Some(index)=self.refusals.iter().position(Option::is_some){if !self.caller.ready(){if self.refusals[index].as_ref().is_some_and(|refusal|matches!(refusal.message,std::borrow::Cow::Borrowed(_))){self.refusals[index].take();}else{return}}else{let refusal=&mut self.refusals[index];let release=match refusal.as_ref().map(|refusal|&refusal.message){Some(std::borrow::Cow::Owned(text))=>text.capacity(),_=>0};let call=self.caller.dispatch_cleanup_step(|cx|{semio_framework_job::close_original_retained_step(cx,RetirementDemand{release_bytes:release,depth:1,..Default::default()},|_|{refusal.take();semio_framework_value::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,released_bytes:release,..Default::default()})),work:1}})?;Ok(())});self.accept(call);}return}
   if self.bytes_identity.is_some_and(|identity|BYTE_RETURNS.retains_source(identity)){let call=self.caller.dispatch_cleanup_step(|cx|{BYTE_RETURNS.close_returned_step(cx)?;Ok(())});self.accept(call);return}
   if self.path_identity.is_some_and(|identity|PATH_RETURNS.retains_source(identity)){let call=self.caller.dispatch_cleanup_step(|cx|{PATH_RETURNS.close_returned_step(cx)?;Ok(())});self.accept(call);return}
-  if !self.native_closed{if !self.caller.ready(){self.native_closed=true;return}let call=self.caller.dispatch_cleanup_step(|cx|cx.original_source_parent()?.close_native_step(cx));if self.accept(call)==Some(true){self.native_closed=true}return}
-  if !self.caller.original_loans_are_returned(){return}
   match self.caller.close_step(){Ok(call)=>match call.result{Ok(RetainedCloneStep::Complete(_))if self.caller.terminal_is_empty()=>self.closed=true,Ok(_)=>{},Err(error)=>{self.root_failure=Some(error);}},Err(error)=>self.retain(error)}
  }
  fn terminal_is_empty(&self)->bool{self.closed&&self.caller.terminal_is_empty()&&self.request_admission.terminal_is_empty()&&self.request.is_none()&&self.invocation.terminal_is_empty()&&self.orphan.is_none()&&self.page.is_none()&&self.contiguous.is_none()&&self.bytes_reservation.is_none()&&self.published_bytes.is_none()&&self.path_reservation.is_none()&&self.published_path.is_none()&&self.refusals.iter().all(Option::is_none)&&self.root_failure.is_none()}

@@ -1,0 +1,26 @@
+{
+  "modes": [
+    {
+      "layout": "none",
+      "idml": "None"
+    },
+    {
+      "layout": "box",
+      "idml": "BoundingBoxTextWrap"
+    },
+    {
+      "layout": "contour",
+      "idml": "Contour"
+    }
+  ],
+  "unknownLayout": [
+    "bounds",
+    "shape",
+    ""
+  ],
+  "unknownIdml": [
+    "box",
+    "JumpObjectTextWrap",
+    ""
+  ]
+}

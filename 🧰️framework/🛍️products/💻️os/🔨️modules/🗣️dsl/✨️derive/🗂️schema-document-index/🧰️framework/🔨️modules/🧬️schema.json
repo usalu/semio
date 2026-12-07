@@ -1,0 +1,15 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/🧬️schema",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/schema/artifact-reference.json": "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/schema/artifact-reference/blob/schema.json": "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/📦️blob/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/schema/artifact-reference/child/schema.json": "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🪆️child/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/schema/artifact-reference/link/schema.json": "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🔗️link/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/schema/persistence.json": "🧰️framework/🔨️modules/🧬️schema/💾️persistence/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/schema/record.json": "🧰️framework/🔨️modules/🧬️schema/🧾️record/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/schema/schema.json": "🧰️framework/🔨️modules/🧬️schema/🔣️.json",
+    "https://schemas.semio.dev/framework/schema/source/closure": "🧰️framework/🔨️modules/🧬️schema/📄️source/🔗️closure/🔣️.json",
+    "semio:artifact-reference-typed-equality:v1": "🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference/🟰️equal/🧬️schema/🔣️.json"
+  }
+}

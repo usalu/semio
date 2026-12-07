@@ -19,7 +19,7 @@ import { invokeProgramInputV1, programInputResultV1, settledProgramOutputV1 } fr
 import { OBSERVED_INTERACTION_ACTION_IDS } from "../../../🎬️tutorial-recorder/🟦️.tsx";
 import type { ShellCoreAfterShellUriAndDocuments } from "../../../🗄️shell-uri-documents/🟦️.ts";
 import type { PluginWasmHandle } from "../../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
-import { writeSystemClipboardText } from "../../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+import { isWorkspaceClipboardAction, writeSystemClipboardText } from "../../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
 import { beginSourceRevisionWorkV1, type SourceRevisionWorkV1 } from "../../../../🛠️ShellHelpers/📝️source-revision/work.ts";
 
 /** 🪪️ Retires the active admitted hash while this exact document has source work in flight. */
@@ -130,7 +130,7 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
 }) {
   const releaseActionWork = sessionWorkRef.current.begin(targetSession.pluginId, targetSession.instanceId, "typed-operation");
   let releaseSourceWork = holdSourceRevision(core, targetSession, plugin);
-  const releaseClipboard = action.commandAddress === undefined && (action.action === "copy" || action.action === "cut")
+  const releaseClipboard = isWorkspaceClipboardAction(action, { pluginId: targetSession.pluginId, appId: targetSession.app.id }) && (action.action === "copy" || action.action === "cut")
     ? subscribeWorkspaceClipboardWrites(`${targetSession.pluginId}#${targetSession.instanceId}`, fragment => {
       if (!isCurrentEffectOwner(actionOwner)) return false;
       core.clipboardFragmentRef.current = fragment;
@@ -162,18 +162,10 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
       const ignoredRefusal = historySilentRefusalOfOutputV1(response.output);
       if (ignoredRefusal !== null) console.debug(`[os-shell] ${action.action} was ignored: ${ignoredRefusal}`);
       const needsHistoryRefresh = historyRefreshNeededV1(action.action, response.historyPatch);
-      if (!isCurrentEffectOwner(actionOwner)) {
-        const completion = await awaitOperationSettle(targetSession.instanceId, startedOperation?.operation);
-        if (needsHistoryRefresh) refreshHistorySnapshot({ pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
-        if (completion?.fault?.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) {
-          releaseSourceWork?.finish();
-          releaseSourceWork = holdSourceRevision(core, targetSession, plugin);
-          continue;
-        }
-        if (completion?.fault !== undefined) return programInputResultV1(refuse("dispatch-failed", completion.fault.fault.code, true, inputDiagnosticV1(completion.fault.fault), undefined, passiveLoadCancellation?.(completion.fault.fault.code) ? "debug" : "warning"), settledProgramOutputV1(response.output, startedOperation !== undefined, null));
-        return programInputResultV1(applied(), settledProgramOutputV1(response.output, startedOperation !== undefined, completion));
+      const ownsEffects = isCurrentEffectOwner(actionOwner);
+      if (ownsEffects) {
+        await applyHostEffects(response.requestedEffects ?? [], { ...targetSession, viewState: dispatchViewState }, resolveUiDirtyScope(response.uiScope), actionOwner);
       }
-      await applyHostEffects(response.requestedEffects ?? [], { ...targetSession, viewState: dispatchViewState }, resolveUiDirtyScope(response.uiScope), actionOwner);
       const completion = await awaitOperationSettle(targetSession.instanceId, startedOperation?.operation);
       if (needsHistoryRefresh) refreshHistorySnapshot({ pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
       if (completion?.fault?.fault.code === STALE_FAULT_CODE && attempt < STALE_RETRY_LIMIT) {
@@ -182,6 +174,10 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
         continue;
       }
       if (completion?.fault !== undefined) return programInputResultV1(refuse("dispatch-failed", completion.fault.fault.code, true, inputDiagnosticV1(completion.fault.fault), undefined, passiveLoadCancellation?.(completion.fault.fault.code) ? "debug" : "warning"), settledProgramOutputV1(response.output, startedOperation !== undefined, null));
+      if (startedOperation !== undefined && completion === null) {
+        return programInputResultV1(refuse("completion-unconfirmed"), settledProgramOutputV1(response.output, true, null));
+      }
+      if (!ownsEffects) return programInputResultV1(applied(), settledProgramOutputV1(response.output, startedOperation !== undefined, completion));
       const loadRefusal = documentLoadRefusalDetailV1(actionOwner);
       if (loadRefusal !== undefined) return programInputResultV1(refuse("not-applied", loadRefusal, true), settledProgramOutputV1(response.output, startedOperation !== undefined, completion));
       return programInputResultV1(applied(completion === null ? undefined : inputCommitReceiptV1(completion.operation, completion.revision)), settledProgramOutputV1(response.output, startedOperation !== undefined, completion));

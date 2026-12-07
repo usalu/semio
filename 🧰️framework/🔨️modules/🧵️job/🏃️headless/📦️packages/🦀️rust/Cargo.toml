@@ -16,6 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-framework-trace = { workspace = true }
 semio-framework-job = { workspace = true }
 semio-framework-job-native-turn = { workspace = true }
 semio-framework-async = { workspace = true }

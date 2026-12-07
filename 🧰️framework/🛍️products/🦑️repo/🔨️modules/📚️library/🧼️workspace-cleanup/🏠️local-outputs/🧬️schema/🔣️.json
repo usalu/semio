@@ -10,13 +10,15 @@
         "bigBytes": 1073741824,
         "bigIdleMilliseconds": 3600000,
         "pressureIdleMilliseconds": 1800000,
+        "openCapBytes": 1073741824,
+        "openEntryIdleMilliseconds": 21600000,
         "holderTimeoutMilliseconds": 20000,
         "auditPath": [".cache", "f", "local-outputs", "audit.jsonl"],
         "auditMaxBytes": 4194304
       }
     },
     "Reasons": {
-      "enum": ["age", "big", "pressure", "recent", "open-ticket", "unknown-ticket", "held", "holders-unknown", "foreign-actor"]
+      "enum": ["age", "big", "pressure", "recent", "open-ticket", "unknown-ticket", "held", "holders-unknown", "foreign-actor", "trim", "under-cap"]
     },
     "Messages": {
       "const": {
@@ -28,7 +30,9 @@
           "reason.big": { "en": "the folder is big and idle for the shorter big limit", "de": "der Ordner ist groß und ruht seit der kürzeren Grenze für große Ordner" },
           "reason.pressure": { "en": "the volume is short of space and the folder is idle for the pressure limit", "de": "das Volume ist knapp und der Ordner ruht seit der Knappheitsgrenze" },
           "reason.recent": { "en": "something was written there too recently", "de": "dort wurde zu kürzlich geschrieben" },
-          "reason.open-ticket": { "en": "its ticket is open; the output of an open ticket is never cleared, whatever the pressure on the volume", "de": "das Ticket ist offen; Ausgaben eines offenen Tickets werden nie geräumt, egal wie knapp das Volume ist" },
+          "reason.open-ticket": { "en": "its ticket is open; its folder is never removed as a whole, only idle entries that nothing holds are trimmed while the folder is over its cap", "de": "das Ticket ist offen; sein Ordner wird nie als Ganzes entfernt, nur ruhende Einträge, die nichts hält, werden gekürzt, solange der Ordner über seiner Grenze liegt" },
+          "reason.trim": { "en": "the folder of the open ticket is over its cap and this entry rested for the entry limit with nothing holding it", "de": "der Ordner des offenen Tickets liegt über seiner Grenze und dieser Eintrag ruht seit der Eintragsgrenze, ohne dass ihn etwas hält" },
+          "reason.under-cap": { "en": "the folder of the open ticket is within its cap, so nothing in it is trimmed", "de": "der Ordner des offenen Tickets liegt innerhalb seiner Grenze, daher wird nichts darin gekürzt" },
           "reason.unknown-ticket": { "en": "its ticket has no readable manifest, so it counts as open", "de": "das Ticket hat kein lesbares Manifest und gilt daher als offen" },
           "reason.held": { "en": "a live process works on it (pids {pids})", "de": "ein laufender Prozess arbeitet daran (PIDs {pids})" },
           "reason.holders-unknown": { "en": "the live processes could not be determined, so it counts as held", "de": "die laufenden Prozesse ließen sich nicht bestimmen, daher gilt er als belegt" },
@@ -61,13 +65,36 @@
         "reason": { "$ref": "#/definitions/Reasons" }
       }
     },
+    "TrimCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "input", "allow", "reason"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "holders", "idleMs", "folderBytes", "pressure"],
+          "properties": {
+            "status": { "enum": ["open", "closed", "unknown"] },
+            "holders": { "anyOf": [{ "type": "null" }, { "type": "array", "items": { "type": "integer", "minimum": 1 } }] },
+            "idleMs": { "type": "integer", "minimum": 0 },
+            "folderBytes": { "type": "integer", "minimum": 0 },
+            "pressure": { "type": "boolean" }
+          }
+        },
+        "allow": { "type": "boolean" },
+        "reason": { "$ref": "#/definitions/Reasons" }
+      }
+    },
     "Fixture": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "decisions", "manifests"],
+      "required": ["version", "decisions", "trims", "manifests"],
       "properties": {
         "version": { "const": 1 },
         "decisions": { "type": "array", "items": { "$ref": "#/definitions/DecisionCase" } },
+        "trims": { "type": "array", "items": { "$ref": "#/definitions/TrimCase" } },
         "manifests": {
           "type": "array",
           "items": {

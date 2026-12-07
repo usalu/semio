@@ -1,0 +1,48 @@
+import {chmodSync,copyFileSync,mkdirSync} from "node:fs";
+import {join} from "node:path";
+import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import {UNIT_CEILING_POLICY_V1,workerClassOfPolicyV1} from "../🏔️ceiling/🟦️.ts";
+
+/** 🛠️ The post-link tool policy of the admission schema (`Policy.postLink`). */
+export const POST_LINK_POLICY_V1=schema.definitions.Policy.const.postLink;
+
+/** 🧾️ One post-link tool as the schema declares it. */
+export type PostLinkToolV1=Readonly<{name:string;crate:string;baseMegabytes:number;megabytesPerInputMegabyte:number}>;
+
+/** 🔎️ The post-link tool whose unit crate is `crate` on the post-link target, or `undefined` for every compile unit. */
+export function postLinkToolOfUnitV1(unit:Readonly<{crate:string;target:string}>):PostLinkToolV1|undefined{
+ if(unit.target!==POST_LINK_POLICY_V1.target)return undefined;
+ const found=Object.entries(POST_LINK_POLICY_V1.tools).find(([,tool])=>tool.crate===unit.crate);
+ return found&&{name:found[0],...found[1]};
+}
+
+/** 📏️ The size of a post-link unit in the `lines` of the unit ledger: its input in `inputBytesPerLine` steps, so recorded peaks compare per input size. */
+export function postLinkLinesV1(inputBytes:number):number{
+ return Math.ceil(Math.max(0,inputBytes)/POST_LINK_POLICY_V1.inputBytesPerLine);
+}
+
+/** 🧊️ The cold grant of a post-link tool in megabytes: its declared base plus its scaling with the input size, never above the post-link budget of the worker class. */
+export function postLinkColdMegabytesV1(tool:PostLinkToolV1,inputBytes:number,policy=UNIT_CEILING_POLICY_V1):number{
+ const budget=workerClassOfPolicyV1(policy).postLinkMegabytes;
+ return Math.min(budget,Math.ceil(tool.baseMegabytes+tool.megabytesPerInputMegabyte*Math.max(0,inputBytes)/1048576));
+}
+
+/** 🔗️ The environment variable that carries the real executable of a post-link tool to its scheduler copy. */
+export function postLinkToolVariableV1(name:string):string{
+ return`SEMIO_POST_LINK_${name.toUpperCase().replaceAll("-","_")}`;
+}
+
+/** 🪞️ Puts a copy of the `scheduler` named like each post-link tool in `directory` so a tool that spawns its siblings by name (`wasm-pack` runs `wasm-bindgen` and `wasm-opt` from `PATH`) reaches the admission wrapper first. Returns the environment that puts `directory` first on `PATH` and makes each copy run its real executable from `tools`. */
+export function postLinkShimEnvironmentV1(directory:string,scheduler:string,tools:Readonly<Record<string,string>>,environment:Readonly<Record<string,string|undefined>>,windows:boolean=process.platform==="win32"):Record<string,string>{
+ mkdirSync(directory,{recursive:true});
+ const out:Record<string,string>={},key=Object.keys(environment).find(name=>name.toUpperCase()==="PATH")??"PATH";
+ for(const [name,real] of Object.entries(tools)){
+  if(!(name in POST_LINK_POLICY_V1.tools))throw Error(`Unknown post-link tool ${name}`);
+  const copy=join(directory,windows?`${name}.exe`:name);
+  copyFileSync(scheduler,copy);
+  chmodSync(copy,0o755);
+  out[postLinkToolVariableV1(name)]=real;
+ }
+ out[key]=[directory,environment[key]].filter(Boolean).join(windows?";":":");
+ return out;
+}

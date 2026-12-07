@@ -60,4 +60,4 @@ pub const fn preissue_demand()->(usize,usize,u64){(2,size_of::<Option<OriginalRe
   Ok(false)
  }
 }
-impl Drop for OriginalCallerReturnPlace{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original return place requires same-source settlement of held currencies")}}
+impl Drop for OriginalCallerReturnPlace{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"original return place requires same-source settlement of held currencies")}}

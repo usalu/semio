@@ -219,6 +219,7 @@ async function exchange(seq: number, command: Parameters<typeof encodeAppCommand
     const page = waiting || operationAcks.length ? undefined : pages[offered];
     const finishDiagnostic = diagnosticSuccession && !offeredDiagnosticSuccessor && quiet === 16 ? requestDiagnosticSuccession() : undefined;
     if (finishDiagnostic) offeredDiagnosticSuccessor = true;
+    const pollStarted = performance.now();
     const result = await poll(!page && operationAcks.length ? [operationAcks.shift()] : [], page).then(
       receipt => { finishDiagnostic?.(true); return receipt; },
       failure => { finishDiagnostic?.(false); throw failure; },
@@ -228,7 +229,7 @@ async function exchange(seq: number, command: Parameters<typeof encodeAppCommand
     const quietPoll = !page && spent && spent.copiedItems === 0 && spent.copiedBytes === 0 && spent.retainedCapacityBytes === 0
       && spent.releasedBytes === 0 && result.effects.length === 0 && result.frames.length === 0 && result.nextWake == null;
     quiet = quietPoll ? quiet + 1 : 0;
-    if (process.argv.includes("--ingress-receipt-diagnostic") && pages.length > 1 && (offered >= pages.length - 2 && attempt < pages.length + 12 || attempt === 255 || attempt === 2047)) console.error(`[DEBUG] Ingress receipt ${JSON.stringify({ attempt, offered, offeredPage: Boolean(page), ingress: result.commandIngress, status: result.status, receipts: recentReceipts }, (_, value) => typeof value === "bigint" ? String(value) : value)}`);
+    if (process.argv.includes("--ingress-receipt-diagnostic") && pages.length > 1 && (offered >= pages.length - 2 && attempt < pages.length + 12 || attempt === 255 || attempt === 2047)) console.error(`[DEBUG] Ingress receipt ${JSON.stringify({ attempt, pollMs: performance.now() - pollStarted, effects: result.effects.length, frames: result.frames.length, nextWake: result.nextWake, offered, offeredPage: Boolean(page), ingress: result.commandIngress, status: result.status, receipts: recentReceipts }, (_, value) => typeof value === "bigint" ? String(value) : value)}`);
     if (process.argv.includes("--genesis-diagnostic") && (seq === 11 && attempt < 8 || attempt === 255 || attempt % 2048 === 2047)) console.error(`[DEBUG] Archive turn ${attempt + 1} ${JSON.stringify({ ingress: result.commandIngress, status: result.status, nextWake: result.nextWake, effects: result.effects.map((effect: { tag: string }) => effect.tag), frames: result.frames.map(frame => Object.keys(frame)[0]), acks: operationAcks.length, jobs: spawnedJobs.size, receipts, pool: renderer?.retainedRemaining ?? pool.remaining }, (_, value) => typeof value === "bigint" ? String(value) : value)}`);
     assert.notEqual(status, "fault", "actual command ingress accepts the page");
     ingress.add(status);
@@ -241,7 +242,10 @@ async function exchange(seq: number, command: Parameters<typeof encodeAppCommand
         throw stopMaterial;
       }
     }
-    else if (status === "command-pending") waiting = true;
+    else if (status === "command-pending" && page) {
+      waiting = true;
+      if (offered + 1 === pages.length && Number(result.commandIngress.val.pageIndex) === pages.length) offered = pages.length;
+    }
     else if (status === "command-complete") { offered = pages.length; waiting = false; complete = true; }
     else if (status === "backpressure") waiting = false;
     for (const frame of result.frames) {
@@ -264,7 +268,7 @@ async function exchange(seq: number, command: Parameters<typeof encodeAppCommand
 async function history(seq: number) {
   const frame = await exchange(seq, { ReadHistory: { seq } }, ["HistorySnapshot"]);
   assert("HistorySnapshot" in frame);
-  return packValueToExactJson(decodePackValue(Uint8Array.from(frame.HistorySnapshot.history_patch))) as { activeAlternativeId?: string; currentCheckpointId?: string; cursor?: number; canUndo?: boolean; canRedo?: boolean; upserts?: { actionId: string; editId?: string; applied?: boolean; opLines?: string[] }[] };
+  return packValueToExactJson(decodePackValue(Uint8Array.from(frame.HistorySnapshot.history_patch))) as { activeAlternativeId?: string; currentCheckpointId?: string; cursor?: number; canUndo?: boolean; canRedo?: boolean; reprojection?: { done: number; total: number; kind: string; paused: boolean }; upserts?: { actionId: string; editId?: string; applied?: boolean; opLines?: string[] }[] };
 }
 
 let sequence = 10;
@@ -556,7 +560,16 @@ if (process.argv.includes("--edit") || addNode || geometryCase) {
         }
         assert.deepEqual(operationFaults, [], `${verb} operation fault`);
         assert(operationCompletions.has(operation.operation), `${verb} did not complete`);
-        const snapshot = await history(nextSeq());
+        let snapshot = await history(nextSeq());
+        for (let attempt = 0; snapshot.reprojection && attempt < law.execution.maximumTurns; attempt += 1) {
+          const spawned = spawnedJobs.values().next().value;
+          if (spawned) {
+            spawnedJobs.delete(spawned.job); finishedJobs.add(spawned.job);
+            await poll([spawnedJobCompletedEvent(spawned.job, await settleSpawnedJob(spawned))]);
+          } else await poll([]);
+          snapshot = await history(nextSeq());
+        }
+        assert.equal(snapshot.reprojection, undefined, `${verb} history reprojection settled`);
         console.error(`[DEBUG] ${verb} completed operation ${operation.operation} with history ${JSON.stringify(snapshot)}`);
         assert(typeof snapshot.cursor === "number" && snapshot.cursor > historyGeneration,
           `${verb} history generation advanced from ${historyGeneration} to ${snapshot.cursor}`);

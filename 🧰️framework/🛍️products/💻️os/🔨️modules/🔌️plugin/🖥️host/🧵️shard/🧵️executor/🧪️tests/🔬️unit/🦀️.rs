@@ -4,8 +4,11 @@ use semio_plugin_host_guest_runtime::{GuestRuntime, MockGuestRuntime, PackageRef
 use semio_framework_actor::{PackageHash, PackageId};
 use semio_plugin_guest_contract::JobStep;
 use semio_framework::kernel::{Budget, Effect, JobPlacement};
-use semio_framework_actor::{ActorId, Envelope, JobOperation, JobReplayRequest, JobTurn, Payload, ShardKind, ShardTable};
+use semio_framework_actor::{ActorId, JobOperation, JobReplayRequest, JobTurn, Payload, ShardKind, ShardTable};
 use semio_framework_async::{ProcessKind, WorkerPoolConfig};
+#[path = "../../../🧪️tests/🔬️unit/🧭️kernel-driver/🦀️.rs"]
+mod kernel_driver;
+use kernel_driver::KernelLedgers;
 use std::time::Duration;
 
 /// 🧵️ Verifies the language-neutral stack-authority fixture against every shard owner
@@ -190,6 +193,32 @@ fn wait_for_one(outcomes: &Arc<OutcomeSink>) -> ShardOutcome {
     got.pop().unwrap_or_else(|| panic!("no outcome received within the wait window"))
 }
 
+/// 🧭️ Receives shard outcomes like the Kernel does: every `OriginalCall { continuation: true }` is answered with its `ContinueOriginalCall` grant, routed to the executor that owns the actor, until `terminals` other outcomes arrived.
+async fn settle(kernel: &mut KernelLedgers, executors: &[Arc<ShardExecutor>], route: impl Fn(u64) -> usize, outcomes: &Arc<OutcomeSink>, terminals: usize) -> Vec<ShardOutcome> {
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    let mut settled = Vec::with_capacity(terminals);
+    while settled.len() < terminals {
+        let remaining = deadline.saturating_duration_since(std::time::Instant::now());
+        assert!(!remaining.is_zero(), "only {} of {terminals} terminal outcomes arrived: {settled:?}", settled.len());
+        for outcome in outcomes.wait_for(1, remaining) {
+            match kernel.observe(&outcome).await {
+                Some((lane, grant)) => {
+                    executors[route(outcome.actor())].send_frame(grant, lane).await;
+                }
+                None => {
+                    assert!(!matches!(outcome, ShardOutcome::OriginalCall { continuation: true, .. }), "a continuation request from an actor the Kernel never issued: {outcome:?}");
+                    settled.push(outcome);
+                }
+            }
+        }
+    }
+    settled
+}
+
+async fn event_input(kernel: &mut KernelLedgers, actor: ActorId, lane: semio_framework_actor::Lane, seq: u64, event: &semio_framework::kernel::Event) -> Vec<u8> {
+    kernel.input(actor, lane, seq, Payload::Event { bytes: serde_json::to_vec(event).expect("event") }).await
+}
+
 /// 🎯️ End-to-end proof: a `ShardExecutor`'s turn is genuinely driven by a `WorkerPool` job (no
 /// dedicated thread of its own) in response to `send_frame` — not merely that construction
 /// succeeds.
@@ -208,23 +237,14 @@ async fn shard_executor_drives_a_turn_for_a_registered_actor_via_the_worker_pool
     let outcomes = OutcomeSink::new();
     let executor = ShardExecutor::new(pool, Arc::new(GuestRuntimes::Mock(mock.clone())), vec![(actor, instance)], outcomes.clone(),semio_plugin_host_shard::test_identity_issuer()).await;
 
-    let envelope = Envelope {
-        to: actor,
-        from: semio_framework_actor::Origin::Kernel,
-        lane: semio_framework_actor::Lane::Interactive,
-        seq: 1,
-        deadline_ms: None,
-        coalesce: None,
-        cancel_of: None,
-        payload: Payload::Event { bytes: serde_json::to_vec(&semio_plugin_host_shard::fixture_instance_close_event()).unwrap() },
-    };
-    let budget = semio_framework_actor::lane_defaults::budget_for(semio_framework_actor::Lane::Interactive);
-    let bytes = encode_frame(semio_plugin_host_shard::ShardFrame::Grant { retained: original_retained_turn(), retained_policy: original_retained_turn().grant, work_fuel: original_retained_turn().work.fuel, deadline_us: original_retained_turn().work.absolute_deadline_us, actor, budget, envelopes: vec![envelope] }).await;
+    let mut kernel = KernelLedgers::new();
+    let bytes = event_input(&mut kernel, actor, semio_framework_actor::Lane::Interactive, 1, &semio_plugin_host_shard::fixture_instance_close_event()).await;
     executor.send_frame(bytes, semio_framework_actor::Lane::Interactive).await;
 
-    match wait_for_one(&outcomes) {
+    let settled = settle(&mut kernel, std::slice::from_ref(&executor), |_| 0, &outcomes, 1).await;
+    match &settled[0] {
         ShardOutcome::Turn { actor: reported, result, .. } => {
-            assert_eq!(reported, actor.0);
+            assert_eq!(*reported, actor.0);
             assert_eq!(result.usage.fuel, 77, "the scripted turn's own fuel_used must round-trip through the pool job, proving it genuinely ran pump() there");
         }
         other => panic!("expected ShardOutcome::Turn from the pool job, got {other:?}"),
@@ -273,33 +293,17 @@ async fn fifo_ingress_selects_interactive_before_earlier_background_without_unbo
 
     let outcomes = OutcomeSink::new();
     let executor = ShardExecutor::new(pool.clone(), Arc::new(GuestRuntimes::Mock(mock)), vec![(background, background_instance), (interactive, interactive_instance)], outcomes.clone(),semio_plugin_host_shard::test_identity_issuer()).await;
-    let envelope = |actor, lane, seq| Envelope {
-        to: actor,
-        from: semio_framework_actor::Origin::Kernel,
-        lane,
-        seq,
-        deadline_ms: None,
-        coalesce: None,
-        cancel_of: None,
-        payload: Payload::Event { bytes: serde_json::to_vec(&semio_plugin_host_shard::fixture_instance_close_event()).expect("event") },
-    };
     let background_lane = lane(0);
     let interactive_lane = lane(1);
-    let background_frame = encode_frame(semio_plugin_host_shard::ShardFrame::Grant { retained: original_retained_turn(), retained_policy: original_retained_turn().grant, work_fuel: original_retained_turn().work.fuel, deadline_us: original_retained_turn().work.absolute_deadline_us,         actor: background,
-        budget: semio_framework_actor::lane_defaults::budget_for(background_lane),
-        envelopes: vec![envelope(background, background_lane, frames[0]["sequence"].as_u64().expect("background sequence"))],
-    })
-    .await;
-    let interactive_frame = encode_frame(semio_plugin_host_shard::ShardFrame::Grant { retained: original_retained_turn(), retained_policy: original_retained_turn().grant, work_fuel: original_retained_turn().work.fuel, deadline_us: original_retained_turn().work.absolute_deadline_us,         actor: interactive,
-        budget: semio_framework_actor::lane_defaults::budget_for(interactive_lane),
-        envelopes: vec![envelope(interactive, interactive_lane, frames[1]["sequence"].as_u64().expect("interactive sequence"))],
-    })
-    .await;
+    let mut kernel = KernelLedgers::new();
+    let close = semio_plugin_host_shard::fixture_instance_close_event();
+    let background_frame = event_input(&mut kernel, background, background_lane, frames[0]["sequence"].as_u64().expect("background sequence"), &close).await;
+    let interactive_frame = event_input(&mut kernel, interactive, interactive_lane, frames[1]["sequence"].as_u64().expect("interactive sequence"), &close).await;
     assert!(matches!(executor.send_frame(background_frame, background_lane).await, FrameIngress::Admitted));
     assert!(matches!(executor.send_frame(interactive_frame, interactive_lane).await, FrameIngress::Admitted));
     release_tx.send(()).expect("release pool blocker");
 
-    let collected = outcomes.wait_for(2, Duration::from_secs(2));
+    let collected = settle(&mut kernel, std::slice::from_ref(&executor), |_| 0, &outcomes, 2).await;
     assert_eq!(collected.len(), 2);
     let expected = case["expectedActors"].as_array().expect("expected ingress actors");
     assert_eq!(case["maxFramesPerDrive"].as_u64(), Some(1));
@@ -329,21 +333,14 @@ async fn mounted_fixed_replay_uses_the_same_shard_guest_route_at_one_two_four_an
         let pool = Arc::new(WorkerPool::new(WorkerPoolConfig::new(ProcessKind::HeadlessBatch, worker_count)));
         let outcomes = OutcomeSink::new();
         let executor = ShardExecutor::new(pool.clone(), Arc::new(GuestRuntimes::Mock(mock.clone())), vec![(actor, instance)], outcomes.clone(),semio_plugin_host_shard::test_identity_issuer()).await;
-        let budget = semio_framework_actor::lane_defaults::budget_for(semio_framework_actor::Lane::Interactive);
-        let event = Envelope {
-            to: actor,
-            from: semio_framework_actor::Origin::Kernel,
-            lane: semio_framework_actor::Lane::Interactive,
-            seq: 1,
-            deadline_ms: None,
-            coalesce: None,
-            cancel_of: None,
-            payload: Payload::Event { bytes: serde_json::to_vec(&semio_framework::kernel::Event::Wake).expect("wake") },
-        };
+        let mut kernel = KernelLedgers::new();
+        let interactive = semio_framework_actor::Lane::Interactive;
+        let event = event_input(&mut kernel, actor, interactive, 1, &semio_framework::kernel::Event::Wake).await;
         let submit_started = std::time::Instant::now();
-        executor.send_frame(encode_frame(semio_plugin_host_shard::ShardFrame::Grant { retained: original_retained_turn(), retained_policy: original_retained_turn().grant, work_fuel: original_retained_turn().work.fuel, deadline_us: original_retained_turn().work.absolute_deadline_us, actor, budget, envelopes: vec![event] }).await, semio_framework_actor::Lane::Interactive).await;
+        executor.send_frame(event, interactive).await;
         assert!(submit_started.elapsed() < Duration::from_millis(8), "one mounted replay ingress opportunity exceeded 8ms");
-        assert!(matches!(wait_for_one(&outcomes), ShardOutcome::Turn { actor: reported, .. } if reported == actor.0));
+        let spawned = settle(&mut kernel, std::slice::from_ref(&executor), |_| 0, &outcomes, 1).await;
+        assert!(matches!(&spawned[0], ShardOutcome::Turn { actor: reported, .. } if *reported == actor.0));
 
         let ready_deadline = std::time::Instant::now() + Duration::from_secs(2);
         let mut ready = false;
@@ -358,28 +355,17 @@ async fn mounted_fixed_replay_uses_the_same_shard_guest_route_at_one_two_four_an
         let operation = JobOperation { operation: 1, base_revision: 0, generation: u64::from(actor.generation()) + 1, preview_sequence: 0, seed: 1u64.rotate_left(17) ^ actor.0 ^ job };
         let turn = JobTurn { job, operation, step_sequence: 0, crossings: 1 };
         mock.script_job_step(actor, JobStep::Running { progress: Some(vec![11, 13]) }).await;
-        let step = Envelope { to: actor, from: semio_framework_actor::Origin::Kernel, lane: semio_framework_actor::Lane::Interactive, seq: 2, deadline_ms: None, coalesce: None, cancel_of: None, payload: Payload::JobStep { turn } };
-        executor.send_frame(encode_frame(semio_plugin_host_shard::ShardFrame::Grant { retained: original_retained_turn(), retained_policy: original_retained_turn().grant, work_fuel: original_retained_turn().work.fuel, deadline_us: original_retained_turn().work.absolute_deadline_us, actor, budget, envelopes: vec![step] }).await, semio_framework_actor::Lane::Interactive).await;
+        executor.send_frame(kernel.input(actor, interactive, 2, Payload::JobStep { turn }).await, interactive).await;
         let original = wait_for_one(&outcomes);
         assert!(matches!(&original, ShardOutcome::Job { request: observed, publication, .. } if *observed == request && matches!(&publication.outcome, semio_framework_actor::JobStepOutcome::PreviewReady { preview } if *preview == [11, 13])));
 
-        let replay = Envelope {
-            to: actor,
-            from: semio_framework_actor::Origin::Kernel,
-            lane: semio_framework_actor::Lane::Interactive,
-            seq: 3,
-            deadline_ms: None,
-            coalesce: None,
-            cancel_of: None,
-            payload: Payload::JobReplay { turn, request, worker_count: u16::try_from(worker_count).expect("worker count"), worker_slot: 0 },
-        };
-        executor.send_frame(encode_frame(semio_plugin_host_shard::ShardFrame::Grant { retained: original_retained_turn(), retained_policy: original_retained_turn().grant, work_fuel: original_retained_turn().work.fuel, deadline_us: original_retained_turn().work.absolute_deadline_us, actor, budget, envelopes: vec![replay] }).await, semio_framework_actor::Lane::Interactive).await;
+        let replay = Payload::JobReplay { turn, request, worker_count: u16::try_from(worker_count).expect("worker count"), worker_slot: 0 };
+        executor.send_frame(kernel.input(actor, interactive, 3, replay).await, interactive).await;
         assert!(matches!(wait_for_one(&outcomes), ShardOutcome::Resumed { actor: reported, operation: observed } if reported == actor.0 && observed == operation));
         mock.script_job_step(actor, JobStep::Done { output: vec![11, 13] }).await;
         mock.script_turn(actor, MockGuestRuntime::idle_turn(original_retained_turn()).await).await;
-        let replay_step = Envelope { to: actor, from: semio_framework_actor::Origin::Kernel, lane: semio_framework_actor::Lane::Interactive, seq: 4, deadline_ms: None, coalesce: None, cancel_of: None, payload: Payload::JobStep { turn } };
-        executor.send_frame(encode_frame(semio_plugin_host_shard::ShardFrame::Grant { retained: original_retained_turn(), retained_policy: original_retained_turn().grant, work_fuel: original_retained_turn().work.fuel, deadline_us: original_retained_turn().work.absolute_deadline_us, actor, budget, envelopes: vec![replay_step] }).await, semio_framework_actor::Lane::Interactive).await;
-        let replayed = outcomes.wait_for(2, Duration::from_secs(2));
+        executor.send_frame(kernel.input(actor, interactive, 4, Payload::JobStep { turn }).await, interactive).await;
+        let replayed = settle(&mut kernel, std::slice::from_ref(&executor), |_| 0, &outcomes, 2).await;
         assert!(
                 replayed.iter().any(|outcome| matches!(outcome, ShardOutcome::Job { request: observed, publication, .. } if *observed == request && matches!(&publication.outcome, semio_framework_actor::JobStepOutcome::Complete { candidate } if candidate.output == [11, 13]))),
                 "replay step did not emit the expected terminal job publication: {replayed:?}"
@@ -424,7 +410,8 @@ async fn every_actors_grant_lands_on_the_shard_it_was_registered_on_across_k_sha
     let package = PackageRef { package: PackageId("grant-routing-property".to_string()), hash: PackageHash([55u8; 32]) };
     let compiled = mock.compile(&package, &[]).await.expect("mock compile");
     let instantiate_budget = Budget::original(semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 }, 1_000, semio_framework_job::default_now_us().unwrap_or(0), 4, 8, 4096, 1);
-    let grant_budget = semio_framework_actor::lane_defaults::budget_for(semio_framework_actor::Lane::Interactive);
+    let mut kernel = KernelLedgers::new();
+    let mut routes = std::collections::HashMap::new();
 
     for i in 0..ACTORS {
         let actor = ActorId::new(0, 0, i as u32, 0).await;
@@ -432,21 +419,12 @@ async fn every_actors_grant_lands_on_the_shard_it_was_registered_on_across_k_sha
         let instance = mock.instantiate(&compiled, actor, &[], &instantiate_budget).await.expect("mock instantiate");
         mock.script_turn(actor, MockGuestRuntime::idle_turn(original_retained_turn()).await).await;
         executors[shard_id.0 as usize].register(actor, instance).await;
-        let envelope = Envelope {
-            to: actor,
-            from: semio_framework_actor::Origin::Kernel,
-            lane: semio_framework_actor::Lane::Interactive,
-            seq: i as u64 + 1,
-            deadline_ms: None,
-            coalesce: None,
-            cancel_of: None,
-            payload: Payload::Event { bytes: serde_json::to_vec(&semio_plugin_host_shard::fixture_instance_close_event()).unwrap() },
-        };
-        let bytes = encode_frame(semio_plugin_host_shard::ShardFrame::Grant { retained: original_retained_turn(), retained_policy: original_retained_turn().grant, work_fuel: original_retained_turn().work.fuel, deadline_us: original_retained_turn().work.absolute_deadline_us, actor, budget: grant_budget, envelopes: vec![envelope] }).await;
+        routes.insert(actor.0, shard_id.0 as usize);
+        let bytes = event_input(&mut kernel, actor, semio_framework_actor::Lane::Interactive, i as u64 + 1, &semio_plugin_host_shard::fixture_instance_close_event()).await;
         executors[shard_id.0 as usize].send_frame(bytes, semio_framework_actor::Lane::Interactive).await;
     }
 
-    let collected = outcomes.wait_for(ACTORS, Duration::from_secs(10));
+    let collected = settle(&mut kernel, &executors, |actor| routes[&actor], &outcomes, ACTORS).await;
     assert_eq!(collected.len(), ACTORS, "every one of {ACTORS} actors must produce exactly one outcome");
     for outcome in collected {
         match outcome {
@@ -475,6 +453,9 @@ async fn suspend_then_resume_round_trip_lands_on_a_shard_where_the_actor_is_regi
     let compiled = mock.compile(&package, &[]).await.expect("mock compile");
     let instantiate_budget = Budget::original(semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 }, 1_000, semio_framework_job::default_now_us().unwrap_or(0), 4, 8, 4096, 1);
 
+    let mut kernel = KernelLedgers::new();
+    let background = semio_framework_actor::Lane::Background;
+
     for i in 0..ACTORS {
         let actor = ActorId::new(0, 0, i as u32, 0).await;
         let shard_id = shards.pin(actor).await;
@@ -483,17 +464,8 @@ async fn suspend_then_resume_round_trip_lands_on_a_shard_where_the_actor_is_regi
         executor.register(actor, instance).await;
 
         let operation = JobOperation { operation: actor.0, base_revision: 0, generation: actor.generation() as u64, preview_sequence: 0, seed: actor.0 };
-        let suspend = Envelope {
-            to: actor,
-            from: semio_framework_actor::Origin::Kernel,
-            lane: semio_framework_actor::Lane::Background,
-            seq: 1,
-            deadline_ms: None,
-            coalesce: None,
-            cancel_of: None,
-            payload: Payload::Suspend { operation, applied_progress: i as u64 },
-        };
-        executor.send_frame(encode_frame(semio_plugin_host_shard::ShardFrame::Envelope(suspend)).await, semio_framework_actor::Lane::Background).await;
+        let suspend = kernel.input(actor, background, 1, Payload::Suspend { operation, applied_progress: i as u64 }).await;
+        executor.send_frame(suspend, background).await;
         let state = match wait_for_one(&outcomes) {
             ShardOutcome::Checkpoint { actor: reported, operation: reported_operation, checkpoint } => {
                 assert_eq!(reported, actor.0);
@@ -504,14 +476,13 @@ async fn suspend_then_resume_round_trip_lands_on_a_shard_where_the_actor_is_regi
             other => panic!("actor {i}: expected Checkpoint outcome for Suspend, got {other:?} — a just-registered actor's own Suspend must never fault"),
         };
 
-        let retire = Envelope { to: actor, from: semio_framework_actor::Origin::Kernel, lane: semio_framework_actor::Lane::Background, seq: 2, deadline_ms: None, coalesce: None, cancel_of: None, payload: Payload::Cancel { seq: 2 } };
-        assert!(matches!(executor.send_frame(encode_frame(semio_plugin_host_shard::ShardFrame::Envelope(retire)).await, semio_framework_actor::Lane::Background).await, FrameIngress::Admitted));
+        let retire = kernel.input(actor, background, 2, Payload::Cancel { seq: 2 }).await;
+        assert!(matches!(executor.send_frame(retire, background).await, FrameIngress::Admitted));
         assert!(matches!(wait_for_one(&outcomes), ShardOutcome::Cancelled { actor: retired } if retired == actor.0));
         let fresh_instance = mock.instantiate(&compiled, actor, &[], &instantiate_budget).await.expect("mock instantiate (fresh)");
         assert!(matches!(executor.register(actor, fresh_instance).await, RegistrationAdmission::Admitted(_)));
-        let resume =
-            Envelope { to: actor, from: semio_framework_actor::Origin::Kernel, lane: semio_framework_actor::Lane::Background, seq: 2, deadline_ms: None, coalesce: None, cancel_of: None, payload: Payload::Resume { operation, checkpoint: state } };
-        executor.send_frame(encode_frame(semio_plugin_host_shard::ShardFrame::Envelope(resume)).await, semio_framework_actor::Lane::Background).await;
+        let resume = kernel.input(actor, background, 2, Payload::Resume { operation, checkpoint: state }).await;
+        executor.send_frame(resume, background).await;
         match wait_for_one(&outcomes) {
             ShardOutcome::Resumed { actor: reported, operation: reported_operation } => {
                 assert_eq!(reported, actor.0);
@@ -544,23 +515,16 @@ async fn concurrent_send_frame_bursts_never_drop_an_outcome() {
         actors.push(actor);
     }
     let executor = ShardExecutor::new(pool, Arc::new(GuestRuntimes::Mock(mock.clone())), initial, outcomes.clone(),semio_plugin_host_shard::test_identity_issuer()).await;
-    let budget = semio_framework_actor::lane_defaults::budget_for(semio_framework_actor::Lane::Interactive);
+    let mut kernel = KernelLedgers::new();
+    let mut inputs = Vec::new();
+    for (i, actor) in actors.into_iter().enumerate() {
+        inputs.push(event_input(&mut kernel, actor, semio_framework_actor::Lane::Interactive, i as u64 + 1, &semio_plugin_host_shard::fixture_instance_close_event()).await);
+    }
 
     let mut handles = Vec::new();
-    for (i, actor) in actors.into_iter().enumerate() {
+    for bytes in inputs {
         let executor = Arc::clone(&executor);
         handles.push(std::thread::spawn(move || {
-            let envelope = Envelope {
-                to: actor,
-                from: semio_framework_actor::Origin::Kernel,
-                lane: semio_framework_actor::Lane::Interactive,
-                seq: i as u64 + 1,
-                deadline_ms: None,
-                coalesce: None,
-                cancel_of: None,
-                payload: Payload::Event { bytes: serde_json::to_vec(&semio_plugin_host_shard::fixture_instance_close_event()).unwrap() },
-            };
-            let bytes = semio_framework_async::block_on(encode_frame(semio_plugin_host_shard::ShardFrame::Grant { retained: original_retained_turn(), retained_policy: original_retained_turn().grant, work_fuel: original_retained_turn().work.fuel, deadline_us: original_retained_turn().work.absolute_deadline_us, actor, budget, envelopes: vec![envelope] }));
             semio_framework_async::block_on(executor.send_frame(bytes, semio_framework_actor::Lane::Interactive));
         }));
     }
@@ -568,7 +532,7 @@ async fn concurrent_send_frame_bursts_never_drop_an_outcome() {
         handle.join().expect("sender thread panicked");
     }
 
-    let collected = outcomes.wait_for(ACTORS, Duration::from_secs(10));
+    let collected = settle(&mut kernel, std::slice::from_ref(&executor), |_| 0, &outcomes, ACTORS).await;
     assert_eq!(collected.len(), ACTORS, "every concurrently-sent frame must still produce exactly one outcome — none dropped by the single-flight race");
 }
 

@@ -1,0 +1,11 @@
+# Native Chromium Verification
+
+The explicit Chromium selection now enters the native Repo verifier. It resolves the Playwright-linked package physically, reads the Chromium revision from its `browsers.json`, obtains Playwright’s registered command admission, and runs its browser probe in the launcher’s declared runtime. The native coordinator owns report formatting, ordered selection, bounded output, cancellation, and child settlement.
+
+The probe and retained verification share one JavaScript function. It uses Playwright’s registry for platform-aware executable paths and host requirements. It checks executable access and prerequisites for both Chromium and the headless shell. The browser cache defaults to the repository’s declared Playwright cache and honors explicit overrides, including the empty override. Success carries the Playwright browser location. A missing executable or host prerequisite produces the existing missing verdict.
+
+The browser-port oracle passed all ten existing tests through the Bun registered tool. The exact native bridge produced a successful observation of Chromium revision 1248 with the installed cache. It exited 1 with an absent cache and emitted no successful location. The shared Ajv and ECMAScript verification oracle accepted all 22 currently selected native rows and 21 pin vectors. The public parity and cancellation driver is `verify-native-chromium.py`.
+
+The retained TypeScript pin resolver, verifier, and renderer produced the English and German success and missing reports against the actual installed Playwright through the shared probe and a test hook. The existing Rust process controller passed all four tests, including terminating live descendants and enforcing the shared UTF-8 capture limits.
+
+The focused Repo relink compiled the report and CLI owners and produced executable SHA-256 `892c75c86ca1349dafec08e839c094428363179453b701e0b7cce0894914cc0c` with run receipt `20261206T071630567Z-75800-kvhvi6`. The native and retained public commands produced identical report lines for installed and missing Chromium in both languages, with their respective runtime banners. An active `SIGINT` returned 130, reaped the probe child, suppressed the incomplete report, and cleared the admission grant. After the relink, three unused imports were removed from the Chromium coordinator.

@@ -1,6 +1,7 @@
 //! 🔁️ Projects typed operations into the scheduler's existing event reducer.
-use super::{io,invalid,policy,timing,Completion,Exit,Progress,TicketRequest,Value,SCHEMA};
+use super::{io,invalid,policy,timing,Completion,Exit,PartExit,Progress,TicketRequest,Value,SCHEMA};
 use serde_json::json;
+use std::collections::{BTreeMap,HashSet};
 
 #[derive(Clone,Debug)]
 pub struct Ticket {
@@ -11,6 +12,7 @@ pub struct Ticket {
 
 impl Ticket {
     pub fn job_id(&self)->&str { &self.job_id }
+    pub fn id(&self)->&str { &self.id }
 }
 
 pub enum Action<'a> {
@@ -18,10 +20,11 @@ pub enum Action<'a> {
     Observe(&'a Ticket,Option<&'a Progress>),
     Cancel(&'a Ticket),
     Complete(&'a Ticket,&'a Completion),
+    CompleteParts(&'a Ticket,&'a Completion,&'a BTreeMap<String,PartExit>),
 }
 
 pub enum Reply {
-    Submitted { ticket:Ticket,attached:bool },
+    Submitted { ticket:Ticket,attached:bool,merged:bool },
     Duplicate,
     Busy,
     Observed(Position),
@@ -31,8 +34,9 @@ pub enum Reply {
 pub enum Position {
     Unknown,
     Queued(usize),
-    Running { generation:u64,reserve_megabytes:u64,runner:bool,stopping:bool,progress:Option<Progress> },
+    Running { generation:u64,reserve_megabytes:u64,runner:bool,stopping:bool,progress:Option<Progress>,parts:Vec<(String,String)> },
     Finished(Exit),
+    Split,
     Cancelled,
 }
 
@@ -55,7 +59,8 @@ fn terminal(state:&Value,ticket:&Ticket)->io::Result<Position> {
     if row["cancelledTickets"].as_array().is_some_and(|list|list.iter().any(|id|id==&ticket.id)) {
         return Ok(Position::Cancelled);
     }
-    Ok(Position::Finished(Exit::read(&row["exit"])?))
+    let exit=row["partExits"].get(&ticket.id).unwrap_or(&row["exit"]);
+    if exit=="split" { Ok(Position::Split) } else { Ok(Position::Finished(Exit::read(exit)?)) }
 }
 
 fn submit(state:&Value,request:&TicketRequest,at:u64,process:Option<&Value>)->io::Result<(Reply,Option<Value>)> {
@@ -66,25 +71,47 @@ fn submit(state:&Value,request:&TicketRequest,at:u64,process:Option<&Value>)->io
     if seen { return Ok((Reply::Duplicate,None)); }
     let jobs=state["jobs"].as_object().ok_or_else(||invalid("scheduler jobs"))?;
     let key=source["key"].as_str().expect("validated key");
-    if let Some(job)=state["keyJob"][key].as_str().and_then(|id|jobs.get(id)) {
+    let exact=state["keyJob"][key].as_str().and_then(|job|jobs.get(job));
+    let group=source["merge"]["group"].as_str().and_then(|name|state["groupJob"][name].as_str()).and_then(|job|jobs.get(job));
+    let max_attached=timing("maxAttached") as usize;
+    let group=group.filter(|job|job["status"]=="queued" && job["tickets"].as_object().is_some_and(|tickets|{
+        tickets.len()<max_attached && tickets.values().filter_map(|row|row["part"].as_str()).collect::<HashSet<_>>().len()<timing("maxMergedParts") as usize
+    }));
+    if let Some(job)=exact.or(group) {
         let job_id=job["id"].as_str().ok_or_else(||invalid("scheduler job id"))?.to_owned();
-        if job["tickets"].as_object().map_or(usize::MAX,|tickets|tickets.len())>=timing("maxAttached") as usize {
+        if job["tickets"].as_object().map_or(usize::MAX,|tickets|tickets.len())>=max_attached {
             return Ok((Reply::Busy,None));
         }
+        let merged=exact.is_none();
         let mut subscriber=json!({"ticket":id,"agent":source["agent"],"workspace":source["workspace"],
             "priority":source["priority"],"depth":source["depth"]});
         if let Some(process)=process { subscriber["process"]=process.clone(); }
+        let part=exact.and_then(|_|job["tickets"][&job_id]["part"].as_str()).or_else(||source["merge"]["part"].as_str());
+        if let Some(part)=part { subscriber["part"]=part.into(); }
+        if merged { subscriber["reserveMegabytes"]=source["estimate"]["limitMegabytes"].clone(); }
         let event=json!({"type":"attached","at":at,"jobId":job_id,"subscriber":subscriber});
-        Ok((Reply::Submitted {ticket:Ticket {id:id.into(),job_id,generation:None},attached:true},Some(event)))
+        Ok((Reply::Submitted {ticket:Ticket {id:id.into(),job_id,generation:None},attached:!merged,merged},Some(event)))
     } else {
         if jobs.values().filter(|row|row["status"]=="queued").count()>=timing("maxQueued") as usize {
             return Ok((Reply::Busy,None));
         }
         let mut request=source.clone();
         if let Some(process)=process { request["process"]=process.clone(); }
-        Ok((Reply::Submitted {ticket:Ticket {id:id.into(),job_id:id.into(),generation:None},attached:false},
+        Ok((Reply::Submitted {ticket:Ticket {id:id.into(),job_id:id.into(),generation:None},attached:false,merged:false},
             Some(json!({"type":"submitted","at":at,"jobId":id,"request":request}))))
     }
+}
+
+fn running_parts(job:&Value)->io::Result<Vec<(String,String)>> {
+    if job.get("group").is_none(){return Ok(Vec::new());}
+    let tickets=job["tickets"].as_object().ok_or_else(||invalid("scheduler tickets"))?;
+    let mut parts:Vec<_>=tickets.iter().filter(|(_,row)|row["state"]=="live")
+        .filter_map(|(id,row)|row["part"].as_str().map(|part|(row["order"].as_u64().unwrap_or_default(),id,part))).collect();
+    parts.sort_unstable_by_key(|(order,id,_)|{
+        let index=id.parse::<u32>().ok().filter(|index|*index!=u32::MAX && index.to_string()==**id);
+        (index.is_none(),index.map_or(*order,u64::from))
+    });
+    Ok(parts.into_iter().map(|(_,id,part)|(id.clone(),part.into())).collect())
 }
 
 fn may_complete(job:&Value,row:&Value,ticket:&Ticket)->bool {
@@ -102,7 +129,7 @@ type Record<'a>=dyn FnMut(&mut Value,&mut Vec<Value>,Value)->Option<()>+'a;
 
 impl Action<'_> {
     pub fn operation(&self)->&'static str {
-        match self { Self::Submit(_)=>"submit",Self::Observe(..)=>"heartbeat",Self::Cancel(_)=>"cancel",Self::Complete(..)=>"complete" }
+        match self { Self::Submit(_)=>"submit",Self::Observe(..)=>"heartbeat",Self::Cancel(_)=>"cancel",Self::Complete(..)|Self::CompleteParts(..)=>"complete" }
     }
     pub fn optimistic(&self)->bool { matches!(self,Self::Observe(..)) }
 
@@ -124,7 +151,8 @@ impl Action<'_> {
                     Position::Running {generation:job["seq"].as_u64().ok_or_else(||invalid("scheduler generation"))?,
                         reserve_megabytes:job["reserveMegabytes"].as_u64().ok_or_else(||invalid("scheduler reservation"))?,
                         runner,stopping:job["stopping"]==true||row["state"]=="cancelled",
-                        progress:job.get("progress").map(Progress::read).transpose()?}
+                        progress:job.get("progress").map(Progress::read).transpose()?,
+                        parts:if runner && ticket.generation.is_none(){running_parts(job)?}else{Vec::new()}}
                 } else {
                     Position::Queued(position(state,&ticket.job_id,at).ok_or_else(||invalid("scheduler queue position"))?)
                 };
@@ -142,7 +170,7 @@ impl Action<'_> {
                 if row["state"]=="live" { emit(state,json!({"type":"cancelled","at":at,"ticket":ticket.id}))?; }
                 Ok(Reply::Committed(true))
             }
-            Self::Complete(ticket,result)=>{
+            Self::Complete(ticket,result)|Self::CompleteParts(ticket,result,_)=>{
                 let Some((job,row))=entry(state,ticket,process) else { return Ok(Reply::Committed(false)); };
                 if !may_complete(job,row,ticket) { return Ok(Reply::Committed(false)); }
                 if !matches!(result.exit,Exit::Ok|Exit::Failed|Exit::Cancelled|Exit::MemoryExceeded) {
@@ -151,6 +179,9 @@ impl Action<'_> {
                 let mut event=json!({"type":"completed","at":at,"jobId":ticket.job_id,"exit":result.exit.as_str()});
                 if let Some(peak)=result.observed_peak_megabytes { event["observedPeakMegabytes"]=peak.into(); }
                 if let Some(text)=&result.reason { event["reason"]=reason(text).into(); }
+                if let Self::CompleteParts(_,_,parts)=self {
+                    event["parts"]=Value::Object(parts.iter().map(|(ticket,exit)|(ticket.clone(),exit.as_str().into())).collect());
+                }
                 emit(state,event)?;
                 Ok(Reply::Committed(true))
             }

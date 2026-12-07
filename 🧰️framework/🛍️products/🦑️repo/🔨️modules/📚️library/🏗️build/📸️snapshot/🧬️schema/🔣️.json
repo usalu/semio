@@ -52,7 +52,8 @@
             "receipt",
             "mode",
             "agent",
-            "used"
+            "used",
+            "reuse"
           ],
           "properties": {
             "marker": {
@@ -71,6 +72,9 @@
               "type": "string"
             },
             "used": {
+              "type": "string"
+            },
+            "reuse": {
               "type": "string"
             }
           }

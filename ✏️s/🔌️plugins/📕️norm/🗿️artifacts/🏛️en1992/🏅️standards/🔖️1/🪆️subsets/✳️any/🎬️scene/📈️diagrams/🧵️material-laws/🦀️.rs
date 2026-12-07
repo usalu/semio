@@ -82,7 +82,7 @@ pub fn concrete_diagram(document: &En1992Snapshot, report: &CheckReport, grade: 
     let (fcm, fctm) = (check_of(report, &format!("en1992.m-02.fcm.{}", grade.id)), check_of(report, &format!("en1992.m-02.fctm.{}", grade.id)));
     let point = |id: &str, y: f64, shape: MarkerShape, check: Option<&CheckResult>, en: String, de: String, binding: Option<FieldBinding>| {
         let (tone, bound_check) = tone_and_id(check);
-        Marker { id: id.into(), at: Vec2::new(own[0], y), shape, tone, label: loc(&en, &de), utilisation: utilisation_of(check), bound_check, binding }
+        Marker { id: super::marker_id(id, &bound_check), at: Vec2::new(own[0], y), shape, tone, label: loc(&en, &de), utilisation: utilisation_of(check), bound_check, binding }
     };
     let grip = FieldBinding { path: format!("concreteGrades[id={}].fCk", grade.id), map: Affine { base: 0.0, k: 1.0e6 }, unit: "Pa".into(), quantise: Some(Quantise::Round { step: 1.0e5 }) };
     g.markers.push(point("fck-grip", own[0], MarkerShape::Circle, None, format!("{}: f_ck = {:.0} MPa", grade.name, own[0]), format!("{}: f_ck = {:.0} MPa", grade.name, own[0]), Some(grip)));
@@ -130,8 +130,8 @@ pub fn steel_diagram(document: &En1992Snapshot, report: &CheckReport, grade: &Re
     let ductility = ductility_check(document, report, &grade.id);
     let (yield_tone, yield_id) = tone_and_id(yield_check);
     let (tone, bound_check) = tone_and_id(ductility);
-    g.markers.push(Marker { id: "yield".into(), at: Vec2::new(eps_yd, f_yd), shape: MarkerShape::Triangle, tone: yield_tone, label: loc(&format!("ε_yd = {eps_yd:.2} ‰, f_yd = {f_yd:.0} MPa"), &format!("ε_yd = {eps_yd:.2} ‰, f_yd = {f_yd:.0} MPa")), utilisation: utilisation_of(yield_check), bound_check: yield_id, binding: None });
-    g.markers.push(Marker { id: "ultimate".into(), at: Vec2::new(eps_ud, top), shape: MarkerShape::Diamond, tone, label: loc(&format!("ε_ud = 0.9 ε_uk = {eps_ud:.1} ‰, k f_yd = {top:.0} MPa"), &format!("ε_ud = 0,9 ε_uk = {eps_ud:.1} ‰, k f_yd = {top:.0} MPa")), utilisation: utilisation_of(ductility), bound_check, binding: None });
+    g.markers.push(Marker { id: super::marker_id("yield", &yield_id), at: Vec2::new(eps_yd, f_yd), shape: MarkerShape::Triangle, tone: yield_tone, label: loc(&format!("ε_yd = {eps_yd:.2} ‰, f_yd = {f_yd:.0} MPa"), &format!("ε_yd = {eps_yd:.2} ‰, f_yd = {f_yd:.0} MPa")), utilisation: utilisation_of(yield_check), bound_check: yield_id, binding: None });
+    g.markers.push(Marker { id: super::marker_id("ultimate", &bound_check), at: Vec2::new(eps_ud, top), shape: MarkerShape::Diamond, tone, label: loc(&format!("ε_ud = 0.9 ε_uk = {eps_ud:.1} ‰, k f_yd = {top:.0} MPa"), &format!("ε_ud = 0,9 ε_uk = {eps_ud:.1} ‰, k f_yd = {top:.0} MPa")), utilisation: utilisation_of(ductility), bound_check, binding: None });
     g.table_twin = DataTable { columns: vec![
         column("Strain", "Dehnung", "‰", vec![0.0, eps_yd, eps_ud]),
         column("Stress, inclined branch", "Spannung, geneigter Ast", "MPa", vec![0.0, f_yd, top]),
@@ -162,7 +162,7 @@ pub fn ductility_diagram(document: &En1992Snapshot, report: &CheckReport, grade:
     let ductility = ductility_check(document, report, &grade.id);
     let (tone, bound_check) = tone_and_id(ductility);
     let grip = FieldBinding { path: format!("reinforcementGrades[id={}].k", grade.id), map: Affine { base: 0.0, k: 1.0 }, unit: "1".into(), quantise: Some(Quantise::Round { step: 0.01 }) };
-    g.markers.push(Marker { id: "grade".into(), at: Vec2::new(grade.k, grade.eps_uk * 100.0), shape: MarkerShape::Diamond, tone, label: loc(&format!("{}: k = {:.2}, ε_uk = {:.1} %", grade.name, grade.k, grade.eps_uk * 100.0), &format!("{}: k = {:.2}, ε_uk = {:.1} %", grade.name, grade.k, grade.eps_uk * 100.0)), utilisation: utilisation_of(ductility), bound_check, binding: Some(grip) });
+    g.markers.push(Marker { id: super::marker_id("grade", &bound_check), at: Vec2::new(grade.k, grade.eps_uk * 100.0), shape: MarkerShape::Diamond, tone, label: loc(&format!("{}: k = {:.2}, ε_uk = {:.1} %", grade.name, grade.k, grade.eps_uk * 100.0), &format!("{}: k = {:.2}, ε_uk = {:.1} %", grade.name, grade.k, grade.eps_uk * 100.0)), utilisation: utilisation_of(ductility), bound_check, binding: Some(grip) });
     let rows: Vec<(f64, f64)> = DUCTILITY.iter().map(|c| c.table_c1_minima()).collect();
     let met = |class: &DuctilityClass| {
         let (k_min, eps_min) = class.table_c1_minima();

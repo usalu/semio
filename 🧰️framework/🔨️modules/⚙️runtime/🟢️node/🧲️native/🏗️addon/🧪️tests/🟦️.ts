@@ -1,3 +1,4 @@
+import cacheKeys from "./cache-key.json" with { type: "json" };
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -204,4 +205,14 @@ describe("Node native core preparation", () => {
       expect([...row.en.matchAll(/\{(\w+)\}/gu)].map(m => m[1]).sort()).toEqual([...row.de.matchAll(/\{(\w+)\}/gu)].map(m => m[1]).sort());
     }
   });
+});
+
+
+test("native addon cache keys match the cross-language vectors", () => {
+  for (const row of cacheKeys.cases) {
+    if (row.linker && ((row.platform === "win32") !== (process.platform === "win32"))) continue;
+    const env = row.linker ? { [protocol.addon.environment.linker]: JSON.stringify(row.linker) } : {};
+    const plan = planNodeNativeAddonV1(host({platform: row.platform, arch: row.arch, env}), Buffer.from(cacheKeys.source));
+    expect(plan.key).toBe(row.key);
+  }
 });

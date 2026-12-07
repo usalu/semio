@@ -32,7 +32,8 @@
         { "id": "physical-lock", "name": "PhysicalLockError", "text": "texts", "exit": 1 },
         { "id": "lease-timeout", "name": "ResourceLeaseTimeoutErrorV1", "text": "texts", "exit": 1 },
         { "id": "generation-none-sealed", "code": "GENERATION_NONE_SEALED", "text": "message", "exit": 1 },
-        { "id": "generation-unknown-owner", "code": "GENERATION_UNKNOWN_OWNER", "text": "message", "exit": 1 }
+        { "id": "generation-unknown-owner", "code": "GENERATION_UNKNOWN_OWNER", "text": "message", "exit": 1 },
+        { "id": "closure-missing", "code": "closure-missing", "text": "texts", "exit": 1 }
       ]
     }
   }

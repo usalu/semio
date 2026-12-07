@@ -47,7 +47,9 @@
         "--unhandled"
       ],
       "error": "option"
-    }
+    },
+    {"argv":["all-stuck\n"],"error":"target"},
+    {"argv":["abc01234\r"],"error":"target"}
   ],
   "eligible": [
     "http://127.0.0.1:8123",
@@ -61,5 +63,92 @@
     "http://127.0.0.1:8123?x=1",
     "http://127.0.0.1:0",
     "http://192.0.2.1:8123"
+  ],
+  "bridge": [
+    {
+      "id": "done",
+      "input": {
+        "version": 1,
+        "kind": "reply",
+        "status": 200,
+        "body": {
+          "cancelled": []
+        }
+      },
+      "expected": "success"
+    },
+    {
+      "id": "denied",
+      "input": {
+        "version": 1,
+        "kind": "reply",
+        "status": 403,
+        "body": null
+      },
+      "expected": "http"
+    },
+    {
+      "id": "no-endpoint",
+      "input": {
+        "version": 1,
+        "kind": "no-endpoint"
+      },
+      "expected": "no-endpoint"
+    },
+    {
+      "id": "transport-error",
+      "input": {
+        "version": 1,
+        "kind": "transport"
+      },
+      "expected": "transport"
+    },
+    {
+      "id": "bad-reply",
+      "input": {
+        "version": 1,
+        "kind": "reply",
+        "status": 200,
+        "body": {
+          "cancelled": [
+            {
+              "id": "bad"
+            }
+          ]
+        }
+      },
+      "expected": "invalid"
+    },
+    {
+      "id": "unsupported-frame",
+      "input": {
+        "version": 2,
+        "kind": "reply",
+        "status": 200,
+        "body": {
+          "cancelled": []
+        }
+      },
+      "expected": "invalid"
+    },
+    {
+      "id": "unexpected-frame-field",
+      "input": {
+        "version": 1,
+        "kind": "no-endpoint",
+        "path": "/other"
+      },
+      "expected": "invalid"
+    },
+    {
+      "id": "successful-non-object",
+      "input": {
+        "version": 1,
+        "kind": "reply",
+        "status": 200,
+        "body": null
+      },
+      "expected": "invalid"
+    }
   ]
 }

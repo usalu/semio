@@ -92,7 +92,7 @@ test("MOUNTED: a grant on a process no kind knows is throttled when it runs over
  const tight={...calm,availableMegabytes:2300};
  const result=await runHostWardenLoopV1({ports:portsOf(directory,()=>table,()=>tight,signals,written),policy,tables,maxTicks:1,code:"containment"});
  expect(result.counters.suspended).toBe(1);
- expect(signals.filter(line=>line.startsWith("SIGSTOP")),"the tree of the grant, parent first").toEqual(["SIGSTOP.60","SIGSTOP.61"]);
+ expect(signals.filter(line=>line.startsWith("SIGSTOP")),"the grant's root keeps running (a job-control shell waiting for it would see exit status 147) and what it started is stopped").toEqual(["SIGSTOP.61"]);
  expect(signals.some(line=>line.endsWith(".80")),"the foreign process is counted, never touched").toBe(false);
  const state=readHostWardenStateV1(base)!;
  expect(state.foreign).toEqual({megabytes:3000,processes:1,heavy:1});

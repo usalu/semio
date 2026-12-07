@@ -1,5 +1,6 @@
 import {afterEach,expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
+import {ownProcessIdentityV1} from "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {testScratchRootV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
@@ -19,8 +20,8 @@ function build(now:number,rows:readonly Row[],base:string=temporary()):string{
  for(const row of rows){
   const folder=join(work,row.name);mkdirSync(folder,{recursive:true});
   for(let index=0;index<row.tasks;index++){mkdirSync(join(folder,"task"+index),{recursive:true});writeFileSync(join(folder,"task"+index,"file"),"x");}
-  if(row.owner==="live")writeFileSync(join(folder,".owner"),JSON.stringify({version:1,pid:process.pid,startedMs:now}));
-  if(row.owner==="dead")writeFileSync(join(folder,".owner"),JSON.stringify({version:1,pid:dead,startedMs:now}));
+  if(row.owner==="live")writeFileSync(join(folder,".owner"),JSON.stringify({version:1,...ownProcessIdentityV1(),startedMs:now}));
+  if(row.owner==="dead")writeFileSync(join(folder,".owner"),JSON.stringify({version:1,pid:dead,startMs:now-row.ageSeconds*1000,startedMs:now}));
   if(row.owner==="broken")writeFileSync(join(folder,".owner"),"{");
   const at=(now-row.ageSeconds*1000)/1000;utimesSync(folder,at,at);
  }
@@ -121,4 +122,20 @@ test("the collection of the ledger asks the images for the reader of the home it
  expect(asked).toEqual([home]);
  const stopped=new AbortController();stopped.abort(Error("stop"));
  expect(await collectRemoteExecutionForLedgerV1(workspace,false,stopped.signal,"remote-execution",images)).toBe("cancelled");
+});
+
+test("blob pruning preserves a recently reused input and a dry run leaves stale temporary files alone",async()=>{
+ const directory=join(temporary(),"blobs"),shard=join(directory,"aa"),paths=["aa01","aa02","aa03","stale.tmp"].map(name=>join(shard,name)),old=Date.now()/1000-86400;
+ mkdirSync(shard,{recursive:true});
+ for(const [index,path] of paths.entries()){writeFileSync(path,"x".repeat(100));utimesSync(path,old+index,old+index);}
+ const cache=new RemoteExecutionBlobCacheV1(directory,undefined as never,150);
+ expect(await cache.prune(true)).toBe(2);
+ expect(readdirSync(shard).sort()).toEqual(["aa01","aa02","aa03","stale.tmp"]);
+ let step=0;
+ const reader:RemoteExecutionImageReaderV1={run:async body=>{
+  if(++step===3)utimesSync(paths[0]!,new Date(),new Date());
+  return body();
+ }};
+ expect(await cache.prune(false,{reader})).toBe(2);
+ expect(readdirSync(shard)).toEqual(["aa01"]);
 });

@@ -890,6 +890,19 @@
         }
       }
     },
+    "AttemptEvidenceV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["attempt", "outcomes", "eventOutcomes", "bypassReasons", "entryMissReasons", "unsharedReasons"],
+      "properties": {
+        "attempt": {"$ref": "#/definitions/Digest"},
+        "outcomes": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+        "eventOutcomes": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+        "bypassReasons": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+        "unsharedReasons": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+        "entryMissReasons": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}
+      }
+    },
     "Event": {
       "type": "object",
       "additionalProperties": false,
@@ -914,6 +927,9 @@
         },
         "lane": {
           "$ref": "#/definitions/LaneId"
+        },
+        "attempt": {
+          "$ref": "#/definitions/Digest"
         },
         "pid": {
           "type": "integer",
@@ -1007,6 +1023,9 @@
         },
         "lane": {
           "$ref": "#/definitions/LaneId"
+        },
+        "attempt": {
+          "$ref": "#/definitions/Digest"
         },
         "pid": {
           "type": "integer",

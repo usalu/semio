@@ -1,0 +1,6 @@
+[
+  {"name":"unchanged-runtime-input","left":{"SEMIO_CARGO_RUNTIME_INPUTS":"TEST_MODE","TEST_MODE":"read"},"right":{"SEMIO_CARGO_RUNTIME_INPUTS":"TEST_MODE","TEST_MODE":"read","TERM":"other"},"share":true},
+  {"name":"different-runtime-input","left":{"SEMIO_CARGO_RUNTIME_INPUTS":"TEST_MODE","TEST_MODE":"read"},"right":{"SEMIO_CARGO_RUNTIME_INPUTS":"TEST_MODE","TEST_MODE":"write"},"share":false},
+  {"name":"undeclared-value","left":{"SEMIO_CARGO_RUNTIME_INPUTS":"TEST_MODE"},"right":{"SEMIO_CARGO_RUNTIME_INPUTS":"TEST_MODE"},"share":false},
+  {"name":"duplicate-declaration","left":{"SEMIO_CARGO_RUNTIME_INPUTS":"A,A","A":"one"},"right":{"SEMIO_CARGO_RUNTIME_INPUTS":"A,A","A":"one"},"share":false}
+]

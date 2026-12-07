@@ -1,0 +1,1 @@
+{"cases":[{"length":0,"pattern":"sequence","blake3":"af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"},{"length":5,"pattern":"hello","blake3":"ea8f163db38682925e4491c5e58d4bb3506ef8c14eb78a86e908c5624a67200f"},{"length":10000,"pattern":"sequence","blake3":"5f81f9e4ab67627b6b036d5d4e3bc40d9d3daa6fcc2b6dd07ab2bbf0a877da54"}],"chunk":256}

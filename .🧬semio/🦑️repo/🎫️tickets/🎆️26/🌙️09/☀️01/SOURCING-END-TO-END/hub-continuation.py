@@ -1,5 +1,4 @@
 """🧭 Supervise the existing Hub owner and one isolated bilingual acceptance attempt."""
-import hashlib
 import ctypes
 import json
 import os
@@ -18,6 +17,7 @@ OWNER_LOG = GENERATED / "presence-live-hub.log"
 OWNER_PID = 78594
 OWNER_BIRTH = "Sun Dec  6 02:45:45 2026"
 MARKER = b"[dev-local-hub] ready"
+MAXIMUM_LOG_BYTES = 32 * 1024 * 1024
 REQUIRED = [
     "hub: two different users sign in through the shell's hub form",
     "hub: user1 creates and shares a space; user2 opens it, both see the studio",
@@ -46,7 +46,11 @@ def valid_verdict(rows, language, generation):
 
 
 def stable_prefix(initial, current):
-    return len(current) >= len(initial) and hashlib.sha256(current[:len(initial)]).digest() == hashlib.sha256(initial).digest()
+    return current.startswith(initial)
+
+
+def has_ready_marker(current):
+    return current.startswith(MARKER) or b"\n" + MARKER in current or b"\r" + MARKER in current
 
 
 def output(stage, ok):
@@ -97,13 +101,15 @@ def listener_identity(owner_pid):
     return (pid, ps(pid, "lstart"), *process_executable(pid))
 
 
-def read_log(path=OWNER_LOG):
+def read_log(path=OWNER_LOG, extent=None):
     with path.open("rb") as stream:
-        stat = os.fstat(stream.fileno())
-        data = stream.read(32 * 1024 * 1024 + 1)
-    if len(data) > 32 * 1024 * 1024:
+        info = os.fstat(stream.fileno())
+        if info.st_size > MAXIMUM_LOG_BYTES:
+            raise ValueError("owner log too large")
+        data = stream.read(MAXIMUM_LOG_BYTES + 1 if extent is None else extent)
+    if len(data) > MAXIMUM_LOG_BYTES:
         raise ValueError("owner log too large")
-    return (stat.st_dev, stat.st_ino), data
+    return (info.st_dev, info.st_ino), data
 
 
 def configuration(args):
@@ -164,22 +170,33 @@ def main():
     (attempt / "tmp").mkdir(mode=0o700)
     identity, initial = read_log(owner_log)
     owned_listener = None
+    def owns(log_identity, contents, listener):
+        return (
+            log_identity == identity
+            and stable_prefix(initial, contents)
+            and pid_marker.read_text().strip() == str(owner_pid)
+            and not exit_marker.exists()
+            and ps(owner_pid, "lstart") == owner_birth
+            and (not listener or (owned_listener is not None and listener_identity(owner_pid) == owned_listener))
+        )
+
     def custody(listener=False):
         try:
-            current_identity, current = read_log(owner_log)
-            recorded_pid = pid_marker.read_text().strip()
-            exited = exit_marker.exists()
-            return recorded_pid == str(owner_pid) and not exited and ps(owner_pid, "lstart") == owner_birth and current_identity == identity and stable_prefix(initial, current) and (not listener or (owned_listener is not None and listener_identity(owner_pid) == owned_listener))
+            log_identity, prefix = read_log(owner_log, len(initial))
+            return owns(log_identity, prefix, listener)
         except Exception:
             return False
+
     deadline = time.monotonic() + 7200
-    while True:
-        if not custody() or time.monotonic() >= deadline:
-            raise RuntimeError("owner stopped or timed out")
-        _, current = read_log(owner_log)
-        if any(line.startswith(MARKER) for line in current.splitlines()):
+    while time.monotonic() < deadline:
+        log_identity, current = read_log(owner_log)
+        if not owns(log_identity, current, False):
+            raise RuntimeError("owner stopped")
+        if has_ready_marker(current):
             break
         time.sleep(5)
+    else:
+        raise TimeoutError("owner readiness timed out")
     owned_listener = listener_identity(owner_pid)
     if not custody(True):
         raise RuntimeError("listener not owned")

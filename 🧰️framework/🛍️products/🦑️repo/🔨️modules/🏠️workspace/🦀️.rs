@@ -601,6 +601,7 @@ pub use pattern_set::PatternSet;
 #[derive(Debug, Clone, Default)]
 pub struct GitIgnore {
     rules: PatternSet,
+    subtrees: PatternSet,
 }
 
 impl GitIgnore {
@@ -637,7 +638,27 @@ impl GitIgnore {
             line = format!("**/{line}");
         }
         if let Ok(pattern) = Pattern::compile(&line) {
+            if negated {
+                self.subtrees = PatternSet::default();
+            } else {
+                let covers: Vec<_> = pattern.alternatives.iter().filter(|tokens| matches!(tokens.last(), Some(Token::DoubleStar))).cloned().collect();
+                if !covers.is_empty() {
+                    self.subtrees.push(Pattern::from_alternatives(covers), true);
+                }
+            }
             self.rules.push(pattern, !negated);
+        }
+    }
+
+    /// 🌲️ Proves that all descendants are ignored using only trailing globstars after the last inclusion.
+    pub fn ignores_subtree(&self, directory: &str) -> bool {
+        let prefix = format!("{}/", directory.trim_end_matches(['/','\\']));
+        if prefix == "/" { return false; }
+        if prefix.contains('\\') {
+            let slashed = to_slash(&prefix);
+            self.subtrees.matches_normalized(slashed.strip_prefix("./").unwrap_or(&slashed))
+        } else {
+            self.subtrees.matches_normalized(prefix.strip_prefix("./").unwrap_or(&prefix))
         }
     }
 

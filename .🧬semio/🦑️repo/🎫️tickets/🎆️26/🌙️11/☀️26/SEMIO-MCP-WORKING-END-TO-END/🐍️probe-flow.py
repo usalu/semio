@@ -1,6 +1,6 @@
 """🔬️ Scripted flow over a fresh semio MCP server: calls.jsonl lines may carry `"as": "name"` to keep the reply and use `"${name.path.to.field}"` in later arguments.
 
-Calls may carry `attempts`/`interval` plus `until` (substring the reply must contain; default: no error) to poll until a refreshed server answers.\n\nUsage: python3 🐍️probe-flow.py flow.jsonl [timeout_seconds]
+Calls may carry `"expect": "ok"` or an error code (e.g. `"PRECONDITION_FAILED"`); the run ends with a pass/fail summary and exits non-zero on any failed expectation or skipped call.\n\nCalls may carry `attempts`/`interval` plus `until` (substring the reply must contain; default: no error) to poll until a refreshed server answers.\n\nUsage: python3 🐍️probe-flow.py flow.jsonl [timeout_seconds]
 """
 import json, os, re, subprocess, sys, threading, time, queue
 
@@ -12,6 +12,15 @@ ARGS = json.load(open(os.path.join(ROOT, ".mcp.json")))["mcpServers"]["semio"]
 def reply_data(reply):
     result = reply.get("result", {})
     return result.get("structuredContent") or result
+
+
+def outcome(reply):
+    """🎯 The call's verdict: `ok` or the reply's error code."""
+    data = reply_data(reply) if "result" in reply else {}
+    if "result" in reply and not reply["result"].get("isError"):
+        return "ok"
+    code = data.get("code") if isinstance(data, dict) else None
+    return code or str(reply.get("error", "error"))
 
 
 def lookup(saved, path):
@@ -69,11 +78,12 @@ def main():
     send({"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "probe", "version": "0"}}})
     wait(0, deadline)
     send({"jsonrpc": "2.0", "method": "notifications/initialized"})
-    saved = {}
+    saved, passed, failed, skipped = {}, 0, [], []
     for i, call in enumerate(calls, 1):
         call = {**call, "arguments": substitute(call.get("arguments", {}), saved), "params": substitute(call.get("params", {}), saved)}
         missing = re.findall(r"<missing [^>]+>", json.dumps([call["arguments"], call["params"]], ensure_ascii=False))
         if missing:
+            skipped.append(i)
             print(json.dumps({"call": {"name": call.get("name") or call.get("method"), "arguments": call["arguments"]}, "skipped": "unresolved references", "missing": missing}, ensure_ascii=False), flush=True)
             continue
         if "method" in call:
@@ -85,7 +95,7 @@ def main():
         attempts = 0
         def final(reply):
             data = reply_data(reply) if "result" in reply else {}
-            return isinstance(data, dict) and data.get("retryable") is False
+            return isinstance(data, dict) and data.get("retryable") is False or ("expect" in call and outcome(reply) == call["expect"])
 
         while attempts < call.get("attempts", 0) and not final(reply) and not (call.get("until") in json.dumps(reply, ensure_ascii=False) if "until" in call else not reply.get("result", {}).get("isError") and "error" not in reply):
             attempts += 1
@@ -95,9 +105,18 @@ def main():
             reply = wait(i2, deadline)
         if "as" in call:
             saved[call["as"]] = reply_data(reply)
+        verdict = outcome(reply)
+        if "expect" in call:
+            if verdict == call["expect"]:
+                passed += 1
+            else:
+                failed.append(f"#{i} {call.get('name') or call.get('method')}: expected {call['expect']}, got {verdict}")
         shown = {"name": call.get("name") or call.get("method"), "arguments": call["arguments"]}
-        print(json.dumps({"call": shown, "seconds": round(time.time() - started, 2), "isError": reply.get("result", {}).get("isError"), "reply": reply_data(reply) if "result" in reply else reply}, ensure_ascii=False)[:40000], flush=True)
+        print(json.dumps({"call": shown, "seconds": round(time.time() - started, 2), "isError": reply.get("result", {}).get("isError"), "expect": call.get("expect"), "outcome": verdict, "reply": reply_data(reply) if "result" in reply else reply}, ensure_ascii=False)[:40000], flush=True)
     proc.terminate()
+    unexpected = len(failed) + len(skipped)
+    print(json.dumps({"summary": {"calls": len(calls), "passed": passed, "failed": failed, "skipped": skipped, "verdict": "FAIL" if unexpected else "PASS"}}, ensure_ascii=False), flush=True)
+    sys.exit(1 if unexpected else 0)
 
 
 if __name__ == "__main__":

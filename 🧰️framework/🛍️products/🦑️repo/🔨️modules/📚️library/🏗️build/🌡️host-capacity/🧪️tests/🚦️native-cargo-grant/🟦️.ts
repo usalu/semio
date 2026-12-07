@@ -19,7 +19,7 @@ const sampleOf=(host:(typeof fixture.cases)[number]["host"]):HostSampleV1=>({ver
 const oracle=(cases:readonly object[]):unknown[]=>{const run=spawnSync(python,["-I",oracleFile],{input:JSON.stringify({policy:buildPolicy.hostCapacity,cases}),encoding:"utf8"});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout);};
 const gate=(item:(typeof fixture.cases)[number])=>{
  const host=sampleOf(item.host),request=sizeHostRequestV1(policy,{id:"native-cargo",operation:"cargo",preferredJobs:item.preferredJobs,host})!;
- const row=decideHostCapacityV1(policy,host,[],[{request,arrivedAtMs:host.atMs,pid:1}],host.atMs).decisions[0]!;
+ const row=decideHostCapacityV1(policy,host,[],[{request,arrivedAtMs:host.atMs,pid:1,startMs:1}],host.atMs).decisions[0]!;
  return {verdict:row.verdict,jobs:row.jobs,reason:row.reason};
 };
 

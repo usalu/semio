@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {getSystemErrorName} from "node:util";
-import {settleNativeCallV1,withArtifactRelativeDirectoryV1} from "../../📁️descriptor/🟦️.ts";
+import {boundedFailurePlaceV1,settleNativeCallV1,settleNativeReaddirV1,withArtifactRelativeDirectoryV1} from "../../📁️descriptor/🟦️.ts";
 
 const transient=(number:number)=>number===4||getSystemErrorName(-number).startsWith("Unknown");
 
@@ -62,4 +62,34 @@ test("a real helper answers ENOENT for 20000 absent entries in a row and keeps t
       expect(caught!.directory).toBe(join(root,"capsule","inner"));expect(caught!.reads).toBe(2);
     }
   }finally{try{chmodSync(join(root,"capsule","inner"),0o700);}catch{}rmSync(root,{recursive:true,force:true});}
+});
+
+const stream=(steps:readonly(number|"entry")[],attempts=4)=>{
+  let at=0,checks=0;
+  const outcome=settleNativeReaddirV1(()=>{const step=steps[Math.min(at++,steps.length-1)]!;return step==="entry"?{entry:{},number:0}:{entry:null,number:step};},attempts,()=>{checks++;});
+  return{outcome:{entry:outcome.entry!==null,number:outcome.number},calls:at,checks};
+};
+
+test("a lone odd errno after the end of a directory stream is a clean end, only two equal readings in a row fail it (the cause of the fake readdir EPERM)",()=>{
+  expect(stream([0])).toMatchObject({outcome:{entry:false,number:0},calls:1,checks:0});
+  expect(stream([1,0])).toMatchObject({outcome:{entry:false,number:0},calls:2,checks:1});
+  expect(stream([1,1])).toMatchObject({outcome:{entry:false,number:1},calls:2});
+  expect(stream([1,"entry"]).outcome).toEqual({entry:true,number:0});
+  expect(stream([1,2,3,4,5],3)).toMatchObject({outcome:{entry:false,number:3},calls:3});
+});
+
+test("the stream settlement equals an independent Python reading of the rule on 400 seeded random sequences",()=>{
+  let seed=20261206;const next=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed;};
+  const alphabet:(number|"entry")[]=[0,0,1,1,2,13,316,"entry"];
+  const cases=Array.from({length:400},()=>({readdir:true,attempts:1+next()%6,steps:Array.from({length:7},()=>alphabet[next()%alphabet.length]!)}));
+  const mine=cases.map(({steps,attempts})=>stream(steps,attempts).outcome);
+  const oracle=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️oracle.py",import.meta.url))],{input:JSON.stringify(cases),encoding:"utf8"});
+  expect(oracle.status,oracle.stderr).toBe(0);
+  expect(JSON.parse(oracle.stdout)).toEqual(mine);
+});
+
+test("a failure text names the bounded failing directory tail",()=>{
+  expect(boundedFailurePlaceV1("/a/b",160)).toBe("/a/b");
+  const long="/"+"x".repeat(300)+"/leaf",shown=boundedFailurePlaceV1(long,160);
+  expect(shown.length).toBe(160);expect(shown.startsWith("…")).toBe(true);expect(shown.endsWith("/leaf")).toBe(true);
 });

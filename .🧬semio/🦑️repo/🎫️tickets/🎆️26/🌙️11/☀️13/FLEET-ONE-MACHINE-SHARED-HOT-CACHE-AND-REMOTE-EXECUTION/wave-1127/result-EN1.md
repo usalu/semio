@@ -19,7 +19,7 @@ EN1c `🏡️resident/🧪️tests/🔐️launcher-files/`: the two files have t
 ## Proof (before / after)
 - Before: two `setup` runs raced for the product lane; replica/watcher/visibility died at 15 s on a 720 000 path store (enrollment: 52 s p95 visibility, status of tens of seconds); no law for the launcher files.
 - After EN1a: `bun test` in the stage tree, 12 tests, 68 expects, 0 fail: decision rows = fixture = Python oracle; real processes (two bash holders run strictly one after the other, `start end start end`, joining line in both languages; dead holder taken over by exactly one of two takers; reused pid taken over; child passes; TS joins a shell holder); bash 3.2.57 run by hand. PowerShell not run (no pwsh on this machine): its constants and wiring are pinned by the test, logic follows the same table.
-- After EN1b: `bun test` on a scratch overlay (live + stage; `tools/farm.py`), 8 tests, 79 expects, 0 fail: fixture = TS = Python oracle; runner (progress extends, silence ends at the measured deadline, ceiling ends endless reporting, cancellation); timings file; through `preflightV1`: an unmeasured silent status call is cut off at 60 s (fake clock +70 s), a machine that measured 40 s has 160 s so the same 70 s passes and 3 durations are recorded, a reporting call is never cut off. Existing topology suite on the overlay: see the line below.
+- After EN1b: `bun test` on a scratch overlay (live + stage; `tools/farm.py`), 8 tests, 79 expects, 0 fail: fixture = TS = Python oracle; runner (progress extends, silence ends at the measured deadline, ceiling ends endless reporting, cancellation); timings file; through `preflightV1`: an unmeasured silent status call is cut off at 60 s (fake clock +70 s), a machine that measured 40 s has 160 s so the same 70 s passes and 3 durations are recorded, a reporting call is never cut off. Existing topology suite on the same overlay: 74 pass, 2 fail (worktree-template and provisioning-script tests: their Python-oracle child timed out at 5 s under load 90; neither touches preflight).
 - After EN1c: 3 pass, 19 expects, on a scratch overlay (live consent module).
 
 ## Follow-ups
@@ -27,3 +27,6 @@ EN1c `🏡️resident/🧪️tests/🔐️launcher-files/`: the two files have t
 2. The readiness `native` stage digest does not list `🔒️single-flight/*` (the sourced files); a lock-only change would not restart the stage. Add the paths to the stage `inputs` in the sidecar ready schema when that file is free.
 3. PowerShell spelling needs one run on a Windows worker.
 4. Path-length item (11 shared index paths) is lane PL1.
+
+## Precheck and queue
+`conflicts.py` on queue + EN1a/b/c: `EN1a OK`, `EN1b OK`, `EN1c OK`. Queued (atomic tmp + os.replace, appended at the end, after SK1b) at 03:48: EN1a, EN1b, EN1c, independent of each other. A `repo land check` of EN1b was started and may still hold a proof slot; its log was removed with `T/🗑️generated/EN1`.

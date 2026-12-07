@@ -1,0 +1,26 @@
+{"cases":[
+ {"name":"a lane that is gone leaves a dead generation next to the live checkout generation","generations":[
+  {"key":"a","scope":"hub","shape":"neutral","pinned":false},
+  {"key":"b","scope":"hub","shape":"neutral","pinned":true}]},
+ {"name":"a generation that a consumer pins is never dead","generations":[
+  {"key":"a","scope":"hub","shape":"neutral","pinned":true},
+  {"key":"b","scope":"hub","shape":"neutral","pinned":true}]},
+ {"name":"no pinned sibling of the scope keeps the only generation","generations":[
+  {"key":"a","scope":"hub","shape":"neutral","pinned":false}]},
+ {"name":"a pinned generation of another scope does not replace it","generations":[
+  {"key":"a","scope":"hub","shape":"neutral","pinned":false},
+  {"key":"b","scope":"teaching","shape":"neutral","pinned":true}]},
+ {"name":"a sibling that nothing pins does not replace it","generations":[
+  {"key":"a","scope":"hub","shape":"neutral","pinned":false},
+  {"key":"b","scope":"hub","shape":"neutral","pinned":false}]},
+ {"name":"two dead lanes of one scope both go","generations":[
+  {"key":"a","scope":"hub","shape":"neutral","pinned":false},
+  {"key":"c","scope":"hub","shape":"neutral","pinned":false},
+  {"key":"b","scope":"hub","shape":"neutral","pinned":true}]},
+ {"name":"a receipt of an older shape is kept and never replaces a dead generation","generations":[
+  {"key":"a","scope":"hub","shape":"neutral","pinned":false},
+  {"key":"b","scope":"hub","shape":"legacy","pinned":false}]},
+ {"name":"a receipt of an older shape is never dead itself","generations":[
+  {"key":"a","scope":"hub","shape":"legacy","pinned":false},
+  {"key":"b","scope":"hub","shape":"neutral","pinned":true}]}
+]}

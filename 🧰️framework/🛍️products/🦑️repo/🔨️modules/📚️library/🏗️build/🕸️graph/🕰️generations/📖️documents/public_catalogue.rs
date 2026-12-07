@@ -115,13 +115,32 @@ fn catalogue_query<'a>(words:Vec<&'a str>,json:bool,file:Option<&'a str>) -> Opt
     Some(Query { subject, json:json || file.is_some(), file })
 }
 
+/// 🎟️ Selects the public graph read's optional inherited booking for later physical validation.
+pub enum CapacityContext {
+    Direct,
+    Borrowed { grant: String, plan: String },
+}
+
+impl CapacityContext {
+    pub fn from_environment(environment:&dyn Fn(&str)->Option<String>) -> Option<Self> {
+        let rules=&super::worker::wire()["definitions"]["Ingress"]["const"];
+        if rules["decliningEnvironment"].as_array()?.iter().any(|name| name.as_str().is_some_and(|name| environment(name).is_some()))
+            || environment("SEMIO_BUILD_REUSE_GRAPH").as_deref()==Some("true") { return None; }
+        let keys=rules["inheritedCapacity"].as_array()?;
+        match (environment(keys.first()?.as_str()?), environment(keys.get(1)?.as_str()?)) {
+            (None,None)=>Some(Self::Direct),
+            (Some(grant),Some(plan)) if !grant.is_empty() && !plan.is_empty()=>Some(Self::Borrowed{grant,plan}),
+            _=>None,
+        }
+    }
+}
+
 pub(super) fn current_arguments<'a>(args:&'a [String], environment:&dyn Fn(&str)->Option<String>, default_backend:&str, file_option:bool, required_backend:Option<&str>) -> Option<(Vec<&'a str>,bool,Option<&'a str>,bool)> {
     use std::collections::BTreeSet;
     let rules = &super::worker::wire()["definitions"]["Ingress"]["const"];
     let policy = |value:&str| rules["options"]["--graph-policy"].as_array()?.iter().any(|entry| entry == value).then_some(());
     let allows = |choices:&serde_json::Value, value:&str| choices.as_array().is_some_and(|rows| rows.iter().any(|entry| entry == value));
-    if rules["decliningEnvironment"].as_array()?.iter().any(|name| name.as_str().is_some_and(|name| environment(name).is_some()))
-        || environment("SEMIO_BUILD_REUSE_GRAPH").as_deref() == Some("true") { return None; }
+    CapacityContext::from_environment(environment)?;
     let mut backend = environment("SEMIO_BUILD_TOOL").unwrap_or_else(|| default_backend.into());
     let mut graph_policy = environment("SEMIO_BUILD_GRAPH_POLICY");
     if environment("SEMIO_BUILD_WORKERS").is_some_and(|value| !value.is_empty() && !allows(&rules["options"]["--workers"], &value))
@@ -364,4 +383,26 @@ mod tests {
         }
     }
 
+}
+
+#[cfg(test)]
+#[test]
+fn current_graph_requires_a_complete_borrowed_capacity_claim() {
+    let rules=&super::worker::wire()["definitions"]["Ingress"]["const"];
+    let keys=rules["inheritedCapacity"].as_array().unwrap();
+    let cases:serde_json::Value=serde_json::from_str(include_str!("🧪️tests/inherited-current.json")).unwrap();
+    for row in cases.as_array().unwrap() {
+        let env=|name:&str| {
+            if keys[0]==name { row["grant"].as_str().map(str::to_owned) }
+            else if keys[1]==name { row["plan"].as_str().map(str::to_owned) }
+            else if row["other"]==name { Some(String::from("1")) }
+            else { None }
+        };
+        let observed=match CapacityContext::from_environment(&env) {
+            Some(CapacityContext::Direct)=>"direct",
+            Some(CapacityContext::Borrowed {..})=>"borrow",
+            None=>"decline",
+        };
+        assert_eq!(row["expected"],observed,"{row}");
+    }
 }

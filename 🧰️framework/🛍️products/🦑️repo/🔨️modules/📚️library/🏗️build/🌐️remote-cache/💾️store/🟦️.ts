@@ -13,6 +13,7 @@ import {createCasSlicerV1,sortSlicedV1,type CasSlicerV1} from "../../🗄️cas/
 import {readCasHeldCachedV1} from "../../🗄️cas/🫂️holders/🟦️.ts";
 import {readRemoteCacheReferencesV1,removeRemoteCacheMetaV1,walkRemoteCacheMetaV1,writeRemoteCacheMetaV1,type RemoteCacheMetaV1} from "../🏷️retention/🟦️.ts";
 import {RemoteCacheDigestMapV1,RemoteCacheIndexV1} from "../🗂️index/🟦️.ts";
+import {readRemoteCacheSnapshotV1,REMOTE_CACHE_SNAPSHOT_POLICY_V1,writeRemoteCacheSnapshotV1,type RemoteCacheSnapshotRowV1} from "../📸️snapshot/🟦️.ts";
 import {protectedKindV1,requireSlotShapeV1,SLOT_GRACE_MILLISECONDS_V1,type DeclarationV1,type StaleCauseV1,type StalenessModeV1,type TombstoneV1} from "../../🪢️slots/🟦️.ts";
 import {judgeStalenessIndexV1,stalenessOnArrivalV1,stalenessReportV1,type StalenessReasonV1,type StalenessVerdictV1,type TreeDigestsV1} from "../🏷️retention/🍂️staleness/🟦️.ts";
 import {reclaimCasObjectsV1} from "../../🗄️cas/🪦️reclaim/🟦️.ts";
@@ -53,6 +54,9 @@ export type RemoteCacheOriginsV1=Readonly<{origin(namespace:string,kind:string,k
 /** 🔄️ How long a store trusts the rows it holds: a refresh in between only lists the names (see `scan`), and a full scan that looks at every file again follows after this time (an hour). */
 const FULL_SCAN_MILLISECONDS_V1=3600000;
 
+/** 📌️ The shortest time between two writes of the pins a restart inherits (the pins are written at every pin pass that is due, and always at the close). */
+const PINS_PERSIST_MILLISECONDS_V1=30000;
+
 /** 🧮️ How long the count of the entries stored in the last 24 h is reused while no slot changed: the count walks every sidecar, so a status read for nothing but the bound of an entry never pays for it (the age window moves slowly). */
 const PRESENT_REFRESH_MILLISECONDS_V1=5000;
 
@@ -63,7 +67,7 @@ export type RemoteCacheStoreEventV1=Readonly<{stage:"scan";entries:number;bytes:
 export type RemoteCacheStalenessOptionsV1=Readonly<{mode:StalenessModeV1;tree:TreeDigestsV1;toolchains?:()=>ReadonlySet<string>|undefined;examples:number;recheckMilliseconds:number;manifestNames:readonly string[]}>;
 
 /** 🧱️ Authors the finite bounds of one store: total bytes, bytes per entry and the idle age after which an entry without a slot is dropped (0 keeps entries until space is needed), the grace in milliseconds that protects entries of builds in flight (default ten minutes), the staleness policy (absent judges nothing), the bytes the index may take in memory (`indexBytes`: the store holds at most as many entries as rows of the measured size of its index fit, the least valuable leave first), the predicate of entries an active claim holds and a hook that tests use to simulate a crash between the steps of a removal. */
-export type RemoteCacheStoreOptionsV1=Readonly<{indexBytes?:number;identity?:string;fileBudget?:number;scanRetryMilliseconds?:number;fullScanMilliseconds?:number;writeBudgetMilliseconds?:number;directory:string;startupScan?:"await"|"background";sliceMilliseconds?:number;slicer?:()=>CasSlicerV1;closeMilliseconds?:number;maximumBytes:number;maximumEntryBytes:number;maximumAgeMilliseconds:number;host?:CasStoreV1;blobBoundBytes?(upload?:RemoteCacheUploadDemandV1):Promise<number|undefined>|number|undefined;graph?:Readonly<{sharePercent:number;supersedeGraceMilliseconds:number}>;graceMilliseconds?:number;retention?:RemoteCacheRetentionOptionsV1;claimed?:(namespace:string,kind:RemoteCacheKindV1,key:string)=>boolean;staleness?:RemoteCacheStalenessOptionsV1;onStep?:(point:RemoteCacheStepV1)=>void;signal?:AbortSignal;onEvent?:(event:RemoteCacheStoreEventV1)=>void}>;
+export type RemoteCacheStoreOptionsV1=Readonly<{indexBytes?:number;identity?:string;fileBudget?:number;scanRetryMilliseconds?:number;fullScanMilliseconds?:number;snapshotMilliseconds?:number;writeBudgetMilliseconds?:number;directory:string;startupScan?:"await"|"background";sliceMilliseconds?:number;slicer?:()=>CasSlicerV1;closeMilliseconds?:number;maximumBytes:number;maximumEntryBytes:number;maximumAgeMilliseconds:number;host?:CasStoreV1;blobBoundBytes?(upload?:RemoteCacheUploadDemandV1):Promise<number|undefined>|number|undefined;graph?:Readonly<{sharePercent:number;supersedeGraceMilliseconds:number}>;graceMilliseconds?:number;retention?:RemoteCacheRetentionOptionsV1;claimed?:(namespace:string,kind:RemoteCacheKindV1,key:string)=>boolean;staleness?:RemoteCacheStalenessOptionsV1;onStep?:(point:RemoteCacheStepV1)=>void;signal?:AbortSignal;onEvent?:(event:RemoteCacheStoreEventV1)=>void}>;
 
 /** 📌️ What the last pin pass pinned: bytes and objects against the ceiling (the blob bound), the blobs each source lost to the ceiling and the blobs the host store does not hold. */
 export type RemoteCachePinStatsV1=Readonly<{bytes:number;objects:number;ceilingBytes:number|null;dropped:Readonly<Record<RemoteCachePinSourceV1,number>>;absent:number}>;
@@ -130,6 +134,9 @@ export class RemoteCacheStoreV1{
  private scanned=false;
  private indexing:Promise<void>=Promise.resolve();
  private fullScanAt=0;
+ private restored=false;
+ private snapshotAt=0;
+ private pinsPersistedAt=0;
  private presentAt=0;
  private present=0;
  private judgedRows=0;
@@ -191,8 +198,8 @@ export class RemoteCacheStoreV1{
   if(store.ledger)try{store.ledger.restore(JSON.parse(await readFile(join(store.root,".retention","ledger.json"),"utf8")));}catch{}
   if(options.host&&options.retention)try{await store.restorePins();}catch{}
   const ready=():void=>{options.onEvent?.({stage:"ready",entries:store.index.size,bytes:store.index.bytes});};
-  if(options.startupScan==="await"){await store.scan(32);ready();void store.exclusively(()=>store.collect()).catch(()=>undefined);return store;}
-  const scanned=store.exclusively(()=>store.refresh(options.startupScan==="background"?4:32)).then(ready);
+  if(options.startupScan==="await"){await store.restoreSnapshot();await store.scan(32,store.restored);await store.saveSnapshot();ready();void store.exclusively(()=>store.collect()).catch(()=>undefined);return store;}
+  const scanned=store.exclusively(async()=>{await store.restoreSnapshot();await store.refresh(options.startupScan==="background"?4:32);}).then(ready);
   store.indexing=scanned.catch(()=>undefined);
   if(options.startupScan!=="background")await scanned;
   return store;
@@ -263,8 +270,35 @@ export class RemoteCacheStoreV1{
 
  /** 🔃️ Scans the directory and collects what exceeds the bounds. */
  async refresh(requested:number=4):Promise<void>{
-  const now=Date.now(),full=!this.scanned||now-this.fullScanAt>=(this.options.fullScanMilliseconds??FULL_SCAN_MILLISECONDS_V1);
-  await this.scan(requested,!full);await this.collect();
+  const now=Date.now(),full=!(this.scanned||this.restored)||now-this.fullScanAt>=(this.options.fullScanMilliseconds??FULL_SCAN_MILLISECONDS_V1);
+  await this.scan(requested,!full);await this.collect();await this.saveSnapshot();
+ }
+
+ private get snapshotPath():string{return join(this.root,".retention",REMOTE_CACHE_SNAPSHOT_POLICY_V1.fileName);}
+ /** 📸️ Takes in the snapshot the last run left (the rows and sidecars of its index) as the first walk of the directory, so the scan that follows lists the names and reads only what changed; a snapshot that does not read whole is dropped row by row and the scan reads everything as before. A snapshot older than the full scan interval is taken in for its rows and a full scan follows at once. */
+ private async restoreSnapshot():Promise<void>{
+  if((this.options.snapshotMilliseconds??REMOTE_CACHE_SNAPSHOT_POLICY_V1.intervalMilliseconds)<=0||this.restored||this.scanned)return;
+  const index=this.index,added:string[]=[],slicer=this.slice();
+  index.pause();
+  try{
+   const read=await readRemoteCacheSnapshotV1(this.snapshotPath,row=>{
+    if(index.row(row.key)>=0)return;
+    const id=index.upsert(row.key,row.size,row.accessed);added.push(row.key);
+    this.clock=Math.max(this.clock,row.accessed);
+    if(row.meta!==undefined){index.setMeta(id,row.meta);this.storedClock=Math.max(this.storedClock,row.meta.storedAt);}
+   },{...this.options.signal?{signal:this.options.signal}:{},turn:async()=>{await slicer.turn();}});
+   if(!read.ok){for(const key of added)this.forget(key);return;}
+   this.restored=true;this.fullScanAt=read.savedAt;this.options.onEvent?.({stage:"scan",entries:index.size,bytes:index.bytes});
+  }catch{for(const key of added)this.forget(key);}
+  finally{index.resume();}
+ }
+ /** 💾️ Writes the snapshot of the index (at most every `snapshotMilliseconds`, always at the close) once a scan completed it, so the next start reads only what changed; a failed write leaves the previous snapshot. */
+ private async saveSnapshot(final:boolean=false):Promise<void>{
+  const every=this.options.snapshotMilliseconds??REMOTE_CACHE_SNAPSHOT_POLICY_V1.intervalMilliseconds,now=Date.now();
+  if(every<=0||!this.scanned||(!final&&(this.stopping()||now-this.snapshotAt<every)))return;
+  this.snapshotAt=now;
+  const index=this.index,slicer=this.slice(),rows=function*():Generator<RemoteCacheSnapshotRowV1>{for(const row of index.rows()){if(!index.alive(row))continue;const meta=index.meta(row);yield {key:index.key(row),size:index.sizeOf(row),accessed:index.accessedOf(row),...meta===undefined?{}:{meta}};}};
+  try{await writeRemoteCacheSnapshotV1(this.snapshotPath,this.fullScanAt>0?this.fullScanAt:now,rows(),{...final||this.options.signal===undefined?{}:{signal:this.options.signal},turn:async()=>{await slicer.turn();}});}catch{}
  }
 
  /** 🔬️ Measures the heap around each scheduled phase of a pass (before and after, in bytes, with the duration) once a reader is given: the retained set of every phase is read without a restart from the facts file. */
@@ -556,7 +590,7 @@ export class RemoteCacheStoreV1{
   for(const id of plan.released)this.released.set(id,true);
   const next=new RemoteCacheDigestMapV1(digests);for(const id of plan.pinned)next.set(id,true);
   for(const id of [...this.released.ids()])if(next.has(id))this.released.delete(id);
-  this.lastPinned.clear();this.lastPinned=next;this.pinStats=Object.freeze({bytes:plan.bytes,objects:plan.pinned.length,ceilingBytes:ceiling??null,dropped:plan.dropped,absent:plan.absent});
+  this.lastPinned.clear();this.lastPinned=next;if(Date.now()-this.pinsPersistedAt>=PINS_PERSIST_MILLISECONDS_V1)await this.persistPins();this.pinStats=Object.freeze({bytes:plan.bytes,objects:plan.pinned.length,ceilingBytes:ceiling??null,dropped:plan.dropped,absent:plan.absent});
   return plan.pinned.length;
  }
 
@@ -572,6 +606,7 @@ export class RemoteCacheStoreV1{
  }
  private async persistPins():Promise<void>{
   if(this.lastPinned.size===0)return;
+  this.pinsPersistedAt=Date.now();
   try{const directory=join(this.root,".retention");await mkdir(directory,{recursive:true});const temporary=join(directory,`.pinned.${process.pid}.json`);await writeFile(temporary,JSON.stringify(this.lastPinned.hexes()));await rename(temporary,this.persistedPins);}catch{}
  }
 
@@ -708,11 +743,15 @@ export class RemoteCacheStoreV1{
  }
  private async store(namespace:string,kind:RemoteCacheKindV1,key:string,body:AsyncIterable<Uint8Array>|null,input:Readonly<{mode:RemoteCachePutModeV1;verify?:boolean;declaredLength?:number|undefined;transient?:boolean}>,relative:string):Promise<RemoteCachePutOutcomeV1>{
   const declared=input.declaredLength;
-  if(declared!==undefined&&this.lastBound!==null&&kind==="cas"&&declared>this.lastBound)return "too-large";
   if(kind==="cas"&&this.options.host){
    if(declared!==undefined&&declared>this.options.maximumEntryBytes)return "too-large";
-   let result;
    await this.awaitRelief();
+   if(declared!==undefined&&this.lastBound!==null&&declared>this.lastBound){
+    if(this.lastBound>0)return "too-large";
+    this.relieve(declared,input.transient===true);
+    return "capacity";
+   }
+   let result;
    try{result=await this.write(signal=>this.options.host!.putChecked(body??[],{hash:key,maxBytes:this.options.maximumEntryBytes,...(declared===undefined?{}:{size:declared}),...(input.transient===true?{transient:true}:{})},signal));}
    catch(error){if(this.options.signal?.aborted)throw error;if(error instanceof CasCapRefusalV1)this.relieve(declared??0,input.transient===true);return hostPutFailureV1(error);}
    if(result.outcome==="created"){this.admitted+=result.digest?.size??declared??0;this.ledger?.volume(result.digest?.size??declared??0);if(input.transient!==true&&remoteCacheOrphanTrackedV1(this.created.size))this.created.set(key,Date.now());this.sizeTrigger();}
@@ -779,5 +818,5 @@ export class RemoteCacheStoreV1{
   if(this.pinTimer!==undefined)clearTimeout(this.pinTimer);
   this.closing.abort();
   await Promise.race([this.collecting.catch(()=>{}),new Promise<void>(done=>{const wait=setTimeout(done,this.options.closeMilliseconds??5000);wait.unref();})]);
-  await this.persistPins();await this.options.host?.release(this.pinHolder).catch(()=>undefined);await rm(this.temporary,{recursive:true,force:true});}
+  await this.persistPins();await Promise.race([this.saveSnapshot(true),new Promise<void>(done=>{const wait=setTimeout(done,this.options.closeMilliseconds??5000);wait.unref();})]);await this.options.host?.release(this.pinHolder).catch(()=>undefined);await rm(this.temporary,{recursive:true,force:true});}
 }

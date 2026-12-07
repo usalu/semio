@@ -1,0 +1,8 @@
+{
+ "version": 1,
+ "id": "C",
+ "bases": {
+  "d/clean/f.txt": "1f5ba7663bfe708c3082bd349b8c47c44d15d0b78ca7b7f945efed452c9aa88b",
+  "d/fresh/new.txt": null
+ }
+}

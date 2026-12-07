@@ -76,7 +76,7 @@ fn render_close(root: &Path, registry: &Path, worktree: &str, time: u64, options
     let collect = options.switches.contains("dead");
     let json = options.switches.contains("json");
     let close = |id: &str, force| store::close(registry, worktree, id, time, force, collect, store::alive, |session| {
-        store::sandbox::reclaim(root, &store::paths(session).0, store::now(), env)
+        store::sandbox::reclaim(root, &store::paths(session).0, store::now(), env, semio_framework_repo_workspace::spawn_command)
     }).map_err(|error| error.to_string());
     if collect {
         let mut collected = Vec::new();
@@ -163,7 +163,7 @@ fn named_session(registry: &Path, worktree: &str, time: u64, options: &Options<'
         let named = env(store::text(&store::policy()["identity"]["agentEnvironment"]));
         if let Some(record) = address.as_deref().and_then(|address| store::attach(registry, address, time, named.as_deref())) { return Ok(record); }
     }
-    let ancestry = if agent.is_some() || client.is_some() || store::has_client_environment(env) { Vec::new() } else { store::system_ancestry() };
+    let ancestry = if agent.is_some() || client.is_some() || store::has_client_environment(env) { Vec::new() } else { store::system_ancestry(semio_framework_repo_workspace::spawn_command) };
     let mut seed = json!({"agent":agent,"client":client,"ownerPid":owner,"weight":weight,"environment":store::client_environment(env),"ancestry":ancestry});
     if let Some(client) = client.filter(|_| agent.is_none()) {
         seed["connection"] = json!({"client":client,"clientProcess":client_pid.unwrap_or(0),"process":owner.unwrap_or(0)});
@@ -208,7 +208,7 @@ fn render_status(root: &Path, registry: &Path, worktree: &str, time: u64, option
     let token = store::token_exists(registry, session);
     let build: Value = serde_json::from_str(BUILD_POLICY).expect("build policy");
     let lease_path = machine_path(root, [".cache","b","l","m","data"], env);
-    let usage = store::usage::read(&address, &lease_path, &sandboxes, time, &build["hostCapacity"]["wait"], env);
+    let usage = store::usage::read(&address, &lease_path, &sandboxes, time, &build["hostCapacity"]["wait"], env, semio_framework_repo_workspace::spawn_command);
     if options.switches.contains("json") {
         let mut row = row;
         row["version"] = json!(1);

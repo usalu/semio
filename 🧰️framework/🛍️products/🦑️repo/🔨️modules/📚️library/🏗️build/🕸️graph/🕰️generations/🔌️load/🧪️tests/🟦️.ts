@@ -884,3 +884,53 @@ for(const mode of ["cancel","write error"])test("cold fragment "+mode+" leaves t
   expect(sealed.manifest?.factIndex).toBe(baseline.manifest?.factIndex);
  }finally{clean(dir);}
 },120000);
+
+const leafOfV1=(at:number)=>at.toString(16).padStart(64,"0");
+const missingSetV1=(rows:{namespace:string;key:string;projects:string[]}[])=>Object.assign(Error("closure-missing:"+rows[0]!.key+" "+rows[0]!.namespace+" leaf is not on this machine"),{code:"closure-missing",missingClosure:rows[0]!.key,missingNamespace:rows[0]!.namespace,missingProjects:rows[0]!.projects,missingClosures:rows});
+
+test("a pass over every group collects the absent leaves of all groups and fails once, equal to the Python grouping; any other failure stops the pass at once",async()=>{
+ const{expandStreamV1}=await import("../🟨️.mjs"),absentAt=[1,2,5,8],limits={maximumProjects:2,maximumBytes:1<<20};
+ const entries=Array.from({length:10},(_,at)=>["p"+at,{at}] as [string,unknown]),calls:string[][]=[],consumed:string[]=[];
+ const expand=async(chunk:Record<string,any>)=>{calls.push(Object.keys(chunk));const rows=Object.entries(chunk).filter(([,node])=>absentAt.includes(node.at)).map(([name,node])=>({namespace:"build-input-closures",key:leafOfV1(node.at%3),projects:[name]}));if(rows.length)throw missingSetV1(rows);return chunk;};
+ const failure=await expandStreamV1(entries,expand,limits,async chunk=>{consumed.push(...Object.keys(chunk));}).catch(error=>error);
+ expect(calls).toEqual([["p0","p1"],["p2","p3"],["p4","p5"],["p6","p7"],["p8","p9"]]);
+ expect(consumed).toEqual(["p6","p7"]);
+ const grouped=JSON.parse(Bun.spawnSync([python!,"-I","-c","import json\nd={}\nfor i in [1,2,5,8]: d.setdefault(i%3,[]).append('p%d'%i)\nprint(json.dumps([{'key':format(k,'064x'),'projects':v} for k,v in d.items()]))"]).stdout.toString()) as {key:string;projects:string[]}[];
+ expect(failure.code).toBe("closure-missing");
+ expect(failure.missingClosures).toEqual(grouped.map(row=>({namespace:"build-input-closures",...row})));
+ const calls2:string[][]=[];
+ const stopped=await expandStreamV1(entries,async chunk=>{calls2.push(Object.keys(chunk));if(calls2.length===2)throw Error("other failure");return chunk;},limits).catch(error=>error);
+ expect(stopped.message).toBe("other failure");expect(calls2.length).toBe(2);
+});
+
+test("every absent leaf of the sealed generation is settled in one repair round, so six leaves cost the same rounds as one, not one leaf per bounded round, and the repaired graph equals the Python model",async()=>{
+ const sequences:string[][]=[];
+ for(const count of [1,6]){
+  const dir=scratch();
+  try{
+   await seed(dir,ringFiles(12));const mock=createMockHost(dir);
+   const cold=(await loadGenerationGraphV1(mock.host)).graph as any,expand=mock.host.expand.bind(mock.host);
+   const names=["p1","p2","p3","p4","p5","p6"].slice(0,count),absent=new Map(names.map((name,at)=>[name,leafOfV1(at+1)])),settled:string[]=[];
+   mock.host.expand=async(projects:Record<string,unknown>)=>{
+    const rows=Object.keys(projects).filter(name=>absent.has(name)).map(name=>({namespace:"build-input-closures",key:absent.get(name)!,projects:[name]}));
+    if(rows.length)throw missingSetV1(rows);
+    return expand(projects);
+   };
+   (mock.host as any).settleClosure=async({key,projects}:{key:string;projects:string[]})=>{settled.push(key);for(const name of projects)absent.delete(name);return"re-derived";};
+   mock.events.length=0;const healed=await loadGenerationGraphV1(mock.host);
+   expect(settled.sort()).toEqual(names.map((_,at)=>leafOfV1(at+1)));
+   sequences.push([...mock.events]);
+   expect(healed.stats.ownersReinferred).toBeGreaterThan(0);expect(shape(healed.graph)).toEqual(shape(cold));expect(shape(healed.graph)).toEqual(pythonGraph(dir));
+  }finally{clean(dir);}
+ }
+ expect(sequences[1]).toEqual(sequences[0]);
+},240000);
+
+test("a failure names every missing leaf: by the rows of a typed failure, by the one leaf of a tag or a message, through causes, with the lock namespace read from the text",async()=>{
+ const{missingClosuresOfV1}=await import("../🟨️.mjs"),rows=[{namespace:"build-input-closures" as const,key:leafOfV1(1),projects:["a"]},{namespace:"build-lock-closures" as const,key:leafOfV1(2),projects:["b"]}];
+ expect(missingClosuresOfV1(missingSetV1(rows))).toEqual(rows);
+ expect(missingClosuresOfV1(Object.assign(Error("wrapped"),{cause:missingSetV1(rows)}))).toEqual(rows);
+ expect(missingClosuresOfV1(Error("ENOENT: lstat 'build-lock-closures/"+leafOfV1(3)+".json'"))).toEqual([{namespace:"build-lock-closures" as const,key:leafOfV1(3),projects:[]}]);
+ expect(missingClosuresOfV1(Error("EACCES: lstat 'build-input-closures/"+leafOfV1(3)+".json'"))).toEqual([]);
+ expect(missingClosuresOfV1(undefined)).toEqual([]);
+});

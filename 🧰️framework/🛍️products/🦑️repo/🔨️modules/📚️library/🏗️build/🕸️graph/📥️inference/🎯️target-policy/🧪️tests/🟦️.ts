@@ -11,6 +11,8 @@ import executionSchema from "../../../../🏃️execution/🧬️schema/🔣️.
 import {buildTaskInputsV1} from "../../../../🧮️task-model/🟦️.ts";
 import {bazelTaskSourcePathsV1} from "../../../../🔧️tools/🏗️bazel/📜️script.ts";
 import {buildInputPathMatchesV1} from "../../../../📥️inputs/🟨️.mjs";
+import * as coordinates from "../../📍️coordinates/📋️paths/🟨️.mjs";
+import {implementationAuthorityFilesV1} from "../../♻️revision/📋️roster/🟨️.mjs";
 import corpus from "./🔣️.json";
 import corpusSchema from "./🧬️schema/🔣️.json";
 
@@ -138,5 +140,12 @@ test("an execution contract is admitted by kind against the closed schema, named
   else{expect(actual.error,row.name).toBeUndefined();expect(actual.result??null,row.name).toBe(row.kind);expect(answers[index].kind,row.name).toBe(row.kind);}
   const declared=(row.target as any).metadata?.semio?.execution;
   if(declared!==undefined)expect(validate(declared),row.name+" "+JSON.stringify(validate.errors)).toBe(!("error" in row));
+ }
+});
+
+test("graph source authority covers every target policy schema loaded by inference",()=>{
+ const files=new Set(implementationAuthorityFilesV1());
+ for(const [name,path] of Object.entries(coordinates)){
+  if(name.startsWith("TARGET_")&&name.endsWith("_SCHEMA"))expect(files.has(path),name).toBe(true);
  }
 });

@@ -17,7 +17,7 @@ import tempfile
 
 GENERATED = Path(__file__).resolve().parent / "🗑️generated"
 STORE = GENERATED / "linux-guest"
-RETIRED = {"08036a712e99", "1face312a068", "2e781fcb8680", "9d433f7208eb", "e8bcdda6eb91", "5aaddb279f60", "5d38db57cbdb", "6eb4b878316c"}
+RETIRED = {"08036a712e99", "1face312a068", "2e781fcb8680", "9d433f7208eb", "e8bcdda6eb91", "5aaddb279f60", "5d38db57cbdb", "6eb4b878316c", "99f03212fd14", "cfc0b5c09aaf"}
 PART_NAMES = ("base", "run", "ubuntu")
 CHUNK = 1 << 20
 

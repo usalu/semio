@@ -105,7 +105,7 @@ fn a_foreign_space_gives_its_set_points_from_the_standard_set_in_kelvin_or_celsi
             instance.entities[0].1[0] = Part21Value::Str("Unrelated".into());
         }
     }
-    let (back, _) = import_ifc2x3(&semio_s_artifact_bim_model_schema::standards::v1::subsets::any::io::export::ifc::codec::encode_document(foreign).expect("encodes")).expect("imports");
+    let (back, _) = import_ifc2x3(&semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::encode(semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema::Ifc2x3, foreign).expect("encodes")).expect("imports");
     let model = energy();
     let (id, own) = model.space_conditions.iter().find(|(id, conditions)| conditions.heating_setpoint.is_some() && back.spaces.contains_key(*id)).expect("a heated space");
     let read = back.space_conditions.get(id).expect("conditions from the standard set");

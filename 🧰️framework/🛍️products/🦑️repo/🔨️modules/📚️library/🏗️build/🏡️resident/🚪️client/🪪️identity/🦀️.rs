@@ -21,7 +21,7 @@ pub(super) fn resolve(root: &Path, env: store::Environment<'_>) -> Result<Identi
         store::read(&registry, tree, id).ok_or(())?
     } else {
         let environment = store::client_environment(env);
-        let ancestry = if store::has_client_environment(env) { Vec::new() } else { store::system_ancestry() };
+        let ancestry = if store::has_client_environment(env) { Vec::new() } else { store::system_ancestry(semio_framework_repo_workspace::spawn_command) };
         let (derived, _) = store::derive(&json!({"environment":environment,"ancestry":ancestry})).map_err(|_| ())?;
         let id = store::text(&derived["id"]);
         match store::read(&registry, &worktree, id) {

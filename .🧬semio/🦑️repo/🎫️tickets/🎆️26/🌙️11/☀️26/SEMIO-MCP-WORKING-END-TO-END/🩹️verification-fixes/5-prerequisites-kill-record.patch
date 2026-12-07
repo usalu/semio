@@ -1,0 +1,19 @@
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧱️prerequisites/🟦️.ts
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧱️prerequisites/🟦️.ts
+@@ -2,6 +2,7 @@
+ import {posix as unix,resolve} from "node:path";
+ import {spawn} from "node:child_process";
+ import {bootstrapRepoCommandV1} from "../../📥️caller/🚪️command/🟦️.ts";
++import {ownedKillRecorderV1,terminateOwnedChildTreeGracefullyV1} from "../../../../../../../🔨️modules/🏃️process/🪓️termination/🟦️.ts";
+ import {isRepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
+ import {readCheckoutTestFilePolicyV1,resolveTestFilesV1,testFileArgumentsV1,type TestFilePolicyV1} from "../🟦️.ts";
+ import {testFileTextV1,type TestFileLanguageV1} from "../📖️texts/🟦️.ts";
+@@ -60,7 +61,7 @@
+ export function runTestFilePrerequisiteV1(root:string):TestFilePrerequisiteRunV1{
+  return (task,environment,signal)=>new Promise<number>(done=>{
+   const [executable,argv,env]=bootstrapRepoCommandV1(root,["run",task],environment);
+-  const child=spawn(executable,argv,{cwd:root,env,stdio:["ignore",2,2],windowsHide:true}),stop=()=>{child.kill("SIGTERM");};
++  const child=spawn(executable,argv,{cwd:root,env,stdio:["ignore",2,2],windowsHide:true}),stop=()=>{void terminateOwnedChildTreeGracefullyV1(child,{record:ownedKillRecorderV1("repo run "+task,()=>"cancellation: prerequisite "+task+" ended by the abort signal of the test file run")}).catch(()=>undefined);};
+   if(signal.aborted)stop();else signal.addEventListener("abort",stop,{once:true});
+   child.on("error",()=>done(127));
+   child.on("close",(status,reason)=>{signal.removeEventListener("abort",stop);done(status??(reason==="SIGINT"?130:143));});

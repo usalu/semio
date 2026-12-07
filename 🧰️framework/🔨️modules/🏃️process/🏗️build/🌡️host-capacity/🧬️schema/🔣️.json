@@ -957,6 +957,10 @@
         "elastic": {
           "type": "boolean"
         },
+        "light": {
+          "type": "boolean",
+          "description": "A command that never compiles (a light cargo subcommand): it is neither held behind the head of the line nor behind the barrier of compile requests, and only has to fit the free memory by its own small reservation."
+        },
         "prerequisite": {
           "type": "boolean",
           "description": "A prerequisite of every other lane (the dependency restore): admitted with its minimum jobs whatever the free memory, the queue order and the session share say; hard stops for critical pressure or active swap hold it."

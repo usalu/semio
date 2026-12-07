@@ -1,6 +1,6 @@
 //! 🎫 Physical transactions for the shared host capacity ledger.
 
-use std::{fs::{self, File, OpenOptions}, io::{self, Read, Write}, path::{Component, Path, PathBuf},
+use std::{fs::{self, File, OpenOptions}, io::{self, Write}, path::{Component, Path, PathBuf},
           sync::{atomic::{AtomicU64, Ordering}, LazyLock}};
 
 use semio_framework_physical_lock as physical;
@@ -13,9 +13,10 @@ mod record_schema;
 static HOST_SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../🧬️schema/🔣️.json")).expect("capacity contract"));
 
 struct Layout {
-    lock: String, protocol: String, marker: String, grants: String, queue: String, growth_worker:String, need_worker:String, phase_worker:String,
+    lock: String, owner: String, exclusive_lock: String, exclusive_protocol: String, grants: String, queue: String, growth_worker:String, need_worker:String, phase_worker:String,
     attach_worker: String, verify_attachment_worker: String,
     format_suffix: String, format: Vec<u8>, limit: usize,
+    owner_grace: std::time::Duration,
 }
 
 static LAYOUT: LazyLock<Layout> = LazyLock::new(|| {
@@ -24,12 +25,13 @@ static LAYOUT: LazyLock<Layout> = LazyLock::new(|| {
     let protocol = &HOST_SCHEMA["definitions"]["Protocol"]["const"];
     let name = |key: &str| layout[key].as_str().expect("ledger path").to_owned();
     Layout {
-        lock: name("lockFile"), protocol: name("protocolFile"), marker: name("protocolText"),
+        lock: name("writerDirectory"), owner: name("writerOwnerFile"), exclusive_lock: name("lockFile"), exclusive_protocol: name("protocolFile"),
         grants: name("grantsDirectory"), queue: name("queueDirectory"), growth_worker:name("holdGrowthWorker"), need_worker:name("declareNeedWorker"), phase_worker:name("markPhaseWorker"),
         attach_worker: name("attachProcessWorker"), verify_attachment_worker: name("verifyAttachmentWorker"),
         format_suffix: protocol["formatSuffix"].as_str().unwrap().to_owned(),
         format: serde_json::to_vec(&serde_json::json!({"format": protocol["grantFormat"]})).unwrap(),
         limit: protocol["maximumFileBytes"].as_u64().unwrap() as usize,
+        owner_grace: std::time::Duration::from_millis(layout["writerOwnerGraceMilliseconds"].as_u64().expect("writer grace")),
     }
 });
 static SERIAL: AtomicU64 = AtomicU64::new(0);
@@ -51,30 +53,35 @@ fn require_directory(path: &Path) -> io::Result<()> {
     Ok(())
 }
 
-fn parent_of(root: &Path) -> io::Result<&Path> {
+fn parent_path(root: &Path) -> io::Result<&Path> {
     bounded(root)?;
     if !root.is_absolute() || root.components().any(|part| matches!(part, Component::ParentDir)) {
         return Err(io::ErrorKind::InvalidInput.into());
     }
-    let parent = root.parent().ok_or(io::ErrorKind::InvalidInput)?;
+    root.parent().ok_or_else(|| io::ErrorKind::InvalidInput.into())
+}
+
+fn parent_of(root: &Path) -> io::Result<&Path> {
+    let parent = parent_path(root)?;
     for directory in parent.ancestors() { require_directory(directory)?; }
     Ok(parent)
 }
 
 fn inspect(root: &Path) -> io::Result<()> {
     require_directory(root)?;
-    match root.join("lock").symlink_metadata() {
-        Ok(_) => return Err(invalid()),
-        Err(error) if error.kind()==io::ErrorKind::NotFound => {}
-        Err(error) => return Err(error),
+    for name in [&LAYOUT.exclusive_lock, &LAYOUT.exclusive_protocol] {
+        match root.join(name).symlink_metadata() {
+            Ok(_) => return Err(invalid()),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
     }
-    let marker = root.join(&LAYOUT.protocol);
-    if !marker.symlink_metadata()?.is_file() { return Err(invalid()); }
-    let mut bytes = Vec::with_capacity(LAYOUT.marker.len());
-    File::open(marker)?.take(LAYOUT.marker.len() as u64 + 1).read_to_end(&mut bytes)?;
-    if bytes != LAYOUT.marker.as_bytes() { return Err(invalid()); }
     require_directory(&root.join(&LAYOUT.grants))?;
-    require_directory(&root.join(&LAYOUT.queue))
+    require_directory(&root.join(&LAYOUT.queue))?;
+    match require_directory(&root.join(&LAYOUT.lock)) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        observed => observed,
+    }
 }
 
 fn temporary(parent: &Path) -> PathBuf {
@@ -102,8 +109,11 @@ fn new_file(path: &Path) -> io::Result<File> {
     options.open(path)
 }
 
-/// 🎟️ Holds the persistent kernel lock for one short ledger transaction.
-pub struct LedgerTransaction { root: PathBuf, lock: physical::PhysicalLock }
+#[path = "🔒️writer/🦀️.rs"]
+mod writer;
+
+/// 🎟️ Holds the shared directory writer token for one short ledger transaction.
+pub struct LedgerTransaction { root: PathBuf, lock: writer::Writer }
 
 impl LedgerTransaction {
     /// 📣 Returns the private command for publishing a grant's memory requirement.
@@ -119,32 +129,31 @@ impl LedgerTransaction {
     /// 🔍 Returns the private grant attachment verification worker option.
     pub fn verify_attachment_worker() -> &'static str { &LAYOUT.verify_attachment_worker }
 
-    /// 🧭 Recognizes reserved native store files without taking the writer lock or creating a store.
+    /// 🧭 Recognizes the shared host ledger without taking its writer lock or creating data.
     pub fn recognizes(root: &Path) -> io::Result<bool> {
-        parent_of(root)?;
-        match require_directory(root) {
-            Err(error) if error.kind()==io::ErrorKind::NotFound => return Ok(false),
-            result => result?,
+        match parent_of(root).and_then(|_| inspect(root)) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+            observed => observed.map(|()| true),
         }
-        for file in [&LAYOUT.protocol, &LAYOUT.lock] {
-            match root.join(file).symlink_metadata() {
-                Ok(_) => {
-                    inspect(root)?;
-                    physical::PhysicalLock::open_existing(&root.join(&LAYOUT.lock))?;
-                    return Ok(true);
-                }
-                Err(error) if error.kind()==io::ErrorKind::NotFound => {}
-                Err(error) => return Err(error),
-            }
-        }
-        Ok(false)
     }
 
     /// 🌱 Atomically publishes a complete ledger, accepting an existing recognized store.
     pub fn initialize(root: &Path) -> io::Result<()> {
-        let parent = parent_of(root)?;
+        let parent = parent_path(root)?;
+        let directories: Vec<_> = parent.ancestors().collect();
+        for directory in directories.into_iter().rev() {
+            match require_directory(directory) {
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                    match private_directory(directory) {
+                        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => require_directory(directory)?,
+                        result => result?,
+                    }
+                }
+                result => result?,
+            }
+        }
         match root.symlink_metadata() {
-            Ok(_) => { inspect(root)?; return physical::PhysicalLock::open_existing(&root.join(&LAYOUT.lock)).map(drop); }
+            Ok(_) => return inspect(root),
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
             Err(error) => return Err(error),
         }
@@ -159,15 +168,12 @@ impl LedgerTransaction {
         let result = (|| {
             private_directory(&stage.join(&LAYOUT.grants))?;
             private_directory(&stage.join(&LAYOUT.queue))?;
-            new_file(&stage.join(&LAYOUT.protocol))?.write_all(LAYOUT.marker.as_bytes())?;
-            new_file(&stage.join(&LAYOUT.lock))?;
             publication::publish(&stage, root, false)
         })();
         if let Err(error) = result {
             fs::remove_dir_all(&stage)?;
             if error.kind() == io::ErrorKind::AlreadyExists {
-                inspect(root)?;
-                return physical::PhysicalLock::open_existing(&root.join(&LAYOUT.lock)).map(drop);
+                return inspect(root);
             }
             return Err(error);
         }
@@ -178,8 +184,7 @@ impl LedgerTransaction {
     pub fn try_acquire(root: &Path) -> io::Result<Option<Self>> {
         parent_of(root)?;
         inspect(root)?;
-        let lock = physical::PhysicalLock::open_existing(&root.join(&LAYOUT.lock))?;
-        if !lock.try_take()? { return Ok(None); }
+        let Some(lock) = writer::Writer::try_acquire(root)? else { return Ok(None) };
         Ok(Some(Self { root: root.to_owned(), lock }))
     }
 

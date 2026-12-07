@@ -132,6 +132,9 @@ export function remoteBudgetV1(row:RemoteOperationRowV1,declared:Readonly<{secon
  return{seconds:Math.min(declared.seconds,budget.maximumSeconds,Math.max(row.spec.seconds,1)),memoryMegabytes:Math.min(Math.max(declared.memoryMegabytes,row.spec.memoryMegabytes),budget.maximumMemoryMegabytes)};
 }
 
+/** 🧮️ Usable operation memory above the physical reserve shared by concurrent actions. */
+export const remoteOperationUsableMegabytesV1=(available:number):number=>Math.max(0,available-REMOTE_OPERATION_POLICY_V1.headroom.reserveMegabytes);
+
 /** 📈️ A follower of the progress an operation prints: the last `<done> of|von|/ <total>` of the text it was given, with the rate per minute and the seconds left derived from the clock of the first and the last sample. Pure apart from the injected clock. */
 export function createRemoteProgressV1(now:()=>number):Readonly<{push(text:string):RemoteProgressV1|undefined;current():RemoteProgressV1|undefined}>{
  let first:{done:number;at:number}|undefined,last:RemoteProgressV1|undefined;

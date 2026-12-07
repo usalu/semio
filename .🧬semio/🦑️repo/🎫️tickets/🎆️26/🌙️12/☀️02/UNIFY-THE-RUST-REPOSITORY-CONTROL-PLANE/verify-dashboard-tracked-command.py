@@ -17,7 +17,12 @@ routes=generated/"routes"
 language=sys.argv[1]
 assert language in {"en","de"}
 from release_subject import identify
-if len(sys.argv)==4:
+installed_preview=sys.argv[2:]==["--installed-preview"]
+if installed_preview:
+    binary=Path(shutil.which("repo")).resolve(strict=True)
+    subject=identify(binary)
+    assert subject["sourceDigest"]
+elif len(sys.argv)==4:
     binary=Path(sys.argv[2]).resolve(strict=True)
     source=sys.argv[3]
     assert binary.parent.parent==generated/"accepted"
@@ -45,12 +50,22 @@ if manifest:
 driver=generated/"dashboard-tracked-task-pty"
 if len(sys.argv)==4 and (generated/"dashboard-tracked-task-pty-v2").is_file():
     driver=generated/"dashboard-tracked-task-pty-v2"
+if installed_preview:
+    held=json.loads((routes/"706d83b4acab-dashboard-local-subject.json").read_bytes())
+    keyed=json.loads((routes/"706d-dashboard-relay-driver.json").read_bytes())
+    assert held["cut"]==keyed["sourceDigest"]
+    dashboard,dashboard_digest=Path(held["binary"]),held["sha256"]
+    driver=Path(keyed["keys"]["driver"])
+    assert sha256(driver.read_bytes()).hexdigest()==keyed["keys"]["sha256"]
 driver_digest=sha256(driver.read_bytes()).hexdigest()
 assert sha256(dashboard.read_bytes()).hexdigest()==dashboard_digest
 go="🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🪟️msvc/📦️packages/🐹️go/path_test.go"
 assert (repo/go).is_file()
-workload=os.getenv("SEMIO_PROOF_DASHBOARD_WORKLOAD","go" if language=="en" else "fleet")
-if workload=="go":
+workload="preview" if installed_preview else os.getenv("SEMIO_PROOF_DASHBOARD_WORKLOAD","go" if language=="en" else "fleet")
+if workload=="preview":
+    args=["test-file","--json","--dry-run","--",go]
+    marker="go-test"
+elif workload=="go":
     args=["test-file","--json","--",str(repo/go)]
     marker="waitedMs"
 elif workload=="fleet":
@@ -63,20 +78,27 @@ else:
     raise ValueError("Unknown dashboard workload")
 routes=Path(tempfile.mkdtemp(prefix=language+"-",dir=routes))
 print("keyboard evidence "+str(routes),flush=True)
-environment={**os.environ,"SEMIO_TEST_ARTIFACT_DIR":str(routes/"terminal"),"SEMIO_PROOF_TASK_OUTPUT":marker,"SEMIO_PROOF_TASK_WAIT_SECONDS":os.getenv("SEMIO_PROOF_TASK_WAIT_SECONDS","3600")}
+environment={key:value for key,value in os.environ.items() if not installed_preview or not key.startswith("SEMIO_")}
+environment.update(SEMIO_TEST_ARTIFACT_DIR=str(routes/"terminal"),SEMIO_PROOF_TASK_OUTPUT=marker,
+                   SEMIO_PROOF_TASK_WAIT_SECONDS=os.getenv("SEMIO_PROOF_TASK_WAIT_SECONDS","3600"))
 output=routes/("dashboard-tracked-"+language+"-task.log")
-with tempfile.TemporaryDirectory(prefix="sdc-",dir="/tmp" if os.name!="nt" else None) as raw, tempfile.TemporaryDirectory(prefix="dj-",dir=generated) as pins:
+workspace_parent=generated if installed_preview else "/tmp" if os.name!="nt" else None
+with tempfile.TemporaryDirectory(prefix="sdc-",dir=workspace_parent) as raw, tempfile.TemporaryDirectory(prefix="dj-",dir=generated) as pins:
     frozen=Path(pins)
     for artifact,expected in [(binary,subject["binaryDigest"]),(binary.with_name("release-source.json"),subject["receiptDigest"]),(dashboard,dashboard_digest),(driver,driver_digest)]:
         assert not artifact.is_symlink()
-        target=frozen/artifact.name
-        shutil.copy2(artifact,target)
+        target=artifact if installed_preview else frozen/artifact.name
+        if not installed_preview:shutil.copy2(artifact,target)
         assert sha256(target.read_bytes()).hexdigest()==expected
-    binary,dashboard,driver=(frozen/f.name for f in (binary,dashboard,driver))
+    if not installed_preview:
+        binary,dashboard,driver=(frozen/f.name for f in (binary,dashboard,driver))
     assert identify(binary)==subject
     command=[str(binary),"--repo",str(repo),"--lang="+language,*args]
     root=Path(raw).resolve()
+    if installed_preview:(root/".git").mkdir()
     environment.update(SEMIO_DASHBOARD_RUNTIME_DIR=str(root/".cache/dash"),SEMIO_DASHBOARD_CONFIG=str(root/".cache/dashboard-preferences.jsonl"),SEMIO_TEST_FILE_OFFLOAD="never")
+    if installed_preview:
+        environment.update(SEMIO_LANGUAGE=language,SEMIO_REPO_PROFILE="1",SEMIO_BUILD_TOOL="semio")
     policy=next(repo.glob("🧰*/🛍*/🦑*/🔨*/📚*library/🏗*build/🔣*policy.json"))
     destination=root/policy.relative_to(repo)
     destination.parent.mkdir(parents=True,exist_ok=True)
@@ -91,6 +113,9 @@ with tempfile.TemporaryDirectory(prefix="sdc-",dir="/tmp" if os.name!="nt" else 
     listing=control("commands","captured-run","--json")
     listing.check_returncode()
     assert any(row["id"]=="tool:watch-fixture/captured-run" for row in json.loads(listing.stdout)),listing.stdout
+    if installed_preview:
+        ready=control("daemon","start")
+        assert ready.returncode==0,ready.stderr
     began=time.monotonic()
     p=subprocess.Popen([str(driver),str(dashboard),str(root),language],cwd=root,env=environment)
     try:
@@ -122,7 +147,14 @@ with tempfile.TemporaryDirectory(prefix="sdc-",dir="/tmp" if os.name!="nt" else 
             except ValueError:continue
             if isinstance(doc,dict):documents.append(doc)
         evidence={"locale":language,"workload":workload,"subject":subject,"exit":receipt["code"],"session":receipt["session"],"elapsedSeconds":round(time.monotonic()-began,2),"marker":marker,"driver":driver_digest,"dashboard":sha256(dashboard.read_bytes()).hexdigest()}
-        if workload=="go":
+        if workload=="preview":
+            report=next(doc for doc in documents if doc.get("version")==1 and doc.get("files"))
+            assert len(report["files"])==1
+            row,=report["files"]
+            assert row["file"]==go and row["runner"]=="go-test" and row["selection"]["arguments"]==["test","."]
+            assert "door.runtime" in text
+            evidence.update(testFile=go,runner=row["runner"],retainedBuildDoor=True)
+        elif workload=="go":
             report=next(doc for doc in documents if doc.get("status")=="passed" and any(row.get("mode")=="go" and row.get("file")==go for row in doc.get("files",[])))
             row=next(row for row in report["files"] if row["file"]==go)
             assert row["status"]=="passed"

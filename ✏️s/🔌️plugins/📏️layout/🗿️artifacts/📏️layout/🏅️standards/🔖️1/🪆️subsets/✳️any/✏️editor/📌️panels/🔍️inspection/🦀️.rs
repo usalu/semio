@@ -445,7 +445,7 @@ fn rows(fields: &[Field], command: &str, frame_id: Option<&str>, page_id: Option
 /// 🕹️ Summary stays a read-only tree. Document, active page, and the selected frame are inputs bound to `patchDocument`, `patchPage`, and `patchFrame`.
 pub fn render(document: &LayoutSnapshot, config: &LayoutWindowConfig, interaction: &LayoutInteractionSnapshot, labels: &LayoutLabels, windows: &semio_plugin::TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {render_qualified(document,config,interaction,labels,windows,None)}
 
-fn render_qualified(document:&LayoutSnapshot,config:&LayoutWindowConfig,interaction:&LayoutInteractionSnapshot,labels:&LayoutLabels,windows:&semio_plugin::TreeWindows<'_>,drawing:Option<&semio_s_artifact_layout_layout_editor_commands::patch_page::drawing::source::OriginalPageDrawingSource>)->UiAssemblyResult<BuiltNode>{
+fn render_qualified(document:&LayoutSnapshot,config:&LayoutWindowConfig,interaction:&LayoutInteractionSnapshot,labels:&LayoutLabels,windows:&semio_plugin::TreeWindows<'_>,drawing:Option<&semio_s_artifact_layout_layout_engine::scene::drawing_planning::source::OriginalPageDrawingSource>)->UiAssemblyResult<BuiltNode>{
     let dictionary_stamp = text_chunks::dictionary_stamp(document);
     let items = ui_node_list([
         tree_item_desc("layout-play-inspector.schema", ui_label(labels.schema.as_str())?, Some(LAYOUT_DOCUMENT_SCHEMA.into())),

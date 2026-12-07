@@ -12,7 +12,7 @@ use semio_ui_declaration::layout::ActionDescriptor;
 use semio_ui_theme::geometry::Rect;
 use semio_ui_theme::Rgba;
 use semio_ui_declaration::ui::UiComponentSceneNode;
-use semio_renderer_wgpu_scene_state::{GUMBALL, GumballConfig, GumballGesture, GumballHandle, GumballMotion, GumballSlot, GumballView, ModelToLayer, pivot_screen, total};
+use semio_renderer_wgpu_scene_state::{GUMBALL, GumballConfig, GumballGesture, GumballGestureActions, GumballHandle, GumballMotion, GumballSlot, GumballView, ModelToLayer, pivot_screen, total};
 
 //#region 📐️Geometry
 /// 📏️ Screen pixels from the pivot to the move knobs; the scale knobs sit at three quarters of it on the diagonals.
@@ -33,6 +33,8 @@ pub struct GumballMeta {
     pub active: bool,
     #[serde(default)]
     pub live_dispatch: bool,
+    #[serde(default)]
+    pub gesture_actions: Option<GumballGestureActions>,
     pub pivot_layer: [f64; 2],
     #[serde(default)]
     pub model_to_layer: Option<ModelToLayer>,
@@ -93,7 +95,7 @@ pub enum GumballPhase {
 /// 📤️ One gumball dispatch: the verb, the pinned ids, the pose delta (absent for an abort) and the phase.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GumballDispatch {
-    pub verb: &'static str,
+    pub verb: String,
     pub ids: Vec<String>,
     pub motion: Option<GumballMotion>,
     pub phase: Option<GumballPhase>,
@@ -142,7 +144,7 @@ impl GumballDispatch {
 
 /// ✊️ The gesture a press of `kind` at local `(x, y)` opens.
 pub fn begin(meta: &GumballMeta, kind: GumballHandle, x: f64, y: f64) -> GumballGesture {
-    GumballGesture { kind, start: (x, y), pivot_layer: meta.pivot_layer, model_to_layer: meta.model_to_layer.unwrap_or(IDENTITY_MAP), ids: meta.selection_ids.clone(), live: meta.live_dispatch, total: None, streamed: false }
+    GumballGesture { kind, start: (x, y), pivot_layer: meta.pivot_layer, model_to_layer: meta.model_to_layer.unwrap_or(IDENTITY_MAP), ids: meta.selection_ids.clone(), live: meta.live_dispatch, gesture_actions: meta.gesture_actions.clone(), total: None, streamed: false }
 }
 
 pub fn identity(kind: GumballHandle) -> GumballMotion {
@@ -154,7 +156,11 @@ pub fn identity(kind: GumballHandle) -> GumballMotion {
 }
 
 pub fn dispatch(gesture: &GumballGesture, motion: Option<GumballMotion>, phase: Option<GumballPhase>) -> GumballDispatch {
-    GumballDispatch { verb: gesture.kind.verb(), ids: gesture.ids.clone(), motion, phase }
+    GumballDispatch { verb: match (&gesture.gesture_actions, phase) {
+        (Some(actions), Some(GumballPhase::Stream)) => match gesture.kind.verb() { "translateSelection" => &actions.translate, "rotateSelection" => &actions.rotate, _ => &actions.scale }.clone(),
+        (Some(actions), Some(GumballPhase::Abort(_))) => actions.abort.clone(),
+        _ => gesture.kind.verb().into(),
+    }, ids: gesture.ids.clone(), motion, phase }
 }
 
 /// 🌊️ A pointer move: a live gesture streams its CUMULATIVE pose delta from the press — every tick is idempotent, so a
@@ -182,7 +188,9 @@ pub fn release(gesture: &GumballGesture, view: &GumballView, x: f64, y: f64) -> 
     if !gesture.live {
         return current.map(|motion| dispatch(gesture, Some(motion), None));
     }
-    (gesture.streamed || current.is_some()).then(|| dispatch(gesture, Some(current.unwrap_or_else(|| identity(gesture.kind))), Some(GumballPhase::Commit)))
+    if !gesture.streamed && gesture.gesture_actions.is_some() { return current.map(|motion| dispatch(gesture, Some(motion), None)); }
+    if !gesture.streamed && current.is_none() { return None; }
+    Some(dispatch(gesture, Some(current.unwrap_or_else(|| identity(gesture.kind))), Some(GumballPhase::Commit)))
 }
 
 /// 🧯️ A host cancel: a live gesture that streamed drops its open transaction with zero trace; anything else sends nothing.
@@ -212,6 +220,7 @@ pub fn publish(slot: &GumballSlot, dispatch: Option<GumballDispatch>, input: &mu
     let mut args = dispatch.args();
     if let Value::Object(entries) = &mut args {
         entries.insert("surfaceId".into(), json!(slot.surface_id));
+        entries.insert("windowId".into(), json!(slot.window_id));
     }
     let action = ActionDescriptor { controller_id: slot.controller_id.clone(), action: dispatch.verb.into(), args: Some(semio_framework::DslValue::from(&args)) };
     semio_renderer_wgpu_scene_state::write_scene_action_batch(input, &[action], commit)

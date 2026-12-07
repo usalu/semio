@@ -6,7 +6,6 @@ use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
-use super::super::super::machine_state;
 
 static SEALED: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../../🏛️sealed/🔣️.json")).expect("sealed door policy"));
 

@@ -75,4 +75,4 @@ impl FundedText{
  }
  pub fn terminal_is_empty(&self)->bool{self.source.is_none()&&self.owner.is_none()&&self.retirement.is_empty()}
 }
-impl Drop for FundedText{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original authoring text requires funded output or closure")}}
+impl Drop for FundedText{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"original authoring text requires funded output or closure")}}

@@ -1,3 +1,4 @@
+import {remoteExecutionAvailableMegabytesV1} from "../../../🌡️load/🟦️.ts";
 import immediateRevision from "./zero-wait-revision.json" with {type:"json"};
 import {afterEach,expect,test} from "bun:test";
 import Ajv from "ajv";
@@ -173,6 +174,16 @@ test("zero revision wait observes the current cut exactly once without polling",
   expect<unknown>(found).toEqual(row.expected);
   expect(reads).toBe(1);
  }
+});
+
+test("a single pass with a 1 ms poll still completes when the worker is slow, and a covered cut is held while a behind cut is still named",async()=>{
+ expect(CHECKOUT_TEST_POLICY_V1.wait.passMilliseconds).toBeGreaterThanOrEqual(5000);
+ const slow=(bytes:number)=>replica({origin:"g1-slow",cut:async()=>{await new Promise(done=>setTimeout(done,60));return cut(1,bytes);}}),fast=replica({origin:"g1-fast",cut:async()=>cut(1,10)});
+ const ask=(local:CheckoutTestReplicaV1)=>awaitCheckoutRevisionV1({replica:local,need:cut(1,10),file:"f.ts",fileSha256:sha("file"),waitMilliseconds:0,pollMilliseconds:1,sleep:async()=>{throw Error("unexpected poll");}});
+ const oracle=await ask(fast);
+ expect(oracle).toEqual({held:true});
+ expect(await ask(slow(10))).toEqual(oracle);
+ expect(await ask(slow(5))).toEqual({held:false,reason:"behind",detail:"g1-m01"});
 });
 
 test("a replica is awaited until it holds the cut and the file of the requester, and is never guessed",async()=>{
@@ -884,4 +895,15 @@ test.skipIf(process.platform==="win32")("bad native offsets restore the acknowle
    expect({streamed,remainder:follower.finish(Buffer.from(offsetAckCases.rest,"base64")),bytes:follower.bytes()},item.name).toEqual(item.expected);
   }
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("checkout admission resamples the reported physical metric and honors cancellation",async()=>{
+ const path=join(temporary(),"host.json"),environment={SEMIO_REMOTE_EXECUTION_HOST_VIEW:path,SEMIO_HOST_CAPACITY_DIRECTORY:dirname(path)};
+ const signal=new AbortController().signal;
+ for(const availableMegabytes of [4096,139]){
+  const host={version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:null,openFiles:1000,openFilesMaximum:200000,attachedImages:0};
+  writeFileSync(path,JSON.stringify({host,grants:[],waiters:[]}));
+  expect(await remoteExecutionAvailableMegabytesV1(environment,signal)).toBe(availableMegabytes);
+ }
+ await expect(remoteExecutionAvailableMegabytesV1(environment,AbortSignal.abort())).rejects.toThrow();
 });

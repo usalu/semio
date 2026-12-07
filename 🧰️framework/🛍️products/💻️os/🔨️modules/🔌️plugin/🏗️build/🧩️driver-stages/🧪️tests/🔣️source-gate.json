@@ -1,0 +1,6 @@
+[
+  {"name":"live prototype","declared":"/live","requested":null,"expected":"/live","proof":false, "settles":false},
+  {"name":"managed prototype","declared":"/snapshot","requested":null,"expected":"/snapshot","proof":true, "settles":false},
+  {"name":"requested retained","declared":"/live","requested":"/snapshot","expected":"/snapshot","proof":true, "settles":false},
+  {"name":"requested fresh","declared":"/live","requested":true,"expected":"/snapshot","proof":true, "settles":true}
+]

@@ -277,7 +277,7 @@ fn psets_importable() -> ModelSnapshot {
 fn foreign(change: impl FnOnce(&mut Part21Document)) -> (ModelSnapshot, Vec<String>) {
     let mut document = model_to_part21(semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema::Ifc2x3, &psets_importable()).expect("the model exports").0;
     change(&mut document);
-    import_ifc2x3(&semio_s_artifact_bim_model_schema::standards::v1::subsets::any::io::export::ifc::codec::encode_document(document).expect("the document encodes")).expect("the file imports")
+    import_ifc2x3(&semio_s_artifact_bim_model_ifc::standards::v1::subsets::any::io::export::ifc::encode(semio_s_artifact_bim_model_examples::standards::v1::subsets::any::io::export::ifc::writer::Schema::Ifc2x3, document).expect("the document encodes")).expect("the file imports")
 }
 
 fn instance_where(document: &Part21Document, entity: &str, matches: impl Fn(&[Part21Value]) -> bool) -> usize {

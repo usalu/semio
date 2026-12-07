@@ -24,6 +24,17 @@ export function activationComponentDigestV1(directory: string, signal?: AbortSig
   return activationFilesDigest(files, signal);
 }
 
+/** 🧾️ Compares every activated artifact with its current module and support bytes. */
+export async function activationReceiptArtifactsCurrentV1(rows: readonly Readonly<{pluginId: string; artifactSha256: string}>[], supportDigest: string, componentDigest: (id: string) => Promise<string>): Promise<boolean> {
+  for (const row of rows) if (activationArtifactDigestV1(supportDigest, await componentDigest(row.pluginId)) !== row.artifactSha256) return false;
+  return true;
+}
+
+/** 🔗️ Combines the support and component identities used by activation receipts. */
+export function activationArtifactDigestV1(supportDigest: string, componentDigest: string): string {
+  return createHash("sha256").update(supportDigest + componentDigest).digest("hex");
+}
+
 /** 🧮️ Observes completed module bytes and current bounded owner sources before receipt reuse. */
 export async function collectActivationArtifactsV1(components: readonly Readonly<{ pluginId: string; files: ReadonlyMap<string, string>; sourceRoot: string; freshnessDirectory: string }>[], supportDigest: string, signal: AbortSignal): Promise<readonly ActivationArtifact[]> {
   const completed: ActivationArtifact[] = [];
@@ -31,7 +42,7 @@ export async function collectActivationArtifactsV1(components: readonly Readonly
     signal.throwIfAborted();
     const digest = await activationFilesDigest(component.files, signal);
     const sourceContentSha256 = await writeStagedSourceFreshness(component.freshnessDirectory, component.sourceRoot, signal);
-    completed.push({ pluginId: component.pluginId, artifactSha256: createHash("sha256").update(supportDigest + digest).digest("hex"), sourceContentSha256 });
+    completed.push({ pluginId: component.pluginId, artifactSha256: activationArtifactDigestV1(supportDigest, digest), sourceContentSha256 });
   }
   return completed;
 }

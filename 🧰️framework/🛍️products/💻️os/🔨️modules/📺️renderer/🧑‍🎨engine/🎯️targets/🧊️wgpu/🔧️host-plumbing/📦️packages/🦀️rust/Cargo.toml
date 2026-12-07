@@ -27,18 +27,17 @@ testkit = []
 [dependencies]
 semio-renderer-wgpu-contracts = { path = "../../../🤝️contracts/📦️packages/🦀️rust" }
 semio-renderer-wgpu-host-base = { path = "../../../🏛️host-base/📦️packages/🦀️rust" }
-semio-renderer-wgpu-media-slots = { path = "../../../🎥️media-slots/📦️packages/🦀️rust" }
+semio-renderer-wgpu-deadlines = { path = "../../../⏰️deadlines/📦️packages/🦀️rust" }
+semio-renderer-wgpu-surface-lane = { path = "../../../📐️surface-lane/📦️packages/🦀️rust" }
+semio-renderer-wgpu-render-snapshot = { path = "../../../📸️render-snapshot/📦️packages/🦀️rust" }
+semio-renderer-wgpu-browser-output = { path = "../../../🌐️browser-worker/📤️output/📦️packages/🦀️rust" }
 semio-framework-job = { workspace = true }
 semio-framework-job-worker = { path = "../../../../../../../../../../🔨️modules/🧵️job/👷️worker/📦️packages/🦀️rust" }
-semio-framework-job-worker-authority = { path = "../../../../../../../../../../🔨️modules/🧵️job/👷️worker/🎟️authority/📦️packages/🦀️rust" }
-semio-framework-pack-json = { path = "../../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-framework-trace = { workspace = true }
 semio-framework-value = { path = "../../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
 serde = { version = "1.0.219", features = ["derive"] }
 ui_render = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🖌️render/📦️packages/🦀️rust", package = "semio-ui-render" }
-semio-ui-wgpu-hosting = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🧭️hosting/📦️packages/🦀️rust" }
 semio-ui-wgpu-input = { path = "../../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/📥️input/📦️packages/🦀️rust" }
-semio-plugin-ownership = { workspace = true }
 semio-framework-job-payload = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

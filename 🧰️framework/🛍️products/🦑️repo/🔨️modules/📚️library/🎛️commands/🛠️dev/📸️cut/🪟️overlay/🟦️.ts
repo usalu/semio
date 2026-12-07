@@ -7,6 +7,7 @@ import {checkoutSnapshotProtocolV1,requireCheckoutSnapshotRootV1,verifyCheckoutS
 import {landBindDependenciesV1,landBindNestedDependenciesV1} from "../../../../🏗️build/🚉️land/🪟️overlay/🟦️.ts";
 import {requireBoundedWorkspaceBindingPathsV1,requirePinnedWorkspaceBindingsV1} from "../🔗️dependencies/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {playgroundOverlayProgressV1} from "./⏱️progress/🟦️.ts";
 
 /** 🪞️ Copies one checked cut and binds its workspace packages inside the caller-owned destination. */
 export async function materializePlaygroundSourceOverlayV1(workspace:string,source:string,digest:string,output:string,control:ResourceLeaseControl):Promise<void>{
@@ -16,13 +17,19 @@ export async function materializePlaygroundSourceOverlayV1(workspace:string,sour
  if(!checkoutSnapshotProtocolV1().excludeRootEntries.includes(".cache"))throw Error("Excluded checkout machine state required");
  const machineState=join(resolve(source),".cache");
  let copied=0;
+ const copyProgress=playgroundOverlayProgressV1(control,"playground:overlay-copy",policy.progressIntervalMilliseconds);
+ await copyProgress("start");
  await cp(source,output,{recursive:true,dereference:false,verbatimSymlinks:true,force:false,errorOnExist:true,mode:constants.COPYFILE_FICLONE,filter:async(from,to)=>{
   checkResourceLeaseControl(control);if(resolve(from)===machineState)return false;if(to.length>policy.maximumPathCharacters)throw Error("Playground overlay path exceeds 256 characters: "+JSON.stringify({root:output.slice(0,1024),path:relative(output,to).slice(0,1024),length:to.length,maximum:policy.maximumPathCharacters}));
-  if(++copied%policy.progressEvery===0){await control.publish({resource:"playground:overlay-copy",mode:"shared",elapsedMs:0});await control.yieldContinuation();}
+  if(++copied%policy.progressEvery===0){await copyProgress("progress");await control.yieldContinuation();}
   return true;
  }});
- const checked=await verifyCheckoutSnapshotV1(output,{strictLinks:true,signal:control.signal,onProgress:async files=>{checkResourceLeaseControl(control);if(files%policy.progressEvery===0){await control.publish({resource:"playground:overlay-proof",mode:"shared",elapsedMs:0});await control.yieldContinuation();}}});
+ await copyProgress("finish");
+ const proofProgress=playgroundOverlayProgressV1(control,"playground:overlay-proof",policy.progressIntervalMilliseconds);
+ await proofProgress("start");
+ const checked=await verifyCheckoutSnapshotV1(output,{strictLinks:true,signal:control.signal,onProgress:async files=>{checkResourceLeaseControl(control);if(files%policy.progressEvery===0){await proofProgress("progress");await control.yieldContinuation();}}});
  if(!checked.ok||checked.digest!==digest||checked.extra.length)throw Error("Playground overlay differs from its source cut");
+ await proofProgress("finish");
  const root=await realpath(output),walk=async(directory:string):Promise<void>=>{
   for(const entry of await readdir(directory,{withFileTypes:true})){
    checkResourceLeaseControl(control);const path=join(directory,entry.name);

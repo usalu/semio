@@ -1,0 +1,7 @@
+{
+  "owner": { "pluginId": "semio:sample", "appId": "sample.document@1/*#editor" },
+  "windowId": "preview-2",
+  "selection": ["frame-a", "frame-b"],
+  "fragment": { "schema": "sample.clipboard", "dslText": "sample", "packBytes": [0, 1, 127, 128, 255] },
+  "externalText": "outside"
+}

@@ -32,7 +32,7 @@ test("the 768 MB request runs exactly when SQLite agrees: the head is far from i
  try{
   for(const row of fixture.cases.filter(each=>!("planFixedMegabytes" in each))){
    const evaluation=decide(row),least=2048,since=fixture.grants.filter(grant=>grant.ageSeconds<row.waitedSeconds).reduce((sum,grant)=>sum+grant.observed,0);
-   const verdict=db.query("select (?1>=(case when ?3*10000<?4*?5 then ?2 else ?8 end) and ?3>=768 and ?6-?4-?7>=768) as ok").get(row.waitedSeconds*1000,policy.wait.farHeadMilliseconds,evaluation.headroomMegabytes,least,policy.wait.farHeadBasisPoints,evaluation.reachableMegabytes,since,policy.wait.starvedMilliseconds) as {ok:number};
+   const verdict=db.query("select (?1>=(case when ?3*10000<?4*?5 then ?2 else ?8 end) and ?3>=768 and ?6-?4-?7>=768) as ok").get(row.waitedSeconds*1000,policy.wait.farHeadMilliseconds!,evaluation.headroomMegabytes,least,policy.wait.farHeadBasisPoints!,evaluation.reachableMegabytes,since,policy.wait.starvedMilliseconds!) as {ok:number};
    expect(evaluation.decisions.some(decision=>decision.id==="tf"&&decision.verdict==="admit"),row.name).toBe(verdict.ok===1);
   }
  }finally{db.close();}

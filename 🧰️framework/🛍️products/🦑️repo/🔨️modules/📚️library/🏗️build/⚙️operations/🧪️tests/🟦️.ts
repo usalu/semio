@@ -36,6 +36,16 @@ test("fleet status help lists every selectable section in both languages",()=>{
  }
 });
 
+test("fleet collection help declares the signed unreferenced preview in both languages",()=>{
+ const command=readBuildHelpRequestV1(help,["fleet","collect"]);
+ for(const language of ["en","de"] as const){
+  const page=renderBuildHelpV1(help,command,language);
+  expect(page.split("\n")).toEqual(snapshots.snapshots[language]["fleet collect"]);
+  expect(page).toContain("content-store-unreferenced");
+  expect(page).toContain("--dry-run");
+ }
+});
+
 test("cache gc help declares a valued reclaim target in both languages",()=>{
  for(const language of help.languages){
   const gc=renderBuildHelpV1(help,readBuildHelpRequestV1(help,["cache","gc"]),language);

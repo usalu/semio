@@ -26,7 +26,7 @@ fn layout_window_ownership_runtime_isolates_restores_and_resets_exact_windows() 
         .name("layout-window-ownership-law".into())
         .stack_size(8 * 1024 * 1024)
         .spawn(|| block_on_layout_windows(async {
-            use semio_s_artifact_layout_layout_editor_commands::{engagement_input, set_camera};
+            use semio_s_artifact_layout_layout_editor_commands::{canvas_drag_over, set_camera};
             use semio_s_artifact_layout_layout_editor::{create_layout_app, LayoutCommand, LayoutPlayApp};
             use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::LAYOUT_PLAY_BODY_BLUEPRINT;
             use semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::blueprint::transient::LayoutBlueprintWindowTransientOwner;
@@ -72,10 +72,15 @@ fn layout_window_ownership_runtime_isolates_restores_and_resets_exact_windows() 
                     lanes.0 += next.0;
                     lanes.1 += next.1;
                 }
-                let next = dispatch(&mut app, LayoutCommand::EngagementInput(engagement_input::EngagementInput { value: "export png".into() }), &left, scope.cx()).await?;
+                let next = dispatch(&mut app, LayoutCommand::CanvasDragOver(canvas_drag_over::CanvasDragOver { surface_id: None, kind: "text".into(), x: 4.0, y: 9.0, width: 800.0, height: 600.0 }), &left, scope.cx()).await?;
                 lanes.0 += next.0;
                 lanes.1 += next.1;
                 if lanes != (2, 1) { return Err(format!("Layout exact-window lane count changed: {lanes:?}")); }
+                let left_transient = app.window_transient_snapshot(&left).map_err(|error| format!("{error:?}"))?.ok_or("Layout left transient missing")?;
+                let right_transient = app.window_transient_snapshot(&right).map_err(|error| format!("{error:?}"))?.ok_or("Layout right transient missing")?;
+                if left_transient.get::<LayoutBlueprintWindowTransientOwner>().is_none_or(|state| state.drop_preview.kind != "text")
+                    || right_transient.get::<LayoutBlueprintWindowTransientOwner>() != Some(&LayoutWindowTransient::default())
+                { return Err("Layout drag preview crossed exact window partitions".into()); }
                 let left_scene = scene(&mut app, &left, scope.cx()).await?;
                 let right_scene = scene(&mut app, &right, scope.cx()).await?;
                 if (left_scene.camera_x, left_scene.camera_y, left_scene.zoom) != (12.0, -8.0, 2.0)

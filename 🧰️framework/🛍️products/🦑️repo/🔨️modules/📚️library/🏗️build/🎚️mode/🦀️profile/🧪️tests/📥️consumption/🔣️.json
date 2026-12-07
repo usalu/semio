@@ -2421,6 +2421,65 @@
         "before": "[workspace]\n[workspace.metadata]\ng=\"a\"\n",
         "after": "[workspace]\n[workspace.metadata]\ng=\"b\"\n",
         "expected": "retry"
+      },
+      {
+        "name": "unrelated member added",
+        "manifest": "a/Cargo.toml",
+        "files": [
+          {
+            "path": "a/Cargo.toml",
+            "text": "[package]\nname=\"a\"\nversion=\"0.1.0\"\n"
+          }
+        ],
+        "before": "[workspace]\nmembers=[\"a\"]\n",
+        "after": "[workspace]\nmembers=[\"a\",\"b\"]\n",
+        "expected": "continue"
+      },
+      {
+        "name": "unrelated member removed and reordered",
+        "manifest": "a/Cargo.toml",
+        "files": [
+          {
+            "path": "a/Cargo.toml",
+            "text": "[package]\nname=\"a\"\nversion=\"0.1.0\"\n"
+          }
+        ],
+        "before": "[workspace]\nmembers=[\"b\",\"a\",\"c\"]\n",
+        "after": "[workspace]\nmembers=[\"a\"]\n",
+        "expected": "continue"
+      },
+      {
+        "name": "built member dropped",
+        "manifest": "a/Cargo.toml",
+        "files": [
+          {
+            "path": "a/Cargo.toml",
+            "text": "[package]\nname=\"a\"\nversion=\"0.1.0\"\n"
+          }
+        ],
+        "before": "[workspace]\nmembers=[\"a\",\"b\"]\n",
+        "after": "[workspace]\nmembers=[\"b\"]\n",
+        "expected": "retry"
+      },
+      {
+        "name": "built member excluded",
+        "manifest": "a/Cargo.toml",
+        "files": [
+          {
+            "path": "a/Cargo.toml",
+            "text": "[package]\nname=\"a\"\nversion=\"0.1.0\"\n"
+          }
+        ],
+        "before": "[workspace]\nmembers=[\"a\",\"b\"]\n",
+        "after": "[workspace]\nmembers=[\"a\",\"b\"]\nexclude=[\"a\"]\n",
+        "expected": "retry"
+      },
+      {
+        "name": "member added to a manifest that builds the whole workspace",
+        "manifest": "Cargo.toml",
+        "before": "[workspace]\nmembers=[\"a\"]\n",
+        "after": "[workspace]\nmembers=[\"a\",\"b\"]\n",
+        "expected": "retry"
       }
     ]
   }

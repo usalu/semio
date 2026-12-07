@@ -187,7 +187,7 @@ const other=(()=>{const found=Bun.which("bun",{PATH:(process.env.PATH??"").split
 test.skipIf(other===undefined||!unix)("a different Bun on the PATH started in the checkout runs the script and the tests as the pinned Bun",()=>{
   const script=spawnSync(other!,["-e","console.log(process.versions.bun)"],{cwd:root,encoding:"utf8"});
   expect(script.stdout.trim()).toBe(process.versions.bun);
-  const file=join(tmpdir(),`semio-pin-${process.pid}.test.ts`);
+  const file=join(dirname(fileURLToPath(import.meta.url)),`semio-pin-${process.pid}.test.ts`);
   writeFileSync(file,'import{expect,test}from"bun:test";test("pinned",()=>expect(process.versions.bun).toBe(process.env.EXPECTED));');
   try{
     const run=spawnSync(other!,["test",file,"-t","pinned"],{cwd:root,encoding:"utf8",env:{...process.env,EXPECTED:process.versions.bun}});

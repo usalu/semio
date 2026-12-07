@@ -1,0 +1,71 @@
+[
+  {
+    "mode": "composite",
+    "window": "composite-1",
+    "width": 640.4,
+    "height": 480.2,
+    "reported": true,
+    "expected": [
+      640,
+      480
+    ]
+  },
+  {
+    "mode": "composite",
+    "window": "composite-1",
+    "width": 640.49,
+    "height": 480.4,
+    "reported": false
+  },
+  {
+    "mode": "composite",
+    "window": "composite-1",
+    "width": 801,
+    "height": 602,
+    "reported": true,
+    "expected": [
+      801,
+      602
+    ]
+  },
+  {
+    "mode": "composite",
+    "window": "composite-2",
+    "width": 801,
+    "height": 602,
+    "reported": true,
+    "expected": [
+      801,
+      602
+    ]
+  },
+  {
+    "mode": "navigator",
+    "window": "navigator-1",
+    "width": 300,
+    "height": 200,
+    "reported": false
+  },
+  {
+    "mode": "composite",
+    "window": "composite-2",
+    "width": 801,
+    "height": 602,
+    "reported": true,
+    "expected": [
+      801,
+      602
+    ]
+  },
+  {
+    "mode": "viewer",
+    "window": "viewer-1",
+    "width": 720,
+    "height": 540,
+    "reported": true,
+    "expected": [
+      720,
+      540
+    ]
+  }
+]

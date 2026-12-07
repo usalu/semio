@@ -1,0 +1,81 @@
+[
+  {
+    "windows": [
+      [
+        "setCamera"
+      ]
+    ],
+    "appActions": [],
+    "target": 0,
+    "expected": [],
+    "catalogueDrag": false
+  },
+  {
+    "windows": [
+      [
+        "canvasPointerMove",
+        "setCamera",
+        "canvasDragOver",
+        "canvasDragLeave"
+      ],
+      [
+        "setCamera"
+      ]
+    ],
+    "appActions": [
+      "canvasPointerMove",
+      "canvasDragOver",
+      "canvasDragLeave"
+    ],
+    "target": 1,
+    "expected": [],
+    "catalogueDrag": false
+  },
+  {
+    "windows": [
+      [
+        "canvasPointerDown",
+        "canvasPointerMove",
+        "canvasPointerUp",
+        "setCamera",
+        "canvasDragOver",
+        "canvasDragLeave"
+      ]
+    ],
+    "appActions": [],
+    "target": 0,
+    "expected": [
+      "canvasPointerDown",
+      "canvasPointerMove",
+      "canvasPointerUp"
+    ],
+    "catalogueDrag": true
+  },
+  {
+    "windows": [
+      [
+        "setCamera"
+      ]
+    ],
+    "appActions": [
+      "canvasDoubleClick"
+    ],
+    "target": 0,
+    "expected": [
+      "canvasDoubleClick"
+    ],
+    "catalogueDrag": false
+  },
+  {
+    "windows": [
+      [
+        "canvasDragOver",
+        "setCamera"
+      ]
+    ],
+    "appActions": [],
+    "target": 0,
+    "expected": [],
+    "catalogueDrag": false
+  }
+]

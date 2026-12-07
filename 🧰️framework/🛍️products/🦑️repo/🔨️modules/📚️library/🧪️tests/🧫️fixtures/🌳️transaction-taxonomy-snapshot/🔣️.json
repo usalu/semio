@@ -30692,11 +30692,11 @@
       ],
       "outputRoots": [
         {
-          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index.json",
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index",
           "inclusion": "tracked"
         }
       ],
-      "reason": "The mutation derive reads this one tracked index of schema $ids, so rustc never hashes walked directories and a new schema file changes the index that invalidates the derive"
+      "reason": "The mutation derive reads only the tracked shard of its own search root (one <root>.json per plugin or module) in this directory, so rustc never hashes walked directories and a new schema file changes the one shard that invalidates the derives of that root alone"
     },
     "mutation-source-authority": {
       "ownership": "owned",

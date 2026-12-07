@@ -374,6 +374,7 @@
         "vitest",
         "providers",
         "result",
+        "prerequisites",
         "needs",
         "launcherScript",
         "strip",
@@ -652,6 +653,19 @@
                   "cargo-preparation-storage"
                 ]
               }
+            }
+          }
+        },
+        "prerequisites": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "testTargetPattern"
+          ],
+          "properties": {
+            "testTargetPattern": {
+              "type": "string",
+              "minLength": 1
             }
           }
         },

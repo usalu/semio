@@ -67,6 +67,8 @@ impl LayoutExportJob {
                     if !bounded_id(&link.id)
                         || !bounded_string(&link.path)
                         || link.hash.len() > 256
+                        || !bounded_string(&link.artifact_kind)
+                        || !bounded_string(&link.artifact_ref)
                         || link.dpi > 9_600
                         || link.proxy_data_url.as_ref().is_some_and(|value| !bounded_string(value))
                         || link.color_profile.as_ref().is_some_and(|value| !bounded_string(value))
@@ -289,12 +291,39 @@ impl LayoutExportJob {
         if !output.has_room(OUTPUT_BODY_BYTES){let grant=context.retained_grant();let Some((result,performed))=context.with_original_effect(grant,|_,effect|output.prepare_one(OUTPUT_BODY_BYTES,effect))?else{return Ok(false)};context.consume_work(performed);let progress=match &result{Ok(step)=>step.progress(),Err(error)=>error.retained_progress()};context.consume_retained(progress)?;result?;return Ok(false);}
         let demand=self.output_work_demand(encoded)?;let grant=context.retained_grant();if grant.maximum_items<32||grant.maximum_copy_bytes<demand.copy_bytes||grant.maximum_capacity_bytes<demand.capacity_bytes||grant.maximum_release_bytes<demand.release_bytes||grant.maximum_depth<demand.depth{return Ok(false);}
         let mut work=OutputWork::new(grant);
-        let result=emit(self,&mut work);context.consume_retained(work.receipt())?;result.map_err(Fault::from)?;Ok(!work.is_preparatory())
+        let result=emit(self,&mut work);context.consume_retained(work.receipt())?;
+        result.map_err(|error| {
+            if error == PACKAGE_ORIGINAL_SOURCE_UNAVAILABLE {
+                Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(PACKAGE_ORIGINAL_SOURCE_UNAVAILABLE), "A linked original asset is unavailable for packaging.")
+            } else {
+                Fault::from(error)
+            }
+        })?;
+        Ok(!work.is_preparatory())
     }
 
     pub(super) fn begin_encode_one(&mut self,context:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{self.emit_output_one(context,false,|job,work|{job.begin_encoder(work)?;job.stage=ExportStage::Encode;Ok(())})}
 
-    pub(super) fn encode_one(&mut self,context:&mut StepContext<'_>,drawing_read:Option<&semio_framework_io_ports::ChildAdmissionRead<'_>>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+    pub(super) fn encode_one(&mut self,context:&mut StepContext<'_>,drawing_read:Option<&semio_framework_io_ports::ChildAdmissionRead<'_>>,mut assets:Option<&mut dyn LayoutPackageAssets>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+        if self.request.as_ref().is_some_and(|request| request.kind == LayoutExportKind::Package) {
+            let identity = assets.as_deref().map(LayoutPackageAssets::owner_identity);
+            if self.package_asset_owner.is_some() && self.package_asset_owner != identity {
+                return Err(semio_framework_value::ValueError::invariant("original Package asset owner changed").into());
+            }
+            if self.package_section == PackageSection::Assets {
+                if let Some(owner) = assets.as_deref_mut() {
+                    self.package_asset_owner = identity;
+                    if !owner.advance(&self.zip, &mut self.zip_assets, &mut self.output, context)? {
+                        return Ok(false);
+                    }
+                }
+                if !self.zip_assets.ready_for_manifest() {
+                    return Err(semio_framework_value::ValueError::invariant("Package still has an unfinished ZIP asset").into());
+                }
+                self.package_section = PackageSection::ManifestStart;
+                return Ok(true);
+            }
+        }
         if matches!(self.request.as_ref().unwrap().kind,LayoutExportKind::Svg|LayoutExportKind::Png|LayoutExportKind::Pdf){
             let fidelity=self.fidelity.get_or_insert_with(FidelityState::new);
             if !fidelity.prepared{if !fidelity.prepare_image_one(&mut self.pdf_items,&self.request.as_ref().unwrap().snapshot,context).map_err(Fault::from)?{return Ok(true);}let grant=context.retained_grant();let mut work=semio_framework_2d_text_font::work::RetainedWorkLedger::new(grant);let Some((result,performed))=context.with_original_effect(grant,|_,effect|{let result=fidelity.prepare_one(&self.pdf_items,self.text.as_ref(),self.drawing.as_ref(),&mut work,effect);semio_s_artifact_layout_layout_engine::scene::metadata_index::record_native_step(effect).map_err(|error|error.to_string())?;result})?else{return Ok(true)};context.consume_work(performed);context.consume_retained(work.receipt())?;result.map_err(Fault::from)?;return Ok(true);}
@@ -310,7 +339,7 @@ impl LayoutExportJob {
             if !step.done{return Ok(false);}
             Some(step.graph.ok_or_else(||semio_framework_value::ValueError::invariant("Qualified STEP Drawing graph is missing"))?)
         }else{None};
-        self.emit_output_one(context,false,|job,work|match job.request.as_ref().unwrap().kind{LayoutExportKind::Svg=>job.encode_svg_one(work),LayoutExportKind::Pdf=>job.encode_pdf_one(work),LayoutExportKind::Png=>job.encode_png_one(work),LayoutExportKind::Package=>job.encode_package_one(work),LayoutExportKind::Step|LayoutExportKind::Idml=>job.encode_interchange_one(work,graph)})
+        self.emit_output_one(context,false,|job,work|match job.request.as_ref().unwrap().kind{LayoutExportKind::Svg=>job.encode_svg_one(work),LayoutExportKind::Pdf=>job.encode_pdf_one(work),LayoutExportKind::Png=>job.encode_png_one(work),LayoutExportKind::Package=>job.encode_package_one(work, assets.as_deref()),LayoutExportKind::Step|LayoutExportKind::Idml=>job.encode_interchange_one(work,graph)})
     }
 
     fn encode_interchange_one(&mut self,work:&mut OutputWork,drawing:Option<&dyn semio_framework_io_ports::VectorGraphSourceV1>) -> Result<(), String> {

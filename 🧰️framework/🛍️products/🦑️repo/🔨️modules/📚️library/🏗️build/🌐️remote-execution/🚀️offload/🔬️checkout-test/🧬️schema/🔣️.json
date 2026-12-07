@@ -47,10 +47,11 @@
         "wait": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["replicaMilliseconds", "pollMilliseconds", "retryMilliseconds", "pauseMilliseconds"],
+          "required": ["replicaMilliseconds", "pollMilliseconds", "passMilliseconds", "retryMilliseconds", "pauseMilliseconds"],
           "properties": {
             "replicaMilliseconds": {"type": "integer", "minimum": 0},
             "pollMilliseconds": {"type": "integer", "minimum": 1},
+            "passMilliseconds": {"type": "integer", "minimum": 1},
             "retryMilliseconds": {"type": "integer", "minimum": 0},
             "pauseMilliseconds": {"type": "integer", "minimum": 1}
           }
@@ -265,7 +266,7 @@
     "property": {"format": "semio-checkout-test", "formatValue": "1"},
     "environment": {"mode": "SEMIO_TEST_FILE_OFFLOAD", "modes": ["auto", "never", "always"], "default": "auto", "workerMode": "never", "forward": ["SEMIO_TEST_LEVEL", "SEMIO_TEST_SERVICE_ORIGIN"]},
     "request": {"path": "checkout-test/request.json"},
-    "wait": {"replicaMilliseconds": 8000, "pollMilliseconds": 1000, "retryMilliseconds": 8000, "pauseMilliseconds": 3000},
+    "wait": {"replicaMilliseconds": 8000, "pollMilliseconds": 1000, "passMilliseconds": 5000, "retryMilliseconds": 8000, "pauseMilliseconds": 3000},
     "timeouts": {"marginSeconds": 120, "uploadMilliseconds": 60000, "downloadMilliseconds": 60000, "idleMilliseconds": 20000, "storeFullRetryMilliseconds": 5000},
     "limits": {"maximumRequestBytes": 524288, "maximumResultBytes": 8388608, "maximumTailCharacters": 6000, "maximumDetailCharacters": 2400, "maximumCandidates": 4, "maximumParallel": 4},
     "load": {"perCoreMeasured": 0.5, "remoteWorthRatio": 0.8, "maximumAgeSeconds": 3600, "maximumFiles": 256, "file": "offload-test-measure.json"},

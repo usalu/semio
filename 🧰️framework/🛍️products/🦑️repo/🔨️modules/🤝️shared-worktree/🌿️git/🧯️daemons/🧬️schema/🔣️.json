@@ -1,0 +1,174 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.repo.git.daemons/v1",
+  "title": "Helper daemons of the repos on this machine: attribution by socket, memory in capacity status, idle retirement with a record",
+  "definitions": {
+    "Bounds": {
+      "description": "EN: Every helper daemon (kind git-fsmonitor) is attributed to the repo whose socket it listens on. An idle daemon above maximumBytes is retired through `git fsmonitor--daemon stop`, checked every checkMilliseconds, only after a verified idle check: git reports it running, no client holds a connection to its socket, it sleeps and spends no processor time for idleWindowMilliseconds (sampled at both ends of the window); the client check runs again right before the stop. A daemon with a client is never stopped, a daemon whose repo, clients or activity cannot be read is kept. The record keeps at most recordLimit rows. DE: Jeder Hilfsdaemon (Art git-fsmonitor) gehoert dem Repo, auf dessen Socket er lauscht. Ein ruhender Daemon ueber maximumBytes wird mit `git fsmonitor--daemon stop` beendet, alle checkMilliseconds, erst nach geprueftem Leerlauf: git meldet ihn laufend, kein Client haelt eine Verbindung zu seinem Socket, er schlaeft und braucht idleWindowMilliseconds lang keine Prozessorzeit (an beiden Enden des Fensters gemessen); die Client-Pruefung laeuft direkt vor dem Stopp erneut. Ein Daemon mit Client wird nie beendet, ein Daemon, dessen Repo, Clients oder Aktivitaet nicht lesbar sind, bleibt. Das Protokoll haelt hoechstens recordLimit Zeilen.",
+      "const": {
+        "maximumBytes": 268435456,
+        "checkMilliseconds": 300000,
+        "idleWindowMilliseconds": 10000,
+        "recordLimit": 200,
+        "recordFile": "helper-retirements.jsonl"
+      }
+    },
+    "Reasons": {
+      "description": "EN/DE: Why a helper daemon was retired or kept. idle-above-bound: idle and above the bound, stopped. stop-refused: idle and above the bound, git did not confirm the stop.",
+      "enum": ["idle-above-bound", "stop-refused"]
+    },
+    "Keeps": {
+      "description": "EN/DE: Why an over-bound daemon was kept. unattributed: its repo cannot be told; not-running: git says no daemon runs for the repo; client: a client holds a connection; busy: it is not sleeping or spent processor time; unverified: the clients or its activity cannot be read.",
+      "enum": ["unattributed", "not-running", "client", "busy", "unverified"]
+    },
+    "Retirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["atMs", "kind", "repo", "pid", "bytes", "boundBytes", "idleMs", "reason"],
+      "properties": {
+        "atMs": {"type": "integer", "minimum": 0},
+        "kind": {"const": "git-fsmonitor"},
+        "repo": {"type": "string", "minLength": 1},
+        "pid": {"type": "integer", "minimum": 2},
+        "bytes": {"type": "integer", "minimum": 0},
+        "boundBytes": {"type": "integer", "minimum": 0},
+        "idleMs": {"type": "integer", "minimum": 0},
+        "reason": {"$ref": "#/definitions/Reasons"}
+      }
+    },
+  "Daemon": {
+      "description": "EN: One helper daemon of the machine as `repo capacity status --json` lists it: the kind, the process id, the repo it serves (absent when the daemon cannot be attributed to a repo) and the bytes it holds (null when unmeasurable). DE: Ein Hilfsdaemon des Rechners, wie ihn `repo capacity status --json` auflistet: Art, Prozess-ID, das Repo, dem er dient (fehlt, wenn er keinem Repo zugeordnet werden kann), und die Bytes, die er haelt (null, wenn nicht messbar).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "pid",
+        "bytes"
+      ],
+      "properties": {
+        "kind": {
+          "const": "git-fsmonitor"
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "repo": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "Windows": {
+      "description": "EN: How a Windows daemon is attributed and checked, with the same typed model as macOS and Linux (there: the socket `<repo>/.git/fsmonitor--daemon.ipc` from `lsof -a -p <pid> -U -Fn`, state and processor time from `ps -o stat=,time=`). One run of the collector (PowerShell, `collector`) prints {git:[row]} with one row per `git.exe` process: pid, command, cwd (null when unreadable), owner (for a daemon: the process id that serves the named pipe of the repo at its working directory, git names the pipe after the real path of `<repo>/.git/fsmonitor--daemon.ipc` with the drive colon replaced by an underscore; else null), cpuMilliseconds, privateBytes, workingSetBytes and sleeping (all threads wait; null when unreadable). A daemon is attributed to the repo at its working directory only when that pipe is served by the daemon itself, never by the working directory alone. Every other `git.exe` with its working directory inside the repo or the repo named on its command line is a client; a `git.exe` with an unreadable working directory makes the client count unknown, and a daemon of unknown client count is never stopped. Bytes are the private bytes, else the working set. DE: Wie ein Windows-Daemon zugeordnet und geprueft wird, mit demselben typisierten Modell wie macOS und Linux (dort: der Socket `<repo>/.git/fsmonitor--daemon.ipc` aus `lsof -a -p <pid> -U -Fn`, Zustand und Prozessorzeit aus `ps -o stat=,time=`). Ein Lauf des Sammlers (PowerShell, `collector`) gibt {git:[Zeile]} aus, eine Zeile je `git.exe`-Prozess: pid, command, cwd (null, wenn nicht lesbar), owner (bei einem Daemon: die Prozess-ID, die die Named Pipe des Repos in seinem Arbeitsverzeichnis bedient, git benennt die Pipe nach dem echten Pfad von `<repo>/.git/fsmonitor--daemon.ipc`, der Laufwerkdoppelpunkt wird zu einem Unterstrich; sonst null), cpuMilliseconds, privateBytes, workingSetBytes und sleeping (alle Threads warten; null, wenn nicht lesbar). Ein Daemon gehoert dem Repo an seinem Arbeitsverzeichnis nur, wenn diese Pipe vom Daemon selbst bedient wird, nie allein durch das Arbeitsverzeichnis. Jedes andere `git.exe` mit Arbeitsverzeichnis im Repo oder dem Repo auf der Kommandozeile ist ein Client; ein `git.exe` mit nicht lesbarem Arbeitsverzeichnis macht die Client-Zahl unbekannt, und ein Daemon unbekannter Client-Zahl wird nie beendet. Bytes sind die privaten Bytes, sonst der Working Set.",
+      "const": {
+        "collector": [
+          "$ErrorActionPreference='Stop'",
+          "Add-Type -TypeDefinition @'",
+          "using System;",
+          "using System.Runtime.InteropServices;",
+          "using System.Text;",
+          "public static class SemioHelperProbe {",
+          "  [DllImport(\"kernel32.dll\",SetLastError=true,CharSet=CharSet.Unicode)] static extern IntPtr CreateFileW(string name,uint access,uint share,IntPtr security,uint disposition,uint flags,IntPtr template);",
+          "  [DllImport(\"kernel32.dll\")] static extern bool GetNamedPipeServerProcessId(IntPtr pipe,out uint pid);",
+          "  [DllImport(\"kernel32.dll\")] static extern bool CloseHandle(IntPtr handle);",
+          "  [DllImport(\"kernel32.dll\")] static extern IntPtr OpenProcess(uint access,bool inherit,uint pid);",
+          "  [DllImport(\"kernel32.dll\")] static extern bool ReadProcessMemory(IntPtr process,IntPtr address,byte[] buffer,IntPtr size,out IntPtr read);",
+          "  [DllImport(\"ntdll.dll\")] static extern int NtQueryInformationProcess(IntPtr process,int kind,byte[] buffer,int size,out int returned);",
+          "  public static long Server(string pipe) {",
+          "    IntPtr handle = CreateFileW(pipe, 0x80, 7, IntPtr.Zero, 3, 0, IntPtr.Zero);",
+          "    if (handle == (IntPtr)(-1)) return -1;",
+          "    uint pid;",
+          "    bool ok = GetNamedPipeServerProcessId(handle, out pid);",
+          "    CloseHandle(handle);",
+          "    return ok ? (long)pid : -1;",
+          "  }",
+          "  static bool Read(IntPtr process, long address, byte[] buffer) {",
+          "    IntPtr read;",
+          "    return ReadProcessMemory(process, (IntPtr)address, buffer, (IntPtr)buffer.Length, out read) && (long)read == buffer.Length;",
+          "  }",
+          "  public static string Cwd(uint pid) {",
+          "    IntPtr process = OpenProcess(0x410, false, pid);",
+          "    if (process == IntPtr.Zero) return null;",
+          "    try {",
+          "      byte[] basic = new byte[48];",
+          "      int returned;",
+          "      if (NtQueryInformationProcess(process, 0, basic, basic.Length, out returned) != 0) return null;",
+          "      byte[] word = new byte[8];",
+          "      if (!Read(process, BitConverter.ToInt64(basic, 8) + 0x20, word)) return null;",
+          "      byte[] text = new byte[16];",
+          "      if (!Read(process, BitConverter.ToInt64(word, 0) + 0x38, text)) return null;",
+          "      int length = BitConverter.ToUInt16(text, 0);",
+          "      if (length == 0) return null;",
+          "      byte[] path = new byte[length];",
+          "      if (!Read(process, BitConverter.ToInt64(text, 8), path)) return null;",
+          "      return Encoding.Unicode.GetString(path);",
+          "    } finally { CloseHandle(process); }",
+          "  }",
+          "}",
+          "'@",
+          "function Get-PipeName([string]$directory) {",
+          "  $path = $directory.TrimEnd('\\')",
+          "  if ($path.Length -ge 2 -and $path[1] -eq ':') { $path = $path.Substring(0, 1) + '_' + $path.Substring(2) }",
+          "  return '\\\\.\\pipe\\' + $path.Replace('/', '\\') + '\\.git\\fsmonitor--daemon.ipc'",
+          "}",
+          "$rows = @()",
+          "foreach ($process in Get-CimInstance Win32_Process -Filter \"Name='git.exe'\") {",
+          "  $id = [int]$process.ProcessId",
+          "  $command = [string]$process.CommandLine",
+          "  $cwd = [SemioHelperProbe]::Cwd([uint32]$id)",
+          "  $owner = $null",
+          "  if ($cwd -and $command -match 'fsmonitor--daemon\\s+run') {",
+          "    $server = [SemioHelperProbe]::Server((Get-PipeName $cwd))",
+          "    if ($server -gt 0) { $owner = [int]$server }",
+          "  }",
+          "  $states = @(Get-CimInstance Win32_Thread -Filter (\"ProcessHandle='{0}'\" -f $id) | ForEach-Object { [int]$_.ThreadState })",
+          "  $sleeping = $null",
+          "  if ($states.Count -gt 0) { $sleeping = (@($states | Where-Object { $_ -ne 5 }).Count -eq 0) }",
+          "  $rows += [pscustomobject]@{",
+          "    pid = $id",
+          "    command = $command",
+          "    cwd = $cwd",
+          "    owner = $owner",
+          "    cpuMilliseconds = [int64](([int64]$process.KernelModeTime + [int64]$process.UserModeTime) / 10000)",
+          "    privateBytes = [int64]$process.PrivatePageCount",
+          "    workingSetBytes = [int64]$process.WorkingSetSize",
+          "    sleeping = $sleeping",
+          "  }",
+          "}",
+          "ConvertTo-Json -Compress -Depth 4 -InputObject @{ git = @($rows) }"
+        ]
+      }
+    },
+    "Messages": {
+      "description": "EN/DE texts of the capacity status lines of the helper daemons.",
+      "const": {
+        "en": {
+          "daemon": "helper git fsmonitor (repo {repo}): {memory}, pid {pid}",
+          "unattributed": "helper git fsmonitor (repo unknown): {memory}, pid {pid}",
+          "retired": "helper git fsmonitor retired (repo {repo}): {memory} above the bound of {bound}, idle {idle} s, reason {reason}",
+          "reasons": {
+            "idle-above-bound": "idle above the memory bound",
+            "stop-refused": "idle above the memory bound, git did not confirm the stop"
+          }
+        },
+        "de": {
+          "daemon": "Hilfsdaemon git fsmonitor (Repo {repo}): {memory}, pid {pid}",
+          "unattributed": "Hilfsdaemon git fsmonitor (Repo unbekannt): {memory}, pid {pid}",
+          "retired": "Hilfsdaemon git fsmonitor beendet (Repo {repo}): {memory} ueber der Grenze von {bound}, {idle} s Leerlauf, Grund {reason}",
+          "reasons": {
+            "idle-above-bound": "ruhend ueber der Speichergrenze",
+            "stop-refused": "ruhend ueber der Speichergrenze, git bestaetigte den Stopp nicht"
+          }
+        }
+      }
+    }
+  }
+}

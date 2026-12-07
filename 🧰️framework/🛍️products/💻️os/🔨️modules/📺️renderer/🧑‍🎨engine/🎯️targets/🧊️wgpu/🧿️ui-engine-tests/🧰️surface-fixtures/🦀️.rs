@@ -235,17 +235,17 @@ mod selection_tests {
         let paint=semio_ui_scene_plane::Paint2dScene {
             document_sync_json:serde_json::json!({"schema":"raster.document","layers":[{"kind":"pixel","id":"p","visible":true,"mask":null,"width":64,"height":64,"transform":{"x":0,"y":0,"a":1,"b":0,"c":0,"d":1}}]}).to_string(),
             assets_json:"{}".into(),camera_json:r#"{"x":0,"y":0,"zoom":1}"#.into(),selection_json:r#"["p"]"#.into(),hovered_id:None,active_utility:"selectMarquee".into(),brush_size:12.0,brush_opacity:1.0,brush_color:"#000000".into(),brush_hardness:1.0,paint_target:"pixels".into(),mask_value:255,fill_tolerance:0,pixel_selection_json:None,view_mode:"composite".into(),composite_viewport_json:None,lanes:Vec::new(),
-            editing_options: semio_ui_scene_plane::Paint2dEditingOptions { filter_kind: "brightness".into(), filter_amount: 0.0, image_grid: semio_ui_scene_plane::Paint2dImageGrid { x: 0, y: 0, width: 512, height: 512, bilinear: true } },selection_cancellation:None,
+            editing_options: semio_ui_scene_plane::Paint2dEditingOptions { filter_kind: "brightness".into(), filter_amount: 0.0, image_grid: semio_ui_scene_plane::Paint2dImageGrid { x: 0, y: 0, width: 512, height: 512, bilinear: true } },selection_cancellation:None, selection_merge: None, composite_window_id: None, composite_camera_json: None,
         };
         let mut scene=UiComponentSceneNode {host_id:window.into(),surface_id:window.into(),controller_id:"raster".into(),component_kind:SurfaceKind::Paint2d,pane_id:None,binding_id:None,presence:Default::default(),menu:None,canvas_2d:None,world_3d:None,node_graph:None,text_editor:None,table:None,paint_2d:Some(paint),virtual_file_system:None,tiled_map:None,board2d:None,icon_render:None,ink_canvas:None,graph_timeline:None,block_list:None,diff_view:None,event_feed:None};
         scene.paint_2d.as_mut().unwrap().active_utility="selectLasso".into();
         let first=paint_retained_surface_in_window(&scene,bounds,window);scene.host_id=first.owner.host_id.clone();
         let mut input=InputState::<ActionDescriptor>::default();
         let start=|input:&mut InputState<ActionDescriptor>|{
-            paint2d_pointer_button_into(&scene,bounds,18.0,18.0,true,0,false,false,input).unwrap();
-            for index in 0..200{paint2d_pointer_move_into(&scene,bounds,18.0+(index%32) as f32,18.0+(index/32) as f32,input).unwrap();semio_renderer_wgpu_frame_actions::collect_fixture_actions(input);}
+            paint2d_pointer_button_into(&scene, "law-window",bounds,18.0,18.0,true,0,false,false,input).unwrap();
+            for index in 0..200{paint2d_pointer_move_into(&scene, "law-window",bounds,18.0+(index%32) as f32,18.0+(index/32) as f32,input).unwrap();semio_renderer_wgpu_frame_actions::collect_fixture_actions(input);}
             semio_renderer_wgpu_frame_actions::collect_fixture_actions(input);
-            paint2d_pointer_button_into(&scene,bounds,50.0,50.0,false,0,false,false,input).unwrap();
+            paint2d_pointer_button_into(&scene, "law-window",bounds,50.0,50.0,false,0,false,false,input).unwrap();
         };
         start(&mut input);assert!(paint2d_pixel_selection_work_pending());
         paint_retained_surface_in_window(&scene,bounds,window);let progress=paint2d_pixel_selection_progress(&scene.host_id).unwrap();assert!(progress.0>0);

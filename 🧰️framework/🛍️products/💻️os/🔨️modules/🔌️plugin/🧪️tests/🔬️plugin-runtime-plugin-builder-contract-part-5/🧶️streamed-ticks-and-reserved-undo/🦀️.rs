@@ -100,20 +100,13 @@
         };
         let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
 
-        use semio_framework::manifest::{ActionAddress, ActionInvocation};
+        use semio_framework::manifest::{CommandAddress, CommandOwnerAddress};
         let mut app = contract_app(mounted_policy, &mut identity).await;
-        let invocation = ActionInvocation { expected_document_revision:None,
-            address: ActionAddress {
-                plugin_id: "test".into(),
-                app_id: TestApp::<false>::APP_ID.into(),
-                mode_id: "edit".into(),
-                window_kind_id: "window-without-undo".into(),
-                window_instance_id: "main-instance".into(),
-                action_id: "undo".into(),
-            },
-            arguments: Default::default(),
+        let address = CommandAddress {
+            owner: CommandOwnerAddress::App { plugin_id: "test".into(), app_id: TestApp::<false>::APP_ID.into() },
+            command_id: "undo".into(),
         };
-        let mut args=Some(DslValue::Object(invocation.arguments.into_iter().collect()));let mut fault=None;let admitted=semio_plugin_testing_instance_laws::dispatch_addressed_fixture_on_original(&mut app.0,&invocation.address,&mut args,&mut fault,Some("edit"),&meta(),&mut identity,cx).await.expect("reserved undo without window ownership");
+        let admitted = artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, None, None, &meta(), &mut identity, cx, mounted_policy.maintenance).await.expect("reserved undo without window ownership");
         let result = settle_reserved(&mut app, admitted, cx).await;
         assert!(result.mutations.is_empty());
         artifact_app_laws::close_registered_fixture_app(&mut app.0, semio_plugin_testing_laws::artifact_app_laws::fixture_mounted_policy(),cx).expect("original contract fixture paid terminal close");

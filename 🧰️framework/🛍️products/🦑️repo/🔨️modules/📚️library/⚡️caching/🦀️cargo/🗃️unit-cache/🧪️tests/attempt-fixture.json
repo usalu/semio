@@ -1,0 +1,95 @@
+{
+  "attempts": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  ],
+  "events": [
+    {
+      "version": 1,
+      "atMs": 10,
+      "lane": "g",
+      "pid": 1,
+      "kind": "bypass",
+      "crate": "x",
+      "key": null,
+      "milliseconds": 1,
+      "waitedMs": 0,
+      "reason": "native-link",
+      "attempt": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "version": 1,
+      "atMs": 11,
+      "lane": "g",
+      "pid": 2,
+      "kind": "hit",
+      "crate": "x",
+      "key": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "milliseconds": 1,
+      "waitedMs": 0,
+      "attempt": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "version": 1,
+      "atMs": 12,
+      "lane": "g",
+      "pid": 3,
+      "kind": "bypass",
+      "crate": "z",
+      "key": null,
+      "milliseconds": 1,
+      "waitedMs": 0,
+      "reason": "other",
+      "attempt": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    {
+      "version": 1,
+      "atMs": 13,
+      "lane": "g",
+      "pid": 2,
+      "kind": "remote-skip",
+      "crate": "x",
+      "key": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "milliseconds": 0,
+      "waitedMs": 0,
+      "reason": "module-remap-declined",
+      "attempt": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  ],
+  "lookups": [
+    {
+      "version": 1,
+      "atMs": 10,
+      "lane": "g",
+      "pid": 1,
+      "crate": "x",
+      "key": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "outcome": "miss",
+      "components": {
+        "source": "1111111111111111"
+      },
+      "entryMissReasons": [
+        "absent"
+      ],
+      "attempt": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "version": 1,
+      "atMs": 11,
+      "lane": "g",
+      "pid": 2,
+      "crate": "x",
+      "key": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "outcome": "local-hit",
+      "components": {
+        "source": "2222222222222222"
+      },
+      "attempt": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  ],
+  "expected": {
+    "bypass": 1,
+    "miss": 1,
+    "hit": 1
+  }
+}

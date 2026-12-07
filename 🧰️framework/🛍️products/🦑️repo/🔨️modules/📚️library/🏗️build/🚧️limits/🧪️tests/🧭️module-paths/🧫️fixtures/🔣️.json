@@ -1,0 +1,333 @@
+{
+ "version": 1,
+ "modules": [
+  {
+   "name": "mounts beside the source: existing, missing, commented, stringed and spelled with a dot",
+   "files": {
+    "c/Cargo.toml": "[package]\nname = \"c\"\nversion = \"0.1.0\"\n",
+    "c/src/lib.rs": "mod ok;\n#[path = \"impl/x.rs\"]\nmod x;\n// #[path = \"ghost.rs\"] mod ghost;\nconst S: &str = \"#[path = \\\"ghost2.rs\\\"] mod g2;\";\n#[path = \"gone.rs\"]\npub(crate) mod gone;\n#[path = \"./y.rs\"]\nmod y;\n",
+    "c/src/impl/x.rs": "",
+    "c/src/ok.rs": "",
+    "c/src/y.rs": ""
+   },
+   "written": [
+    "c/src/lib.rs"
+   ],
+   "removed": [],
+   "expected": [
+    [
+     "c/src/lib.rs",
+     6,
+     "gone.rs"
+    ]
+   ],
+   "rustc": "c/src/lib.rs"
+  },
+  {
+   "name": "an inline module of a root file takes its folder",
+   "files": {
+    "c/Cargo.toml": "[package]\nname = \"c\"\nversion = \"0.1.0\"\n",
+    "c/src/lib.rs": "mod outer {\n #[path = \"y.rs\"]\n mod y;\n}\n",
+    "c/src/outer/y.rs": ""
+   },
+   "written": [
+    "c/src/lib.rs"
+   ],
+   "removed": [],
+   "expected": [],
+   "rustc": "c/src/lib.rs"
+  },
+  {
+   "name": "an inline module of a module file takes the folder of the module",
+   "files": {
+    "c/Cargo.toml": "[package]\nname = \"c\"\nversion = \"0.1.0\"\n",
+    "c/src/lib.rs": "mod m;\n",
+    "c/src/m.rs": "mod i {\n #[path = \"z.rs\"]\n mod z;\n}\n",
+    "c/src/m/i/z.rs": ""
+   },
+   "written": [
+    "c/src/m.rs"
+   ],
+   "removed": [],
+   "expected": [],
+   "rustc": "c/src/lib.rs"
+  },
+  {
+   "name": "an inline mount whose file exists at neither folder",
+   "files": {
+    "c/Cargo.toml": "[package]\nname = \"c\"\nversion = \"0.1.0\"\n",
+    "c/src/lib.rs": "mod m;\n",
+    "c/src/m.rs": "mod i {\n #[path = \"z.rs\"]\n mod z;\n}\n"
+   },
+   "written": [
+    "c/src/m.rs"
+   ],
+   "removed": [],
+   "expected": [
+    [
+     "c/src/m.rs",
+     2,
+     "z.rs"
+    ]
+   ],
+   "rustc": "c/src/lib.rs"
+  },
+  {
+   "name": "an attribute group with cfg reports the line of the path",
+   "files": {
+    "c/Cargo.toml": "[package]\nname = \"c\"\nversion = \"0.1.0\"\n",
+    "c/src/lib.rs": "#[cfg(unix)]\n#[path = \"u.rs\"]\npub mod u;\n"
+   },
+   "written": [
+    "c/src/lib.rs"
+   ],
+   "removed": [],
+   "expected": [
+    [
+     "c/src/lib.rs",
+     2,
+     "u.rs"
+    ]
+   ]
+  },
+  {
+   "name": "a moved file breaks the mount of a file nobody wrote",
+   "files": {
+    "k/Cargo.toml": "[package]\nname = \"k\"\nversion = \"0.1.0\"\n",
+    "k/src/lib.rs": "#[path = \"moved/old.rs\"]\nmod old;\n",
+    "k/src/new.rs": ""
+   },
+   "written": [
+    "k/src/new.rs"
+   ],
+   "removed": [
+    "k/moved/old.rs"
+   ],
+   "expected": [
+    [
+     "k/src/lib.rs",
+     1,
+     "moved/old.rs"
+    ]
+   ],
+   "rustc": "k/src/lib.rs"
+  },
+  {
+   "name": "the owning crate is swept for a written file without a removal",
+   "files": {
+    "k/Cargo.toml": "[package]\nname = \"k\"\nversion = \"0.1.0\"\n",
+    "k/src/lib.rs": "#[path = \"moved/old.rs\"]\nmod old;\n",
+    "k/src/new.rs": ""
+   },
+   "written": [
+    "k/src/new.rs"
+   ],
+   "removed": [],
+   "expected": [
+    [
+     "k/src/lib.rs",
+     1,
+     "moved/old.rs"
+    ]
+   ]
+  },
+  {
+   "name": "files without a package owner are read alone",
+   "files": {
+    "loose/a.rs": "#[path = \"b.rs\"]\nmod b;\n",
+    "loose/other.rs": "#[path = \"c.rs\"]\nmod c;\n"
+   },
+   "written": [
+    "loose/a.rs"
+   ],
+   "removed": [],
+   "expected": [
+    [
+     "loose/a.rs",
+     1,
+     "b.rs"
+    ]
+   ]
+  },
+  {
+   "name": "absolute and escaping paths cannot be judged",
+   "files": {
+    "w.rs": "#[path = \"/abs/x.rs\"]\nmod a;\n#[path = \"../../../escape.rs\"]\nmod b;\n"
+   },
+   "written": [
+    "w.rs"
+   ],
+   "removed": [],
+   "expected": []
+  },
+  {
+   "name": "macro bodies and raw strings are no mounts",
+   "files": {
+    "w.rs": "macro_rules! m { ($n:ident) => { #[path = \"gen.rs\"] mod $n; }; }\nconst R: &str = r#\"#[path = \"raw.rs\"] mod r;\"#;\n"
+   },
+   "written": [
+    "w.rs"
+   ],
+   "removed": [],
+   "expected": []
+  }
+ ],
+ "workspace": {
+  "base": {
+   "Cargo.toml": "[workspace]\nmembers = [\"a\", \"b\"]\n[workspace.dependencies]\nc = { path = \"libs/c\" }\n",
+   "a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\n[dependencies]\nc = { workspace = true }\n",
+   "b/Cargo.toml": "[package]\nname = \"b\"\nversion = \"0.1.0\"\n",
+   "libs/c/Cargo.toml": "[package]\nname = \"c\"\nversion = \"0.1.0\"\n",
+   "Cargo.lock": "version = 4\n[[package]]\nname = \"a\"\nversion = \"0.1.0\"\ndependencies = [\n \"c\",\n]\n[[package]]\nname = \"b\"\nversion = \"0.1.0\"\n[[package]]\nname = \"c\"\nversion = \"0.1.0\"\n"
+  },
+  "worlds": [
+   {
+    "name": "a consistent workspace with a path dependency",
+    "patch": {},
+    "manifests": [
+     "Cargo.toml"
+    ],
+    "expected": []
+   },
+   {
+    "name": "a member listed twice, once spelled with a dot",
+    "patch": {
+     "Cargo.toml": "[workspace]\nmembers = [\"a\", \"b\", \"./a\"]\n[workspace.dependencies]\nc = { path = \"libs/c\" }\n"
+    },
+    "manifests": [
+     "Cargo.toml"
+    ],
+    "expected": [
+     [
+      "member-duplicate",
+      "./a"
+     ]
+    ]
+   },
+   {
+    "name": "a member listed twice is found from a member manifest",
+    "patch": {
+     "Cargo.toml": "[workspace]\nmembers = [\"a\", \"b\", \"b\"]\n[workspace.dependencies]\nc = { path = \"libs/c\" }\n"
+    },
+    "manifests": [
+     "b/Cargo.toml"
+    ],
+    "expected": [
+     [
+      "member-duplicate",
+      "b"
+     ]
+    ]
+   },
+   {
+    "name": "a path dependency the lock does not know",
+    "patch": {
+     "b/Cargo.toml": "[package]\nname = \"b\"\nversion = \"0.1.0\"\n[dependencies]\nd = { path = \"../libs/d\" }\n",
+     "libs/d/Cargo.toml": "[package]\nname = \"d\"\nversion = \"0.1.0\"\n"
+    },
+    "manifests": [
+     "b/Cargo.toml"
+    ],
+    "expected": [
+     [
+      "dependency",
+      "b -> d"
+     ],
+     [
+      "member",
+      "d"
+     ]
+    ]
+   },
+   {
+    "name": "a path dependency without a manifest",
+    "patch": {
+     "b/Cargo.toml": "[package]\nname = \"b\"\nversion = \"0.1.0\"\n[dependencies]\ne = { path = \"../libs/e\" }\n"
+    },
+    "manifests": [
+     "Cargo.toml"
+    ],
+    "expected": [
+     [
+      "dependency",
+      "b -> e"
+     ],
+     [
+      "path",
+      "b -> e"
+     ]
+    ]
+   },
+   {
+    "name": "an inherited dependency the workspace does not declare",
+    "patch": {
+     "a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\n[dependencies]\nc = { workspace = true }\nx = { workspace = true }\n"
+    },
+    "manifests": [
+     "a/Cargo.toml"
+    ],
+    "expected": [
+     [
+      "workspace-dependency",
+      "a -> x"
+     ],
+     [
+      "dependency",
+      "a -> x"
+     ]
+    ]
+   },
+   {
+    "name": "a path dependency reached through an inherited entry is checked against the lock",
+    "patch": {
+     "libs/c/Cargo.toml": "[package]\nname = \"c\"\nversion = \"0.2.0\"\n"
+    },
+    "manifests": [
+     "a/Cargo.toml"
+    ],
+    "expected": [
+     [
+      "version",
+      "c"
+     ]
+    ]
+   },
+   {
+    "name": "a member the lock does not know",
+    "patch": {
+     "Cargo.toml": "[workspace]\nmembers = [\"a\", \"b\", \"f\"]\n[workspace.dependencies]\nc = { path = \"libs/c\" }\n",
+     "f/Cargo.toml": "[package]\nname = \"f\"\nversion = \"0.1.0\"\n"
+    },
+    "manifests": [
+     "f/Cargo.toml"
+    ],
+    "expected": [
+     [
+      "member",
+      "f"
+     ]
+    ]
+   },
+   {
+    "name": "a path dependency below a deep folder spelled relative to the member",
+    "patch": {
+     "a/Cargo.toml": "[package]\nname = \"a\"\nversion = \"0.1.0\"\n[dependencies]\nc = { workspace = true }\ng = { path = \"deep/g\" }\n",
+     "a/deep/g/Cargo.toml": "[package]\nname = \"g\"\nversion = \"0.1.0\"\n"
+    },
+    "manifests": [
+     "Cargo.toml"
+    ],
+    "expected": [
+     [
+      "dependency",
+      "a -> g"
+     ],
+     [
+      "member",
+      "g"
+     ]
+    ]
+   }
+  ]
+ }
+}

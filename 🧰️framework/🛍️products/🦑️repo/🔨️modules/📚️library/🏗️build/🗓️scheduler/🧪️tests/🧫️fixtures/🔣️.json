@@ -575,11 +575,11 @@
      0
     ],
     [
-     "big",
-     5000
+     "small",
+     200
     ],
     [
-     "small",
+     "big",
      5000
     ]
    ]
@@ -1059,7 +1059,7 @@
    ]
   },
   {
-   "id": "top-waits-for-memory-nothing-overtakes",
+   "id": "top-waits-for-memory-only-light-overtakes",
    "policy": {
     "agingMs": 100000,
     "maxConcurrent": 2
@@ -1104,11 +1104,11 @@
      0
     ],
     [
-     "big",
-     5000
+     "small",
+     200
     ],
     [
-     "small",
+     "big",
      5000
     ]
    ]
@@ -2197,6 +2197,226 @@
     [
      "x",
      5000
+    ]
+   ]
+  },
+  {
+   "id": "light-backfill-beside-blocked-top-head",
+   "policy": {
+    "heartbeatTimeoutMs": 1000000000,
+    "agingMs": 120000,
+    "maxConcurrent": 8,
+    "maxPerAgent": 8
+   },
+   "budgetMegabytes": 14336,
+   "jobs": [
+    {
+     "ticket": "run",
+     "at": 0,
+     "agent": "a",
+     "durationMs": 100000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "run",
+     "peakMegabytes": 8000
+    },
+    {
+     "ticket": "head",
+     "at": 100,
+     "agent": "b",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "head",
+     "peakMegabytes": 8000,
+     "topAt": 150
+    },
+    {
+     "ticket": "meta",
+     "at": 200,
+     "agent": "c",
+     "durationMs": 500,
+     "priority": "agent",
+     "depth": 0,
+     "key": "meta",
+     "peakMegabytes": 300,
+     "class": "script"
+    },
+    {
+     "ticket": "lint",
+     "at": 300,
+     "agent": "d",
+     "durationMs": 500,
+     "priority": "agent",
+     "depth": 0,
+     "key": "lint",
+     "peakMegabytes": 300,
+     "class": "test"
+    },
+    {
+     "ticket": "rival",
+     "at": 400,
+     "agent": "e",
+     "durationMs": 500,
+     "priority": "agent",
+     "depth": 0,
+     "key": "rival",
+     "peakMegabytes": 8000
+    },
+    {
+     "ticket": "scriptA",
+     "at": 500,
+     "agent": "f",
+     "durationMs": 5000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "scriptA",
+     "peakMegabytes": 300,
+     "class": "script"
+    },
+    {
+     "ticket": "scriptB",
+     "at": 500,
+     "agent": "g",
+     "durationMs": 5000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "scriptB",
+     "peakMegabytes": 300,
+     "class": "script"
+    },
+    {
+     "ticket": "scriptC",
+     "at": 500,
+     "agent": "h",
+     "durationMs": 5000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "scriptC",
+     "peakMegabytes": 300,
+     "class": "script"
+    },
+    {
+     "ticket": "scriptD",
+     "at": 500,
+     "agent": "i",
+     "durationMs": 5000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "scriptD",
+     "peakMegabytes": 300,
+     "class": "script"
+    }
+   ],
+   "starts": [
+    [
+     "run",
+     0
+    ],
+    [
+     "meta",
+     200
+    ],
+    [
+     "lint",
+     300
+    ],
+    [
+     "scriptA",
+     500
+    ],
+    [
+     "scriptB",
+     500
+    ],
+    [
+     "scriptC",
+     700
+    ],
+    [
+     "scriptD",
+     800
+    ],
+    [
+     "head",
+     100000
+    ],
+    [
+     "rival",
+     101000
+    ]
+   ]
+  },
+  {
+   "id": "light-backfill-never-delays-head",
+   "policy": {
+    "heartbeatTimeoutMs": 1000000000,
+    "agingMs": 120000,
+    "maxConcurrent": 8,
+    "maxPerAgent": 8
+   },
+   "budgetMegabytes": 14336,
+   "jobs": [
+    {
+     "ticket": "run",
+     "at": 0,
+     "agent": "a",
+     "durationMs": 100000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "run",
+     "peakMegabytes": 8000
+    },
+    {
+     "ticket": "head",
+     "at": 100,
+     "agent": "b",
+     "durationMs": 1000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "head",
+     "peakMegabytes": 8000,
+     "topAt": 150
+    },
+    {
+     "ticket": "light1",
+     "at": 200,
+     "agent": "c",
+     "durationMs": 200000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "light1",
+     "peakMegabytes": 3500,
+     "class": "script"
+    },
+    {
+     "ticket": "light2",
+     "at": 300,
+     "agent": "d",
+     "durationMs": 200000,
+     "priority": "agent",
+     "depth": 0,
+     "key": "light2",
+     "peakMegabytes": 3500,
+     "class": "script"
+    }
+   ],
+   "starts": [
+    [
+     "run",
+     0
+    ],
+    [
+     "light1",
+     200
+    ],
+    [
+     "head",
+     100000
+    ],
+    [
+     "light2",
+     101000
     ]
    ]
   }

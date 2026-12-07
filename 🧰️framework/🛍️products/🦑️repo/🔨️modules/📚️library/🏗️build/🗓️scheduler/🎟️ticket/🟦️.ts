@@ -1,5 +1,7 @@
 import {decideSubmitV1,schedulerJobPartsV1,schedulerTextV1,schedulerTicketStateV1,type JobRequestV1,type SchedulerEventV1,type SchedulerExitV1,type SchedulerProgressV1,type SchedulerStateV1,type SchedulerTicketStateV1} from "../🟦️.ts";
+import {diagnoseV1} from "../../🩺️diagnostics/🟨️.mjs";
 import {wardenProcessStartV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
+import {holdWardenClaimV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🪪️hold/🟦️.ts";
 import {type SchedulerStoreV1,type SchedulerTransactionV1,type SchedulerTransactOptionsV1} from "../💾️store/🟦️.ts";
 import {beginAdmissionWaitV1} from "../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
@@ -9,7 +11,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 export type ScheduledContextV1=Readonly<{jobId:string;ticket:string;reserveMegabytes:number;signal:AbortSignal;progress:(progress:SchedulerProgressV1)=>void;parts:Readonly<Record<string,string>>}>;
 export type ScheduledResultV1=Readonly<{exit:"ok"|"failed"|"memory-exceeded"|"cancelled";observedPeakMegabytes?:number;reason?:string;code?:number;output?:string;parts?:Readonly<Record<string,"ok"|"failed"|"split">>}>;
 export type ScheduledOutcomeV1=Readonly<{exit:SchedulerExitV1;shared:boolean;jobId:string;ticket:string;code?:number;output?:string}>;
-export type ScheduledOptionsV1=Readonly<{signal?:AbortSignal;onQueued?:(position:number)=>void;onAttached?:()=>void;onMerged?:()=>void;onSplit?:()=>void;onWatching?:(progress:SchedulerProgressV1|undefined)=>void;onResubmitted?:(attempt:number)=>void;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>;
+export type ScheduledOptionsV1=Readonly<{signal?:AbortSignal;onQueued?:(position:number)=>void;onAttached?:()=>void;onMerged?:()=>void;onSplit?:()=>void;onWatching?:(progress:SchedulerProgressV1|undefined)=>void;onResubmitted?:(attempt:number)=>void;hold?:()=>()=>void;collect?:()=>void;resident?:()=>number;onLight?:(beforeMegabytes:number,afterMegabytes:number)=>void;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>;
 /** 🪢️ Set in the environment of a running job, so every nested `repo` call of its tasks runs inside the job instead of queueing behind it. */
 export const SCHEDULED_JOB_V1="SEMIO_SCHEDULED_JOB";
 let selfStart:string|undefined;
@@ -41,7 +43,11 @@ export async function runScheduledV1(store:SchedulerStoreV1,request:JobRequestV1
   if(submitted.kind==="duplicate")throw Error(both("error.duplicate",{ticket:asking.id}));
   jobId=submitted.jobId!;ticket=asking.id;
  };
- await submit(request);
+ const releaseClaim=(options.hold??(()=>holdWardenClaimV1("scheduler-ticket")))();
+ const collect=options.collect??(()=>{(globalThis as {Bun?:{gc?:(force:boolean)=>void}}).Bun?.gc?.(true);}),resident=options.resident??(()=>Math.round(process.memoryUsage().rss/1048576));
+ let lightened=false;
+ const lighten=():void=>{if(lightened)return;lightened=true;try{const before=resident();collect();const after=resident();(options.onLight??((was:number,now:number)=>{diagnoseV1("timing",()=>({event:"queued-lighten",residentBeforeMegabytes:was,residentAfterMegabytes:now}));}))(before,after);}catch{}};
+ try{await submit(request);}catch(error){releaseClaim();throw error;}
  let generation:number|undefined,sent:SchedulerProgressV1|undefined;
  const look=(progress?:SchedulerProgressV1):Promise<SchedulerTicketStateV1&{generation?:number;reserveMegabytes?:number;parts?:Readonly<Record<string,string>>}>=>transact<SchedulerTicketStateV1&{generation?:number;reserveMegabytes?:number;parts?:Readonly<Record<string,string>>}>("heartbeat",(state,at)=>{const job=state.jobs[state.ticketJob[ticket]!];if(generation!==undefined&&job?.seq!==generation)return{events:[],result:{status:"unknown"}};const seen=job?.tickets[ticket]?.lastSeen;return{events:[...seen===undefined||at-seen>=beatAfterMs?[{type:"heartbeat" as const,at,ticket}]:[],...progress===undefined?[]:[{type:"progressed" as const,at,ticket,progress}]],result:{...schedulerTicketStateV1(policy,state,ticket,at),generation:job?.seq,reserveMegabytes:job?.reserveMegabytes,...job?.group===undefined?{}:{parts:schedulerJobPartsV1(state,job.id)}}};},()=>{if(progress!==undefined)sent=progress;},{optimistic:true});
  let aborted=false,pending:Promise<unknown>=Promise.resolve(),cancelFailure:unknown,active:AbortController|undefined;const cancel=async():Promise<void>=>{if(aborted)return;aborted=true;active?.abort();pending=transact("cancel",(state,at)=>({events:generation===undefined||state.jobs[state.ticketJob[ticket]!]?.seq===generation?[{type:"cancelled",at,ticket}]:[],result:undefined})).catch(error=>{cancelFailure=error;});await pending;};
@@ -53,7 +59,7 @@ export async function runScheduledV1(store:SchedulerStoreV1,request:JobRequestV1
  const leaveQueue=():void=>{endQueueWait?.();endQueueWait=undefined;};
  try{for(;;){
   const current=await look();
-  if(current.status==="queued")endQueueWait??=beginAdmissionWaitV1();else leaveQueue();
+  if(current.status==="queued"){endQueueWait??=beginAdmissionWaitV1();lighten();}else leaveQueue();
   if(current.status==="finished"){
    if(current.exit==="split"&&!alone&&!aborted){await splitAgain();continue;}
    if(!ranHere&&!aborted&&(current.exit==="runner-lost"||current.exit==="cancelled")&&resubmitted<policy.maxResubmits){resubmitted++;reported=0;watched=undefined;options.onResubmitted?.(resubmitted);await submit({...base,id:`${base.id}~${resubmitted}`});continue;}
@@ -83,5 +89,5 @@ export async function runScheduledV1(store:SchedulerStoreV1,request:JobRequestV1
   const seen=JSON.stringify(current.progress??null);
   if(seen!==watched){watched=seen;options.onWatching?.(current.progress);}
   await sleep(policy.pollMs);
- }}finally{leaveQueue();}
+ }}finally{leaveQueue();releaseClaim();}
 }

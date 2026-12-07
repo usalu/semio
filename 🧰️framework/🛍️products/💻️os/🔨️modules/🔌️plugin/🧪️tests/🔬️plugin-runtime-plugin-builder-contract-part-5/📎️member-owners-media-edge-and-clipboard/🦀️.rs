@@ -175,7 +175,13 @@ fn install_test_member_owners(app: &mut VcsArtifactApp<TestApp, TestMembers>, ch
 
         let mut app = contract_app(mounted_policy, &mut identity).await;
         app.dispatch_typed(TestCommand::SetLabel { value: "hello".into() }, &meta(), &mut identity,cx).await.expect("setLabel");
-        let result = reserved_action(&mut app, "copy", None, &mut identity, cx).await;
+        use semio_framework::manifest::{CommandAddress, CommandOwnerAddress};
+        let address = CommandAddress {
+            owner: CommandOwnerAddress::App { plugin_id: "test".into(), app_id: TestApp::<false>::APP_ID.into() },
+            command_id: "copy".into(),
+        };
+        let admitted = artifact_app_laws::dispatch_fixture_command(&mut app.0, &address, None, None, &meta(), &mut identity, cx, mounted_policy.maintenance).await.expect("app-owned copy admitted");
+        let result = settle_reserved(&mut app, admitted, cx).await;
         assert!(result.mutations.is_empty(), "copy must not record an undo entry");
         assert_eq!(result.requested_effects.len(), 1);
         let Effect::ClipboardWrite { fragment } = &result.requested_effects[0] else { panic!("expected ClipboardWrite effect") };

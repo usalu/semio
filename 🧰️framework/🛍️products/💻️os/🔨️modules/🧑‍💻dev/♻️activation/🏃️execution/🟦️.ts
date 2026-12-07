@@ -94,7 +94,7 @@ class ActivationScript extends BundleScript {
       for (const line of preparedComponentReportLines(healthy.excluded, `repo run @semio-tech/framework-os-dev:activate-${variant}-${renderer}-${profile}`)) console.warn(line);
       if (healthy.refusal) {
         const host = healthy.excluded.find(row => row.pluginId === hostId);
-        if (host?.kind === "stale") {
+        if (host?.kind === "stale" || host?.kind === "incompatible") {
           const path = join(moduleRoot, moduleDirectoryName(hostId, runtimeCatalogBuildInventoryV1().moduleDirectories));
           throw hostStaleActivationV1(host, hostId, path);
         }

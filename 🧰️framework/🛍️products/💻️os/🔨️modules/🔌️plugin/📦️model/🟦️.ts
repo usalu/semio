@@ -1,4 +1,5 @@
 import type {DescriptorEmitterPinV1} from "../🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
+import {HOST_GUEST_CONTRACT_RECORD_FILE,encodeHostGuestContractIdentityV1,hostGuestContractIdentityV1} from "../🖨️describe/🏷️component-receipt/🤝️host-guest-contract/🟦️.ts";
 import {COMPONENT_SOURCES_FILE,componentSourcesV1,encodeComponentSourcesV1} from "../🖨️describe/🏷️component-receipt/🌳️sources/🟦️.ts";
 import {requireComponentSourceV1,requireComponentSourceDeclarationV1,type ComponentSourceAuthorityV1} from "../🏗️build/🧩️driver-stages/📸️plan/🧭️authority/🟦️.ts";
 import {sourceCutProductsRootV1} from "../../🧑‍💻dev/♻️activation/📂️paths/📸️source-cut/🟦️.ts";
@@ -105,8 +106,8 @@ export function publishComponentModelEvidenceV1(token:ComponentModelPublicationV
   const receipt:ComponentReceiptV1=Object.freeze({schema:COMPONENT_RECEIPT_SCHEMA_ID,pluginId:declared.intent.pluginId,packageId:declared.packageId,profile:componentProfileV1(component.pass.profile),target:COMPONENT_TARGET,wasmSha256:emission.componentSha256,wasmBytes:facts.size,semanticDescriptorSha256:pair.semanticSha256,toolchain:await(scope.toolchainIdentity??=(async()=>{await requireRepositoryRustToolchainV1(options.toolchain);const authority=readNativeCallerAuthorityV1(options.invocation.capabilities),version=await captureOwnedCommandV1(options.toolchain.rustc,["-vV"],options.workspace,{control:options.control,env:options.toolchain.environment,output:authority.transport});await options.toolchain.recheck();return rustToolchainIdentityFromVersionV1(version);})()),sourceTreeDigest:provenance.sourceTreeDigest,provenanceSha256:provenance.root}),receiptBytes=new TextEncoder().encode(encodeComponentReceiptV1(receipt));
   if(!componentReceiptBindsV1(receipt,{profile:declared.intent.mode,pluginId:declared.intent.pluginId,packageId:declared.packageId,wasmSha256:emission.componentSha256,semanticDescriptorSha256:pair.semanticSha256})||pair.pluginId!==receipt.pluginId||pair.packageId!==receipt.packageId)throw Error("Actual linked model receipt and descriptor tuple required");
   const sources=componentSourcesV1(provenance.sources);if(sources.sourceTreeDigest!==receipt.sourceTreeDigest)throw Error("Component model source evidence must bind its receipt");
-  const sourceBytes=new TextEncoder().encode(encodeComponentSourcesV1(sources));
-  const modelFiles: [string, Uint8Array][] = [[protocol.descriptor, json], [protocol.descriptorPack, pack], [protocol.receipt, receiptBytes], [COMPONENT_SOURCES_FILE,sourceBytes]];
+  const sourceBytes=new TextEncoder().encode(encodeComponentSourcesV1(sources)),contractBytes=new TextEncoder().encode(encodeHostGuestContractIdentityV1(await hostGuestContractIdentityV1(readNativeCallerAuthorityV1(options.invocation.capabilities).sourceRoot,options.control.signal)));
+  const modelFiles: [string, Uint8Array][] = [[protocol.descriptor, json], [protocol.descriptorPack, pack], [protocol.receipt, receiptBytes], [COMPONENT_SOURCES_FILE,sourceBytes],[HOST_GUEST_CONTRACT_RECORD_FILE,contractBytes]];
   let bindingBytes:Uint8Array|undefined,actorImageSha256:string|undefined,actualEmitterPin:DescriptorEmitterPinV1|undefined;
   if(emission.emitterPin){
    const actual={mode:receipt.profile,componentSha256:receipt.wasmSha256,semanticSha256:receipt.semanticDescriptorSha256};
@@ -136,7 +137,7 @@ export function publishComponentModelEvidenceV1(token:ComponentModelPublicationV
     files.set(name,path);
    }
    const cut=requireComponentSourceV1(options,options.invocation,sink.control),products=cut?sourceCutProductsRootV1(store.root,{version:1,sourceDigest:cut.sourceDigest}):store.root;
-   const layout=componentModelLayoutV1(products,declared.intent),generation=componentModelGenerationV1({receipt:receiptBytes,sources:sourceBytes,...bindingBytes?{binding:bindingBytes}:{},...actorImageSha256?{actorImageSha256}:{}});
+   const layout=componentModelLayoutV1(products,declared.intent),generation=componentModelGenerationV1({receipt:receiptBytes,sources:sourceBytes,contract:contractBytes,...bindingBytes?{binding:bindingBytes}:{},...actorImageSha256?{actorImageSha256}:{}});
    await withRepositoryArtifactDestinationV1({workspace:options.workspace,invocation:options.invocation,storage:store.storage,control:store.control,phaseControl:sink.control,directory:componentModelGenerationPathV1(layout,generation)},destination=>stageRepositoryArtifacts(destination,layout.owner,files,{immutable:true,timeoutMs:layoutPolicy.writerTimeoutMilliseconds}));
    requireComponentSourceV1(options,options.invocation,sink.control);
    await promoteComponentModelGenerationV1(layout,generation,{leaseDirectory:scope.leaseDirectory,signal:sink.control.signal,control:sink.control});

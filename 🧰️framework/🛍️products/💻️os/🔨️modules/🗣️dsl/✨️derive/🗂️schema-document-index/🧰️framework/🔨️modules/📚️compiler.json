@@ -1,0 +1,7 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/📚️compiler",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/compiler/syntax/ecma": "🧰️framework/🔨️modules/📚️compiler/📖️syntax/🟨️ecma/🧬️schema/🔣️.json"
+  }
+}

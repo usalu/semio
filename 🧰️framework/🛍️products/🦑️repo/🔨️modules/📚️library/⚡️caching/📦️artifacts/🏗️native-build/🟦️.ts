@@ -106,7 +106,7 @@ export async function withRepositoryCargoArtifactPlanV1<T>(manifest: string, arg
     const result=await(options.observationOutput?compile(store,control):withRepositoryCompilerStoreProductV1(store,control,{manifest:identityPath,command:options.command??"build",producer:options.producer,arguments:args,crates:cargoLaneCratesV1(args,path,source),yieldLane},compile));
     if(produced&&!options.observationOutput)await recordStoreContentV1({workspaceRoot:root,environment:selectedEnvironment,paths:[artifactReceiptPathV1(root,options.output===undefined?publishedCargoArtifactDirectoryV1(store.storage.backing.root,identityPath,policy.mode):resolve(dirname(path),options.output),"rust")]});
     return result;
-  }),undefined,purpose==="produce"&&!options.commandPort)),{signal:control.signal,report});
+  }),undefined,purpose==="produce"&&!options.commandPort,purpose==="produce"&&!options.commandPort?"production":undefined)),{signal:control.signal,report});
 }
 
 /** 🏭️ Uses the same owned plan and publication path as planned native consumers. */

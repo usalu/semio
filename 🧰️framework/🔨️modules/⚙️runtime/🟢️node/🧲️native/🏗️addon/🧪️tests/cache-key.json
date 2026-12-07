@@ -1,0 +1,119 @@
+{
+  "source": "fn main() {}",
+  "cases": [
+    {
+      "platform": "darwin",
+      "arch": "arm64",
+      "linker": null,
+      "key": "darwin-arm64-1477f2aa4b716e87"
+    },
+    {
+      "platform": "darwin",
+      "arch": "arm64",
+      "linker": {
+        "version": 1,
+        "command": "/opt/SDK/bin/cc",
+        "arguments": [
+          "-L",
+          "münchen"
+        ]
+      },
+      "key": "darwin-arm64-ac93f9cc6bf16ca8"
+    },
+    {
+      "platform": "darwin",
+      "arch": "x64",
+      "linker": null,
+      "key": "darwin-x64-1477f2aa4b716e87"
+    },
+    {
+      "platform": "darwin",
+      "arch": "x64",
+      "linker": {
+        "version": 1,
+        "command": "/opt/SDK/bin/cc",
+        "arguments": [
+          "-L",
+          "münchen"
+        ]
+      },
+      "key": "darwin-x64-ac93f9cc6bf16ca8"
+    },
+    {
+      "platform": "linux",
+      "arch": "arm64",
+      "linker": null,
+      "key": "linux-arm64-67ddd396e9e51566"
+    },
+    {
+      "platform": "linux",
+      "arch": "arm64",
+      "linker": {
+        "version": 1,
+        "command": "/opt/SDK/bin/cc",
+        "arguments": [
+          "-L",
+          "münchen"
+        ]
+      },
+      "key": "linux-arm64-0dbfea9bfcd43bea"
+    },
+    {
+      "platform": "linux",
+      "arch": "x64",
+      "linker": null,
+      "key": "linux-x64-67ddd396e9e51566"
+    },
+    {
+      "platform": "linux",
+      "arch": "x64",
+      "linker": {
+        "version": 1,
+        "command": "/opt/SDK/bin/cc",
+        "arguments": [
+          "-L",
+          "münchen"
+        ]
+      },
+      "key": "linux-x64-0dbfea9bfcd43bea"
+    },
+    {
+      "platform": "win32",
+      "arch": "arm64",
+      "linker": null,
+      "key": "win32-arm64-64650c96694a7fce"
+    },
+    {
+      "platform": "win32",
+      "arch": "arm64",
+      "linker": {
+        "version": 1,
+        "command": "C:\\SDK\\link.exe",
+        "arguments": [
+          "-L",
+          "münchen"
+        ]
+      },
+      "key": "win32-arm64-7ff4dd24659848cf"
+    },
+    {
+      "platform": "win32",
+      "arch": "x64",
+      "linker": null,
+      "key": "win32-x64-64650c96694a7fce"
+    },
+    {
+      "platform": "win32",
+      "arch": "x64",
+      "linker": {
+        "version": 1,
+        "command": "C:\\SDK\\link.exe",
+        "arguments": [
+          "-L",
+          "münchen"
+        ]
+      },
+      "key": "win32-x64-7ff4dd24659848cf"
+    }
+  ]
+}

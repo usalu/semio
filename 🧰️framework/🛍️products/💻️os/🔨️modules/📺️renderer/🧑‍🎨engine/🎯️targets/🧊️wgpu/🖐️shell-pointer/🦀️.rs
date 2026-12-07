@@ -84,3 +84,8 @@ pub use staged_pointer__icon_export::*;
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub use semio_renderer_wgpu_shell_docs::WorkspacePasteRequest;
+#[cfg(not(target_arch = "wasm32"))]
+pub use semio_renderer_wgpu_ui_engine::retained_document_consumer::workspace_paste_surface_token;

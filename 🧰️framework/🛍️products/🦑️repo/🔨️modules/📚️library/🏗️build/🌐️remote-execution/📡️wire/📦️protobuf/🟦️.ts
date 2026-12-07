@@ -160,6 +160,6 @@ export const REAPI_V1=Object.freeze({
  digest:"build.bazel.remote.execution.v2.Digest",action:"build.bazel.remote.execution.v2.Action",command:"build.bazel.remote.execution.v2.Command",directory:"build.bazel.remote.execution.v2.Directory",
  tree:"build.bazel.remote.execution.v2.Tree",actionResult:"build.bazel.remote.execution.v2.ActionResult",executeRequest:"build.bazel.remote.execution.v2.ExecuteRequest",
  executeResponse:"build.bazel.remote.execution.v2.ExecuteResponse",executeMetadata:"build.bazel.remote.execution.v2.ExecuteOperationMetadata",operation:"google.longrunning.Operation",
- status:"google.rpc.Status",any:"google.protobuf.Any",preconditionFailure:"google.rpc.PreconditionFailure",capabilities:"build.bazel.remote.execution.v2.ServerCapabilities",
+ status:"google.rpc.Status",errorInfo:"google.rpc.ErrorInfo",any:"google.protobuf.Any",preconditionFailure:"google.rpc.PreconditionFailure",capabilities:"build.bazel.remote.execution.v2.ServerCapabilities",
  stage:"build.bazel.remote.execution.v2.ExecutionStage.Value",
 });

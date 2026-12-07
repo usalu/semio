@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 
 static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🧬️schema/🔣️.json")).expect("machine-state protocol"));
 
-pub(super) fn normalize(path: &Path) -> PathBuf {
+pub fn normalize(path: &Path) -> PathBuf {
     let mut result = PathBuf::new();
     for component in path.components() {
         match component {
@@ -20,7 +20,7 @@ pub(super) fn normalize(path: &Path) -> PathBuf {
 }
 
 /// 🗂️ Resolves the declared absolute machine root in its normalized wire spelling.
-pub(crate) fn declared(env: &dyn Fn(&str) -> Option<String>) -> Option<PathBuf> {
+pub fn declared(env: &dyn Fn(&str) -> Option<String>) -> Option<PathBuf> {
     let protocol = &SCHEMA["definitions"]["Protocol"]["const"];
     let named = env(protocol["environment"].as_str()?)?;
     let path = Path::new(&named);
@@ -30,12 +30,20 @@ pub(crate) fn declared(env: &dyn Fn(&str) -> Option<String>) -> Option<PathBuf> 
     Some(directory)
 }
 
+/// 🏛️ Roots a machine-wide store (the lease store) at the live root of a snapshot lane when one is declared, absolute and canonical; else at `root` itself.
+pub fn shared_root(root: &Path, relative: &Path, env: &dyn Fn(&str) -> Option<String>) -> PathBuf {
+    let shared = &SCHEMA["definitions"]["Protocol"]["const"]["shared"];
+    let live = shared["liveRootEnvironment"].as_str().and_then(env).map(PathBuf::from).filter(|live| live.is_absolute() && normalize(live).as_os_str() == live.as_os_str());
+    let inside = shared["prefixes"].as_array().expect("machine state shared prefixes").iter().any(|prefix| relative.starts_with(prefix.as_str().expect("machine state shared prefix")));
+    match live { Some(live) if inside => live, _ => normalize(root) }
+}
+
 /// 🧭️ Routes machine-owned cache and Nx paths without redirecting checkouts already inside the declared state.
-pub(crate) fn path<'a>(root: &Path, parts: impl IntoIterator<Item = &'a str>, env: &dyn Fn(&str) -> Option<String>) -> PathBuf {
+pub fn path<'a>(root: &Path, parts: impl IntoIterator<Item = &'a str>, env: &dyn Fn(&str) -> Option<String>) -> PathBuf {
     let protocol = &SCHEMA["definitions"]["Protocol"]["const"];
-    let root = normalize(root);
     let joined = parts.into_iter().collect::<PathBuf>();
     let relative = normalize(&joined);
+    let root = shared_root(root, &relative, env);
     let state = declared(env).filter(|directory| !root.starts_with(directory));
     if let Some(state) = state {
         let rules = protocol["moved"].as_array().expect("machine state routes");
@@ -73,6 +81,19 @@ mod tests {
             let expected = if authority == "$state" { Path::new(&state).join(tail) } else { root.join(tail) };
             let segments = row["segments"].as_array().unwrap().iter().map(|part| part.as_str().unwrap());
             assert_eq!(path(&root, segments, &|_| Some(state.clone())), normalize(&expected), "{row}");
+        }
+    }
+
+    #[test]
+    fn shared_store_root_vectors() {
+        let fixture: Vec<Value> = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/shared.json")).unwrap();
+        let spell = |text: &str| if cfg!(windows) && text.starts_with('/') { format!("C:{text}") } else { text.to_string() };
+        for row in fixture {
+            let workspace = spell(row["workspace"].as_str().unwrap());
+            let live = row["live"].as_str().map(spell);
+            let segments = row["segments"].as_array().unwrap().iter().map(|part| part.as_str().unwrap()).collect::<PathBuf>();
+            let env = |name: &str| if name == "SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT" { live.clone() } else { None };
+            assert_eq!(shared_root(Path::new(&workspace), &normalize(&segments), &env), normalize(Path::new(&spell(row["root"].as_str().unwrap()))), "{row}");
         }
     }
 }

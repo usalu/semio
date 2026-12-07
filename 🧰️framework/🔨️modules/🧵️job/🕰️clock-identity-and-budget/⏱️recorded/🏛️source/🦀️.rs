@@ -14,7 +14,7 @@ impl Inner{
  fn unsettled(&self)->bool{self.action.is_some()||!self.decision.terminal_is_empty()||self.reading.is_some()||self.refusal.is_some()||self.reading_transferred||self.action_turn.is_some()||self.decision_turn.is_some()}
  fn settled(&self)->Result<(),ValueError>{if self.unsettled(){Err(refused("original Source clock action requires recovery"))}else{Ok(())}}
 }
-impl Drop for Inner{fn drop(&mut self){assert!(std::thread::panicking()||(self.owner.is_none()&&!self.unsettled()),"original Source clock requires paid return")}}
+impl Drop for Inner{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.owner.is_none()&&!self.unsettled(),"original Source clock requires paid return")}}
 /// 🕰️ Holds the exact Source clock until paid retirement returns it.
 pub struct OriginalSourceClock(RetainedOwnerGate<Inner>);
 impl OriginalSourceClock{

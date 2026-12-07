@@ -1,0 +1,7 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference",
+  "documents": {
+    "semio.framework.inference.original-plan": "🧰️framework/🛍️products/💻️os/🔨️modules/💡️inference/🧬️schema/🧭️plan/🔣️.json"
+  }
+}

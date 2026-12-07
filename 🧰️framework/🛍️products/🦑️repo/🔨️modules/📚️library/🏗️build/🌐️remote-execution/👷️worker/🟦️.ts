@@ -6,6 +6,7 @@ import {readFile} from "node:fs/promises";
 import {chmod,copyFile,lstat,mkdir,readdir,readlink,realpath,rename,rm,stat,utimes,writeFile} from "node:fs/promises";
 import {availableParallelism,hostname,platform as osPlatform,totalmem} from "node:os";
 import {delimiter,dirname,isAbsolute,join,normalize,sep} from "node:path";
+import {pipeline} from "node:stream/promises";
 import {decodeProtobufV1,encodeProtobufV1,REAPI_V1,type ProtobufMessageV1} from "../📡️wire/📦️protobuf/🟦️.ts";
 import {httpRemoteExecutionContentV1,retryRemoteExecutionContentOutageV1,RemoteExecutionContentErrorV1,type RemoteExecutionContentV1} from "../🗄️content/🟦️.ts";
 import {placeRemoteExecutionLinkV1,remoteExecutionLinkEscapesV1,selectRemoteExecutionSandboxV1,type RemoteExecutionSandboxStrategyV1} from "../🔒️sandbox/🟦️.ts";
@@ -19,7 +20,6 @@ import {createRemoteExecutionMeterV1,remoteExecutionProcessTableV1} from "./📏
 import {remoteExecutionCodegenArgumentsV1,remoteExecutionCodegenSerialRequestedV1,withRemoteExecutionCodegenPoolV1} from "./🧵️codegen/🟦️.ts";
 import type {RemoteExecutionAdmissionV1,RemoteExecutionHeldUnitV1,RemoteExecutionWorkerStateV1} from "../🌡️load/🟦️.ts";
 import {remoteExecutionPeakEntryV1,remoteExecutionThreadsEntryV1,readRemoteExecutionPolicyV1,remoteExecutionHostPropertiesV1,remoteExecutionMatchPropertiesV1,remoteExecutionPlatformMatchesV1,remoteExecutionDigestV1,requireRemoteExecutionShapeV1,type RemoteExecutionConfinementV1,type RemoteExecutionDigestV1,type RemoteExecutionNetworkV1,type RemoteExecutionHeartbeatAnswerV1,type RemoteExecutionPollAnswerV1,type RemoteExecutionPropertyV1,type RemoteExecutionRefusalV1,type RemoteExecutionSandboxV1,type RemoteExecutionTaskResultV1,type RemoteExecutionTaskStatusV1,type RemoteExecutionTaskV1,type RemoteExecutionWorkerRegisteredV1} from "../🟦️.ts";
-import { runtimeSleepV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts";
 import {runtimeIdentityV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
 import {OFFLOAD_REFUSAL_PREFIX_V1} from "../🚀️offload/🩺️failure/🟦️.ts";
 import {workerRustSourceRemapV1} from "../🚀️offload/🧰️toolchain/🟦️.ts";
@@ -29,7 +29,8 @@ import {CAS_POLICY_V1} from "../../🗄️cas/🧬️schema/🟦️.ts";
 import {remoteExecutionDiskNeedBytesV1} from "../🛰️agent/💽️disk/🟦️.ts";
 import type {RemoteExecutionNeedClassV1} from "../🌡️load/🧮️need/🟦️.ts";
 import type {NativeImageSharedReaderV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
-import {sleepUnlessAborted,withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+import {followAbort,sleepUnlessAborted,withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+import {createWorkerMaintenanceV1} from "./🧹️maintenance/🟦️.ts";
 
 const EMPTY_HASH="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
@@ -147,45 +148,85 @@ export class RemoteExecutionBlobCacheV1{
   await mkdir(dirname(file),{recursive:true});
   const temporary=`${file}.${process.pid}.${randomUUID()}.tmp`;
   if(digest.size===0){await writeFile(temporary,"");await rename(temporary,file);return file;}
-  const copy=async(source:AsyncIterable<Uint8Array>):Promise<boolean>=>{
-   const hash=createHash("sha256"),handle=createWriteStream(temporary),endStream=():Promise<void>=>new Promise((resolve,reject)=>{handle.once("error",reject);handle.end(()=>resolve());});let size=0;
+  const copy=async(sourceOf:(signal:AbortSignal)=>AsyncIterable<Uint8Array>|Promise<AsyncIterable<Uint8Array>>):Promise<boolean>=>{
+   const transfer=new AbortController(),unlink=followAbort(transfer,signal),hash=createHash("sha256");
+   let size=0;
    try{
-    for await(const chunk of source){hash.update(chunk);size+=chunk.length;if(!handle.write(chunk))await new Promise<void>(resolve=>handle.once("drain",resolve));}
-    await endStream();
+    transfer.signal.throwIfAborted();
+    const source=await sourceOf(transfer.signal);
+    const checked=async function*(){
+     for await(const chunk of source){
+      size+=chunk.length;
+      if(size>digest.size)throw new RemoteExecutionContentErrorV1(15,`Blob ${digest.hash} exceeds its declared size`);
+      hash.update(chunk);
+      yield chunk;
+     }
+    };
+    const destination=createWriteStream(temporary),abortSource=(error:Error)=>transfer.abort(error);
+    const writing=pipeline(checked(),destination,signal===undefined?{}:{signal});
+    destination.once("error",abortSource);
+    try{await writing;}finally{destination.removeListener("error",abortSource);}
     if(size!==digest.size||hash.digest("hex")!==digest.hash){await rm(temporary,{force:true});return false;}
     await rename(temporary,file);return true;
-   }catch(error){try{await endStream();}catch{}await rm(temporary,{force:true});throw error;}
+   }catch(error){transfer.abort(error);await rm(temporary,{force:true}).catch(()=>{});throw error;}
+   finally{unlink();}
   };
   const near=this.local===undefined?undefined:casObjectPathV1(this.local,digest.hash);
-  if(near!==undefined&&(await stat(near).catch(()=>undefined))?.size===digest.size&&await copy(createReadStream(near) as unknown as AsyncIterable<Uint8Array>).catch(()=>false)){if(tally){tally.localFiles++;tally.localBytes+=digest.size;}return file;}
-  const source=await this.content.stream(instance,digest,signal);
-  if(!source)throw new MissingBlob(digest);
-  if(!await copy(source))throw new RemoteExecutionContentErrorV1(15,`Blob ${digest.hash} does not match its digest`);
+  if(near!==undefined&&(await stat(near).catch(()=>undefined))?.size===digest.size&&await copy(bounded=>createReadStream(near,{signal:bounded})).catch(()=>false)){if(tally){tally.localFiles++;tally.localBytes+=digest.size;}return file;}
+  if(!await copy(async bounded=>{
+   const source=await this.content.stream(instance,digest,bounded);
+   if(!source)throw new MissingBlob(digest);
+   return source;
+  }))throw new RemoteExecutionContentErrorV1(15,`Blob ${digest.hash} does not match its digest`);
   if(tally){tally.fetchedFiles++;tally.fetchedBytes+=digest.size;}
   return file;
  }
 
  /** 🧹️ Removes the least recently used blobs until the cache fits its bound. Inside a cache image every step (the shard listing, one shard with its sizes, one batch of removals) runs under its shared lease, so the cache never holds the image longer than one step and a cancellation ends it between steps. */
  async prune(dryRun=false,scope:RemoteExecutionImageScopeV1={}):Promise<number>{
-  const reader=scope.reader??direct,rows:{path:string;size:number;time:number}[]=[];let total=0;
+  const reader=scope.reader??direct,rows:{path:string;size:number;time:number}[]=[],now=Date.now(),protectedAfter=now-BLOB_PROTECT_MILLISECONDS_V1;
+  let total=0,removed=0;
+  scope.signal?.throwIfAborted();
   for(const shard of await reader.run(()=>readdir(this.directory).catch(()=>[] as string[]))){
    scope.signal?.throwIfAborted();
    await reader.run(async()=>{
     for(const name of await readdir(join(this.directory,shard)).catch(()=>[] as string[])){
-     const path=join(this.directory,shard,name),info=await stat(path).catch(()=>undefined);
-     if(!info)continue;
-     if(name.endsWith(".tmp")){if(Date.now()-info.mtimeMs>3600000)await rm(path,{force:true});continue;}
-     rows.push({path,size:info.size,time:info.mtimeMs});total+=info.size;
+     scope.signal?.throwIfAborted();
+     const path=join(this.directory,shard,name),info=await lstat(path).catch(()=>undefined);
+     if(!info?.isFile())continue;
+     if(name.endsWith(".tmp")){if(!dryRun&&now-info.mtimeMs>3600000)await rm(path,{force:true});continue;}
+     total+=info.size;
+     if(info.mtimeMs<=protectedAfter)rows.push({path,size:info.size,time:info.mtimeMs});
     }
    });
   }
-  rows.sort((left,right)=>left.time-right.time);let removed=0;
   const bound=Math.min(this.maximumBytes,this.room?.(total)??Infinity);
   if(total<=bound)return 0;
-  const protectedAfter=Date.now()-BLOB_PROTECT_MILLISECONDS_V1;
-  const victims:{path:string}[]=[];
-  for(const row of rows){if(total<=bound*0.9||row.time>protectedAfter)break;victims.push(row);total-=row.size;removed++;}
-  if(!dryRun)for(let at=0;at<victims.length;at+=IMAGE_STEP_ENTRIES_V1){scope.signal?.throwIfAborted();await reader.run(()=>Promise.all(victims.slice(at,at+IMAGE_STEP_ENTRIES_V1).map(row=>rm(row.path,{force:true}))));}
+  rows.sort((left,right)=>left.time-right.time);
+  const target=bound*0.9;
+  if(dryRun){
+   for(const row of rows){if(total<=target)break;total-=row.size;removed++;}
+   return removed;
+  }
+  for(let at=0;at<rows.length&&total>target;at+=IMAGE_STEP_ENTRIES_V1){
+   scope.signal?.throwIfAborted();
+   await reader.run(async()=>{
+    const batch=rows.slice(at,at+IMAGE_STEP_ENTRIES_V1);
+    const current=await Promise.all(batch.map(row=>lstat(row.path).catch(()=>undefined)));
+    const victims:string[]=[];
+    for(const [index,row] of batch.entries()){
+     if(total<=target)break;
+     const info=current[index];
+     total-=row.size;
+     if(!info?.isFile())continue;
+     if(info.mtimeMs>protectedAfter){total+=info.size;continue;}
+     victims.push(row.path);
+    }
+    scope.signal?.throwIfAborted();
+    await Promise.all(victims.map(path=>rm(path,{force:true})));
+    removed+=victims.length;
+   });
+  }
   return removed;
  }
 }
@@ -211,7 +252,7 @@ async function removeTreeInStepsV1(root:string,reader:RemoteExecutionImageReader
  }
 }
 
-/** 🪦️ Retires the private action roots of dead workers: every folder below `work/` except `keep` whose owner record names a process that is gone is removed at once, one without a readable record once it was untouched for `ownerlessSeconds`; a folder of a live owner is never touched (a pid that answers `EPERM` is alive). Answers how many worker folders and action roots went; with `dryRun` nothing is removed. Event-driven: a worker runs it when it starts and whenever an action ended, `repo cache gc` runs it for a machine without a worker. @see 👷️worker */
+/** 🪦️ Retires the private action roots of dead workers: every folder below `work/` except `keep` whose owner record names a process that is gone is removed at once, one without a readable record once it was untouched for `ownerlessSeconds`; a folder of a live owner is never touched (a pid that answers `EPERM` is alive). Answers how many worker folders and action roots went; with `dryRun` nothing is removed. Workers run it through their rate-limited maintenance pass, and `repo cache gc` can run it on demand. @see 👷️worker */
 export async function retireRemoteExecutionWorkV1(work:string,rules:Readonly<{keep?:string;ownerlessSeconds:number;alive?:(pid:number,startMs?:number)=>boolean;now?:number;dryRun?:boolean;signal?:AbortSignal;reader?:RemoteExecutionImageReaderV1}>):Promise<Readonly<{workers:number;roots:number}>>{
  const alive=rules.alive??processAliveV1,now=rules.now??Date.now(),reader=rules.reader??direct,cancelled=():boolean=>rules.signal?.aborted===true;let workers=0,roots=0;
  for(const name of await reader.run(()=>readdir(work).catch(()=>[] as string[]))){
@@ -527,7 +568,7 @@ export async function collectRemoteExecutionForLedgerV1(workspace:string,dryRun:
 /** 📮️ Talks to the scheduler's worker API. */
 function schedulerClient(base:string,token:string|undefined,call:typeof fetch=fetch){
  const root=base.replace(/\/+$/u,"");
- return async<T>(method:string,path:string,body:unknown,signal:AbortSignal,timeout=30000):Promise<T|undefined>=>withDeadline(timeout,signal,async bounded=>{
+ return async<T>(method:string,path:string,body:unknown,signal?:AbortSignal,timeout=30000):Promise<T|undefined>=>withDeadline(timeout,signal,async bounded=>{
   const response=await call(root+path,{method,signal:bounded,headers:{"content-type":"application/json",...(token?{authorization:`Bearer ${token}`}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
   if(response.status===204){await response.body?.cancel();return undefined;}
   if(!response.ok){const text=await response.text().catch(()=>"");throw Error(`Scheduler answered ${response.status}: ${text.trim()}`);}
@@ -537,6 +578,7 @@ function schedulerClient(base:string,token:string|undefined,call:typeof fetch=fe
 
 /** 👷️ Runs a worker agent until its signal aborts: registers with the scheduler, long-polls for work while it has free slots, executes each action in its own private root and sandbox, heartbeats, honours cancellations, reports results and deregisters on the way out. */
 export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOptionsV1):Promise<void>{
+ const policy=readRemoteExecutionPolicyV1(),workerPolicy=policy.worker;
  const call=schedulerClient(options.scheduler,options.token,options.fetch),say=(stage:RemoteExecutionWorkerEventV1["stage"],detail:string)=>options.onEvent?.({stage,detail});
  const sandbox=selectRemoteExecutionSandboxV1(options.sandbox),name=options.name??`${hostname()}-${process.pid}`,properties=options.properties??remoteExecutionHostPropertiesV1(),platform=options.platform??`${osPlatform()}-${process.arch}`;
  const confinement:RemoteExecutionConfinementV1=sandbox.name==="isolated-root"?"none":"full",network:RemoteExecutionNetworkV1=options.network==="allow"?"allowed":confinement==="full"?"denied":"unenforced",origin=options.origin??(name.replace(/[^A-Za-z0-9._-]/gu,"-").replace(/^[^A-Za-z0-9]+/u,"").slice(0,64)||"worker");
@@ -562,20 +604,22 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
     say("registered",`${answer!.id} cache ${answer!.cache.url}`);return;
    }catch(error){
     if(options.signal.aborted)return;
-    say("reconnecting",(error as Error).message);await runtimeSleepV1(delay);
+    say("reconnecting",(error as Error).message);await sleepUnlessAborted(delay,options.signal);
    }
   }
  };
  const register=():Promise<void>=>{registering??=registerOnce().finally(()=>{registering=undefined;});return registering;};
  await register();
  if(!registered||!content)return;
- const local=casRootV1(),keepWorkBytes=remoteExecutionDiskNeedBytesV1(readRemoteExecutionPolicyV1().worker.disk,options.concurrency);
+ const local=casRootV1(),keepWorkBytes=remoteExecutionDiskNeedBytesV1(workerPolicy.disk,options.concurrency);
  const room=(cacheBytes:number):number=>{const work=measureCasPartitionV1(options.directory),host=measureCasPartitionV1(local);return remoteExecutionBlobBoundBytesV1({maximumBytes:options.maximumBlobBytes,cacheBytes,workFreeBytes:work?.freeBytes,keepWorkBytes,hostFreeBytes:host?.freeBytes,hostReserveBytes:host===undefined?0:casReserveBytesV1(CAS_POLICY_V1,{totalBytes:host.totalBytes,role:"worker"})});};
  const store=new RemoteExecutionBlobCacheV1(join(options.directory,"blobs"),content,options.maximumBlobBytes,{room,local}),workDirectory=join(options.directory,"work",remoteExecutionWorkNameV1(name));
- const ownerlessSeconds=readRemoteExecutionPolicyV1().worker.ownerlessWorkSeconds,retire=():void=>{void retireRemoteExecutionWorkV1(join(options.directory,"work"),{keep:remoteExecutionWorkNameV1(name),ownerlessSeconds}).catch(()=>undefined);};
  await rm(workDirectory,{recursive:true,force:true}).catch(()=>{});
- await claimRemoteExecutionWorkV1(workDirectory).catch(()=>{});retire();
- await store.prune().catch(()=>0);let pruned=Date.now();
+ await claimRemoteExecutionWorkV1(workDirectory).catch(()=>{});
+ const maintenance=createWorkerMaintenanceV1({intervalMilliseconds:workerPolicy.maintenanceSeconds*1000,signal:options.signal,
+  retire:signal=>retireRemoteExecutionWorkV1(join(options.directory,"work"),{keep:remoteExecutionWorkNameV1(name),ownerlessSeconds:workerPolicy.ownerlessWorkSeconds,signal}),
+  prune:signal=>store.prune(false,{signal}),
+ });
  const cancel=(ids:readonly string[]):void=>{for(const id of ids)running.get(id)?.abort();};
  let beating=false,beatLost=false,reportsUsage=true;
  const heartbeat=setInterval(()=>{
@@ -584,19 +628,21 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
   void call<RemoteExecutionHeartbeatAnswerV1>("POST",`/v1/workers/${id}/heartbeat`,{version:1,running:[...running.keys()],...(reportsUsage?{usage:meter.usage().filter(row=>running.has(row.task)).slice(0,512)}:{})},options.signal,10000).then(answer=>{beatLost=false;if(answer){if(!answer.known)void register();cancel(answer.cancel);}}).catch(error=>{if(reportsUsage&&/Scheduler answered 400/u.test((error as Error).message)){reportsUsage=false;say("reconnecting","heartbeat without memory usage: the scheduler does not know it");return;}if(!beatLost&&!options.signal.aborted)say("reconnecting",`heartbeat lost: ${(error as Error).message}`);beatLost=true;}).finally(()=>{beating=false;});
  },registered.heartbeatSeconds*1000);
  heartbeat.unref();
+ void maintenance.tick();
  let wake:(()=>void)|undefined,refusing=false;
  const publish=():void=>{options.observe?.({state:refusing?"refusing":running.size>0?"busy":"idle",concurrency:options.concurrency,running:running.size,sandbox:sandbox.name,confinement,network});};
  const send=async(task:string,report:RemoteExecutionTaskResultV1):Promise<boolean>=>{
-  const outage=readRemoteExecutionPolicyV1().worker.outage,until=Date.now()+outage.seconds*1000;let told=false;
+  const outage=workerPolicy.outage,until=Date.now()+outage.seconds*1000;let told=false;
   for(let attempt=0;!options.signal.aborted;attempt++){
-   try{await call("POST",`/v1/workers/${registered!.id}/tasks/${task}/result`,report,AbortSignal.timeout(30000));return true;}
+   try{await call("POST",`/v1/workers/${registered!.id}/tasks/${task}/result`,report,options.signal);return true;}
    catch(error){
+    if(options.signal.aborted)return false;
     const message=(error as Error).message,answered=/^Scheduler answered (\d+)/u.exec(message),status=answered===null?0:Number(answered[1]);
     if(answered!==null&&status!==404&&status<500&&status!==408&&status!==429){say("reconnecting",`report refused: ${message}`);return false;}
     if(Date.now()>=until){say("reconnecting",`report lost after ${outage.seconds} s: ${message}`);return true;}
     if(!told){told=true;say("reconnecting",`report of ${task} kept, retrying: ${message}`);}
     if(status===404)await register();
-    await runtimeSleepV1(Math.min(outage.maximumMilliseconds,Math.max(200,outage.initialMilliseconds/4)*2**Math.min(attempt,10)));
+    await sleepUnlessAborted(Math.min(outage.maximumMilliseconds,Math.max(200,outage.initialMilliseconds/4)*2**Math.min(attempt,10)),options.signal);
    }
   }
   return true;
@@ -604,13 +650,12 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
  const finishTask=async(task:RemoteExecutionTaskV1,controller:AbortController,reservation?:string):Promise<void>=>{
   ensureWardenV1();
   say("started",`${task.id} ${task.action.hash.slice(0,12)}`);
-  const limit=setTimeout(()=>{controller.abort();},(task.timeoutSeconds+readRemoteExecutionPolicyV1().server.cancelGraceSeconds)*1000);
+  const limit=setTimeout(()=>{controller.abort();},(task.timeoutSeconds+policy.server.cancelGraceSeconds)*1000);
    const result=await executeRemoteExecutionActionV1({properties,instance:task.instance,action:task.action,timeoutSeconds:task.timeoutSeconds,content:content!,directory:options.directory,work:workDirectory,workerName:name,sandbox,network:network==="allowed",actions,materialize:options.materialize,inlineOutputBytes:options.inlineOutputBytes,signal:controller.signal,meter:{attach:pid=>{meter.attach(task.id,pid);},peak:()=>meter.finish(task.id)},...(options.threads?{threads:async()=>{const others=[...running.keys()].filter(id=>id!==task.id),count=await options.threads!({others:others.reduce((sum,id)=>sum+(grants.get(id)??1),0),peakMegabytes:task.peakMegabytes??0,held:heldUnits(others),...reservation===undefined?{}:{reservation}});grants.set(task.id,count);return count;}}:{}),...(options.keepWork?{keepWork:true}:{}),...(options.tools?{tools:options.tools}:{}),...(options.commands?{commands:options.commands}:{}),...(options.checkoutTests?{checkoutTests:options.checkoutTests}:{}),blobs:store}).finally(()=>{clearTimeout(limit);meter.finish(task.id);});
   const report:RemoteExecutionTaskResultV1={version:1,outcome:result.outcome,status:result.status,actionResult:result.actionResult?Buffer.from(result.actionResult).toString("base64"):null,...result.outcome==="refused"?{refusal:result.refusal??"warden-cancelled"}:{}};
   if(!await send(task.id,report)&&report.outcome!=="failed")await send(task.id,{version:1,outcome:"failed",status:{code:14,message:`The scheduler rejected the report of the ${report.outcome} outcome`},actionResult:null});
   say(result.outcome==="cancelled"?"cancelled":result.outcome==="refused"?"refused":"finished",`${task.id} ${result.outcome} ${result.status.code}`);
-  if(Date.now()-pruned>30000){pruned=Date.now();void store.prune().catch(()=>{});}
-  retire();
+  void maintenance.tick();
  };
  const unavailable=(error:unknown):Extract<RemoteExecutionAdmissionV1,{admit:false}>=>{
   say("refused",`Host capacity unavailable: ${String(error)}`);
@@ -629,7 +674,7 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
    }
    let answer:RemoteExecutionPollAnswerV1|undefined;
    try{answer=await call<RemoteExecutionPollAnswerV1>("POST",`/v1/workers/${registered.id}/poll?wait=${registered.pollSeconds*1000}`,{version:1},options.signal,registered.pollSeconds*1000+15000);}
-   catch(error){if(options.signal.aborted)break;say("reconnecting",(error as Error).message);await runtimeSleepV1(1000);continue;}
+   catch(error){if(options.signal.aborted)break;say("reconnecting",(error as Error).message);await sleepUnlessAborted(1000,options.signal);continue;}
    if(!answer)continue;
    if(!answer.known){await register();continue;}
    cancel(answer.cancel);
@@ -657,9 +702,9 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
  }finally{
    clearInterval(heartbeat);
   for(const controller of running.values())controller.abort();
-   await Promise.allSettled(pending);
+   await Promise.all([Promise.allSettled(pending),maintenance.stop()]);
    meter.close();
-  await call("DELETE",`/v1/workers/${registered.id}`,undefined,AbortSignal.timeout(5000)).catch(()=>{});
+  await call("DELETE",`/v1/workers/${registered.id}`,undefined,undefined,5000).catch(()=>{});
   say("stopped",name);
  }
 }

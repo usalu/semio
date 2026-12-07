@@ -250,7 +250,7 @@ impl OriginalNativeDecodeSource{
  /// 🫳️ Takes the held receiving refusal out of the slot; the slot retires through the close ladder only while it is still held.
  pub fn take_receiving_refusal(&mut self,_ticket:OriginalReceivingRefusal)->OriginalTurnFailure{self.refusal.take().unwrap_or_else(||refusal("original native decode source holds no receiving refusal for this ticket").into())}
 }
-impl Drop for OriginalNativeDecodeSource{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original native decode source requires explicit terminal source return")}}
+impl Drop for OriginalNativeDecodeSource{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"original native decode source requires explicit terminal source return")}}
 
 #[cfg(test)]
 #[path="🎟️transport/🧪️tests/🦀️.rs"]

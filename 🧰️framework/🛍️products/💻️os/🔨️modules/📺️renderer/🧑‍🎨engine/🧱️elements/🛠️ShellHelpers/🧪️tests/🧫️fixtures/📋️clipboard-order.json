@@ -3,5 +3,13 @@
   "submitted": ["copy", "paste", "cut", "paste"],
   "copied": ["first selection", "second selection"],
   "pasted": ["first selection", "second selection"],
-  "placement": {"anchor": "centroid", "position": [4, -2, 0], "windowId": "main"}
+  "placement": {"anchor": "centroid", "position": [4, -2, 0], "windowId": "main"},
+  "windowProjection": {
+    "roster": [{"id": "main", "kind": "main"}, {"id": "preview-1", "kind": "preview"}],
+    "target": "main",
+    "previousKind": "preview",
+    "previousUtility": "preview-pan",
+    "expectedKind": "main",
+    "expectedUtility": null
+  }
 }

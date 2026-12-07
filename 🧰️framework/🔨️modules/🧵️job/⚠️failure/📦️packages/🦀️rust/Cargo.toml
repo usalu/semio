@@ -26,6 +26,7 @@ path = "🦀️.rs"
 testkit = ["semio-framework-async/testkit"]
 
 [dependencies]
+semio-framework-trace = { workspace = true }
 semio-framework-async = { workspace = true }
 semio-framework-job-receiving = { path = "../../../🛬️receiving/📦️packages/🦀️rust" }
 semio-framework-pack-json = { path = "../../../../🎒️pack/🔤️json/📦️packages/🦀️rust" }

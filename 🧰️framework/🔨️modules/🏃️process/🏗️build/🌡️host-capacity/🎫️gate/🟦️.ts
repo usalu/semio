@@ -5,7 +5,8 @@ import {ConcurrentEditErrorV1,concurrentEditOfV1,concurrentEditV1,filesystemBusy
 import {spawnSync} from "node:child_process";
 import {createHash,randomBytes} from "node:crypto";
 import {observedTreeTotalsV1,type ObservedTreeV1} from "../📏️decision/👁️observation/🟦️.ts";
-import {appendFileSync,existsSync,mkdirSync,readdirSync,readFileSync,renameSync,rmSync,statSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
+import {appendFileSync,existsSync,mkdirSync,readdirSync,readFileSync,renameSync,rmdirSync,rmSync,statSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
+import {physicalLockBackendV1} from "../../../🔒️leases/📁️physical/🟦️.ts";
 import {homedir,uptime} from "node:os";
 import {isAbsolute,join} from "node:path";
 import {beginAdmissionWaitV1,liveChildPidsV1,onScriptProcessWaitEdgeV1,scriptProcessWaitEpisodeV1,waitingDelayV1 as delay} from "../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
@@ -20,6 +21,7 @@ import {processPidExistsV1,type ProcessStartReadV1} from "../../../🔖️identi
 import {hostDeclarationKeyV1} from "../🪞️profile/🟦️.ts";
 import {HOST_PHASES_V1,hostPhaseSegmentsV1,type HostPhaseTransitionV1,type HostPhaseV1} from "../🪜️phases/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+import ledger from "./🧬️schema/ledger.json" with {type:"json"};
 import {decideLaneAdmissionV1,hostLaneRowV1} from "../🛤️lanes/🚪️admission/🟦️.ts";
 import {describeLaneV1} from "../🛤️lanes/🟦️.ts";
 import {HOST_WARDEN_POLICY_V1,formatHostWardenHoldV1,hostWardenHoldsV1,type HostWardenStateV1} from "../🛡️warden/🟦️.ts";
@@ -318,7 +320,7 @@ const queuePath=(directory:string,arrivedAtMs:number,id:string)=>join(directory,
 
 
 /** 🔒️ Takes the machine-wide ledger lock (a directory with an owner file) once: `false` when another process holds it, when the lock was lost to a stale-lock breaker between creation and the owner write (the caller simply asks again), or after this call broke a lock whose owner is gone or too old; a stale verdict is acted on only while the owner text is still the one it was based on, so a breaker never removes the lock a newer taker just wrote. `afterCreate` lets a law pause between creation and the owner write. */
-const lockOwners=new Map<string,string>(),lockKey=(lock:string,pid:number):string=>lock+"\n"+pid,ownerText=(lock:string):string|undefined=>{try{return readFileSync(join(lock,"owner"),"utf8");}catch{return undefined;}};
+const lockOwners=new Map<string,string>(),lockKey=(lock:string,pid:number):string=>lock+"\n"+pid,ownerText=(lock:string):string|undefined=>{try{return readFileSync(join(lock,ledger.const.writerOwnerFile),"utf8");}catch{return undefined;}};
 const lockOwnerPattern=new RegExp(schema.definitions.LockOwner.pattern,"u");
 /** 🪪️ Decodes the schema-owned lock holder without interpreting malformed owner text as a process. */
 export function parseHostLockOwnerV1(text:string):Readonly<{pid:number;atMs:number}>|undefined{
@@ -326,8 +328,8 @@ export function parseHostLockOwnerV1(text:string):Readonly<{pid:number;atMs:numb
  if(!lockOwnerPattern.test(text))return undefined;const pid=Number(parts[0]),atMs=Number(parts[1]);
  return Number.isSafeInteger(pid)&&pid>0&&Number.isSafeInteger(atMs)&&atMs>=0?{pid,atMs}:undefined;
 }
-/** 🔏️ Whether the gate lock is still the one `pid` took in this process: the owner file holds exactly the text it wrote. A holder that stalled past `wait.lockStaleMilliseconds` (swap, a stopped process) may have been broken by a peer that then took the lock; such a holder must write nothing more. */
-function holdsLock(directory:string,pid:number):boolean{const lock=join(directory,"lock"),mine=lockOwners.get(lockKey(lock,pid));return mine!==undefined&&ownerText(lock)===mine;}
+/** 🔏️ Checks that the gate still publishes the exact writer token this process acquired. */
+function holdsLock(directory:string,pid:number):boolean{const lock=join(directory,ledger.const.writerDirectory),mine=lockOwners.get(lockKey(lock,pid));return mine!==undefined&&ownerText(lock)===mine;}
 /** 🧪️ Narrow removal and retry ports for the fenced lock-release laws. */
 export type HostLockReleasePortsV1=Readonly<{remove?:(path:string)=>void;retry?:ChurnOptionsV1}>;
 /** 🔂️ Retry only a known busy lock removal and recheck its exact owner before every attempt. */
@@ -335,28 +337,41 @@ function removeLock(lock:string,expected:string,ports:HostLockReleasePortsV1={})
  retryOnConcurrentEditSyncV1("read",()=>{if((ownerText(lock)??"")!==expected)return;try{(ports.remove??(path=>rmSync(path,{recursive:true,force:true})))(lock);}catch(error){if((error as NodeJS.ErrnoException).code==="EBUSY")throw concurrentEditV1("busy",lock);throw error;}},ports.retry);
 }
 /** 🔓️ Gives the gate lock back only while it is still the one `pid` took (see `holdsLock`), so a holder whose lock was broken never removes the lock of the peer that holds it now. */
-function releaseLock(directory:string,pid:number,ports:HostLockReleasePortsV1={}):void{const lock=join(directory,"lock"),key=lockKey(lock,pid),mine=lockOwners.get(key);try{if(mine!==undefined)removeLock(lock,mine,ports);}finally{lockOwners.delete(key);}}
+function releaseLock(directory:string,pid:number,ports:HostLockReleasePortsV1={}):void{const lock=join(directory,ledger.const.writerDirectory),key=lockKey(lock,pid),mine=lockOwners.get(key);try{if(mine!==undefined)removeLock(lock,mine,ports);}finally{lockOwners.delete(key);}}
 /** 🔏️ Binds a publication to the original lock token even if the same process later reacquires the lock. */
 export function captureHostGrantFenceV1(directory:string,pid:number):Readonly<{holds:()=>boolean;release:()=>void}>{
- const lock=join(directory,"lock"),key=lockKey(lock,pid),acquired=lockOwners.get(key);
+ const lock=join(directory,ledger.const.writerDirectory),key=lockKey(lock,pid),acquired=lockOwners.get(key);
  const same=()=>acquired!==undefined&&lockOwners.get(key)===acquired;
  return {holds:()=>same()&&ownerText(lock)===acquired,release:()=>{if(same())releaseLock(directory,pid);}};
 }
 /** 🔐️ Narrow creation and bounded retry ports for atomic lock acquisition laws. */
 export type HostLockAcquirePortsV1=Readonly<{create?:(path:string)=>void;retry?:ChurnOptionsV1}>;
-function takeLock(directory:string,now:number,policy:HostCapacityPolicyV1,pid:number,afterCreate?:()=>void,ports:HostLockAcquirePortsV1={}):boolean{
+function removeEmptyWriter(lock:string):void{
+ try{rmdirSync(lock);}catch(error){if(!["ENOENT","ENOTEMPTY","EEXIST"].includes((error as NodeJS.ErrnoException).code??""))throw error;}
+}
+function reclaimDeadWriter(lock:string,expected:string):void{
+ const path=join(lock,ledger.const.writerOwnerFile),backend=physicalLockBackendV1();
+ try{
+  backend.retain(path);
+  if(ownerText(lock)!==expected||!backend.tryLock())return;
+  backend.verify();unlinkSync(path);
+ }catch(error){if(ownerText(lock)===expected)throw error;return;}finally{backend.close();}
+ removeEmptyWriter(lock);
+}
+function takeLock(directory:string,now:number,_policy:HostCapacityPolicyV1,pid:number,afterCreate?:()=>void,ports:HostLockAcquirePortsV1={}):boolean{
  requireDirectoryCapacityWriterV1(directory);
- const lock=join(directory,"lock");
+ const lock=join(directory,ledger.const.writerDirectory);
  try{retryOnConcurrentEditSyncV1("read",()=>{try{(ports.create??(path=>mkdirSync(path,{mode:0o700})))(lock);}catch(error){if(["EPERM","EBUSY"].includes((error as NodeJS.ErrnoException).code??""))throw concurrentEditV1("busy",lock);throw error;}},ports.retry);}
  catch(error){
   if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;
-  let text="";try{text=readFileSync(join(lock,"owner"),"utf8");}catch{}
-  const owner=parseHostLockOwnerV1(text),since=owner?.atMs??modified(lock);
-  if(owner&&!processPidExistsV1(owner.pid)||now-since>policy.wait.lockStaleMilliseconds){let again="";try{again=readFileSync(join(lock,"owner"),"utf8");}catch{}if(again===text)removeLock(lock,text);}
+  let text="";try{text=readFileSync(join(lock,ledger.const.writerOwnerFile),"utf8");}catch{}
+  const owner=parseHostLockOwnerV1(text);
+  if(owner&&!processPidExistsV1(owner.pid))reclaimDeadWriter(lock,text);
+  if(!text&&now-modified(lock)>ledger.const.writerOwnerGraceMilliseconds)removeEmptyWriter(lock);
   return false;
  }
  afterCreate?.();
- try{const text=`${pid}:${now}:${newHostCapacityIdV1()}`;writeFileSync(join(lock,"owner"),text,{flag:"wx"});lockOwners.set(lockKey(lock,pid),text);return true;}
+ try{const text=`${pid}:${now}:${newHostCapacityIdV1()}`;writeFileSync(join(lock,ledger.const.writerOwnerFile),text,{flag:"wx"});lockOwners.set(lockKey(lock,pid),text);return true;}
  catch(error){if(LOST_LOCK_OWNER_CODES.includes((error as NodeJS.ErrnoException).code??""))return false;throw error;}
 }
 /** 🏁️ A peer that broke the lock as stale removes the directory between our `mkdir` and the owner write: the open then fails with ENOENT, EEXIST, or (APFS, directory mid-removal) EINVAL, and every one of them means this attempt lost the lock. */

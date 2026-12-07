@@ -17,6 +17,10 @@ use semio_framework_value::{
 };
 
 pub use super::natural_source_gate::NaturalSourceStatus;
+#[path="📖️source-reader.rs"]mod source_reader;
+pub use source_reader::{NaturalPagedRead, NATURAL_READ_CHUNK};
+#[path="📦️blob-ingest.rs"]mod blob_ingest;
+pub use blob_ingest::{NaturalBlobAction, NaturalBlobIngest, NaturalBlobReceipt, NaturalBlobSink};
 
 pub struct NaturalSourceGuest<const N: usize> {
     grant: OriginalSourceBinding,

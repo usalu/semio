@@ -90,6 +90,7 @@ impl ShellState {
             settle: SettleState {
                 deferred_actions: Vec::new(),
                 deferred_document_load: None,
+                held_host_continuation: None,
                 held_host_effects: std::collections::VecDeque::new(),
                 document_load_operations: Default::default(),
                 touch_gestures: Vec::new(),
@@ -209,6 +210,10 @@ impl ShellState {
             docs: DocumentState {
                 session: None,
                 workspace_clipboard: None,
+                #[cfg(not(target_arch = "wasm32"))]
+                native_clipboard: Default::default(),
+                #[cfg(not(target_arch = "wasm32"))]
+                workspace_paste: None,
                 window_ui: HashMap::new(),
                 panel_documents: HashMap::new(),
                 spawned_ui: None,

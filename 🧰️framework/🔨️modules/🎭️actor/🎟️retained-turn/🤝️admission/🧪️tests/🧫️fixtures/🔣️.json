@@ -22,7 +22,9 @@
     "denied-root",
     "root",
     "payload",
-    "source",
+    "prepare",
+    "backing",
+    "publish",
     "ready",
     "dispatch"
   ],
@@ -47,8 +49,20 @@
     },
     {
       "items": 1,
-      "copy": 0,
-      "capacity": 40,
+      "copy": null,
+      "capacity": 0,
+      "release": 0
+    },
+    {
+      "items": 1,
+      "copy": null,
+      "capacity": null,
+      "release": 0
+    },
+    {
+      "items": 1,
+      "copy": null,
+      "capacity": 0,
       "release": 0
     },
     {
@@ -64,20 +78,15 @@
       "release": 0
     }
   ],
-  "remaining": [
-    99995,
-    16777209,
-    16776984,
-    16777216,
-    128
-  ],
   "epochs": [
     19,
     20,
     21,
     22,
     23,
-    24
+    24,
+    25,
+    26
   ],
   "inputHeldUntilDispatch": true,
   "failedReceiptHeld": true,
@@ -103,6 +112,9 @@
     "absoluteDeadlineUs": 1000000,
     "fuel": 1000000
   },
-  "remainingFuel": 999995,
-  "slotRemainingItems": 99994
+  "physicalPhases": [
+    "prepare",
+    "backing",
+    "publish"
+  ]
 }

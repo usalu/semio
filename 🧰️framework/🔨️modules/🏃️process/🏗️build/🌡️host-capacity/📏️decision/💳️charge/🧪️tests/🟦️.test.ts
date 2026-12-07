@@ -9,7 +9,7 @@ test("fixed rebuild scope remains fully charged while ramping, low and above boo
   pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:0,openFilesMaximum:1,attachedImages:0};
  for(const row of cases){
   const grant:HostGrantV1={id:"scope-1234",operation:"command",priority:"interactive",jobs:1,cpu:1,retainReservation:true,
-   rebuildScope:"scope-1234",rebuildScopeMode:"fixed-retained",reservedMegabytes:768,admittedAtMs:10000,pid:1,bootAtMs:1,
+   rebuildScope:"scope-1234",rebuildScopeMode:"fixed-retained",reservedMegabytes:768,admittedAtMs:10000,pid:1,startMs:1,bootAtMs:1,
    lowSinceMs:10000,observedMegabytes:row.observedMiB};
   const at=grant.admittedAtMs+row.ageMs;
   expect(committedHostMegabytesV1(policy,grant,at),row.case).toBe(row.committedMiB);

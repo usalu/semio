@@ -11,7 +11,7 @@ const repositoryRootV1=(()=>{let directory=import.meta.dir;while(!existsRootV1(j
 
 const scratch=mkdtempSync(join(tmpdir(),"startup-law-"));
 afterAll(()=>rmSync(scratch,{recursive:true,force:true}));
-const trampoline=["/🏛️sealed/🟦️.ts","/🏛️sealed/🚦️trampoline/🟦️.ts","/🏛️sealed/🧭️mode/🟦️.ts","/🚪️door/🏃️main/🟦️.ts"],entry=resolve(import.meta.dir,"../../📜️script.ts"),doorCore=resolve(import.meta.dir,"../../🟦️.ts"),groups=fixture.groups;
+const trampoline=["/🏛️sealed/🟦️.ts","/🏛️sealed/🚦️trampoline/🟦️.ts","/🚪️door/🏃️main/🟦️.ts"],entry=resolve(import.meta.dir,"../🏃️direct/📜️driver.ts"),doorCore=resolve(import.meta.dir,"../../🟦️.ts"),groups=fixture.groups;
 const plugin=join(scratch,"loaded-modules.ts"),driver=join(scratch,"import-driver.ts"),bare=join(scratch,"bunfig.toml");
 writeFileSync(bare,"");
 writeFileSync(plugin,'import {readFileSync,writeFileSync} from "node:fs";const seen:string[]=[];Bun.plugin({name:"loaded-modules",setup(build){build.onLoad({filter:/\\.(ts|mjs)$/},args=>{seen.push(args.path);writeFileSync(process.env.LOADED_MODULES_OUT!,JSON.stringify(seen));return {contents:readFileSync(args.path,"utf8"),loader:args.path.endsWith(".ts")?"ts":"js"};});}});process.on("exit",()=>{writeFileSync(process.env.LOADED_MODULES_OUT!,JSON.stringify(seen));});\n');
@@ -22,7 +22,7 @@ const reached=(loaded:readonly string[],selected:readonly string[]):Record<strin
 
 const load=async(row:{id:string;kind:string;args?:readonly string[];module?:string;emptyWorkspace?:boolean;settleMs?:number}):Promise<string[]>=>{
  const workspace=row.emptyWorkspace?join(scratch,row.id+"-workspace"):undefined;if(workspace){mkdirSync(workspace,{recursive:true});writeFileSync(join(workspace,"📋️project.json"),"{}");writeFileSync(join(workspace,"package.json"),JSON.stringify({name:"empty",workspaces:[]}));}
- const out=join(scratch,`${row.id}.json`),arguments_=row.kind==="door"?[entry,...row.args!]:[driver,resolve(import.meta.dir,row.module!)],child=Bun.spawn([process.execPath,"--config="+bare,"--preload",plugin,...arguments_],{...(workspace?{cwd:workspace}:{}),stdout:"ignore",stderr:"pipe",env:{...process.env,SEMIO_LANGUAGE:"en",SEMIO_REPO_SEAL:"live",LOADED_MODULES_OUT:out}}),status=row.settleMs===undefined?await child.exited:await Promise.race([child.exited,Bun.sleep(row.settleMs).then(()=>{child.kill();return 0;})]);
+ const out=join(scratch,`${row.id}.json`),arguments_=row.kind==="door"?[entry,...row.args!]:[driver,resolve(import.meta.dir,row.module!)],child=Bun.spawn([process.execPath,"--config="+bare,"--preload",plugin,...arguments_],{...(workspace?{cwd:workspace}:{}),stdout:"ignore",stderr:"pipe",env:{...process.env,SEMIO_LANGUAGE:"en",LOADED_MODULES_OUT:out}}),status=row.settleMs===undefined?await child.exited:await Promise.race([child.exited,Bun.sleep(row.settleMs).then(()=>{child.kill();return 0;})]);
  if(status!==0&&status!==2)throw Error(`${row.id}: exit ${status}: ${(await new Response(child.stderr).text()).slice(0,400)}`);
  return JSON.parse(readFileSync(out,"utf8")) as string[];
 };
@@ -53,11 +53,11 @@ test("the traced front door equals the static closure an independent bundler com
  expect(traced).toEqual([...new Set(inputs)].sort());
 });
 
-test("the Cargo execution contract the build caller loads lazily still resolves from the caller and exports its issuer, and the caller keeps no static import of it",()=>{
- const caller=resolve(import.meta.dir,"../../../📥️caller/🟦️.ts"),source=readFileSync(caller,"utf8"),literals=[...source.matchAll(/createRequire\(import\.meta\.url\)\("([^"]+)"\)/gu)].map(match=>match[1]!);
+test("the Cargo execution contract the build caller loads lazily still resolves from the module that loads it and exports its issuer, and neither the caller nor that module keeps a static import of it",()=>{
+ const owners=["../../../📥️caller/🟦️.ts","../../../📥️caller/🎫️task/🟦️.ts"].map(name=>resolve(import.meta.dir,name)),texts=owners.map(owner=>readFileSync(owner,"utf8")),literals=texts.flatMap((text,at)=>[...text.matchAll(/createRequire\(import\.meta\.url\)\("([^"]+🦀️cargo\/🏃️execution\/[^"]*)"\)/gu)].map(match=>({owner:owners[at]!,literal:match[1]!})));
  expect(literals.length).toBe(1);
- expect(/^import[^\n]*from\s*["'][^"']*🦀️cargo\/🏃️execution\//mu.test(source)).toBe(false);
- const loaded=createRequire(caller)(resolve(dirname(caller),literals[0]!)) as {issueRepositoryCargoExecutionBackendV1?:unknown};
+ for(const source of texts)expect(/^import[^\n]*from\s*["'][^"']*🦀️cargo\/🏃️execution\//mu.test(source)).toBe(false);
+ const caller=literals[0]!.owner,loaded=createRequire(caller)(resolve(dirname(caller),literals[0]!.literal)) as {issueRepositoryCargoExecutionBackendV1?:unknown};
  expect(typeof loaded.issueRepositoryCargoExecutionBackendV1).toBe("function");
 });
 

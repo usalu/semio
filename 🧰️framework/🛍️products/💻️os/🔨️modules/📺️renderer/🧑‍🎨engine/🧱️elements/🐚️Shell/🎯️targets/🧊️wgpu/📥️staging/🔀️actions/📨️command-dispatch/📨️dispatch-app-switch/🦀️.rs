@@ -1,6 +1,7 @@
 //! 📨️ Dispatch and app switch: the command and session command dispatch, the mutation and op application, the managed app and session role switch, the extension install, enable and uninstall and the shell uri. See [`super`].
 
 use super::*;
+use semio_renderer_wgpu_shell_session::LiveViewState;
 
 //#region ShellActions
 impl<'ctx> ActionsCtx<'ctx> {
@@ -48,8 +49,35 @@ impl<'ctx> ActionsCtx<'ctx> {
         })
     }
 
+    /// 📋 Re-enters the exact app command after its native Clipboard request settles.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn resume_workspace_paste<'a>(
+        &'a mut self,
+        request: &'a mut semio_renderer_wgpu_shell_docs::WorkspacePasteRequest,
+    ) -> ShellTurn<'a, Result<(), String>> {
+        shell_turn(async move {
+            use semio_renderer_wgpu_ui_engine::retained_document_consumer::workspace_paste_surface_token;
+            if !request.start() { return Err("clipboard.dispatch-state".into()); }
+            let session = self.docs.command_session(&request.invocation().address.owner, Some(request.window_id()), &self.plugins)
+                .filter(|session| request.accepts_target(session.instance_id, workspace_paste_surface_token(request.window_id())))
+                .cloned()
+                .ok_or("clipboard.window-owner")?;
+            let program = self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id)
+                .cloned().ok_or("command program missing")?;
+            let (wire, view) = request.prepare_wire(&self.docs)?;
+            let result = program.handle_command(session.instance_id, wire, view).await
+                .map_err(|refusal| self.prefs.refused_guest_call(refusal, &session.app, &mut self.chrome))?;
+            self.apply_settled_session_command("paste", session, result).await
+        })
+    }
+
     /// 🧵️ A retained command keeps the exact session selected by its source document.
     pub fn dispatch_session_command<'a>(&'a mut self, invocation: semio_framework::manifest::CommandInvocation, session: ActiveSession) -> ShellTurn<'a, Result<(), String>> {
+        self.dispatch_session_command_with_view(invocation, session, None)
+    }
+
+    /// 🖼️ Delivers a command with the live projection of the surface that submitted it.
+    pub fn dispatch_session_command_with_view<'a>(&'a mut self, mut invocation: semio_framework::manifest::CommandInvocation, session: ActiveSession, view: Option<LiveViewState>) -> ShellTurn<'a, Result<(), String>> {
         shell_turn(async move {
             if matches!(invocation.address.command_id.as_str(), semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID) {
                 let args = (!invocation.arguments.is_empty()).then(|| semio_framework_value::DslValue::Object(invocation.arguments.iter().map(|(key, value)| (key.clone(), value.clone())).collect()));
@@ -60,32 +88,76 @@ impl<'ctx> ActionsCtx<'ctx> {
                 semio_framework::manifest::CommandOwnerAddress::Os => return Err("os commands must be dispatched by the shell".into()),
             };
             let program = self.plugins.plugins.iter().find(|entry| entry.plugin_id == *owner_plugin_id).cloned().ok_or("command program missing")?;
-            let command_json = semio_framework_pack_json::to_json_string(&invocation);
-            let live_view_state = self.as_session().live_view_state(&session);
-            let answer = program.handle_command(session.instance_id, &command_json, &live_view_state).await;
-            let mut result = answer.map_err(|refusal| self.prefs.refused_guest_call(refusal, &session.app, &mut self.chrome))?;
-            debug_log(&format!("[TRACE] wgpu-shell command {} settled effects={} mutations={}", invocation.address.command_id, result.requested_effects.len(), result.mutations.len()));
-            self.observe_invocation_history(result.history_patch.as_ref()).await;
-            self.input.observe_interaction_output(&result.output);
-            let mut queued = Vec::with_capacity(result.requested_effects.len());
-            for effect in core::mem::take(&mut result.requested_effects) {
-                match effect {
-                    semio_framework::kernel::Effect::Navigate { uri } => {
-                        self.opening.push_uri(uri.clone());
-                        self.apply_shell_uri(&uri).await?;
+            let mut live_view_state = view.unwrap_or_else(|| LiveViewState(self.as_session().live_view_state(&session)));
+            let clipboard_owner = matches!(&invocation.address.owner, semio_framework::manifest::CommandOwnerAddress::App { plugin_id, app_id } if plugin_id == &session.plugin_id && app_id == &session.app.id)
+                && matches!(invocation.address.command_id.as_str(), "copy" | "cut" | "paste");
+            if clipboard_owner {
+                let requested = match invocation.arguments.get("windowId") {
+                    Some(value) => Some(value.as_str().ok_or("clipboard.window-owner")?.to_string()),
+                    None => None,
+                };
+                let window = requested.or_else(|| live_view_state.focused_window_id.clone()).or_else(|| live_view_state.window_id.clone()).ok_or("clipboard.window-owner")?;
+                live_view_state = LiveViewState(live_view_state.for_window_instance(&window).ok_or("clipboard.window-owner")?);
+                #[cfg(not(target_arch = "wasm32"))]
+                let paste_surface = {
+                    use semio_renderer_wgpu_ui_engine::retained_document_consumer::{workspace_clipboard_read_available, workspace_paste_surface_token};
+                    if invocation.address.command_id == "paste"
+                        && !invocation.arguments.contains_key("fragment")
+                        && !invocation.arguments.contains_key("systemText")
+                        && self.docs.native_clipboard.is_bound()
+                        && workspace_clipboard_read_available()
+                    {
+                        Some(workspace_paste_surface_token(&window).ok_or("clipboard.window-owner")?)
+                    } else { None }
+                };
+                invocation.arguments.insert("windowId".into(), semio_framework_value::DslValue::String(window));
+                #[cfg(not(target_arch = "wasm32"))]
+                if let Some(surface) = paste_surface {
+                    if self.docs.workspace_paste.is_some() {
+                        return Err("clipboard.paste-pending".into());
                     }
-                    semio_framework::kernel::Effect::ReplayShellCommand { action_id, args } => {
-                        self.handle_replay_shell_command(&action_id, args.as_ref()).await;
+                    match semio_renderer_wgpu_shell_docs::WorkspacePasteRequest::capture(invocation, std::mem::take(&mut live_view_state.0), session.instance_id, surface) {
+                        Ok(request) => {
+                            self.docs.workspace_paste = Some(request);
+                            return Ok(());
+                        }
+                        Err((original, view)) => {
+                            invocation = original;
+                            live_view_state = LiveViewState(view);
+                        }
                     }
-                    other => queued.push(other),
                 }
+                self.docs.bind_workspace_paste(&mut invocation)?;
             }
-            let scope = result.ui_scope.clone().merged_with(self.docs.host_effect_earned_scope(&queued));
-            debug_log(&format!("[TRACE] wgpu-shell dispatch command={} scope={}", invocation.address.command_id, refresh_scope_label(&scope)));
-            self.as_window_actions().queue_host_effects(&session.app.controller_id.clone(), queued);
-            let operations: Vec<String> = result.mutations.iter().filter_map(|operation| serde_json::to_string(&operation.diff.payload).ok()).collect();
-            self.apply_ops_inner(&operations, true, scope, Some(session)).await
+            let command_json = semio_framework_pack_json::to_json_string(&invocation);
+            let answer = program.handle_command(session.instance_id, &command_json, &live_view_state).await;
+            let result = answer.map_err(|refusal| self.prefs.refused_guest_call(refusal, &session.app, &mut self.chrome))?;
+            self.apply_settled_session_command(&invocation.address.command_id, session, result).await
         })
+    }
+
+    async fn apply_settled_session_command(&mut self, command_id: &str, session: ActiveSession, mut result: semio_framework::kernel::InvocationResult) -> Result<(), String> {
+        debug_log(&format!("[TRACE] wgpu-shell command {} settled effects={} mutations={}", command_id, result.requested_effects.len(), result.mutations.len()));
+        self.observe_invocation_history(result.history_patch.as_ref()).await;
+        self.input.observe_interaction_output(&result.output);
+        let mut queued = Vec::with_capacity(result.requested_effects.len());
+        for effect in core::mem::take(&mut result.requested_effects) {
+            match effect {
+                semio_framework::kernel::Effect::Navigate { uri } => {
+                    self.opening.push_uri(uri.clone());
+                    self.apply_shell_uri(&uri).await?;
+                }
+                semio_framework::kernel::Effect::ReplayShellCommand { action_id, args } => {
+                    self.handle_replay_shell_command(&action_id, args.as_ref()).await;
+                }
+                other => queued.push(other),
+            }
+        }
+        let scope = result.ui_scope.clone().merged_with(self.docs.host_effect_earned_scope(&queued));
+        debug_log(&format!("[TRACE] wgpu-shell dispatch command={} scope={}", command_id, refresh_scope_label(&scope)));
+        self.as_window_actions().queue_host_effects(&session.app.controller_id.clone(), queued);
+        let operations: Vec<String> = result.mutations.iter().filter_map(|operation| serde_json::to_string(&operation.diff.payload).ok()).collect();
+        self.apply_ops_inner(&operations, true, scope, Some(session)).await
     }
 
 }
@@ -116,7 +188,12 @@ impl<'ctx> ActionsCtx<'ctx> {
     /// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
     pub async fn apply_ops_inner(&mut self, operations: &[String], allow_navigate: bool, scope: UiDirtyScope, owner: Option<ActiveSession>) -> Result<(), String> {
         let mut pending: Vec<String> = operations.to_vec();
-        let mut view_state = owner.as_ref().map(|s| s.view_state.clone());
+        let mut view_state = owner.as_ref().and_then(|owner| {
+            self.docs.session.iter().chain(self.docs.spawned_session.iter())
+                .find(|session| same_session(session, owner))
+                .map(|session| session.view_state.clone())
+                .or_else(|| Some(owner.view_state.clone()))
+        });
         let mut panel_rewritten = false;
         let mut navigate_uri: Option<String> = None;
         while !pending.is_empty() {

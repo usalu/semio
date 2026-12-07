@@ -1,6 +1,7 @@
 import {registerBuildTestLawV1} from "../../../../🧪️testing/📥️invocation/🟦️.ts";
 import {scriptCompilerAdmissionControlV1} from "../../../../🏗️build/🎟️capacity/🟦️.ts";
 import { expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
 import Ajv from "ajv";
 import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -78,3 +79,15 @@ test("the critical path recomputed from the wrapper's unit graph matches the cha
   expect(Math.abs(lengthMs - oracle.lengthMs)).toBeLessThanOrEqual(Math.max(fixture.timings.toleranceMs, fixture.timings.toleranceFraction * oracle.lengthMs));
   console.log(`[telemetry] critical chain ${ours.join(" → ")}: ours ${lengthMs} ms, cargo --timings ${oracle.lengthMs} ms`);
 }, 600_000);
+
+
+test("critical telemetry records inferred, ambiguous and missing producer evidence",()=>{
+ const rows=JSON.parse(readFileSync(new URL("./🧫️fixtures/critical-evidence.json",import.meta.url),"utf8")),unit=(row:any)=>({key:row.crate,profile:"p",target:"host",version:"1",crateTypes:["lib"],primary:false,buildScriptOutDir:null,predictedBytes:0,requestMs:row.startMs,admittedMs:row.startMs,peakRssBytes:0,userMs:0,sysMs:0,exit:0,...row}),units=rows.units.map(unit),result=criticalPathV1(units,[]),validate=ajv.getSchema(`${schema.$id}#/definitions/CriticalSegmentV1`)!;
+ using db=new Database(":memory:");db.run("create table edges (producer text, consumer text)");for(const edge of rows.oracleEdges)db.run("insert into edges values (?,?)",[edge.producer,edge.consumer]);const oracle=db.query("with recursive chain(id,n) as (select ?1,0 union all select edges.producer,chain.n+1 from chain join edges on edges.consumer=chain.id) select id from chain order by n desc").all(rows.expected.ids.at(-1)).map((row:any)=>row.id);expect(result.segments.map(x=>x.id)).toEqual(oracle);expect(result.segments.map(x=>x.id)).toEqual(rows.expected.ids);expect(result.segments.map(x=>x.evidence)).toEqual(rows.expected.evidence);expect(result.coverage).toEqual(rows.expected.coverage);expect(ajv.getSchema(`${schema.$id}#/definitions/CriticalCoverageV1`)!(result.coverage)).toBe(true);for(const row of result.segments)expect(validate(row),JSON.stringify(validate.errors)).toBe(true);
+ const report=renderBuildReportV1({title:"Evidence",startedMs:0,endedMs:20,timeline:[],units,runs:[],stages:[],passes:[],critical:result});expect(report).toContain("0 exact, 1 owner-inferred, 0 missing");const exact=criticalPathV1([units[0],{...units[1],dependencies:[{artifacts:[units[0].artifact],edge:"rmeta"}]}],[]);expect(exact.coverage.exact).toBe(1);const ambiguous=criticalPathV1([units[0],{...units[0],artifact:"/build/a/out/foo-another"},units[1]],[]);expect(ambiguous.coverage.missing).toBe(1);expect(ambiguous.segments).toHaveLength(1);expect(ambiguous.segments[0]!.edge).toBe("unknown");const missingRun=criticalPathV1([{...units[1],dependencies:[],buildScriptOutDir:"/missing"}],[]);expect(missingRun.coverage.missingRuns).toBe(1);expect(missingRun.segments[0]!.edge).toBe("unknown");const otherPass=criticalPathV1([{...units[0],pass:"other"},units[1]],[]);expect(otherPass.coverage.missing).toBe(1);const late=criticalPathV1([{...units[0],endMs:30,rmetaMs:25},units[1]],[]);expect(late.coverage.missing).toBe(1);
+});
+
+
+test("build-script timing selects the latest prior compile within its pass",()=>{
+ const base={key:"k",profile:"p",target:"host",crate:"build_script_build",package:"pkg",version:"1",crateTypes:["bin"],primary:false,dependencies:[],buildScriptOutDir:null,predictedBytes:0,requestMs:0,admittedMs:0,startMs:0,rmetaMs:null,peakRssBytes:0,userMs:0,sysMs:0,exit:0};const rows=[{...base,artifact:"/earlier",pass:"p",endMs:5},{...base,artifact:"/chosen",pass:"p",endMs:8},{...base,artifact:"/late",pass:"p",endMs:20},{...base,artifact:"/other",pass:"other",endMs:9}],path=criticalPathV1(rows,[{pass:"p",package:"pkg",outDir:"/out",endMs:10}]);expect(path.segments.map(x=>x.id)).toEqual(["/late"]);const withoutLate=criticalPathV1(rows.filter(x=>x.artifact!=="/late"),[{pass:"p",package:"pkg",outDir:"/out",endMs:10}]);expect(withoutLate.segments.map(x=>x.id)).toEqual(["/chosen","run:/out"]);
+});

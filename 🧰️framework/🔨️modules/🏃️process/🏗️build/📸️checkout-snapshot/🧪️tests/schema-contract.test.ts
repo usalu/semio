@@ -11,7 +11,7 @@ test("snapshot policy and captured receipt match the language-neutral contract",
  const definitions=schema.definitions as Record<string,any>;
  const reuse=definitions.ReusePolicy.const,verification=definitions.VerificationPolicy.const;
  expect(reuse.lockDirectory).toMatch(/^\.[^/\\]+$/u);
- for(const value of [reuse.lockWaitMilliseconds,reuse.candidateLimit,verification.maximumBatchFiles,verification.maximumPendingBatches])expect(Number.isSafeInteger(value)&&value>0).toBe(true);
+ for(const value of [reuse.lockWaitMilliseconds,reuse.candidateLimit,verification.maximumBatchFiles,verification.maximumPendingBatches,verification.maximumLocalBatchFiles])expect(Number.isSafeInteger(value)&&value>0).toBe(true);
  expect(reuse.maximumReceiptBytes).toBeGreaterThanOrEqual(fixture.minimumReceiptBytes);
  expect(reuse.maximumRowsBytes).toBeGreaterThanOrEqual(fixture.minimumRowsBytes);
  const validate=new Ajv({strict:false}).compile({definitions,$ref:"#/definitions/Receipt"});

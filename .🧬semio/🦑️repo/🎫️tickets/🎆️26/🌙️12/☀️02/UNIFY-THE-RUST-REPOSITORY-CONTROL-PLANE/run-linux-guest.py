@@ -1,5 +1,5 @@
 """🐧 Boot a disconnected Linux kernel and assert its public CLI smoke result."""
-import gzip,subprocess,sys,re,json,os,tarfile,tempfile,shutil,time
+import atexit,gzip,subprocess,sys,re,json,os,tarfile,tempfile,shutil,time
 from pathlib import Path
 ticket=Path(__file__).resolve().parent
 store=ticket/"🗑️generated"/"linux-guest"
@@ -25,22 +25,18 @@ scratch=Path(tempfile.mkdtemp(prefix="dash-linux-",dir=store)) if dashboard_huma
 if release_checkout:
     scratch=Path(tempfile.mkdtemp(prefix="release-linux-",dir=store))
 scratch.mkdir(exist_ok=True)
-output=bytearray()
 initrd_path=scratch/"probe-initrd"
-layer=None
-stream=None
-if dashboard_memory is not None:
-    stream=initrd_path.open("wb")
-    with (store/"initramfs").open("rb") as base:
-        shutil.copyfileobj(base,stream,1<<20)
-    stream.write(bytes((-stream.tell())%4))
-    layer=gzip.GzipFile(fileobj=stream,mode="wb",filename="",mtime=0,compresslevel=2)
+stream=tempfile.NamedTemporaryFile(dir=scratch,prefix="layer-",delete=False)
+atexit.register(Path(stream.name).unlink,missing_ok=True)
+with (store/"initramfs").open("rb") as base:
+    shutil.copyfileobj(base,stream,1<<20)
+stream.write(bytes((-stream.tell())%4))
+layer=gzip.GzipFile(fileobj=stream,mode="wb",filename="",mtime=0,compresslevel=2)
 offset=0
 def emit(data):
     global offset
     offset+=len(data)
-    if layer is None:output.extend(data)
-    else:layer.write(data)
+    layer.write(data)
 def pad():emit(bytes((-offset)%4))
 def file_items(name,size,items,mode,modified=0):
     numbers=(offset+1,mode,0,0,1,modified,size,0,0,0,0,len(name.encode())+1,0)
@@ -90,6 +86,14 @@ if len(sys.argv)>2:file("native-tests",Path(sys.argv[2]).read_bytes(),0o100755)
 if len(sys.argv)>3:file("cli-tests",Path(sys.argv[3]).read_bytes(),0o100755)
 if len(sys.argv)>4:file("workspace-tests",Path(sys.argv[4]).read_bytes(),0o100755)
 repo_root=next(p for p in ticket.parents if (p/"Cargo.toml").is_file())
+def held_source_file(relative):
+    seen=repo_root/relative
+    assert seen.is_relative_to(repo_root) and seen.resolve(strict=True)==seen and seen.is_file()
+    body=seen.read_bytes()
+    expected=held_hashes[os.fsencode(relative)]
+    assert hashlib.sha256(body).hexdigest()==expected, relative
+    return body
+
 if release_checkout:
     import hashlib
     proofs=ticket/"🗑️generated/routes"
@@ -97,8 +101,16 @@ if release_checkout:
     repo_root=Path(linux["root"])
     assert json.loads((repo_root/".snapshot.json").read_bytes())["digest"]==linux["cut"]
     assert repo_root.name==linux["cut"][:12] and linux["target"]=="aarch64-unknown-linux-musl"
+    held_hashes={}
+    rows_digest=hashlib.sha256()
     with (repo_root/".snapshot.rows").open("rb") as rows:
-        assert hashlib.file_digest(rows,"sha256").hexdigest()==linux["cut"]
+        for line in rows:
+            rows_digest.update(line)
+            fields=line.rstrip(b"\n").split(b"\t")
+            if len(fields)==4 and fields[0]==b"f":
+                assert fields[1] not in held_hashes
+                held_hashes[fields[1]]=fields[2].decode("ascii")
+    assert rows_digest.hexdigest()==linux["cut"]
     binary=Path(sys.argv[1])
     assert not binary.is_symlink() and binary.resolve(strict=True)==Path(linux["binary"])
     candidate=binary.read_bytes()
@@ -109,9 +121,8 @@ if release_checkout:
         seal=json.loads(Path(global_options).read_bytes())
         assert seal["receipt"]["digest"]==linux["cut"] and Path(seal["cut"])==repo_root
         port_fixture="🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🚪️public-process/mcp-port.json"
-        port_bytes=(repo_root/port_fixture).read_bytes()
+        port_bytes=held_source_file(port_fixture)
         port_sha=hashlib.sha256(port_bytes).hexdigest()
-        assert port_sha==seal["materials"][port_fixture]
         port_vectors=json.loads(port_bytes)
         global_marker=f'SEMIO_LINUX_MCP_GLOBAL_OPTIONS_PASS accepted={len(port_vectors["arguments"])} refused={len(port_vectors["invalidArguments"])} capabilities={",".join(port_vectors["capabilities"])}'
         file("mcp-global-options.json",port_bytes,0o100644)
@@ -129,21 +140,6 @@ def entry(name,data,mode=0o100644,modified=0):
         if word!="." and word not in directories:
             file(word,b"",0o40755);directories.add(word)
     file(name,data,mode,modified)
-def held_source_file(relative):
-    seen=repo_root/relative
-    assert seen.is_relative_to(repo_root) and seen.resolve(strict=True)==seen and seen.is_file()
-    body=seen.read_bytes()
-    digest=hashlib.sha256(body).hexdigest()
-    expected=seal["materials"].get(relative)
-    if expected is None:
-        prefix=b"f\t"+relative.encode()+b"\t"
-        with (repo_root/".snapshot.rows").open("rb") as rows:
-            matches=[line.split(b"\t")[2].strip().decode("ascii") for line in rows if line.startswith(prefix)]
-        assert len(matches)==1, relative
-        expected=matches[0]
-    assert digest==expected, relative
-    return body
-
 if integrated_proof:
     build="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build"
     authority="🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json"
@@ -310,17 +306,34 @@ if os.environ.get("SEMIO_GUEST_DASHBOARD")=="1":
         role=Path(target).name.split("dashboard_")[-1].split("-")[0].removesuffix("_laws")
         file("test-"+role,Path(target).read_bytes(),0o100755)
 if dashboard_human:
+    import hashlib
     from zipfile import ZipFile
-    dash=repo_root/"🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard"
+    dashboard_root=repo_root
+    dashboard_materials=None
+    if source:=os.environ.get("SEMIO_GUEST_DASHBOARD_SOURCE"):
+        dashboard_root=Path(source).resolve(strict=True)
+        assert dashboard_root.parent==repo_root/".cache/s"
+        source_digest=os.environ["SEMIO_GUEST_DASHBOARD_SOURCE_SHA"]
+        rows=dashboard_root/".snapshot.rows"
+        with rows.open("rb") as stream:
+            assert hashlib.file_digest(stream,"sha256").hexdigest()==source_digest
+        assert json.loads((dashboard_root/".snapshot.json").read_bytes())["digest"]==source_digest
+        dashboard_materials={name: fields[0] for kind,name,*fields in
+                             (line.split("\t") for line in rows.read_text().splitlines()) if kind=="f"}
+    dash=dashboard_root/"🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard"
     journeys=dash/"🧪️tests/🧭️journeys/📦️packages/🦀️rust"
     def dashboard_asset(source):
-        entry("proof/"+str(source.relative_to(repo_root)),source.read_bytes())
+        relative=source.relative_to(dashboard_root).as_posix()
+        body=source.read_bytes()
+        if dashboard_materials is not None:
+            assert hashlib.sha256(body).hexdigest()==dashboard_materials[relative]
+        entry("proof/"+relative,body)
     for relative in ("package.json","📋️project.json"):
-        dashboard_asset(repo_root/relative)
+        dashboard_asset(dashboard_root/relative)
     tui_fixtures="🧰️framework/🔨️modules/🖱️ui/⌨️tui/🧪️tests/🧫️fixtures/"
     for relative in ("⌨️input-decoding/🔣️.json","📏️text-width/🪟️console/🔣️.json"):
-        dashboard_asset(repo_root/(tui_fixtures+relative))
-    entry("dashboard-journeys-root",str(Path("/proof")/journeys.relative_to(repo_root)).encode())
+        dashboard_asset(dashboard_root/(tui_fixtures+relative))
+    entry("dashboard-journeys-root",str(Path("/proof")/journeys.relative_to(dashboard_root)).encode())
     dashboard_asset(journeys/"Cargo.toml")
     fixture=dash/"🧪️tests/🧫️fixtures/🧭️journeys"
     bundle=os.environ.get("SEMIO_GUEST_DASHBOARD_FIXTURE_BUNDLE")
@@ -329,7 +342,7 @@ if dashboard_human:
         if source==runtime_fixture and bundle:
             compiled=Path(bundle).resolve(strict=True)
             assert compiled.is_relative_to(ticket/"🗑️generated") and compiled.is_file(), "caller-owned fixture bundle required"
-            entry("proof/"+str(source.relative_to(repo_root)),compiled.read_bytes())
+            entry("proof/"+str(source.relative_to(dashboard_root)),compiled.read_bytes())
         elif source.is_file():dashboard_asset(source)
     report=Path(os.environ.get("SEMIO_GUEST_DASHBOARD_TEST_LOG",ticket/"🗑️generated/dashboard-human-linux-test.log"))
     if dashboard_all is not None:
@@ -347,6 +360,8 @@ if dashboard_human:
     test=re.search(r"Executable .*? \((.+?)\)",report.read_text())
     assert test is not None
     driver_bytes=Path(test.group(1)).read_bytes()
+    if expected:=os.environ.get("SEMIO_GUEST_DASHBOARD_DRIVER_SHA"):
+        assert hashlib.sha256(driver_bytes).hexdigest()==expected
     file("dash-journeys",driver_bytes,0o100755)
     if load_report:=os.environ.get("SEMIO_GUEST_DASHBOARD_LOAD_LOG"):
         load=re.search(r"Executable .*? \((.+?)\)",Path(load_report).read_text())
@@ -354,6 +369,8 @@ if dashboard_human:
         file("dash-load",Path(load.group(1)).read_bytes(),0o100755)
     binary=Path(os.environ.get("SEMIO_GUEST_DASHBOARD_BINARY",store/"build/aarch64-unknown-linux-musl/debug/semio"))
     executable_bytes=binary.read_bytes()
+    if expected:=os.environ.get("SEMIO_GUEST_DASHBOARD_BINARY_SHA"):
+        assert hashlib.sha256(executable_bytes).hexdigest()==expected
     file("semio",executable_bytes,0o100755)
     if dashboard_memory is not None:
         entry("dashboard-measure-memory",b"1")
@@ -373,17 +390,16 @@ if dashboard_human:
         prefix=dash.parent
         registry=prefix/"🚀️launcher/🗂️registry/🔣️.json"
         policy=prefix/"📚️library/🏗️build/🔬️test-file"
-        suite_schema=repo_root/"🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🧬️schema/🔣️.json"
-        for law in [registry,repo_root/json.loads(registry.read_bytes())["language"]["protocol"],suite_schema,
+        suite_schema=dashboard_root/"🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🧬️schema/🔣️.json"
+        for law in [registry,dashboard_root/json.loads(registry.read_bytes())["language"]["protocol"],suite_schema,
                     *(policy/name for name in ("🔣️.json","🧬️schema/🔣️.json","📖️texts/🔣️.json")),
-                    *(repo_root/row["table"] for row in json.loads((policy/"🔣️.json").read_bytes())["tables"])]:
+                    *(dashboard_root/row["table"] for row in json.loads((policy/"🔣️.json").read_bytes())["tables"])]:
             dashboard_asset(law)
 if observer_proof:
     observer_driver=(ticket/"verify-mcp-activity-headless.ts").read_bytes()
     observer_fixture="🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧫️fixtures/🧭️journeys/🔣️.json"
-    observer_bytes=(repo_root/observer_fixture).read_bytes()
+    observer_bytes=held_source_file(observer_fixture)
     observer_sha=hashlib.sha256(observer_bytes).hexdigest()
-    assert observer_sha==seal["materials"][observer_fixture]
     entry("observer/verify-mcp-activity-headless.ts",observer_driver)
     observer_held=os.environ.get("SEMIO_GUEST_MCP_HELD")=="1"
     if observer_held:
@@ -445,23 +461,38 @@ if os.environ.get("SEMIO_GUEST_OCI")=="1":
         base=ticket/"🗑️generated/devcontainer-base"
         entry("oci-root/usr/local/bin/node",(base/"node").read_bytes(),0o100755)
         folder=Path("🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation")
+        release_schema=folder.parent/"🔨️build/📦️release/🔣️.json"
+        schema=json.loads((repo_root/release_schema).read_bytes())
+        receipt_name=schema["definitions"]["publication"]["const"]["filename"]
+        if not release_checkout:
+            raise ValueError("Use a held Linux release subject for installation")
+        release_folder=Path(os.environ.get("SEMIO_GUEST_OCI_RELEASE",Path(sys.argv[1]).parent))
+        receipt_path=release_folder/receipt_name
+        if receipt_path.is_symlink() or not receipt_path.is_file():
+            raise ValueError(f"Linux installation requires the producer's release receipt beside the binary: {receipt_path}")
+        release_bytes=receipt_path.read_bytes()
+        receipt=json.loads(release_bytes)
+        frontend=release_folder/"repo"
+        assert frontend.is_file() and not frontend.is_symlink()
+        with frontend.open("rb") as binary:
+            header=binary.read(20)
+            assert header.startswith(b"\x7fELF\x02\x01") and int.from_bytes(header[18:20],"little")==183
+            binary.seek(0)
+            assert receipt["source"]==linux["cut"] and receipt["binary"]=={"name":"repo","bytes":frontend.stat().st_size,"sha256":hashlib.file_digest(binary,"sha256").hexdigest()}
+        entry("oci-root/usr/local/bin/repo",frontend.read_bytes(),0o100755)
+        entry("oci-root/usr/local/bin/"+receipt_name,release_bytes)
+        entry("oci-root/workspaces/semio/"+str(release_schema),(repo_root/release_schema).read_bytes())
         for component in ("✅️verification/🟨️.mjs","🧬️schema/🧬️generation.json","🧬️schema/🔣️.json"):
             entry("oci-root/workspaces/semio/"+str(folder/component),(repo_root/folder/component).read_bytes())
     entry("runc",(ticket/"🗑️generated/devcontainer-base/runc").read_bytes(),0o100755)
 file("TRAILER!!!",b"",0)
-if layer is not None:
-    layer.close()
-    stream.close()
-else:
-    extra=gzip.compress(bytes(output),compresslevel=2,mtime=0)
-    base=(store/"initramfs").read_bytes()
-    with initrd_path.open("wb") as stream:
-        stream.write(base+bytes((-len(base))%4)+extra)
-        if os.environ.get("SEMIO_GUEST_OCI")=="1":
-            stream.write(bytes((-stream.tell())%4))
-            with (ticket/"🗑️generated/devcontainer-base/rootfs.cpio.gz").open("rb") as root_layer:shutil.copyfileobj(root_layer,stream)
-    del extra,base
-del output
+layer.close()
+if os.environ.get("SEMIO_GUEST_OCI")=="1":
+    stream.write(bytes((-stream.tell())%4))
+    with (ticket/"🗑️generated/devcontainer-base/rootfs.cpio.gz").open("rb") as root_layer:
+        shutil.copyfileobj(root_layer,stream,1<<20)
+stream.close()
+os.replace(stream.name,initrd_path)
 if prepare_dashboard:
     print(initrd_path,flush=True)
     sys.exit(0)

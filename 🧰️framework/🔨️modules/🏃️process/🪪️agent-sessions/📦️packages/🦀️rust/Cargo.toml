@@ -1,0 +1,23 @@
+[package]
+workspace = "../../../../../.."
+name = "semio-framework-agent-sessions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Process agent-session registry and sandbox custody"
+
+[package.metadata.semio]
+role = "framework"
+id = "agent-sessions"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash = { workspace = true }
+semio-framework-native-storage-contract = { path = "../../../📦️artifacts/🏗️native-build/💾️storage/🧬️schema/📦️packages/🦀️rust" }
+semio-framework-process-identity = { path = "../../../🔖️identity/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

@@ -1,0 +1,20 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/◻️2d",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/2d/compute/consumer.json": "🧰️framework/🔨️modules/◻️2d/🧮️compute/🧬️schema/📍️consumer/🔣️.json",
+    "https://semio.tech/framework/2d/booleans": "🧰️framework/🔨️modules/◻️2d/🔀️booleans/🧬️schema/🔣️.json",
+    "https://semio.tech/framework/2d/booleans/paths": "🧰️framework/🔨️modules/◻️2d/🔀️booleans/🛤️paths/🧬️schema/🔣️.json",
+    "https://semio.tech/framework/2d/flatten": "🧰️framework/🔨️modules/◻️2d/🛤️path/📏️flatten/🧬️schema/🔣️.json",
+    "https://semio.tech/framework/2d/font/catalog": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/📇️catalog/🧬️schema/🔣️.json",
+    "https://semio.tech/framework/2d/font/shape": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🧬️schema/🔣️.json",
+    "https://semio.tech/framework/2d/text/font": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧬️schema/🔣️.json",
+    "https://semio.tech/framework/2d/text/unicode": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🌐️unicode/🧬️schema/🔣️.json",
+    "https://semio.tech/framework/2d/trace": "🧰️framework/🔨️modules/◻️2d/🔍️trace/🧬️schema/🔣️.json",
+    "semio.geometry.work-retirement/v1": "🧰️framework/🔨️modules/◻️2d/🧹️retire/🧬️schema/🔣️.json",
+    "semio/2d/retirement/admission": "🧰️framework/🔨️modules/◻️2d/🧹️retire/🧬️schema/📥️admission/🔣️.json",
+    "urn:semio:font-paragraph:v1": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️run/📄️paragraph/🧬️schema/🔣️.json",
+    "urn:semio:unicode-line-break-point:v1": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🌐️unicode/↩️line-break/🧬️schema/📍️point/🔣️.json",
+    "urn:semio:unicode-line-break:v1": "🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🌐️unicode/↩️line-break/🧬️schema/🔣️.json"
+  }
+}

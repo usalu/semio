@@ -63,7 +63,14 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if !pending.closing{
             let before=cx.retained_progress();
             let ensured=match pending.metadata(){
-                Ok(metadata)=>self.stores.window_config_store.ensure_for_view(metadata.view_state.as_deref(),cx),
+                Ok(metadata)=>{
+                    let view=metadata.view_state.as_deref();
+                    let target=match (pending.command.as_ref(),pending.admission.as_ref()) {
+                        (Some(command),Some(admission))=>A::retained_typed_window_config_target(&admission.verb,command.as_ref(),view).map_err(semio_framework_job::OriginalTurnFailure::from),
+                        _=>Ok(None),
+                    };
+                    match target { Ok(Some((id,kind)))=>self.stores.window_config_store.ensure_for_target(view,id,kind,cx), Ok(None)=>self.stores.window_config_store.ensure_for_view(view,cx), Err(error)=>Err(error) }
+                },
                 Err(error)=>{self.tools.latest_wins_commands.insert_admitted(operation_id,pending);return Err(error.into());},
             };
             match ensured{

@@ -256,3 +256,56 @@ fn the_default_selection_of_a_dry_run_changes_nothing() {
     assert_eq!(tree(&world.root), before);
     let _ = std::fs::remove_dir_all(&scratch);
 }
+
+#[test]
+fn purge_paths_preserve_exact_git_names() {
+    #[derive(Deserialize)]
+    struct Case {
+        bytes: Vec<u8>,
+        paths: Option<Vec<String>>,
+    }
+    let cases: Vec<Case> = serde_json::from_str(include_str!("../🧫️fixtures/🧹️purge-generated/path-identity.json")).unwrap();
+    for case in cases {
+        let expected = case.paths.map(|paths| paths.into_iter().collect());
+        assert_eq!(super::lifecycle::tracked_paths(&case.bytes).ok(), expected);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn purge_paths_reject_non_unicode_components() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+    let root = Path::new("root");
+    assert!(super::lifecycle::slash_relative(root, &root.join(OsStr::from_bytes(&[255]))).is_err());
+    assert_eq!(super::lifecycle::slash_relative(root, &root.join("�")).unwrap(), "�");
+}
+
+#[test]
+fn apply_preserves_generated_output_when_git_reports_an_unrepresentable_name() {
+    let root = scratch();
+    git(&root, b"", &["init", "-q", "--object-format=sha1"]);
+    let tickets_dir = root.join("tickets");
+    let ticket = tickets_dir.join("closed");
+    let generated = ticket.join(TICKET_GENERATED_DIRECTORY);
+    std::fs::create_dir_all(&generated).unwrap();
+    std::fs::write(ticket.join(TICKET_DOCUMENT_NAME), r#"{"status":"closed"}"#).unwrap();
+    let retained = generated.join("�");
+    std::fs::write(&retained, b"retained").unwrap();
+    let mut record = format!("100644 e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\ttickets/closed/{TICKET_GENERATED_DIRECTORY}/").into_bytes();
+    record.extend_from_slice(&[255, 0]);
+    git(&root, &record, &["update-index", "-z", "--index-info"]);
+    let options = PurgeOptions {
+        root: root.clone(),
+        tickets_dir,
+        selection: PurgeSelection::Generated,
+        apply: true,
+        now: SystemTime::now() + LIVE_WRITER_WINDOW + Duration::from_secs(1),
+        tracked: &GitTrackedFiles,
+    };
+    let plan = purge_ticket_generated_output(&options, &[ticket]).unwrap();
+    assert!(plan.removals.is_empty());
+    assert_eq!(plan.skips, [PurgeSkip { ticket: "closed".to_owned(), reason: "tracked-unknown".to_owned() }]);
+    assert_eq!(std::fs::read(retained).unwrap(), b"retained");
+    std::fs::remove_dir_all(root).unwrap();
+}

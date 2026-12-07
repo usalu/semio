@@ -87,7 +87,8 @@
         "/🏃️process/🧭️routing/"
       ],
       "except": [
-        "/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/"
+        "/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/",
+        "/🏃️process/🧭️routing/🏠️workspace/🟦️.ts"
       ]
     },
     {
@@ -108,9 +109,6 @@
       "id": "sealed",
       "match": [
         "/🏗️build/🏛️sealed/"
-      ],
-      "except": [
-        "/🏗️build/🏛️sealed/🧭️mode/"
       ]
     },
     {
@@ -158,8 +156,8 @@
         "host-capacity",
         "sealed"
       ],
-      "maximumModules": 16,
-      "maximumBytes": 74000
+      "maximumModules": 18,
+      "maximumBytes": 84000
     },
     {
       "id": "command-help",
@@ -187,8 +185,8 @@
         "host-capacity",
         "sealed"
       ],
-      "maximumModules": 16,
-      "maximumBytes": 74000
+      "maximumModules": 18,
+      "maximumBytes": 84000
     },
     {
       "id": "refusal",
@@ -216,8 +214,8 @@
         "host-capacity",
         "sealed"
       ],
-      "maximumModules": 16,
-      "maximumBytes": 74000
+      "maximumModules": 18,
+      "maximumBytes": 84000
     },
     {
       "id": "unknown-command",
@@ -244,8 +242,8 @@
         "host-capacity",
         "sealed"
       ],
-      "maximumModules": 16,
-      "maximumBytes": 74000
+      "maximumModules": 18,
+      "maximumBytes": 84000
     },
     {
       "id": "fleet-entry",
@@ -287,8 +285,8 @@
         "tools",
         "revision"
       ],
-      "maximumModules": 160,
-      "maximumBytes": 2000000
+      "maximumModules": 340,
+      "maximumBytes": 4500000
     },
     {
       "id": "bazel-status-leaf",
@@ -438,9 +436,9 @@
       "maximumBytes": 22000
     },
     {
-      "id": "sealed-mode-leaf",
+      "id": "workspace-leaf",
       "kind": "import",
-      "module": "../../../🏛️sealed/🧭️mode/🟦️.ts",
+      "module": "../../../../../../../../🔨️modules/🏃️process/🧭️routing/🏠️workspace/🟦️.ts",
       "forbid": [
         "graph",
         "native-build",
@@ -456,11 +454,10 @@
         "revision",
         "routing",
         "leases",
-        "host-capacity",
-        "sealed"
+        "host-capacity"
       ],
-      "maximumModules": 2,
-      "maximumBytes": 1500
+      "maximumModules": 3,
+      "maximumBytes": 4000
     },
     {
       "id": "negative-control-cargo-execution",

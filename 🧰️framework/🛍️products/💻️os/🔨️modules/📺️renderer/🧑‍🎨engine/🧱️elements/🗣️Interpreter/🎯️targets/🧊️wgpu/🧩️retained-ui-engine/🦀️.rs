@@ -48,7 +48,7 @@ pub use close_scene_pointer_and_dispatch::{
     dispatch_presented_ui_pointer_event, dispatch_ui_event, dispatch_ui_pointer_event,
     register_clipped_retained_hit_targets, register_retained_hit_targets, release_scene_pointer,
     request_ui_document_close, retained_any_pointer_capture, retained_content_height, retained_map_retry_key, retained_paint2d_key, retained_tree_drop_places, retained_tree_drop_preview, retained_window_pointer_capture,
-    retained_pointer_capture_window, retained_scene_target, retained_scene_target_at, retained_selection_cancellation,
+    retained_pointer_capture_window, retained_scene_target, retained_scene_target_at, retained_canvas_pan_utility_at, retained_selection_cancellation,
     scene_pointer_target_is_live, tree_window_measures,
 };
 #[cfg(any(test,feature="testkit"))]

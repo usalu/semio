@@ -87,7 +87,7 @@ impl OwnedSchemaRecordCursor {
 
     pub(super) fn fault(&mut self, code: &'static str, token: OwnedSchemaToken, field_index: Option<u8>) -> OwnedSchemaRecordStep {
         let path = field_index.and_then(|index| self.spec.fields.get(index as usize)).and_then(|field| OwnedSchemaPath::field(field.key)).unwrap_or(OwnedSchemaPath::ROOT);
-        let diagnostic = OwnedSchemaDecodeDiagnostic { code, offset: token.start, line: self.tokens.line, column: self.tokens.column, path , refusal_kind: semio_framework_value::ValueRefusalKind::InvariantViolated, retained_progress: RetainedCloneProgress::default() };
+        let diagnostic = OwnedSchemaDecodeDiagnostic { code, offset: token.start, line: self.tokens.line, column: self.tokens.column, path , refusal_kind: schema_diagnostic::refusal_of(code), retained_progress: RetainedCloneProgress::default() };
         self.state = OwnedSchemaRecordState::Fault(diagnostic);
         OwnedSchemaRecordStep::Fault(diagnostic)
     }
@@ -269,7 +269,7 @@ impl OwnedSchemaNestedRecordCursor {
 
     pub(super) fn fault(&mut self, code: &'static str, token: OwnedSchemaToken, field_index: Option<u8>) -> OwnedSchemaNestedRecordStep {
         let path = field_index.and_then(|index| self.spec.fields.get(index as usize)).and_then(|field| OwnedSchemaPath::field(field.key)).unwrap_or(OwnedSchemaPath::ROOT);
-        let diagnostic = OwnedSchemaDecodeDiagnostic { code, offset: token.start, line: 0, column: 0, path , refusal_kind: semio_framework_value::ValueRefusalKind::InvariantViolated, retained_progress: RetainedCloneProgress::default() };
+        let diagnostic = OwnedSchemaDecodeDiagnostic { code, offset: token.start, line: 0, column: 0, path , refusal_kind: schema_diagnostic::refusal_of(code), retained_progress: RetainedCloneProgress::default() };
         self.state = OwnedSchemaRecordState::Fault(diagnostic);
         OwnedSchemaNestedRecordStep::Fault(diagnostic)
     }

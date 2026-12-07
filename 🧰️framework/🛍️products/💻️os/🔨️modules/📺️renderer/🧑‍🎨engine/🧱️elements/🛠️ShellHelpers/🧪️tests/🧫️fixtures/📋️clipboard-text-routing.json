@@ -1,0 +1,37 @@
+[
+  {
+    "retained": "é🧩\nβ",
+    "system": "é🧩\r\nβ\n",
+    "keep": true
+  },
+  {
+    "retained": "a\nb",
+    "system": "a\rb\r",
+    "keep": true
+  },
+  {
+    "retained": "a\n",
+    "system": "a\n\n",
+    "keep": false
+  },
+  {
+    "retained": "α",
+    "system": "β",
+    "keep": false
+  },
+  {
+    "retained": "",
+    "system": "\r\n",
+    "keep": true
+  },
+  {
+    "retained": "a\u0000b",
+    "system": "a\u0000b",
+    "keep": true
+  },
+  {
+    "retained": "Exact",
+    "system": " exact",
+    "keep": false
+  }
+]

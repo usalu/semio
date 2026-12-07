@@ -1,5 +1,5 @@
 //! 🧪️ Exercises the physical scheduler writer from independent tickets and a lost runner process.
-use semio_framework_repo_cli::repo_cli::test_seam::scheduler::{store,ticket::*};
+use semio_framework_repo_cli::repo_cli::test_seam::scheduler::{policy,store,ticket::*};
 use serde_json::{json,Value};
 use std::{fs,path::{Path,PathBuf},process::Command,sync::atomic::{AtomicBool,AtomicUsize,Ordering},time::{Duration,Instant}};
 
@@ -181,4 +181,87 @@ fn attaches_before_publication_and_keeps_fence_when_publication_is_refused() {
     });
     let state=store::load(&gate).unwrap();
     assert_eq!(state["finished"][0]["tickets"],json!(["owner"]));
+}
+
+
+#[test]
+fn rust_replays_the_shared_merge_admission_and_late_verdicts() {
+    let vector:Value=serde_json::from_str(include_str!("merge.json")).unwrap();
+    let mut state=json!({"version":1,"seq":0,"virtualTime":0,"jobs":{},"ticketJob":{},"keyJob":{},"agents":{},"finished":[]});
+    let process=json!({"pid":42,"start":"started"});
+    let mut receipts=std::collections::BTreeMap::new();
+    let mut rows=Vec::new();
+    let mut at=0;
+    for entry in vector["requests"].as_array().unwrap() {
+        let id=entry["id"].as_str().unwrap();
+        if id=="late" {
+            assert_eq!(state["jobs"]["owner"]["reserveMegabytes"],vector["reserve"]);
+            at+=1;
+            let event=json!({"type":"started","at":at,"jobId":"owner","runner":"owner","reserveMegabytes":vector["reserve"]});
+            store::apply(policy(),&mut state,&event).unwrap();
+            rows.push(event);
+            let owner=receipts.get("owner").unwrap();
+            let reply=Action::Observe(owner,None).apply(&mut state,&mut rows,at,Some(&process),&|_,_,_|None,
+                &mut |state,rows,event|{store::apply(policy(),state,&event)?;rows.push(event);Some(())}).unwrap();
+            let Reply::Observed(Position::Running {parts,..})=reply else { panic!("runner expected") };
+            assert_eq!(serde_json::to_value(parts.into_iter().collect::<std::collections::BTreeMap<_,_>>()).unwrap(),vector["parts"]);
+        }
+        let mut document=vector["base"].clone();
+        document["id"]=entry["id"].clone();
+        document["key"]=entry["key"].clone();
+        document["estimate"]=json!({"class":"test","floorMegabytes":entry["reserve"],"limitMegabytes":entry["reserve"]});
+        if let Some(group)=entry.get("group") {
+            document["merge"]=json!({"group":group,"part":entry["part"]});
+        }
+        let request=TicketRequest::parse(&document.to_string()).unwrap();
+        at+=1;
+        let reply=Action::Submit(&request).apply(&mut state,&mut rows,at,Some(&process),&|_,_,_|None,
+            &mut |state,rows,event|{store::apply(policy(),state,&event)?;rows.push(event);Some(())}).unwrap();
+        let Reply::Submitted {ticket,attached,merged}=reply else {panic!("submission expected")};
+        assert_eq!(ticket.job_id(),entry["job"].as_str().unwrap());
+        assert_eq!(if merged {"merged"}else if attached {"attached"}else {"queued"},entry["admission"]);
+        receipts.insert(id,ticket);
+    }
+    at+=1;
+    let event=json!({"type":"completed","at":at,"jobId":"owner","exit":"ok","parts":vector["completion"]});
+    store::apply(policy(),&mut state,&event).unwrap();
+    rows.push(event);
+    assert_eq!(state["finished"][0]["partExits"],vector["verdicts"]);
+    assert_eq!(state["groupJob"],json!({"cargo":"later"}));
+    for (id,expected) in vector["verdicts"].as_object().unwrap() {
+        let receipt=&receipts[id.as_str()];
+        let reply=Action::Observe(receipt,None).apply(&mut state,&mut rows,at,Some(&process),&|_,_,_|None,
+            &mut |state,rows,event|{store::apply(policy(),state,&event)?;rows.push(event);Some(())}).unwrap();
+        let verdict=match reply {
+            Reply::Observed(Position::Finished(exit))=>exit.as_str(),
+            Reply::Observed(Position::Split)=>"split",
+            _=>panic!("completed ticket expected"),
+        };
+        assert_eq!(verdict,expected.as_str().unwrap());
+    }
+    let scratch=Scratch::new("group-replay");
+    let journal=rows.into_iter().enumerate().map(|(index,event)|json!({"n":index+1,"e":event}).to_string()+"\n").collect::<String>();
+    fs::write(scratch.0.join("log.ndjson"),journal).unwrap();
+    assert_eq!(store::load(&scratch.0).unwrap(),state);
+}
+
+
+#[test]
+fn rust_watches_a_group_completed_by_the_typescript_writer() {
+    let Some(directory)=std::env::var_os("SEMIO_TEST_SCHEDULER_MERGE_DIRECTORY").map(PathBuf::from) else {return;};
+    let vector:Value=serde_json::from_str(include_str!("merge.json")).unwrap();
+    let late=&vector["requests"][2];
+    let mut document=vector["base"].clone();
+    document["id"]=late["id"].clone();
+    document["key"]=late["key"].clone();
+    document["estimate"]=json!({"class":"test","floorMegabytes":late["reserve"],"limitMegabytes":late["reserve"]});
+    let request=TicketRequest::parse(&document.to_string()).unwrap();
+    let deadline=Instant::now()+DEADLINE;
+    let answer=run_merged_ticket(&directory,&|key|environment(directory.parent().unwrap(),key),request,
+        TicketPorts{cancelled:&||Instant::now()>=deadline,notice:&|_|{}},
+        |_|->std::io::Result<MergedWorkDone<()>> {panic!("same-key watcher became runner")}).unwrap();
+    assert_eq!(answer.job_id,late["job"].as_str().unwrap());
+    assert_eq!(answer.ticket_id,late["id"].as_str().unwrap());
+    assert_eq!(answer.exit.as_str(),vector["verdicts"]["late"].as_str().unwrap());
+    assert!(answer.shared);
 }

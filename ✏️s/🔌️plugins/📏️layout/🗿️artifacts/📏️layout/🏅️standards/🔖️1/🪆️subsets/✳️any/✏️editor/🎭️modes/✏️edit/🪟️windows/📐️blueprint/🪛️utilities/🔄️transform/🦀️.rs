@@ -382,11 +382,11 @@ pub fn layout_transform_dispatch(verb: &str, phase: LayoutTransformPhase, record
     let Some(mut tool) = resumed.or_else(|| LayoutTransformTool::start(verb, authoring_seed, base_revision).ok()) else { return quiet(cleared) };
     let record = match (tool.runner.snapshot().context.stream.as_ref(), record) {
         (Some(stream), Some(tick)) => {
-            let Some(net) = stream.then(&tick) else {
+            if stream.then(&tick).is_none() {
                 tool.abort(ToolAbortReason::CaptureLost);
                 return LayoutTransformDispatch { emit: Emit::default(), tool: cleared };
-            };
-            Some(net)
+            }
+            Some(tick)
         }
         (Some(stream), None) => Some(stream.clone()),
         (None, record) => record,

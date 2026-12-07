@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
+import { sourcingAcceptanceCutV1, sourcingIngressManifestMatchesV1, withSourcingAcceptanceSourceV1 } from "./sourcing-acceptance-source.ts";
 
 const ids = ["sourcing", "sourcing-module-beams", "sourcing-module-slabs", "sourcing-module-windows"];
 const panels: Record<string, string[]> = { "en-US": ["Pool", "Curated", "Preview", "Grid"], "de-DE": ["Pool", "Kuratiert", "Vorschau", "Raster"] };
@@ -40,16 +41,19 @@ export function validateEvidence(refresh: any, browser: any, live: any, baseline
   return validateBoundary(refresh, browser, live, baseline);
 }
 
-export function validateLaunchEvidence(launch: any, browser: any, live: any, prior: any, expectedSource: string, baseline?: any) {
+export function validateLaunchEvidence(launch: any, browser: any, live: any, prior: any, expectedSource: string, baseline?: any, expectedCut?: string) {
   assert.equal(launch.action, "launch");
   assert.equal(launch.startedAtMs, live.startedAtMs);
   assert.match(expectedSource, /^[a-f0-9]{64}$/);
   assert.equal(launch.sourceContentSha256, expectedSource);
+  const cut = sourcingAcceptanceCutV1(expectedCut);
+  assert.equal(launch.sourceCutDigest, cut?.sourceDigest);
+  assert.equal(live.sourceCutDigest, cut?.sourceDigest);
   assert.ok(prior.pid !== live.pid && Number.isSafeInteger(prior.startedAtMs) && prior.startedAtMs > 0 && live.startedAtMs > prior.startedAtMs, "Launch requires a new process and later lease start");
   const previous = roster(prior.plugins);
   const current = roster(live.plugins);
   assert.notEqual(current.find(row => row.pluginId === "sourcing")!.artifactSha256, previous.find(row => row.pluginId === "sourcing")!.artifactSha256);
-  const proof = { ...validateBoundary(launch, browser, live), sourceContentSha256: expectedSource };
+  const proof = { ...validateBoundary(launch, browser, live), sourceContentSha256: expectedSource, ...(cut ? { sourceCutDigest:cut.sourceDigest } : {}) };
   if (baseline !== undefined) assert.deepEqual(proof, baseline);
   return proof;
 }
@@ -77,6 +81,8 @@ async function main() {
   assert.ok((mode === "init" || mode === "check") && baselinePath);
   const root = process.cwd(), generated = join(import.meta.dir, "🗑️generated");
   const isLaunch = process.env.SOURCING_ACTIVATION_ACTION === "launch";
+  const cut = sourcingAcceptanceCutV1(process.env.SOURCING_ACCEPTANCE_CUT);
+  assert.ok(isLaunch || cut === undefined, "A retained cut requires a supervised launch");
   const browser = JSON.parse(await readFile(isLaunch ? process.env.SOURCING_BROWSER_RECEIPT! : join(generated, "sourcing-browser-after-descriptor-publication.json"), "utf8"));
   const lines = isLaunch ? [] : (await readFile(join(generated, "sourcing-activation-after-descriptor-publication.log"), "utf8")).trim().split(/\r?\n/);
   const refresh = isLaunch ? { url: browser.url } : JSON.parse(lines.at(-1)!);
@@ -90,9 +96,9 @@ async function main() {
   const { activationComponentDigestV1 } = await import(join(activation, "🔖️identity/🟦️.ts"));
   const { moduleDirectoryName } = await import(join(plugin, "📇️registry/📦️deployment/🟦️.ts"));
   const { runtimeCatalogBuildInventoryV1 } = await import(join(plugin, "📇️registry/📖️catalog-view/🟦️.ts"));
-  const serving = listServeInstancesV1(root, "prototype").filter((row: any) => row.variant === "sourcing" && row.origin === new URL(refresh.url).origin && row.state === "serving");
+  const serving = listServeInstancesV1(root, "prototype", undefined, cut).filter((row: any) => row.variant === "sourcing" && row.origin === new URL(refresh.url).origin && row.state === "serving");
   assert.equal(serving.length, 1);
-  const lease = serving[0], layout = serveInstanceLayoutV1(root, lease.owner, "sourcing", "prototype");
+  const lease = serving[0], layout = serveInstanceLayoutV1(root, lease.owner, "sourcing", "prototype", cut);
   const receipt = readActivationReceipt(layout.activation);
   assert.equal(receipt.variant, "sourcing"); assert.equal(receipt.profile, "prototype");
   assert.deepEqual(receipt.plugins.map((row: any) => row.pluginId).sort(), ids);
@@ -108,21 +114,20 @@ async function main() {
   assert.equal(current?.origin, lease.origin); assert.equal(current?.state, "serving");
   assert.deepEqual(readActivationReceipt(layout.activation), receipt);
   const baseline = mode === "check" ? JSON.parse(await readFile(baselinePath, "utf8")) : undefined;
-  const live = { url: lease.origin + "/", owner: lease.owner, pid: lease.pid, startedAtMs: lease.startedAtMs, plugins };
+  const live = { url: lease.origin + "/", owner: lease.owner, pid: lease.pid, startedAtMs: lease.startedAtMs, plugins, ...(cut ? {sourceCutDigest:cut.sourceDigest} : {}) };
   let proof;
   if (isLaunch) {
     const priorBrowser = JSON.parse(await readFile(process.env.SOURCING_PRIOR_BROWSER!, "utf8"));
     const prior = { owner: process.env.SOURCING_PRIOR_OWNER, pid: Number(process.env.SOURCING_PRIOR_PID), startedAtMs: Number(process.env.SOURCING_PRIOR_STARTED_AT_MS), plugins: priorBrowser.activated };
     assert.ok(prior.owner && Number.isSafeInteger(prior.pid) && prior.pid > 0 && Number.isSafeInteger(prior.startedAtMs) && prior.startedAtMs > 0);
-    const ingress = "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/⌨️command-ingress-turn/🦀️.rs";
-    const sourceHash = createHash("sha256").update(await readFile(join(root, ingress))).digest("hex");
-    const sourceProof = JSON.parse(await readFile(join(layout.modules, "🪵️sourcing", "🧾️sources.json"), "utf8"));
-    const rows = sourceProof.rows.filter((row: unknown[]) => row[0] === ingress);
-    assert.equal(rows.length, 1); assert.equal(rows[0][1], sourceHash);
-    assert.equal(createHash("sha256").update(await readFile(join(root, ingress))).digest("hex"), sourceHash);
-    assert.deepEqual(readServeInstanceLeaseV1(layout), current);
-    assert.deepEqual(readActivationReceipt(layout.activation), receipt);
-    proof = validateLaunchEvidence({ action: "launch", ...live, sourceContentSha256: rows[0][1] }, browser, live, prior, sourceHash, baseline);
+    proof = await withSourcingAcceptanceSourceV1(root, cut, async ({ ingressFile, ingressSha256 }) => {
+      const manifest = JSON.parse(await readFile(join(layout.modules, "🪵️sourcing", "🧾️sources.json"), "utf8"));
+      assert.ok(sourcingIngressManifestMatchesV1(manifest, ingressSha256), "Command ingress differs from the selected source");
+      assert.equal(createHash("sha256").update(await readFile(ingressFile)).digest("hex"), ingressSha256);
+      assert.deepEqual(readServeInstanceLeaseV1(layout), current);
+      assert.deepEqual(readActivationReceipt(layout.activation), receipt);
+      return validateLaunchEvidence({ action: "launch", ...live, sourceContentSha256: ingressSha256 }, browser, live, prior, ingressSha256, baseline, cut?.sourceDigest);
+    });
   } else proof = validateEvidence(refresh, browser, live, baseline);
   if (mode === "init") await writeFile(baselinePath, JSON.stringify(proof) + "\n", { flag: "wx" });
   console.log("Artifact boundary verified");

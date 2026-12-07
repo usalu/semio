@@ -45,6 +45,19 @@ pub(crate) fn execution_not_wired_error(item: &DeclaredInference) -> GatewayErro
     .retryable()
 }
 
+/// 🕳️ A declared inference nobody ran on this artifact yet: nothing is retained, so a READ names the run that fills it.
+pub(crate) fn inference_not_run_error(item: &DeclaredInference, artifact_id: &str) -> GatewayError {
+    GatewayError::new(GatewayErrorCode::NotFound, format!("`{}/{}` has no retained result for {artifact_id}", item.artifact_kind, item.inference_schema)).with_details(serde_json::json!({
+        "artifactId": artifact_id,
+        "inferenceSchema": item.inference_schema,
+        "runWith": ["inference_run", "inference_submit"],
+        "remedy": {
+            "en": "Run the inference first with inference_run or inference_submit, then read its result.",
+            "de": "Führe die Inferenz zuerst mit inference_run oder inference_submit aus und lies dann ihr Ergebnis.",
+        },
+    }))
+}
+
 pub(super) fn no_such_service_error(schema: &str, inference_schema: &str) -> GatewayError {
     GatewayError::new(GatewayErrorCode::NotFound, format!("no inference service `{inference_schema}` is declared for artifact kind `{schema}`")).with_details(serde_json::json!({ "artifactKind": schema, "inferenceSchema": inference_schema }))
 }

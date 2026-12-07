@@ -151,7 +151,7 @@ export async function stageTestV1(request:StageRunRequestV1,ports:StageRunPortsV
   for(const [index,file] of files.entries()){
    if(request.signal?.aborted)break;
    notice(text("progress.test",{index:index+1,count:files.length,file}));
-   const outcome:LandTestOutcomeV1=await run({overlay,state,language:request.language,notice,files:[file],...request.signal?{signal:request.signal}:{}});
+   const outcome:LandTestOutcomeV1=await run({overlay,machineRoot:realpathSync(request.root),state,language:request.language,notice,files:[file],...request.signal?{signal:request.signal}:{}});
    lines.push(...landIncompleteTestLinesV1(request.language,outcome.notVerified??[],[],outcome.expired??[],policy.gates.grantWait.deadlineMilliseconds),...outcome.lines);
    const incomplete=outcome.unverified===true||Boolean(outcome.notVerified?.length)||Boolean(outcome.expired?.length);
    unverified ||= incomplete;

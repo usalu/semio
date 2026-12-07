@@ -1,3 +1,4 @@
+import {rootCommandHelpV1,rootCommandRegistryV1} from "../../../📚️library/🎛️commands/🗂️registry/🟦️.ts";
 import {test,expect} from "bun:test";
 import {readFileSync} from "node:fs";
 import {Database} from "bun:sqlite";
@@ -43,9 +44,18 @@ test("native entrypoint neutral routes agree with the independent SQLite oracle"
  expect(alias,row.id).toEqual(row.arguments);
  const native=db.query(`WITH RECURSIVE a AS (SELECT key i,value FROM json_each(?1)), prefixes(i) AS (SELECT 0 UNION ALL SELECT prefixes.i+CASE WHEN a.value IN ('--lang','--repo') THEN 2 ELSE 1 END FROM prefixes JOIN a ON a.i=prefixes.i WHERE a.value IN ('--lang','--repo') OR a.value LIKE '--lang=%' OR a.value LIKE '--repo=%'), head AS (SELECT i,value FROM a WHERE i=(SELECT MAX(i) FROM prefixes)) SELECT CASE WHEN (SELECT value FROM head) IN ('dashboard','mcp') THEN (SELECT value FROM head) WHEN json_extract(?1,'$[0]') IN ('--version','-V') THEN 'build' ELSE ?2 END kind, (SELECT i FROM head) position`).get(JSON.stringify(row.argv),kind) as {kind:string;position:number|null};
  const nativeArgs=(native.kind==="dashboard"||native.kind==="mcp")&&native.position!==null?row.argv.filter((_:string,index:number)=>index!==native.position):alias;
- const workspace=native.kind==="domain"&&db.query("SELECT EXISTS (SELECT 1 FROM json_each(?1) WHERE value=?2) hit").get(JSON.stringify(fixture.workspaceCommands),row.argv[0]) !==null&&(db.query("SELECT EXISTS (SELECT 1 FROM json_each(?1) WHERE value=?2) hit").get(JSON.stringify(fixture.workspaceCommands),row.argv[0]) as {hit:number}).hit===1;
- const journeys=row.argv[0]==="journeys";
- expect({kind:journeys?"build":workspace?"workspace":native.kind,arguments:journeys?[...fixture.journeysArguments,...row.argv.slice(1)]:nativeArgs},row.id).toEqual(row.native??{kind:row.kind,arguments:row.arguments});}
+ const at=native.position??0, command=row.argv[at];
+ const workspace=native.kind==="domain" && (db.query("SELECT EXISTS (SELECT 1 FROM json_each(?1) WHERE value=?2) hit")
+   .get(JSON.stringify(fixture.workspaceCommands),command??null) as {hit:number}).hit===1;
+ const script=native.kind==="domain" && scriptArgument(row.argv.slice(at));
+ const journeys=command==="journeys";
+ if(row.workspaceHelp!==undefined)expect(rootCommandHelpV1(rootCommandRegistryV1(),row.argv,{}),row.id).toBe(row.workspaceHelp);
+ if(row.workspacePrefix!==undefined){
+   const language=row.argv[at-1].replace(/^--lang=/u,"");
+   expect({width:at,language},row.id).toEqual(row.workspacePrefix);
+ }
+ const dispatched=journeys?[...row.argv.slice(0,at),...fixture.journeysArguments,...row.argv.slice(at+1)]:nativeArgs;
+ expect({kind:journeys?"build":script?"script":workspace?"workspace":native.kind,arguments:dispatched},row.id).toEqual(row.native??{kind:row.kind,arguments:row.arguments});}
 
  for(const child of fixture.dashboardChildExecutables){
   const prefix=db.query("SELECT CASE lower(?1) WHEN 'repo' THEN json_array('dashboard') WHEN 'repo.exe' THEN json_array('dashboard') ELSE json_array() END prefix").get(child.executable) as {prefix:string};
@@ -67,4 +77,15 @@ test("the developer client starts the Rust binary produced by its declared build
   expect(client.targets.dev.options.command).toBe(expected.devAction);
   expect(client.targets.dev.options.cwd).toBe(native.targets["build-cli"].options.cwd);
   expect(native.targets["build-cli"].metadata.semio.rustBuildIntent.binary).toBe(expected.binary);
+});
+
+test("workspace script help identifies the unmodified root invocation", async () => {
+ const {default: cases}=await import("../../🧫️fixtures/🚪️entrypoint/workspace-script-help.json");
+ for(const {argv,workspace,windowsWorkspace} of cases){
+  const [script,...words]=argv;
+  const expected=process.platform==="win32"?windowsWorkspace??workspace:workspace;
+  const local=process.platform==="win32"?script!.replaceAll("\\","/"):script;
+  expect((local==="📜️script.ts"||local==="./📜️script.ts")&&words.length>0).toBe(expected);
+  if(workspace)expect(rootCommandHelpV1(rootCommandRegistryV1(),words,{SEMIO_LANGUAGE:"en"})).toContain("Usage:");
+ }
 });

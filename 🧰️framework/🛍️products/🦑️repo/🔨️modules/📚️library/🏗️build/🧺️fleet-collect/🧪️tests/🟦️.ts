@@ -17,6 +17,8 @@ import Ajv from "ajv";
 import{fleetCollectArgumentsV1,fleetCollectLinesV1,runFleetCollectCliV1}from"../⌨️command/🟦️.ts";
 import vectors from"./🧫️fixtures/🔣️.json"with{type:"json"};
 import ownerVectors from"./🧫️fixtures/owner-observation.json"with{type:"json"};
+import previewVectors from"./🧫️fixtures/unreferenced-preview.json"with{type:"json"};
+import previewBlobs from"./🧫️fixtures/unreferenced-blobs.json"with{type:"json"};
 import lockVectors from"./🧫️fixtures/cas-lock-observation.json"with{type:"json"};
 import corpus from"../../🚢️fleet-status/🧪️tests/🧫️fixtures/🔣️.json"with{type:"json"};
 import{formatFleetReportV1,formatFleetSummaryV1,summarizeFleetReportV1,summarizeFleetV1,validateFleetReportV1,validateFleetSummaryV1,type FleetFactsV1}from"../../🚢️fleet-status/🟦️.ts";
@@ -79,6 +81,57 @@ test("real worker holds its overlay through disposal",async()=>{
   let replacement:(()=>void)|undefined;for(let i=0;i<100&&!replacement;i++){replacement=await remoteOverlayClaimV1(base,name);if(!replacement)await Bun.sleep(10);}expect(replacement).toBeDefined();mkdirSync(overlay.directory);overlay.dispose();expect(existsSync(overlay.directory)).toBe(true);replacement!();
   const collision=join(base,"w-abcdefabcdef.remote-owned");writeFileSync(collision,"previous");await expect(landWorkerOverlayV1(root,env)({nonce:"abcdefabcdef0123456789ab",entries:[],read:async()=>new Uint8Array()})).rejects.toThrow();expect(await Bun.file(collision).text()).toBe("previous");
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("the unreferenced preview CLI is explicit, singular and read-only",()=>{
+ for(const row of previewVectors){
+  const args=["collect",...row.targets,`--what=${row.classes.join(",")}`,...row.dryRun?["--dry-run"]:[]];
+  if(row.valid)expect(fleetCollectArgumentsV1(args),row.id).toMatchObject({kind:"request",classes:row.classes,dryRun:row.dryRun});
+  else expect(()=>fleetCollectArgumentsV1(args),row.id).toThrow();
+ }
+ expect(fleetCollectArgumentsV1(["collect","g1-server"])).toMatchObject({classes:[...P.classes]});
+});
+
+test("the signed owner preview counts only eligible CAS blobs and preserves every object",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"fleet-unreferenced-")),db=new Database(":memory:");
+ try{
+  let now=Date.now()-CAS_POLICY_V1.minAgeMs-60_000;
+  const host=createCasStoreV1({root,now:()=>now}),hashes=new Map<string,string>();
+  for(const [index,row] of previewBlobs.blobs.entries()){
+   const value=await host.put(new Uint8Array(row.bytes).fill(index+1));
+   hashes.set(row.class,value.hash);
+   utimesSync(host.objectPath(value.hash),new Date(now),new Date(now));
+  }
+  now=Date.now();
+  await host.pin("collector-law",[hashes.get("pinned")!]);
+  await host.lease([hashes.get("leased")!],60_000);
+  utimesSync(host.objectPath(hashes.get("young")!),new Date(now),new Date(now));
+  db.run("create table fixtures (kind text, bytes integer, eligible integer)");
+  for(const row of previewBlobs.blobs)db.run("insert into fixtures values (?, ?, ?)",[row.class,row.bytes,+row.eligible]);
+  const expected=db.query("select count(*) as objects, sum(bytes) as bytes from fixtures where kind='unreferenced'").get();
+  const {io}=memory(),requester="g1-m14",origin="g1-server",lines:string[]=[];
+  const request=createFleetCollectRequestV1({requester,target:origin,classes:[P.unreferencedPreviewClass],dryRun:true,nowMs:now});
+  writeFleetCollectRequestV1(io,signingOf(requester),request,now);
+  const pickup=createFleetCollectPickupV1({origin,io,signing:signingOf(origin),now:()=>now,busy:()=>null,
+   collectors:cacheHostFleetCollectorsV1(root),report:()=>{}});
+  expect(await pickup.tick()).toBe(1);
+  const result=await readFleetCollectResultV1(io,signingOf(requester),request);
+  const schema=JSON.parse(await Bun.file(SCHEMA).text());
+  const ajv=new Ajv({strict:true});
+  const validateRequest=ajv.compile({definitions:schema.definitions,$ref:"#/definitions/Request"});
+  expect(validateRequest(request),JSON.stringify(validateRequest.errors)).toBe(true);
+  for(const mutation of [{dryRun:false},{classes:[P.unreferencedPreviewClass,"content-store"]}]){
+   expect(validateRequest({...request,...mutation})).toBe(false);
+   expect(fleetCollectProblemV1("Request",{...request,...mutation})).toBeDefined();
+  }
+  const validateResult=ajv.compile({definitions:schema.definitions,$ref:"#/definitions/Result"});
+  expect(validateResult(result),JSON.stringify(validateResult.errors)).toBe(true);
+  expect(result?.classes[0]).toMatchObject({class:P.unreferencedPreviewClass,state:"dry-run",bytes:3,unreferencedPreview:expected});
+  expect(await host.has([...hashes.values()])).toEqual([true,true,true,true]);
+  const status=await runFleetCollectCliV1("/root",["collect","status",request.id,"--lang=en"],{},line=>lines.push(line),{io,signing:signingOf(requester),machine:{originId:requester,storeRoot:undefined},now:()=>now});
+  expect(status).toBe(0);
+  expect(lines.join("\n")).toContain("Unreferenced blobs: 1");
+ }finally{db.close();rmSync(root,{recursive:true,force:true});}
 });
 
 test("the signed cache-host pickup plans only the served content store",async()=>{

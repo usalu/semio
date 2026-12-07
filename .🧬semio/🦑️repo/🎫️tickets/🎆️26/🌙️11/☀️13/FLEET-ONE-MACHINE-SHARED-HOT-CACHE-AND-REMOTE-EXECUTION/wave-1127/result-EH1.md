@@ -36,3 +36,7 @@ The wait polled the fleet store records (`origins/*/edit-health.json`) every 5 s
 2. The Go/other-lane proof (`go-test-file-edit-health-reach.md`): a schema-authored per-suite read declaration would make unrelated TS breaks free there too; the settle rule already bounds the cost to at most 60 s after an actual write.
 3. The 60 s window duplicates FI1's `settledLoad` window number in a second schema; unify into one shared policy value after FI1 lands.
 4. The record's `files` list is capped at 20; such a list may hide an edited file, so the lane's last check counts as a write for it (vector `truncated-list-counts-last-check`).
+
+## Precheck and typecheck
+- `conflicts.py`: `EH1a OK` (13 min under fleet load). Queued as EH1a, appended at the tail.
+- Stage-restricted tsc over the 3 TS files in the overlay: no error in any edit-health file (28 min under load; run before the one-line truncated-list guard, which only adds a number comparison; its tests re-ran green: settle 6/6, edit-health 37/37).

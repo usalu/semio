@@ -159,6 +159,15 @@ impl AppBuilder {
                 return Err(PluginAssemblyError::new("app-definition.invalid", format!("app {} duplicate tool id {}", self.id, tool.id)));
             }
         }
+        let (dialect, role) = semio_framework::parse_surface_app_id(&self.id).map_err(|error| PluginAssemblyError::new("app-definition.invalid", format!("app id {} must be a canonical surface id: {error}", self.id)))?;
+        if role != AppRole::Viewer {
+            for command in semio_framework::history_command_definitions() {
+                if !self.commands.iter().any(|entry| entry.id == command.id) { self.commands.push(command); }
+            }
+        }
+        for command in semio_framework::clipboard_command_definitions().into_iter().filter(|command| role != AppRole::Viewer || !viewer_rejects_action(&command.id)) {
+            if !self.commands.iter().any(|entry| entry.id == command.id) { self.commands.push(command); }
+        }
         let mut declared_command_ids = BTreeSet::new();
         for command in &self.commands {
             if !(!command.id.trim().is_empty()) {
@@ -170,10 +179,9 @@ impl AppBuilder {
             validate_arg_defs(&self.id, &format!("command {}", command.id), &command.args);
         }
         let command_scope_ids: BTreeSet<String> = self.commands.iter().map(|command| command.id.clone()).chain(self.modes.iter().flat_map(|mode| mode.commands.iter().map(|command| command.id.clone()))).chain(semio_framework::document_transfer_command_definitions().into_iter().map(|command| command.id)).collect();
-        let (dialect, role) = semio_framework::parse_surface_app_id(&self.id).map_err(|error| PluginAssemblyError::new("app-definition.invalid", format!("app id {} must be a canonical surface id: {error}", self.id)))?;
         let app_declared_actions = !self.actions.is_empty();
         let mut actions = self.actions;
-        for framework_action in history_action_definitions().into_iter().chain(semio_framework::reserved_app_actions(&reserved)).chain(clipboard_action_definitions()).filter(|action| role != AppRole::Viewer || !viewer_rejects_action(&action.id)) {
+        for framework_action in history_action_definitions().into_iter().chain(semio_framework::reserved_app_actions(&reserved)).filter(|action| role != AppRole::Viewer || !viewer_rejects_action(&action.id)) {
             if declared_action_ids.insert(framework_action.id.clone()) {
                 actions.push(framework_action);
             }
@@ -224,6 +232,13 @@ impl AppBuilder {
         let mut bound_keys: BTreeSet<String> = self.keybindings.iter().map(|binding| binding.keys.clone()).collect();
         let mut keybindings: Vec<Keybinding> =
             self.keybindings.into_iter().map(|binding| Keybinding { keys: binding.keys, action: KeybindingActionDescriptor { controller_id: binding.controller_id, action: binding.action, args: None } }).collect();
+        for command in self.commands.iter().filter(|command| matches!(command.id.as_str(), "undo" | "redo" | "copy" | "cut" | "paste")) {
+            for keys in command.keybindings.iter().filter(|binding| binding.platform.is_none()).map(|binding| &binding.chord) {
+                if bound_keys.insert(keys.clone()) {
+                    keybindings.push(Keybinding { keys: keys.clone(), action: KeybindingActionDescriptor { controller_id: self.controller_id.clone(), action: command.id.clone(), args: None } });
+                }
+            }
+        }
         for history_action in actions.iter().filter(|action| matches!(action.kind, ActionKind::History | ActionKind::Clipboard)) {
             if let Some(keys) = &history_action.keys {
                 if bound_keys.insert(keys.clone()) {

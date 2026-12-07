@@ -1,0 +1,35 @@
+[
+  {
+    "id": "replay stays live",
+    "actions": [
+      "acquire",
+      "release",
+      "acquire"
+    ],
+    "expected": []
+  },
+  {
+    "id": "unmount retires once",
+    "actions": [
+      "acquire",
+      "release"
+    ],
+    "expected": [
+      "retired"
+    ]
+  },
+  {
+    "id": "repeated replay then unmount",
+    "actions": [
+      "acquire",
+      "release",
+      "acquire",
+      "release",
+      "acquire",
+      "release"
+    ],
+    "expected": [
+      "retired"
+    ]
+  }
+]

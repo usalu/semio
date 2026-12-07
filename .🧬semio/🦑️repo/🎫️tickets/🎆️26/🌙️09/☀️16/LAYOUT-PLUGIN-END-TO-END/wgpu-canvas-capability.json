@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "name": "editor edit",
+      "edit": true,
+      "operation": "edit",
+      "allowed": true
+    },
+    {
+      "name": "viewer edit",
+      "edit": false,
+      "operation": "edit",
+      "allowed": false
+    },
+    {
+      "name": "editor catalogue",
+      "edit": true,
+      "operation": "catalogue",
+      "allowed": true
+    },
+    {
+      "name": "viewer catalogue",
+      "edit": false,
+      "operation": "catalogue",
+      "allowed": false
+    },
+    {
+      "name": "viewer pan",
+      "edit": false,
+      "operation": "pan",
+      "allowed": true
+    },
+    {
+      "name": "viewer wheel",
+      "edit": false,
+      "operation": "wheel",
+      "allowed": true
+    },
+    {
+      "name": "owned terminal",
+      "edit": false,
+      "operation": "terminal",
+      "allowed": true
+    }
+  ]
+}

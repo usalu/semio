@@ -524,6 +524,13 @@ impl<'a> StepContext<'a> {
         if !retained_work::RetainedWorkBudget::new(self.original_total_retained_grant()).can_enter(demand){return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"step demand exceeds the whole remaining grant of its operation and can never fit"))}
         Ok(false)
     }
+    /// 🪫️ Refuses typed a demand that neither the largest turn this Source was ever issued nor its whole remaining stock can supply, so a finite stock never idles on a step it can never pay.
+    pub fn admit_supply(&self,demand:RetirementDemand)->Result<(),ValueError>{
+        let source=self.original_source_total_grant();let ceiling=self.issued_ceiling.0;
+        let best=RetainedCloneGrant{maximum_items:source.maximum_items.min(ceiling.maximum_items),maximum_copy_bytes:source.maximum_copy_bytes.min(ceiling.maximum_copy_bytes),maximum_capacity_bytes:source.maximum_capacity_bytes.min(ceiling.maximum_capacity_bytes),maximum_release_bytes:source.maximum_release_bytes.min(ceiling.maximum_release_bytes),maximum_depth:source.maximum_depth.min(ceiling.maximum_depth)};
+        if retained_work::RetainedWorkBudget::new(best).can_enter(demand){return Ok(())}
+        Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"step demand exceeds what the finite stock can ever supply"))
+    }
     pub fn retained_recipient_is_admitted(&self)->bool{retained_delta(self.retained_progress(),self.reserved_return_progress).fits(self.retained)}
 
     pub fn original_recipient_identity(&self)->usize{self.retained_progress as*const RetainedCloneProgress as usize}

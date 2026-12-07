@@ -277,7 +277,7 @@ impl MountedSurfaceResizeLane {
             source.close_step(cx)?;
             return Ok(true);
         }
-        if self.session.as_ref().is_some_and(|session|session.terminal_is_empty()) { semio_framework_job::close_original_retained_step(cx,RetirementDemand{depth:1,..Default::default()},|_|{self.session=None;self.session_closing=false;semio_framework_value::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,..Default::default()})),work:1}})?;return Ok(true); }
+        if self.session.as_ref().is_some_and(|session|session.terminal_is_empty()) { semio_framework_job::close_original_retained_step(cx,RetirementDemand{depth:1,..Default::default()},|_|{self.session=None;self.session_closing=false;self.completed=false;semio_framework_value::RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,..Default::default()})),work:1}})?;return Ok(true); }
         let Some(session) = self.session.as_mut() else { self.session_closing = false; return Ok(false); };
         let witness = cx.borrowed_original_cancel_token()?;
         match session.has_original_cancel_alias_witness(witness) {

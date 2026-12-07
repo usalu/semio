@@ -86,7 +86,7 @@ impl<J:InteractiveJob+'static> OriginalBatchSessionErasure<J>{
  }
  pub fn terminal_is_empty(&self)->bool{self.storage.is_none()&&!self.initialized}
 }
-impl<J:InteractiveJob+'static> Drop for OriginalBatchSessionErasure<J>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original Batch erasure reached Drop before paid return and header retirement");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.storage)}}}}
+impl<J:InteractiveJob+'static> Drop for OriginalBatchSessionErasure<J>{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"original Batch erasure reached Drop before paid return and header retirement");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.storage)}}}}
 
 /// 🧵️ A sealed operation table dispatches directly to one original concrete Batch allocation.
 pub struct ErasedBatchJobSession{session:ManuallyDrop<Option<Box<dyn OriginalPreviewSession>>>,allocated_bytes:usize}
@@ -113,7 +113,7 @@ impl ErasedBatchJobSession{
  }
  pub fn terminal_is_empty(&self)->bool{self.session.is_none()}
 }
-impl Drop for ErasedBatchJobSession{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"erased original Batch reached Drop before paid physical retirement");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.session)}}}}
+impl Drop for ErasedBatchJobSession{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"erased original Batch reached Drop before paid physical retirement");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.session)}}}}
 
 impl preview_session_sealed::Sealed for ErasedBatchJobSession{}
 impl OriginalPreviewSession for ErasedBatchJobSession{

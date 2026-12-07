@@ -148,6 +148,8 @@ pub fn import_document(schema: Schema, document: &semio_s_artifact_stdio_contrac
 
 /// 📥️ Imports IFC 2x3 file bytes into a model plus one note per entity class or item that was not imported.
 pub fn import_ifc2x3(bytes: &[u8]) -> Result<(ModelSnapshot, Vec<String>), String> {
+    #[cfg(any(test, feature = "testkit"))]
+    semio_s_artifact_bim_model_ifc_2x3_stdio::compose();
     import_document(Schema::Ifc2x3, &semio_s_artifact_bim_model_schema::standards::v1::subsets::any::io::export::ifc::codec::decode_document(bytes)?)
 }
 

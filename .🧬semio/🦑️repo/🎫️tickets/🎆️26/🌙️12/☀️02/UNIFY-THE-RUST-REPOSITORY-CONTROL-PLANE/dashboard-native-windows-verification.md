@@ -19,3 +19,31 @@ The second admitted traversal completed the two current Rust production Windows 
 The raw PE parser and LLVM agreed on AMD64 architecture, console subsystem, exact imported DLL and named symbol sets, and a `0x1250` entry RVA. LLVM’s symbol reader confirmed that the executable entry maps to `mainCRTStartup` and that both products have defined code for dashboard `run_selected` and `from_host_launch`. The integrated frontend has defined code for `test_file_plan::try_run`. Both products import the actual ConPTY create, resize, and close functions, Windows process creation and exit APIs. The 52-case driver contains the native Test File preview and cancel/reattach journeys. [Verifier](verify-dashboard-windows-pe.py) · [Final PE inspection](🗑️generated/dashboard-windows-current-static-crt-pe.jsonl)
 
 The later signed readiness check still found no eligible Windows worker. `g1-m05` was working in dependencies on attempt 199 with a 41-second-old readiness record. No Windows kernel, compatibility runtime, or Windows PTY journey was executed. [Readiness after links](🗑️generated/dashboard-windows-signed-after-pe.jsonl)
+
+## 6 December executable availability
+
+The authenticated fleet query and the public execution scheduler found zero eligible Windows workers. The endpoint advertised execution and the local submit signer was available. The only observed Windows origin, `g1-m05`, was silent at workspace registration attempt four. Its latest readiness record was 378 seconds old. Its prior 12-hour window showed zero successes, two failures, eight stalls and two timeouts. [Signed fleet observations](🗑️generated/routes/dashboard-windows-runtime-0610.jsonl) · [Public scheduler status](🗑️generated/routes/dashboard-windows-0610-scheduler.json)
+
+The Apple Silicon host had no discoverable Windows system image in the audited VM locations, no configured Windows hypervisor or guest, and no active VM process when surveyed. The sole retained virtualizer has an existing Linux ARM64 boot image. Native Windows ConPTY execution remains pending a bootable Windows guest or an eligible enrolled worker. [Local audit](🗑️generated/routes/dashboard-windows-runtime-availability-0610.json) · [Reproducible inventory](verify-windows-runtime-available.py) · [Linux public runtime evidence](dashboard-entry-release-qualification.md)
+
+## Scheduler registration without signed readiness
+
+Between 06:34 and 06:41 UTC on 6 December, the scheduler began listing `g1-m05` with checkout tests enabled, 16 slots and zero running actions. Its own signed readiness remained `working` at the final workspace stage with fresh heartbeats. No observation listed an eligible Windows checkout worker. The prepared headless ConPTY route checked eligibility first and returned `not-ready` before reading or uploading the test binaries. The retained standalone, Repo and PTY driver are ready for a worker that reaches signed readiness. [06:34 signed observations](🗑️generated/routes/dashboard-windows-runtime-0634.jsonl) · [06:40 signed observations](🗑️generated/routes/dashboard-windows-runtime-0640.jsonl) · [Checkout gate reply](🗑️generated/routes/dashboard-rust-conpty-dispatch.jsonl) · [ConPTY checkout test](native-conpty-probe.test.ts)
+
+At 06:43:53 UTC the scheduler again listed no Windows workers. The signed `g1-m05` heartbeat was two seconds old and still reported the workspace stage as `working`. [Latest readiness](🗑️generated/routes/dashboard-windows-runtime-0644.jsonl)
+
+The later 06:53 UTC scheduler refresh listed the Windows worker again. Signed checkout readiness still reported `working` and returned zero eligible Windows workers. [06:53 readiness](🗑️generated/routes/dashboard-windows-runtime-0653.jsonl)
+
+The 06:56 UTC refresh again showed 16 idle scheduler slots on `g1-m05`, with signed enrollment still at `working` and zero eligible Windows checkout executors. [06:56 readiness](🗑️generated/routes/dashboard-windows-runtime-0656.jsonl)
+
+### December 6 worker availability at 07:05 UTC
+
+The signed scheduler reported 16 free Windows checkout-test slots for `g1-m05`. Fleet readiness still showed the worker in the workspace stage of attempt four, with no eligible Windows worker. The prepared ConPTY bundle remained local. The gated availability read is recorded as `🗑️generated/routes/dashboard-windows-runtime-0705.jsonl`.
+
+The 07:08:27 UTC refresh showed the same scheduler capacity and workspace-stage fleet readiness, with zero eligible Windows workers. The result is recorded in `🗑️generated/routes/dashboard-windows-runtime-0709.jsonl`.
+
+### Hermetic command admission at 07:14 UTC
+
+The repository scheduler identifies the Windows worker as `isolated-root` with no command confinement and unenforced network. Its advertised command capability is `wasm-opt`. Repository command actions require a confining sandbox and no network, so this route cannot run the retained ConPTY executables. The checkout-test client has a separate owner-enforced fleet readiness check before uploading any inputs. The worker capability receipt is `🗑️generated/routes/dashboard-windows-sandbox.json`.
+
+The 07:14:52 UTC signed refresh still found zero eligible Windows checkout workers. The new receipt is `🗑️generated/routes/dashboard-windows-runtime-0715.jsonl`.

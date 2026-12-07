@@ -1,0 +1,18 @@
+{
+  "surface": "layout.play.blueprint",
+  "kind": "rect",
+  "viewport": [
+    800,
+    600
+  ],
+  "expected": [
+    {
+      "role": "preview",
+      "countChange": 0
+    },
+    {
+      "role": "blueprint",
+      "countChange": 1
+    }
+  ]
+}

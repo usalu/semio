@@ -39,7 +39,7 @@ export function warmMcpReply(frame: WarmMcpFrame): WarmMcpFrame | null {
   return Object.hasOwn(WARM_DISCOVERY, frame.method) ? reply(WARM_DISCOVERY[frame.method]) : null;
 }
 
-export type WarmMcpServerPort = Readonly<{ send: (frame: WarmMcpFrame) => void; stop: () => void }>;
+export type WarmMcpServerPort = Readonly<{ send: (frame: WarmMcpFrame) => void; stop: () => void; ready?:Promise<void> }>;
 
 /** 🕳️ Builds and publishes the component model of one plugin; resolves whether the published model set changed (so a swap is due), rejects on failure, and stops when `signal` aborts. */
 export type WarmMcpModelBuilder = (model: MissingMcpModelV1, signal: AbortSignal) => Promise<boolean>;
@@ -433,7 +433,7 @@ export class WarmMcpGateway {
     try {
       const child = this.startWarm();
       this.candidate = child;
-      if (this.modern) this.promote(child);
+      if(this.modern){if(child.port.ready)void child.port.ready.then(()=>{if(!this.closed&&this.candidate===child)this.promote(child);},error=>{if(!this.closed&&this.candidate===child)this.refreshFailed(error instanceof Error?error.message:String(error));});else this.promote(child);}
       else {
         child.port.send(this.handshake());
         this.cancelHandshake = this.ports.schedule?.(HANDSHAKE.candidateMilliseconds, () => {
@@ -578,7 +578,7 @@ export class WarmMcpGateway {
 }
 
 /** 🛰️ How a launch brings the real server up. `stage` runs the refresh and reports the exit status; it may call `serving` as soon as a previously published usable server can already run (`command()` is then valid), so the gateway starts it without waiting. After a successful stage `changed` says whether the published binary, catalog or component model set differ from what is serving; absent means changed. `models` builds and publishes the component model of a plugin the serving server reported missing and says whether the model set changed. */
-export type WarmMcpLaunch = Readonly<{ expected?: Promise<boolean>; stage: (progress: (line: string) => void, signal: AbortSignal, serving: () => void) => Promise<number>; changed?: () => boolean; models?: (model: MissingMcpModelV1, progress: (line: string) => void, signal: AbortSignal) => Promise<boolean>; command: () => string; args: readonly string[]; cwd: string; env: NodeJS.ProcessEnv; input: Readable; output: Writable; onStop?: () => void; nativeReply?: WarmMcpFrame }>;
+export type WarmMcpLaunch = Readonly<{ expected?: Promise<boolean>; stage: (progress: (line: string) => void, signal: AbortSignal, serving: () => void) => Promise<number>; changed?: () => boolean; models?: (model: MissingMcpModelV1, progress: (line: string) => void, signal: AbortSignal) => Promise<boolean>; command: () => string; args: readonly string[]; cwd: string; env: NodeJS.ProcessEnv; input: Readable; output: Writable; onStop?: () => void; onChildBegin?: (path:string)=>unknown; onChildSpawn?: (token:unknown,pid:number|undefined)=>void; onChildSettled?: (token:unknown)=>void; nativeReply?: WarmMcpFrame }>;
 
 const parseFrame = (line: string): WarmMcpFrame | null => {
   try {
@@ -661,11 +661,13 @@ export function serveWarmMcpGateway(launch: WarmMcpLaunch): Promise<number> {
         return () => clearTimeout(timer);
       },
       startServer: () => {
-        const spawned = spawn(launch.command(), [...launch.args], { windowsHide: true, cwd: launch.cwd, env: launch.env, stdio: ["pipe", "pipe", "inherit"] });
+        const command=launch.command(),claim=launch.onChildBegin?.(command);let spawned:ChildProcess;try{spawned=spawn(command,[...launch.args],{windowsHide:true,cwd:launch.cwd,env:launch.env,stdio:["pipe","pipe","inherit"]});}catch(error){launch.onChildSettled?.(claim);throw error;}launch.onChildSpawn?.(claim,spawned.pid);
         live.add(spawned);
-        let ended = false;
+        const ready=new Promise<void>((resolve,reject)=>{spawned.once("spawn",resolve);spawned.once("error",reject);});void ready.catch(()=>{});
+        let ended = false,settled = false,claimSettled=false;
         const reaper: ReturnType<typeof setTimeout>[] = [];
         const port: WarmMcpServerPort = {
+          ready,
           send: (frame) => void spawned.stdin!.write(`${JSON.stringify(frame)}\n`),
           stop: () => {
             if (ended) return;
@@ -678,6 +680,7 @@ export function serveWarmMcpGateway(launch: WarmMcpLaunch): Promise<number> {
           },
         };
         const settle = (): void => {
+          if(settled)return;settled=true;
           ended = true;
           live.delete(spawned);
           for (const timer of reaper) clearTimeout(timer);
@@ -688,6 +691,7 @@ export function serveWarmMcpGateway(launch: WarmMcpLaunch): Promise<number> {
           else gateway.fromServer(frame, port);
         });
         spawned.on("close", (code, signal) => {
+          if(!claimSettled){claimSettled=true;launch.onChildSettled?.(claim);}
           settle();
           const role = gateway.role(port);
           const restarted = gateway.serverExited(code, port, signal);
@@ -697,9 +701,9 @@ export function serveWarmMcpGateway(launch: WarmMcpLaunch): Promise<number> {
         spawned.on("error", (error) => {
           settle();
           const role = gateway.role(port);
-          gateway.serverExited(null, port);
+          const restarted=gateway.serverExited(null, port);
           log(`[semio-os-mcp] ${error.message}`);
-          if (role === "current") stop(1);
+          if (role === "current"&&!restarted) stop(1);
         });
         spawned.stdin!.on("error", error => {
           if (stopping || ended) return;

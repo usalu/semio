@@ -1,10 +1,59 @@
-import {expect,test} from "bun:test";
-import {Database} from "bun:sqlite";
-import {readFileSync} from "node:fs";
+import { expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
+import { readFileSync } from "node:fs";
 import fixture from "./🔣️.json";
 
-test("blueprint references declared actions and preserves document commands",()=>{
- const source=readFileSync(new URL("../🦀️.rs",import.meta.url),"utf8"),editor=readFileSync(new URL("../../🦀️.rs",import.meta.url),"utf8"),refs=source.match(/\.window_kind_action_refs\(LAYOUT_PLAY_WINDOW_BLUEPRINT,\s*vec!\[([\s\S]*?)\]\)/)?.[1];expect(refs).toBeDefined();
- const actions=[...source.matchAll(/\.(?:mutation|action_with\(layout_internal_action)\("([^"]+)"/g)].map(row=>row[1]!);const references=[...refs!.matchAll(/"([^"]+)"\.into\(\)/g)].map(row=>row[1]!);const commands=[...source.matchAll(/\.(?:mutation_command|command\(layout_internal_command)\("([^"]+)"/g)].map(row=>row[1]!);const db=new Database(":memory:");
- try{db.run("create table actions(id text);create table refs(id text);create table commands(id text)");for(const id of actions)db.run("insert into actions values(?)",[id]);for(const id of references)db.run("insert into refs values(?)",[id]);for(const id of commands)db.run("insert into commands values(?)",[id]);expect(db.query("select id from refs where id not in (select id from actions)").all()).toEqual([]);expect(references).toEqual(fixture.actions);for(const id of fixture.commands)expect(db.query("select id from commands where id=?").get(id)).toEqual({id});expect(editor).toContain('"patchDocument" as "'+fixture.handler+'"');}finally{db.close();}
+const source = readFileSync(new URL("../🦀️.rs", import.meta.url), "utf8");
+const ids = (text: string, pattern: RegExp) => Array.from(text.matchAll(pattern), row => row[1]!);
+
+test("shared mutations are app commands and gesture actions belong to their window", () => {
+  const references = (kind: string) => {
+    const group = source.match(new RegExp(String.raw`\.window_kind_action_refs\((?:preview::)?LAYOUT_PLAY_WINDOW_${kind},\s*vec!\[([\s\S]*?)\]\)`))?.[1];
+    expect(group).toBeDefined();
+    return ids(group!, /"([^"]+)"\.into\(\)/g);
+  };
+  const blueprint = references("BLUEPRINT");
+  const preview = references("PREVIEW");
+  const actions = ids(source, /\.(?:mutation|action_with\(layout_internal_action|action_with\(ActionDefinition \{[^\n]*?ActionDefinition::new)\("([^"]+)"/g);
+  const commands = ids(source, /\.(?:mutation_command|command\(layout_internal_command)\("([^"]+)"/g);
+  const db = new Database(":memory:");
+  try {
+    db.run("create table actions(id text); create table commands(id text); create table refs(window text, id text)");
+    for (const id of actions) db.run("insert into actions values(?)", [id]);
+    for (const id of commands) db.run("insert into commands values(?)", [id]);
+    for (const [window, refs] of [[fixture.window, blueprint], [fixture.preview, preview]] as const) {
+      for (const id of refs) db.run("insert into refs values(?,?)", [window, id]);
+      const shared = db.query("select id from refs where window = ? and id in (select value from json_each(?)) order by rowid").all(window, JSON.stringify(fixture.sharedActions));
+      expect(shared).toEqual(fixture.sharedActions.map(id => ({ id })));
+    }
+    expect(blueprint).toEqual([...fixture.actions, ...fixture.sharedActions, ...fixture.inputActions]);
+    expect(preview).toEqual(fixture.sharedActions);
+    expect(db.query("select id from refs where id not in (select id from actions)").all()).toEqual([]);
+    expect(db.query("select id from commands intersect select id from actions").all()).toEqual([]);
+    for (const id of fixture.commands) expect(db.query("select id from commands where id=?").all(id)).toEqual([{ id }]);
+  } finally {
+    db.close();
+  }
+  const menu = readFileSync(new URL("../../📋️ui-values-and-context-menus/🦀️.rs", import.meta.url), "utf8");
+  expect(menu).toContain('.command("' + fixture.contextMenuCommand + '")');
+  const editor = readFileSync(new URL("../../🦀️.rs", import.meta.url), "utf8");
+  expect(editor).toContain('"patchDocument" as "' + fixture.handler + '"');
+});
+
+test("preflight addresses the focused layout canvas or available authoring window", () => {
+  const oracle = new Database(":memory:");
+  try {
+    const target = oracle.query(`
+      select json_extract(value, '$[0]') as id
+      from json_each(?1)
+      where json_extract(value, '$[1]') in (?2, ?3)
+      order by json_extract(value, '$[0]') = ?4 desc, json_extract(value, '$[1]') = ?2 desc, key
+      limit 1`);
+    for (const row of fixture.preflightTargets) {
+      expect(target.get(JSON.stringify(row.windows), fixture.window, fixture.preview, row.focused))
+        .toEqual(row.target === null ? null : { id: row.target });
+    }
+  } finally {
+    oracle.close();
+  }
 });

@@ -1,0 +1,13 @@
+{
+ "version": 1,
+ "id": "B",
+ "bases": {
+  "d/area/f.txt": "1f5ba7663bfe708c3082bd349b8c47c44d15d0b78ca7b7f945efed452c9aa88b",
+  "d/clean/f.txt": "1f5ba7663bfe708c3082bd349b8c47c44d15d0b78ca7b7f945efed452c9aa88b",
+  "d/clean/t.ts": null,
+  "d/clean/data/x.json": null,
+  "d/clean/\ud83d\udc0d\ufe0f/o.py": null,
+  "d/clean/\ud83d\udd23\ufe0f/z.json": null,
+  "d/clean/other/y.txt": null
+ }
+}

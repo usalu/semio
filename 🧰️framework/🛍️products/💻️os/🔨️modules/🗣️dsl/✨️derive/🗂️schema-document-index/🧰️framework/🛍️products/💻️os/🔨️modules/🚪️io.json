@@ -1,0 +1,8 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io",
+  "documents": {
+    "semio:artifact-catalog-binding:v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/🪪️bindings/🏛️catalog/🧬️schema/🔣️.json",
+    "semio:artifact-codec-binding:v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/🪪️bindings/🧬️schema/🔣️.json"
+  }
+}

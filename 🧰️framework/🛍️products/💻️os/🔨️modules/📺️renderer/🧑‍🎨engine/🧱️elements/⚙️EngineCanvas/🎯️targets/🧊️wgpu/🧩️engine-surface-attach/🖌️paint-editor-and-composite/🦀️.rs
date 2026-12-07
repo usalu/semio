@@ -25,7 +25,7 @@ fn engine_canvas_theme_json(theme: &Theme) -> String {
 /** 🖌️ Feeds one `Paint2dScene` into a live [`RasterHost`], field by field, applying only what
  * changed — the wgpu twin of `Paint2dCanvasSurface`'s `syncAll` effect: document, then assets, then
  * utility/brush, then interaction, then the camera (fitted for the navigator view mode, taken from
- * the scene otherwise).
+ * the scene when authored).
  *
  * @see `🧱️elements/🖌️Paint2dHost/🟦️.tsx` — `syncAll` */
 fn sync_raster_engine(host: &mut RasterHost, cache: &mut RasterSyncCache, paint: &semio_ui_declaration::ui::Paint2dScene, theme: &Theme, width: u32, height: u32) -> bool {
@@ -86,7 +86,7 @@ fn sync_raster_engine(host: &mut RasterHost, cache: &mut RasterSyncCache, paint:
         cache.view_mode = Some(paint.view_mode.clone());
         changed = true;
     }
-    let camera_json = if navigator { host.navigator_fit_camera_json(f64::from(width), f64::from(height)) } else { paint.camera_json.clone() };
+    let camera_json = if navigator && paint.camera_json.is_empty() { host.navigator_fit_camera_json(f64::from(width), f64::from(height)) } else { paint.camera_json.clone() };
     if cache.camera_json.as_deref() != Some(camera_json.as_str()) {
         if let Some((x, y, zoom)) = engine_camera_from_json(&camera_json) {
             host.set_camera(x, y, zoom);

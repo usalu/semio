@@ -17,6 +17,39 @@ use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base
 mod helpers;
 use helpers::{address, set_cell_at, remove_cell_at, workbook, formula_cells};
 
+#[test]
+fn viewport_revisions_match_first_physical_cell_addresses() {
+    use semio_s_artifact_stdio_xlsx_base_inferences::standards::v_ecma_376::subsets::base::schema::inferences::cell_address::{
+        xlsx_cell_address, xlsx_visible_cell_revisions, xlsx_worksheet_address,
+    };
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    use std::collections::BTreeMap;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/🧭️cell-address/viewport.json")).unwrap();
+    let workbook = XlsxWorkbook {
+        sheets: vec![XlsxSheet { name: "Sheet1".into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::SharedString(0) }] }],
+        shared_strings: vec!["Viewport".into()],
+    };
+    let mut snapshot = construction::build_minimal_xlsx(workbook);
+    let original = xlsx_worksheet_address(&snapshot, "Sheet1").unwrap();
+    snapshot.xml_part_mut(&original.part_path).unwrap().document = xml_document_from_text(fixture["worksheetXml"].as_str().unwrap()).unwrap();
+    let worksheet = xlsx_worksheet_address(&snapshot, "Sheet1").unwrap();
+    let range = |key: &str| serde_json::from_value::<[usize; 2]>(fixture[key].clone()).unwrap();
+    let [first_row, end_row] = range("rows");
+    let [first_col, end_col] = range("columns");
+    let actual = xlsx_visible_cell_revisions(&snapshot, &worksheet, first_row..end_row, first_col..end_col).unwrap();
+    let expected: BTreeMap<_, _> = fixture["cells"].as_array().unwrap().iter().map(|cell| {
+        let row = serde_json::from_value::<u32>(cell["row"].clone()).unwrap();
+        let column = serde_json::from_value::<u32>(cell["column"].clone()).unwrap();
+        let path = serde_json::from_value::<Vec<usize>>(cell["path"].clone()).unwrap();
+        let address = xlsx_cell_address(&snapshot, "Sheet1", row, column).unwrap();
+        assert_eq!(address.node_path, path);
+        ((row, column), address.revision)
+    }).collect();
+    assert_eq!(actual, expected);
+    assert!(xlsx_visible_cell_revisions(&snapshot, &worksheet, first_row..first_row, first_col..end_col).unwrap().is_empty());
+}
+
 #[semio_framework_async_macros::async_test]
 async fn insert_then_remove_sheet_apply_and_inverse() {
     let base = fixture();

@@ -38,9 +38,19 @@ impl TypedJsonCursor {
     }
 
     /// 🪵 Expands the `ManifestLink` node into its output fragments.
-    pub(super) fn expand_manifest_link(&mut self, index: usize, snapshot: &LayoutSnapshot) -> Result<(), String> {
+    pub(super) fn expand_manifest_link(&mut self, index: usize, snapshot: &LayoutSnapshot, entry: Option<AssetEntry>) -> Result<(), String> {
         let link = snapshot.links.get(index).ok_or("layout-export-json-index")?;
-        let hash = if link.hash.is_empty() { Self::owned_string(format!("sha256:{}", semio_framework_hash::sha256_hex(link.path.as_bytes()))) } else { Self::string(StringSource::LinkHash(index)) };
+        if entry.is_none() && (!link.artifact_ref.is_empty() || link.hash.starts_with("blake3:")) && link.state.as_deref() != Some("missing") {
+            return Err(PACKAGE_ORIGINAL_SOURCE_UNAVAILABLE.into());
+        }
+        let (hash, member) = if let Some(entry) = entry {
+            let name = entry.member_name();
+            let name = std::str::from_utf8(&name).map_err(|_| "layout-export-package-member-name")?;
+            let digest = name.strip_prefix("assets/").ok_or("layout-export-package-member-name")?;
+            (Self::owned_string(format!("sha256:{digest}")), Self::owned_string(name.into()))
+        } else {
+            (Self::optional_string(!link.hash.is_empty(), StringSource::LinkHash(index)), Self::static_node(b"null"))
+        };
         self.push_sequence(vec![
             Self::static_node(b"{\"id\":"),
             Self::string(StringSource::LinkId(index)),
@@ -48,10 +58,12 @@ impl TypedJsonCursor {
             Self::string(StringSource::LinkPath(index)),
             Self::static_node(b",\"hash\":"),
             hash,
+            Self::static_node(b",\"member\":"),
+            member,
             Self::static_node(b",\"state\":"),
             Self::optional_string(link.state.is_some(), StringSource::LinkState(index)),
             Self::static_node(b",\"missing\":"),
-            Self::scalar(&(link.state.as_deref() == Some("missing")))?,
+            Self::scalar(&(entry.is_none() && link.state.as_deref() == Some("missing")))?,
             Self::static_node(b"}"),
         ]);
         Ok(())

@@ -30,6 +30,7 @@
             "estimate",
             "predict",
             "lock",
+            "module",
             "derive",
             "debug"
           ]

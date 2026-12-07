@@ -185,6 +185,46 @@
     "read.missing": {
       "en": "The source snapshot {digest} of this command is gone ({root}): the project graph cannot be read from it.",
       "de": "Die Quelltext-Momentaufnahme {digest} dieses Befehls ist verschwunden ({root}): der Projektgraph kann nicht aus ihr gelesen werden."
+    },
+    "pin.invalid": {
+      "en": "--snapshot takes last or a full digest sha256:<64 hex digits> (got {value}), and only once or with the same value.",
+      "de": "--snapshot nimmt last oder eine vollständige Prüfsumme sha256:<64 Hexziffern> (erhalten: {value}) und nur einmal oder mit demselben Wert."
+    },
+    "pin.needs": {
+      "en": "--snapshot reuses the source snapshot of a task that runs on it (--source=snapshot or a declared executionSource); {task} does not; the command did not start.",
+      "de": "--snapshot verwendet die Quelltext-Momentaufnahme einer Task wieder, die auf ihr läuft (--source=snapshot oder eine deklarierte executionSource); {task} tut das nicht; der Befehl wurde nicht gestartet."
+    },
+    "pin.refused": {
+      "en": "The source snapshot of {task} cannot be reused: {reason}; the command did not start. Run it without --snapshot to capture a new one.",
+      "de": "Die Quelltext-Momentaufnahme von {task} kann nicht wiederverwendet werden: {reason}; der Befehl wurde nicht gestartet. Ohne --snapshot ausführen, um eine neue zu erfassen."
+    },
+    "pin.reason.none": {
+      "en": "no snapshot is recorded for this task and these roots on this checkout",
+      "de": "für diese Task und diese Wurzeln ist in diesem Checkout keine Momentaufnahme festgehalten"
+    },
+    "pin.reason.other": {
+      "en": "the recorded snapshot is {recorded}, not {digest}",
+      "de": "die festgehaltene Momentaufnahme ist {recorded}, nicht {digest}"
+    },
+    "pin.reason.busy": {
+      "en": "its lane {lane} is held by another command",
+      "de": "ihre Lane {lane} wird von einem anderen Befehl gehalten"
+    },
+    "pin.reason.moved": {
+      "en": "its lane {lane} no longer holds {digest} (recaptured, changed or retired)",
+      "de": "ihre Lane {lane} hält {digest} nicht mehr (neu erfasst, verändert oder abgebaut)"
+    },
+    "pin.reused": {
+      "en": "Reusing the source snapshot {digest} of lane {lane} without capturing again: edits to the checkout since its capture do not reach this run.",
+      "de": "Die Quelltext-Momentaufnahme {digest} der Lane {lane} wird ohne neue Erfassung wiederverwendet: Änderungen am Checkout seit ihrer Erfassung erreichen diesen Lauf nicht."
+    },
+    "pin.recapture": {
+      "en": "The recorded source snapshot of {task} cannot be reused ({reason}); capturing a new one.",
+      "de": "Die festgehaltene Quelltext-Momentaufnahme von {task} kann nicht wiederverwendet werden ({reason}); eine neue wird erfasst."
+    },
+    "pin.recorded": {
+      "en": "Source snapshot {digest} is recorded for {task}; a retry reuses it with --snapshot=last or --snapshot={digest}.",
+      "de": "Die Quelltext-Momentaufnahme {digest} ist für {task} festgehalten; ein neuer Versuch verwendet sie mit --snapshot=last oder --snapshot={digest} wieder."
     }
   }
 }

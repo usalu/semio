@@ -71,7 +71,7 @@ describe("🕰️ the framework history body renders through the interpreter", (
     for (const name of ["Undo", "Check In", "Edit"]) (view.getByRole("button", { name }) as HTMLButtonElement).click();
     expect(hosted.map(({ controllerId, action }) => `${controllerId}:${action}`)).toEqual([`${controller}:undo`, `${FRAMEWORK_CHECKIN_CONTROLLER_ID}:submit`]);
     expect(actor).toEqual(["framework.panel.history:historyEditBegin"]);
-    expect([panelActionRoutesThroughHostV1({ controllerId: controller, action: "redo" }), panelActionRoutesThroughHostV1({ controllerId: controller, action: "historyEditRerun" })]).toEqual([false, false]);
+    expect([panelActionRoutesThroughHostV1({ controllerId: controller, action: "redo" }), panelActionRoutesThroughHostV1({ controllerId: controller, action: "historyEditRerun" })]).toEqual([true, false]);
   });
 
   it("marks the rows and chips of peers editing in time travel exactly as the shared peers corpus says, in both languages", () => {

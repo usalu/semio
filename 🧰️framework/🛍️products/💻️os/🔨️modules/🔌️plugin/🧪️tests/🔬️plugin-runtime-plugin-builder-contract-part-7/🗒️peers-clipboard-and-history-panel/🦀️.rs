@@ -46,16 +46,15 @@
     }
 
     #[semio_framework_async_macros::async_test]
-    async fn copy_cut_paste_are_registered_as_clipboard_kind_actions() {
+    async fn copy_cut_paste_are_registered_as_app_clipboard_commands() {
         let definition = synthetic_play_app().await.definition;
         for id in ["copy", "cut", "paste"] {
-            let action = definition
-                .actions
+            let command = definition
+                .commands
                 .iter()
-                .chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter()))
-                .find(|a| a.id == id)
+                .find(|command| command.id == id)
                 .unwrap_or_else(|| panic!("{id} must be auto-injected into every app's manifest"));
-            assert_eq!(action.kind, ActionKind::Clipboard);
+            assert_eq!(command.kind, ActionKind::Clipboard);
         }
     }
 

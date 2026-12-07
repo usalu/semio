@@ -174,3 +174,6 @@ async fn fresh_json_envelope_applies_a_native_history_operation() {
     }
     panic!("fresh Layout envelope did not reach terminal publication");
 }
+
+#[path = "🖼️painted-archive.rs"]
+mod painted_archive;

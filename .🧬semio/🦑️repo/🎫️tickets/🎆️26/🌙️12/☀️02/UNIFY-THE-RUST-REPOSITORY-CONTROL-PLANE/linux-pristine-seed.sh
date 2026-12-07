@@ -31,7 +31,7 @@ else
   printf '%s  %s\n' "$resume" "$stage/repo" | sha256sum --check --status
   if test -L "$public"; then
     test "$(readlink "$public")" = "$stage/repo"
-    if test -n "$frozen"; then
+    if test -n "$frozen" || test -f /cold-release; then
       node --input-type=module -e 'const {prepareBootstrapWorkspaceV1}=await import("./🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📥️install/🔗️workspace.mjs"); prepareBootstrapWorkspaceV1(process.cwd(),()=>{});'
     fi
   else
@@ -42,6 +42,15 @@ fi
 "$stage/repo" --semio-seed-probe
 sha256sum "$stage/repo"
 echo SEMIO_LINUX_PRISTINE_SEED_PASS
+if test "$1" = install && test -f /cold-release; then
+  export SEMIO_REPO_PROFILE=1
+  if test -n "$compiler_memory"; then
+    repo capacity run --memory="$compiler_memory" --cpu=1 -- repo --lang=en run repo-mcp:build:release --parallel=1
+  else
+    repo --lang=en run repo-mcp:build:release --parallel=1
+  fi
+  exit 0
+fi
 if test "$1" = install; then
   export SEMIO_SOURCE_SNAPSHOT_MODE=digest SEMIO_REPO_PROFILE=1
   if test -L "$public"; then

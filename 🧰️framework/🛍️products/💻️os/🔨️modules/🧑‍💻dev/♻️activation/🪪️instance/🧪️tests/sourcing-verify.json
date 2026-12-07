@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"mutation":"none","accepted":true},{"mutation":"missing-row","accepted":false},{"mutation":"extra-row","accepted":false},{"mutation":"source-byte","accepted":false},{"mutation":"instance-byte","accepted":false},{"mutation":"extension-byte","accepted":false},{"mutation":"shared-byte","accepted":false}]}

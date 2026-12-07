@@ -1,6 +1,6 @@
 import{rustCompilerExecutionEnvironmentV1}from"../../🕸️units/📦️package/🌱️environment/🟦️.ts";
 import {rustCompileEnvironmentReferencesV1} from "../../🕸️units/📦️package/🌱️environment/📖️references/🟦️.ts";
-import {dirname,relative,isAbsolute,resolve,sep} from "node:path";
+import {dirname,relative,isAbsolute,join,resolve,sep} from "node:path";
 import {captureOwnedCommandV1} from "../../../../🎛️owned-execution/🟦️.ts";
 import {checkResourceLeaseControl,requireMaterializedPathV1,type ResourceLeaseControl} from "../../../../🔒️leases/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
@@ -68,7 +68,8 @@ async function admitOnceV1(graph:CargoCompilationGraphV1,workspaceRoot:string,po
  checkResourceLeaseControl(control);const inputs=await readRustSourceClosureV1([unit.entry],root,cfg,async path=>{checkResourceLeaseControl(control);probed.push(path);if(unitReads===0)await publish("read");const previous=seen.get(path);const bytes=await port.read(path,control,{version:1,root,expectedBytes:null,maximumBytes:limits.maxSourceBytes-used+(previous??0),remainingFiles:previous===undefined?limits.maxSourceFiles-seen.size:1}).catch(error=>{const refusal=sourceBoundaryRefusalV1(error,unit.packageName,seen.size-(previous===undefined?0:1),used-(previous??0),limits);if(refusal!==error)exceeded=refusal as Error;throw refusal;});checkResourceLeaseControl(control);if(previous!==undefined&&(bytes===null||bytes.byteLength!==previous))throw concurrentEditV1(bytes===null?"vanished":"bytes",path,"Cargo Source changed between two reads of one closure","snapshot");readOperations++;unitReads++;noteScriptProcessActivityV1();if(bytes!==null){if(previous===undefined)files++;readBytes+=bytes.byteLength;used+=bytes.byteLength-(previous??0);seen.set(path,bytes.byteLength);sourceBytes.set(path,bytes);if(seen.size>limits.maxSourceFiles||used>limits.maxSourceBytes)throw exceeded=refuseProcessV1("breach","source.boundary-exceeded",{crate:unit.packageName,files:seen.size,maxFiles:limits.maxSourceFiles,bytes:used,maxBytes:limits.maxSourceBytes});}if(unitReads%schema.definitions.readCheckpoint.const===0)await publish("read");return bytes;},{manifestDirectory:dirname(unit.manifest),generated:()=>undefined,compilerGenerated:generator?(path,rustSource)=>generated.set(path,rustSource||generated.get(path)===true):undefined},analysis).catch(error=>{if(control.signal.aborted&&error===control.signal.reason)throw error;throw error===exceeded||isRepoErrorV1(error)||isConcurrentEditV1(error)?error:refuseProcessV1("refused","source.crate-refused",{crate:unit.packageName,reason:error instanceof Error?error.message:String(error)},{cause:error});});if(unit.support.kind==="supported"&&unit.compilerEnvironment!==null){const environment={...unit.compilerEnvironment};for(const input of inputs.filter(input=>input.kind==="source")){const bytes=sourceBytes.get(resolve(root,input.path));if(!bytes)throw refuseProcessV1("missing","source.environment-source-missing",{file:input.path});Object.assign(environment,rustCompileEnvironmentReferencesV1({version:1,source:new TextDecoder().decode(bytes),cfg,environment}));}unit.compilerEnvironment=environment;}unit.sourceInputs=inputs.map(input=>({path:resolve(root,input.path),digest:input.digest,bytes:input.bytes}));unit.compilerCfg=[...cfg];const lines=inputs.reduce((sum,input)=>sum+input.activeLines,0),authored={files:inputs.length,bytes:inputs.reduce((sum,input)=>sum+input.bytes,0),lines};const accountedFiles=authored.files+generated.size;
  const excess=cargoSourceBoundaryExcessV1(limits,{...authored,files:accountedFiles});
  if(excess.includes("files")||excess.includes("bytes"))throw refuseProcessV1("breach","source.boundary-exceeded",{crate:unit.packageName,files:accountedFiles,maxFiles:limits.maxSourceFiles,bytes:authored.bytes,maxBytes:limits.maxSourceBytes});
- if(excess.includes("lines"))throw Error("Rust crate Source boundary exceeded before compiler: "+unit.packageName+" (active lines "+lines+"/"+limits.maxActiveLines+")");if(generated.size)deferred!.set(unit.id,{files:generated,limits,authored});
+ if(excess.includes("lines"))throw refuseProcessV1("breach","source.active-lines-exceeded",{crate:unit.packageName,lines,maxLines:limits.maxActiveLines});
+ if(generated.size)deferred!.set(unit.id,{files:generated,limits,authored});
  if(!generator){closures.set(key,{inputs:unit.sourceInputs.map(input=>({...input})),environment:unit.compilerEnvironment,probed,files:seen.size,bytes:used,lines});memo?.remember(unit,policy,{inputs:unit.sourceInputs,cfg,environment:unit.compilerEnvironment,probed,startedMs});}await publish("complete");
  }
  await port.recheck(control,"complete");
@@ -77,6 +78,12 @@ async function admitOnceV1(graph:CargoCompilationGraphV1,workspaceRoot:string,po
 export type AdmittedCargoSourceRosterV1=Readonly<{startedMs:number;inputs:Iterable<CargoAdmittedSourceV1>}>;
 /** 📍️ The admitted source roster with the workspace root Cargo reported for that selection. */
 export type AdmittedCargoSelectionV1=AdmittedCargoSourceRosterV1&Readonly<{cargoWorkspace:string}>;
+const admittedSelectionsV1=new WeakMap<object,Readonly<{cwd:string;manifest:string;control:ResourceLeaseControl}>>();
+/** 🪪️ Requires the exact live Cargo selection and its original writer control. */
+export function requireAdmittedCargoSelectionV1(selection:AdmittedCargoSelectionV1,cwd:string,manifest:string,control:ResourceLeaseControl):string{const issued=admittedSelectionsV1.get(selection);if(!issued||issued.control!==control||issued.cwd!==resolve(cwd)||issued.manifest!==resolve(manifest))throw Error("Actual admitted Cargo selection and writer control required");checkResourceLeaseControl(control);return selection.cargoWorkspace;}
+/** 🔒️ Resolves the selected Cargo workspace lock without searching ancestor workspaces. */
+export function cargoSelectedWorkspaceLockV1(workspace:string):string{if(!isAbsolute(workspace)||resolve(workspace)!==workspace)throw Error("Absolute selected Cargo workspace required");return join(workspace,"Cargo.lock");}
+
 
 /** 🎯️ Plans one exact Cargo selection without compiling and admits its Source keyed by the repository root, so every crate a path dependency reaches is
  * admitted whatever directory the selection runs in. Compiler owners outside a build driver (wasm-bindgen engines, the trunk renderer) enter here. */
@@ -104,5 +111,5 @@ export async function admitCargoSelectionV1(selection:Readonly<{workspaceRoot:st
   }
  }
  const inputs=Object.freeze({*[Symbol.iterator](){for(const unit of graph.units)if(unit.provenance.kind==="workspace")for(const {path,digest} of unit.sourceInputs)yield Object.freeze({path,digest});}});
- return Object.freeze({startedMs,cargoWorkspace:graph.workspaceRoot,graph,inputs});
+ const position=selection.args.indexOf("--manifest-path"),manifest=position<0?selection.args.find(arg=>arg.startsWith("--manifest-path="))?.slice(16)??"Cargo.toml":selection.args[position+1];if(!manifest)throw Error("Actual Cargo selection manifest required");const admitted=Object.freeze({startedMs,cargoWorkspace:graph.workspaceRoot,graph,inputs});admittedSelectionsV1.set(admitted,Object.freeze({cwd:resolve(selection.cwd),manifest:resolve(selection.cwd,manifest),control}));return admitted;
 }

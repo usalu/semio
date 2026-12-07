@@ -45,6 +45,8 @@ pub const RASTER_RETAINED_TOOL_IDS: &[&str] = &[
     "setFilterKind",
     "setFilterAmount",
     "setImageGrid",
+    "setSelectionMerge",
+    "recenterComposite",
     "importPng",
 ];
 
@@ -109,9 +111,11 @@ pub(super) const RASTER_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract
     ArtifactToolPublicationContract { tool_id: "setFilterKind", lanes: &[ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "setFilterAmount", lanes: &[ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "setImageGrid", lanes: &[ArtifactToolPublicationLane::Config] },
-    ArtifactToolPublicationContract { tool_id: "setCompositeViewport", lanes: &[ArtifactToolPublicationLane::Config] },
-    ArtifactToolPublicationContract { tool_id: "setCamera", lanes: &[ArtifactToolPublicationLane::Config] },
-    ArtifactToolPublicationContract { tool_id: "setCameraZoom", lanes: &[ArtifactToolPublicationLane::Config] },
+    ArtifactToolPublicationContract { tool_id: "setSelectionMerge", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "recenterComposite", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "setCompositeViewport", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "setCamera", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+    ArtifactToolPublicationContract { tool_id: "setCameraZoom", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
     ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "importPng", lanes: &[ArtifactToolPublicationLane::HostOnly] },
 ];
@@ -146,10 +150,60 @@ pub(super) fn raster_retained_reduce(
     history: &semio_plugin::HistoryView,
     _interaction: &protocol::InteractionState,
     _hover: &semio_plugin::app::InteractionHoverState,
-    _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<RasterPlayApp>>>,
+    context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<RasterPlayApp>>>,
     operation: &AppOperationContext,
 ) -> Result<Emit<RasterMutation, RasterConfigMutation, NoDraftMutation>, Fault> {
-    command.dispatch(&ArtifactView::with_operation(snapshot, history, operation.clone()), &ConfigView { snapshot: config, window: None })
+    use crate::modes::edit::windows::composite::{self, config::{self as window_config, RasterCompositeWindowConfigSet}};
+
+    if let RasterCommand::RecenterComposite(payload) = command {
+        let patch = semio_s_artifact_raster_raster_editor_commands::commands::recenter_composite::recenter_patch(payload.x, payload.y)?;
+        let context = context.ok_or_else(|| Fault::from("raster-composite-window-required"))?;
+        let view = context.view_state.as_deref().ok_or_else(|| Fault::from("raster-composite-window-required"))?;
+        context.window_config.as_ref().filter(|window| {
+            window.window_id() == payload.target_window_id.as_str()
+                && window.window_kind_id() == composite::RASTER_PLAY_WINDOW_COMPOSITE
+        }).ok_or_else(|| Fault::from("raster-composite-window-stale"))?;
+        let target_view = view.scope_window_instance(&payload.target_window_id).ok_or_else(|| Fault::from("raster-composite-window-stale"))?;
+        let mut emit = Emit::default();
+        emit.window_config_mutations.push(window_config::addressed(&target_view, patch)?);
+        return Ok(emit);
+    }
+
+    let patch = match command {
+        RasterCommand::SetSelectionMerge(payload) => {
+            if !semio_s_artifact_raster_raster_editor_commands::commands::set_selection_merge::valid(&payload.value) {
+                return Err(Fault::from("raster.selection-merge-invalid"));
+            }
+            RasterCompositeWindowConfigSet { selection_merge: Some(payload.value.clone()), ..Default::default() }
+        }
+        RasterCommand::SetCamera(payload) => RasterCompositeWindowConfigSet {
+            x: Some(payload.camera.x), y: Some(payload.camera.y), zoom: Some(payload.camera.zoom),
+            camera_initialized: Some(true), ..Default::default()
+        },
+        RasterCommand::SetCameraZoom(payload) => RasterCompositeWindowConfigSet {
+            zoom: Some(payload.zoom), camera_initialized: Some(true), ..Default::default()
+        },
+        RasterCommand::SetCompositeViewport(payload) => {
+            if !payload.width.is_finite() || !payload.height.is_finite() || payload.width < 0.0 || payload.height < 0.0 {
+                return Err(Fault::from("raster-viewport-invalid"));
+            }
+            RasterCompositeWindowConfigSet {
+                viewport_width: Some(payload.width), viewport_height: Some(payload.height), ..Default::default()
+            }
+        }
+        _ => return command.dispatch(&ArtifactView::with_operation(snapshot, history, operation.clone()), &ConfigView { snapshot: config, window: None }),
+    };
+    if !patch.camera_is_valid() {
+        return Err(Fault::from("raster-camera-invalid"));
+    }
+    let view = context.and_then(|context| context.view_state.as_deref()).ok_or_else(|| Fault::from("raster-window-required"))?;
+    let mutation = match command {
+        RasterCommand::SetSelectionMerge(_) | RasterCommand::SetCompositeViewport(_) => window_config::addressed(view, patch)?,
+        _ => window_config::addressed_for_window(view, patch)?,
+    };
+    let mut emit = Emit::default();
+    emit.window_config_mutations.push(mutation);
+    Ok(emit)
 }
 
 /// 🏭️ The app-owned retained command job factory — `factory_type:` in the proof block below binds this

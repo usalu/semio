@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/os/plugin/describe/component-receipt/host-guest-contract.json",
+  "title": "Semio OS Host-Guest Contract",
+  "description": "The repository sources both a host (browser dev server or native renderer) and a component guest compile: a guest recorded against other contract sources than the host runs cannot be served, whatever the stale-component policy says.",
+  "$ref": "#/$defs/HostGuestContractV1",
+  "$defs": {
+    "HostGuestContractV1": {
+      "const": {
+        "contractRoots": [
+          "🧰️framework/🔨️modules/🎭️actor/",
+          "🧰️framework/🔨️modules/🧵️job/",
+          "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/"
+        ],
+        "contractPathPattern": "(^|/)(Cargo\\.toml|[^/]*\\.rs)$",
+        "maximumSubjects": 5,
+        "languages": [
+          "en",
+          "de"
+        ],
+        "messages": {
+          "incompatible": {
+            "en": "incompatible with the current host contract: {contractChangedCount} host-guest contract file(s) changed since the build, first {path}",
+            "de": "inkompatibel mit dem aktuellen Host-Vertrag: {contractChangedCount} Host-Gast-Vertragsdatei(en) seit dem Build geändert, zuerst {path}"
+          }
+        }
+      }
+    },
+    "HostGuestContractPathsV1": {
+      "description": "Sorted repository-relative paths of changed contract sources, at most maximumSubjects.",
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256
+      }
+    },
+    "HostGuestContractIdentityV1": {
+      "description": "The one identity of the host-guest contract sources: SHA-256 of the JSON array of [path, sha256(bytes)] rows of every regular file below a contract root whose repository-relative POSIX path matches contractPathPattern, rows ordered by their NUL-joined UTF-8 bytes. A host build and a guest build record it beside their artifact; two artifacts are a compatible pair exactly when both records carry the same digest.",
+      "const": {
+        "schema": "semio.host-guest-contract-identity/v1",
+        "recordFile": "semio-host-guest-contract.json",
+        "maximumRecordBytes": 256
+      }
+    },
+    "HostGuestContractIdentityRecordV1": {
+      "description": "The record published beside a host or guest artifact: exactly these two members in this order, one line, one trailing newline.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "digest"
+      ],
+      "properties": {
+        "schema": {
+          "const": "semio.host-guest-contract-identity/v1"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$(?![\\s\\S])"
+        }
+      }
+    }
+  }
+}

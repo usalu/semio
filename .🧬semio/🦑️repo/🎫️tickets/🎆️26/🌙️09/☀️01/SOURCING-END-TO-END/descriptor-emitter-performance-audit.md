@@ -1,0 +1,23 @@
+# Descriptor Emitter Performance Audit
+
+## Observed delay
+
+`🗑️generated/sourcing-component-cut.log`: line 601 reports six changed emitter sources, first actor retained-turn receipt. Line 712 starts a 524-unit source-admission pass. The local `artifact-rust` build for `semio-plugin-describe` is still running at 6,271 seconds (line 8151; 104.5 minutes); this is a lower bound, not a completed duration. UI viewport appears as a compiler artifact at line 8092. Source admission is not identical to compiled crate count. No new build was started for this audit.
+
+## Verified production manifest edges
+
+- `semio-plugin-describe` → `semio-plugin-interpreter-runtime` → `semio-os-kernel` → `semio-ui-viewport`.
+- `semio-plugin-describe` → `semio-plugin-guest-contract` → `semio-ui-contract` → `semio-ui-styling`.
+- `semio-plugin-describe` → `semio-framework-actor` → `semio-framework-actor-retained-turn`.
+
+A static traversal of local manifests following nonoptional `[dependencies]` from the emitter finds 356 local package names. This is only an indicative lower bound: it does not resolve workspace feature unification, target-specific edges, or build dependencies and cannot be equated to the 524 admission units. Runtime's Cargo manifest unconditionally depends on both framework and OS kernel; its owned-runtime implements describe alongside actor turns, identity authority, codecs and startup. Describe directly constructs retained-turn budget types, so the actor edge is currently real. Contract-level UI styling is also a real edge; do not claim all UI can simply be removed.
+
+## Candidate
+
+Extract a shared, production owned-interpreter descriptor execution core: real component compilation, pure imported host, `describe_with_codec_origin_observed`, origin and codec validation, budget/deadline/progress and the typed faults needed by those operations. Have the full runtime compose this core with actor execution, startup, OS identity and other host facilities; have the emitter depend on the core. Split any truly shared identity/contract types into narrowly owned domain packages only when their use is demonstrated. Trace the resulting resolved feature/target graph before claiming viewport or styling is gone; contract styling may remain legitimate. Do not fork interpreter behavior or replace execution with synthetic metadata. Emitter also validates `first_owned_codec`, typed `PackageDescriptor`, identity/action constraints, canonical descriptor pair, and can prepare an actor; separate the latter command only if its normal behavior is preserved. Keep typed ComponentReceiptV1 schema, profile maximum, minimum eight-byte component, binding hashes and canonical validation intact. Preserve the existing 32-billion fuel budget and 1,800,000 ms deadline, not lowered estimates.
+
+Test with the existing real wasm component and independent Wasmtime differential oracle: compare owned describe output, canonical descriptors, codec ownership and prepared actor/receipt behavior, including malformed and bound-exceeded cases. Measure fresh and warm emitter rebuilds plus admission unit counts from the repo build interface, including changes to unrelated OS/UI and relevant interpreter/contract sources. Verify actual threshold and receipt path end-to-end before any performance claim. As a complementary cache optimization, derive the emitter artifact authority from the complete resolved target-specific production source, generated inputs, enabled features, toolchain and build configuration; bind executable digest atomically to that provenance and reject mismatches. Merely ignoring changed sources or weakening the staleness check is unsafe. The static graph here is evidence for an extraction, not proof of the final minimal closure or achieved speedup.
+
+## Corrected Sourcing launch observation
+
+The actual corrected retained launch of cut `2f8dff7f06e7` reported seven stale descriptor-emitter source files. It named framework trace thread teardown as the first and began a managed rebuild. The previous CF emitter was independently fresh against its own source. Normal prototype already supports eligible cross-cut reuse by holding the existing emitter, comparing its recorded source/manifest/configuration and selected lock closure to the requested root, then rechecking charged custody before pinning the executable and receipts. The observed rebuild was a source-input verdict. Separating a descriptor-only owned interpreter from unrelated runtime facilities would remove a rebuild trigger only if the resulting actual graph proves the dependency absent and real descriptor and runtime behavior are independently unchanged.

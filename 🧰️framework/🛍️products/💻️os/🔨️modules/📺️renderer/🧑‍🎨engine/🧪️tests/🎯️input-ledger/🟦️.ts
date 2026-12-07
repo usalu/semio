@@ -17,7 +17,12 @@
  * Refusal surfacing (design §G) rides along: every refusal reason has a retryability, a plain console
  * line, a notify decision (guest/tick never toast) and bilingual notice text, throttled per reason. */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import controlScope from "../🧫️fixtures/🪟️control-scope/🔣️.json";
+import { applySetActiveToolEffect, applySetActiveUtilityEffect } from "../../🧱️elements/🏛️ShellHost/⚡️host-effects/🎛️view-state-effects/🟦️.ts";
+type UtilityEffectInput = Parameters<typeof applySetActiveUtilityEffect>[0];
+type ToolEffectInput = Parameters<typeof applySetActiveToolEffect>[0];
+
 import {
   causalOrderKeyV1,
   compareCausalV1,
@@ -676,4 +681,28 @@ describe("key commands share the gesture lane's order", () => {
     await runAfterGestureLanesV1(async () => { order.push("key"); });
     expect(order).toEqual(["key"]);
   });
+});
+
+it("keeps app tools and exact-window utilities independent", () => {
+  const { windowId, otherWindowId, activeToolId, nextToolId, utilityId, otherUtilityId } = controlScope;
+  const utilities = new Map([[otherWindowId, otherUtilityId]]);
+  const writeUtilityRegister = vi.fn<UtilityEffectInput["writeUtilityRegister"]>();
+  writeUtilityRegister.mockImplementation((id, utility) => {
+    if (utility) utilities.set(id, utility);
+    return createVersionedRegisterV1(utility).write(utility, null);
+  });
+  const writeToolRegister = vi.fn<ToolEffectInput["writeToolRegister"]>();
+  const view: UtilityEffectInput["nextViewState"] = { locale: "en", terminology: "native", activeToolId };
+  const afterUtility = applySetActiveUtilityEffect({
+    writeUtilityRegister, activeWindowIdRef: { current: windowId },
+    effect: { setActiveUtility: { windowId, utilityId } }, nextViewState: view,
+  });
+  const afterTool = applySetActiveToolEffect({
+    writeToolRegister, effect: { setActiveTool: { toolId: nextToolId } }, nextViewState: afterUtility,
+  });
+  expect(afterUtility).toEqual({ ...view, activeUtilityId: utilityId });
+  expect(afterTool).toEqual({ ...afterUtility, activeToolId: nextToolId });
+  expect(writeUtilityRegister.mock.calls).toEqual([[windowId, utilityId, null]]);
+  expect(writeToolRegister.mock.calls).toEqual([[nextToolId, null]]);
+  expect(Object.fromEntries(utilities)).toEqual({ [windowId]: utilityId, [otherWindowId]: otherUtilityId });
 });

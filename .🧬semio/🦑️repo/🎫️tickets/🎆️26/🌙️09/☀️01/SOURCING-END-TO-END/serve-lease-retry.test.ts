@@ -39,3 +39,24 @@ test("preserved checker wiring retries the exact lease filter without running th
  expect(reads).toBe(3);
  expect(()=>new Bun.Transpiler({loader:"ts",target:"bun"}).transformSync(code)).not.toThrow();
 });
+
+test("source cut is validated and shared by discovery and layout",async()=>{
+ const generated=join(import.meta.dir,"🗑️generated"),helper=join(import.meta.dir,"serve-lease-retry.ts"),source=readFileSync(join(generated,"check-sourcing-dev-browser.ts"),"utf8"),digest="ab".repeat(32);
+ const code=prepareServeLeaseCheckerV1(source,generated,helper,digest);
+ expect(code).toContain(`const sourceCut = {version: 1, sourceDigest: ${JSON.stringify(digest)}};`);
+ expect(code).toContain('listServeInstancesV1(root, "prototype", undefined, sourceCut)');
+ expect(code).toContain('serveInstanceLayoutV1(root, lease.owner, "sourcing", "prototype", sourceCut)');
+ const begin=code.indexOf("const sourceCut ="),end=code.indexOf("const receipt =",begin);
+ const wiring=code.slice(begin,end).replace(/^const \{waitForOneServeLeaseV1\} = await import\([^\n]+\);\n/m,"");
+ let discoveryCut:unknown,layoutCut:unknown;
+ const run=new Function("waitForOneServeLeaseV1","listServeInstancesV1","serveInstanceLayoutV1","root","url",`return (async()=>{${wiring};return layout;})()`);
+ await run(async(read:()=>unknown)=>read(),(_root:unknown,_profile:unknown,_filter:unknown,cut:unknown)=>{discoveryCut=cut;return [{variant:"sourcing",origin:"http://localhost",state:"serving",owner:"owner"}];},(_root:unknown,_owner:unknown,_variant:unknown,_profile:unknown,cut:unknown)=>{layoutCut=cut;return {};},"/workspace",{origin:"http://localhost"});
+ expect(discoveryCut).toEqual({version:1,sourceDigest:digest});
+ expect(layoutCut).toBe(discoveryCut);
+ expect(()=>new Bun.Transpiler({loader:"ts",target:"bun"}).transformSync(code)).not.toThrow();
+ for(const invalid of ["", "A".repeat(64), "a".repeat(63), "a".repeat(65), "g".repeat(64)])expect(()=>prepareServeLeaseCheckerV1(source,generated,helper,invalid)).toThrow("Invalid source cut digest");
+ const unscoped=prepareServeLeaseCheckerV1(source,generated,helper);
+ expect(unscoped).toContain('listServeInstancesV1(root, "prototype")');
+ expect(unscoped).toContain('serveInstanceLayoutV1(root, lease.owner, "sourcing", "prototype")');
+ expect(unscoped).not.toContain('const sourceCut =');
+});

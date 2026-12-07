@@ -1,0 +1,27 @@
+# Raster Workflow Audit
+
+Source root: `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor`. Manifest is `🔌️app-assembly/🦀️.rs`; mode and windows are under `🎭️modes/✏️edit`.
+
+## Current and intended scope
+
+- App-wide commands: import/export PNG; add, delete, duplicate, move, patch and show/hide layers; flatten and merge down; apply filter, transform image, fill selection, mask from selection; choose example. Shell import/export and palette commands are declared in the manifest, while many layer and editing commands are intentionally internal.
+- Current app-level utilities: marquee, ellipse and lasso selection; brush, eraser and bucket. They are all declared with `.utility` in app assembly (lines 264–269), although the helper explicitly describes them as composite-window utilities. Host utility IDs are semantically significant.
+- Composite window: paintable Paint2d surface, brush/eraser/bucket options, with paint-target and mask-value controls appended to each group. Its definition currently has empty utilities and actions. Painting, erasing, fill and pixel-selection pointer interactions are naturally composite-window utilities/actions. Brush size, opacity, color, hardness, fill tolerance, target and mask value are composite options. Camera, zoom and composite viewport are view state; preserve their session semantics when locating controls. Filter type/amount and grid controls are view/config state rather than new document commands.
+- Navigator: separate Paint2d overview, currently has empty utilities, actions and measures. It renders the same scene under a distinct surface ID. Keep its camera/navigation behavior independently addressable; do not silently duplicate composite painting controls.
+- Panels: document/layers, catalogue, masks, inspection; layer management, filter, selection and masks have their own panel entry points. App-wide command availability should survive moving gesture controls to windows.
+- App examples: demo and emblem study; switching replaces the image. Undo/redo use mod+z and mod+shift+z.
+
+## Existing tests and practical verification
+
+- Window and mode definition/render unit tests: `🎭️modes/✏️edit/🧪️tests/🔬️unit/🦀️.rs`, and each window's `🧪️tests/🔬️unit/🦀️.rs`. Composite transient tests cover gesture state.
+- Editor integration laws: `🧪️tests/🔬️unit` includes mounted boot, envelope/scene, wire/action bridge, and layer/camera; companion mounted, scene, wire and layer tests; stroke-stream and fill-tool transaction tests. Command-specific tests cover paint stroke, fill, selection, mask, filters, transform, imports, layer moves, duplication, merge and flatten; several also provide TypeScript fixtures/oracles.
+- Config, selection, presence, masks/inspection panels and example tests exist in their respective taxonomy subtrees. `✏️s/🧪️tests/🏘️plugin-composition/🎯️raster-pixel-selection` and `🖨️raster-decoded-image` provide additional composition coverage.
+- For a cheap first pass use `repo typecheck <changed TypeScript files>`, `repo test-file <specific test files>` where supported, and targeted Rust package tests via the repository test/build interface. Check `repo test-file --dry-run` first for the route. Whole WGPU or React builds are costly; start existing development previews only through their repo project targets, then check composite and navigator independently on both renderers, including utility activation/options, selection, brush/eraser/bucket, camera, layer commands and undo/redo. No renderer build or interactive browser test was run in this audit.
+
+## React-specific split and cross-renderer concern
+
+The React host is `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx`; it mounts `✍️editing/🟦️.tsx` only for composite. That overlay owns an embedded localized Painting panel and independent local tool state: layers, hand, brush, eraser, rectangle, ellipse, lasso, wand, bucket and eyedropper. Scene active utility synchronizes only brush and eraser; all other IDs reset the local tool to layers. Thus bucket and selection can disagree with declared shell utilities, and overlay-only tools do not populate declarative window chrome. Host-level selection separately recognizes marquee, lasso and wand, but not ellipse.
+
+Overlay controls also own layer selection; pixel/mask target and mask value; foreground, brush size, opacity, hardness, tolerance; selection merge (replace/add/subtract/intersect), select all/none/invert, mask from selection and mask fill; filter kind and amount, apply, flips, rotations, resize dimensions and bilinear sampling, crop rectangle or selection and clear. The overlay contains status, progress/cancel and keyboard help, and dispatches semantic actions to the shared app. Gesture/keyboard handling includes pan, zoom, keyboard cursor/stamp, streamed strokes and cancellation; preserve these independently of moving controls.
+
+Declarative composite `window_measures` currently describes brush/eraser/bucket settings plus target and mask, while the React overlay repeats these alongside many more controls. WGPU consumes scene/host and framework chrome, so overlay-only controls do not establish renderer parity. Existing React evidence: `Paint2dHost/✍️editing/🧪️tests/🖱️selection-focus/🟦️.tsx`, `Paint2dHost/🧪️tests/🧭️navigator-camera/🟦️.tsx`, renderer `🧪️tests/🎞️timeline-paint-vfs-hosts/🟦️.ts` and `🧪️tests/📚️storybook-hosts-wasm/🟦️.ts`. The Paint2dHost editing subtree also has a dedicated repo script source gate.

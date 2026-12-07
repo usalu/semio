@@ -1,0 +1,9 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/📓️print/🔨️modules/🖨️tectonic-template-compilation",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/print/tectonic-template-compilation/bundle/schema.json": "🧰️framework/🛍️products/📓️print/🔨️modules/🖨️tectonic-template-compilation/📚️bundle/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/print/tectonic-template-compilation/catalog/schema.json": "🧰️framework/🛍️products/📓️print/🔨️modules/🖨️tectonic-template-compilation/📇️catalog/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/print/tectonic-template-compilation/toolchain/schema.json": "🧰️framework/🛍️products/📓️print/🔨️modules/🖨️tectonic-template-compilation/🔧️toolchain/🧬️schema/🔣️.json"
+  }
+}

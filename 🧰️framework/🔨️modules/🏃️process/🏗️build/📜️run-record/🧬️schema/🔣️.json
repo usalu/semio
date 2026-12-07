@@ -7,6 +7,7 @@
       "const": {
         "version": 1,
         "directory": [".cache", "f", "runs"],
+        "sealedCheckout": {"directory": "c", "idCharacters": 12, "markers": [".snapshot.json", ".snapshot.rows"]},
         "recordFile": "run.json",
         "outputFile": "output.log",
         "ticketDirectory": "🗑️generated",
@@ -82,12 +83,26 @@
     "Fixture": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "ids", "selections", "outcomes"],
+      "required": ["version", "ids", "selections", "outcomes", "routing"],
       "properties": {
         "version": { "const": 1 },
         "ids": { "type": "array", "items": { "$ref": "#/definitions/IdCase" } },
         "selections": { "type": "array", "items": { "$ref": "#/definitions/SelectCase" } },
-        "outcomes": { "type": "array", "items": { "$ref": "#/definitions/OutcomeCase" } }
+        "outcomes": { "type": "array", "items": { "$ref": "#/definitions/OutcomeCase" } },
+        "routing": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["root", "state", "markers", "expected"],
+            "properties": {
+              "root": {"type": "string"},
+              "state": {"type": ["string", "null"]},
+              "markers": {"type": "boolean"},
+              "expected": {"type": "string"}
+            }
+          }
+        }
       }
     }
   }

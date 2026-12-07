@@ -1,0 +1,20 @@
+import { chromium } from "playwright";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { APPS } from "./apps.mjs";
+import { Ctx } from "./lib.mjs";
+const out = process.argv[2]; mkdirSync(`${out}/shots`, { recursive: true });
+const browser = await chromium.launch({ headless: true });
+const a = APPS["2d"]; const x = new Ctx(a, browser, { out, shots: `${out}/shots` }); await x.init();
+if (process.env.PERM === "1") await x.context.grantPermissions(["clipboard-read", "clipboard-write"]);
+await x.boot(300000); await x.solved(300000);
+const T0 = Date.now(); const note = s => console.log(`${((Date.now() - T0) / 1000).toFixed(1)}s ${s}`);
+const dump = m => note(x.logs.slice(m).filter(l => !/\[DEBUG\]|GL Driver/.test(l.text)).map(l => l.type + " " + l.text.slice(0, 300)).join("\n"));
+await x.selectRow(a.rows.element, { group: "Elements" }); const e0 = await x.groupCount("Elements"); note(`elements ${e0}`);
+let m = x.mark(); const c = await x.runAction("copy", {}); note(`copy: ${c.pass} ${c.observed} alerts=${JSON.stringify(await x.alerts())}`); dump(m);
+note("clip " + await x.page.evaluate(() => navigator.clipboard.readText().then(t => t.slice(0, 120), e => "ERR " + e)));
+if (process.env.KEY==="1"){ await x.page.mouse.move(...a.wheel); await x.page.keyboard.press("Control+v"); await x.page.waitForTimeout(8000); note("after ctrl+v elements="+await x.groupCount("Elements")); dump(m); }
+m = x.mark(); const p = await x.runAction("paste", {}, { verify: { pre: async () => 0, post: async () => (await x.groupCount("Elements")) === e0 + 1 }, timeout: 12000 });
+note(`paste: ${p.pass} ${p.observed} alerts=${JSON.stringify(await x.alerts())} elements=${await x.groupCount("Elements")}`); dump(m);
+await x.shot("after");
+writeFileSync(`${out}/console.json`, JSON.stringify(x.logs.filter(l => l.type !== "debug").map(l => `${l.type} ${l.text}`), null, 1));
+await browser.close();

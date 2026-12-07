@@ -1,0 +1,187 @@
+[
+ {
+  "id": "identical-identity",
+  "renderer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "models": [
+   {
+    "pluginId": "bim",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   {
+    "pluginId": "core",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  ],
+  "pair": {
+   "state": "matched",
+   "subjects": []
+  }
+ },
+ {
+  "id": "model-built-from-other-contract",
+  "renderer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "models": [
+   {
+    "pluginId": "bim",
+    "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   },
+   {
+    "pluginId": "core",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  ],
+  "pair": {
+   "state": "incompatible",
+   "subjects": [
+    "bim"
+   ]
+  }
+ },
+ {
+  "id": "renderer-built-from-other-contract",
+  "renderer": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "models": [
+   {
+    "pluginId": "core",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   {
+    "pluginId": "bim",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  ],
+  "pair": {
+   "state": "incompatible",
+   "subjects": [
+    "bim",
+    "core"
+   ]
+  }
+ },
+ {
+  "id": "incompatible-subjects-sorted-and-capped",
+  "renderer": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "models": [
+   {
+    "pluginId": "g",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   {
+    "pluginId": "f",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   {
+    "pluginId": "e",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   {
+    "pluginId": "d",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   {
+    "pluginId": "c",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   {
+    "pluginId": "b",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   {
+    "pluginId": "a",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  ],
+  "pair": {
+   "state": "incompatible",
+   "subjects": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ]
+  }
+ },
+ {
+  "id": "incompatible-dominates-unattested",
+  "renderer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "models": [
+   {
+    "pluginId": "bim",
+    "digest": null
+   },
+   {
+    "pluginId": "core",
+    "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   }
+  ],
+  "pair": {
+   "state": "incompatible",
+   "subjects": [
+    "core"
+   ]
+  }
+ },
+ {
+  "id": "renderer-without-record",
+  "renderer": null,
+  "models": [
+   {
+    "pluginId": "bim",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  ],
+  "pair": {
+   "state": "unattested",
+   "subjects": [
+    "renderer"
+   ]
+  }
+ },
+ {
+  "id": "model-without-record",
+  "renderer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "models": [
+   {
+    "pluginId": "core",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   {
+    "pluginId": "bim",
+    "digest": null
+   }
+  ],
+  "pair": {
+   "state": "unattested",
+   "subjects": [
+    "bim"
+   ]
+  }
+ },
+ {
+  "id": "nothing-recorded",
+  "renderer": null,
+  "models": [
+   {
+    "pluginId": "bim",
+    "digest": null
+   }
+  ],
+  "pair": {
+   "state": "unattested",
+   "subjects": [
+    "bim",
+    "renderer"
+   ]
+  }
+ },
+ {
+  "id": "no-models",
+  "renderer": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "models": [],
+  "pair": {
+   "state": "unattested",
+   "subjects": []
+  }
+ }
+]

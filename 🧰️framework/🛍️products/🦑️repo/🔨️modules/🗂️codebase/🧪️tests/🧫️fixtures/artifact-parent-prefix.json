@@ -1,0 +1,23 @@
+{
+  "files": [
+    { "path": "docs/Überblick/module/go.mod", "content": "module fixture.test/docs\n" },
+    { "path": "docs/Überblick/module/deep/feature/Probe.ts", "content": "export const probe = 1;\n" },
+    { "path": "compose/🖥️app/src/deep/feature/Probe.ts", "content": "export const probe = 2;\n" },
+    { "path": "compose/🖥️app/src/deep/feature/Cargo.toml", "content": "[package]\nname = \"fixture\"\n" }
+  ],
+  "cases": [
+    {
+      "folder": "docs/Überblick/module/deep/feature",
+      "warm": ["docs/read.ts", "docs/Überblick/read.ts", "docs/Überblick/module/read.ts", "docs/Überblick/module/deep/read.ts"],
+      "file": "docs/Überblick/module/deep/feature/Probe.ts",
+      "folders": [["folder-organization", "docs"], ["folder-organization", "überblick"], ["folder-required", "module"], ["folder-organization", "deep"], ["folder-organization", "feature"]]
+    },
+    {
+      "folder": "compose/🖥️app/src/deep/feature",
+      "warm": ["compose/read.ts", "compose/🖥️app/read.ts", "compose/🖥️app/src/read.ts", "compose/🖥️app/src/deep/read.ts"],
+      "file": "compose/🖥️app/src/deep/feature/Probe.ts",
+      "bundle": "🎼compose🖥🖥️app",
+      "folders": [["folder-organization", "src"], ["folder-organization", "deep"], ["folder-required", "feature"]]
+    }
+  ]
+}

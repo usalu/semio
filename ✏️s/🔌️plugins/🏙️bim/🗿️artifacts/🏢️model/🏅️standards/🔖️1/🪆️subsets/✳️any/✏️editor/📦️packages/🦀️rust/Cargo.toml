@@ -70,8 +70,6 @@ semio-s-artifact-bim-model-svg = { path = "../../../🚪️io/📤️export/🎨
 semio-s-artifact-bim-model-tests = { path = "../../../🧬️schema/📸️snapshot/🕰️phases/🧪️tests/🔬️unit/📦️packages/🦀️rust" }
 semio-s-artifact-stdio-contract = { workspace = true }
 semio-s-artifact-stdio-gltf-model = { workspace = true }
-semio-s-artifact-stdio-ifc-2x3-base = { workspace = true }
-semio-s-artifact-stdio-ifc-2x3-base-model = { workspace = true }
 semio-s-artifact-stdio-json = { workspace = true }
 semio-s-artifact-stdio-svg = { workspace = true }
 semio-s-artifact-stdio-xml = { workspace = true }

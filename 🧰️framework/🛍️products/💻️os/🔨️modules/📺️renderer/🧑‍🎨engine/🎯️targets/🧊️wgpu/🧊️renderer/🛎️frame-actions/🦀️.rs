@@ -476,6 +476,9 @@ pub fn transfer_frame_input_action(input: &mut InputState<ActionDescriptor>, act
 }
 
 pub struct FrameDeferredCursor {
+    pub original: Option<RuntimeDispatchSource>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub workspace_paste_receipt: Option<FrameActionReceiptOwner>,
     pub actions: FrameActionOwners,
     pub pump_sync: bool,
     pub flush_tutorial: bool,
@@ -498,6 +501,8 @@ pub enum FrameDeferredWork {
     ShellMaintenance,
     PumpSync,
     Action(FrameActionEnvelope),
+    #[cfg(not(target_arch = "wasm32"))]
+    WorkspacePaste,
     FlushTutorial,
     /// 🫀️ ONE step of the shell's settle lane — the runtime's half of the pump. It comes LAST in a
     /// frame's deferred order because an input action the same frame carries is what the user is
@@ -507,7 +512,41 @@ pub enum FrameDeferredWork {
 
 impl FrameDeferredCursor {
     pub fn new(actions: FrameActionOwners, pump_sync: bool, flush_tutorial: bool, shell_maintenance: bool, settle: bool, generation: u64, cancel: semio_framework_async::CancelToken) -> Self {
-        Self { actions, pump_sync, flush_tutorial, shell_maintenance, settle, phase: 0, generation, cancel: Some(cancel), cancel_close: None, closing: false }
+        Self { original: None, #[cfg(not(target_arch = "wasm32"))] workspace_paste_receipt: None, actions, pump_sync, flush_tutorial, shell_maintenance, settle, phase: 0, generation, cancel: Some(cancel), cancel_close: None, closing: false }
+    }
+
+    /// 🎟️ Admits the actual caller source for one checked-out deferred operation.
+    pub fn admit_original(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        if let Some(original) = self.original.as_ref() { original.validate_context(cx)?; return Ok(true); }
+        let admitted = RuntimeDispatchSource::admit(&mut self.original, cx);
+        if admitted.is_err() && self.original.is_some() { self.begin_close(); }
+        admitted
+    }
+
+    /// 🔎️ Confirms that deferred work is resumed by its admitting caller.
+    pub fn validate_original(&self, cx: &semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+        self.original.as_ref().ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "deferred cursor original source has closed"))?.validate_context(cx)
+    }
+
+    /// ♻️ Returns the checked-out source before admitting another deferred operation.
+    /// ♻ Cancels the exact suspended action receipt before releasing its source.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn close_workspace_paste_receipt(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        if self.workspace_paste_receipt.is_some() {
+            if !frame_action_metadata(cx)? { return Ok(false); }
+            drop(self.workspace_paste_receipt.take());
+            return Ok(false);
+        }
+        Ok(true)
+    }
+
+    pub fn close_original_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        #[cfg(not(target_arch = "wasm32"))]
+        if !self.close_workspace_paste_receipt(cx)? { return Ok(false); }
+        let Some(original) = self.original.as_mut() else { return Ok(true) };
+        if !original.close_step(cx)? { return Ok(false); }
+        self.original = None;
+        Ok(true)
     }
 
     /// ⏱️ Keeps a newly owed settle step on this frame before its one settle opportunity is spent.
@@ -569,10 +608,13 @@ impl FrameDeferredCursor {
     }
 
     pub fn terminal_is_empty(&self) -> bool {
-        !self.closing && self.work_is_empty() && self.cancel.is_none() && self.cancel_close.is_none()
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.workspace_paste_receipt.is_some() { return false; }
+        !self.closing && self.work_is_empty() && self.original.is_none() && self.cancel.is_none() && self.cancel_close.is_none()
     }
 
     pub fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        if !self.close_original_step(cx)? { return Ok(false); }
         if !self.actions.close_step(cx)? { return Ok(false); }
         if self.shell_maintenance || self.pump_sync || self.flush_tutorial || self.settle {
             if !frame_action_metadata(cx)? { return Ok(false); }

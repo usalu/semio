@@ -168,6 +168,9 @@ pub(super) fn inference_run_handler(context: &InferenceToolContext<'_>, argument
         Ok(Some(run)) => {
             let structured = merge_inference_run_fields(base, serde_json::json!({ "status": "SUCCEEDED", "complete": true, "payload": run.payload.as_deref().and_then(inference_run_result_value), "payloadBytes": run.payload.as_ref().map_or(0,Vec::len) }));
             jobs.succeed(&job_id, structured.clone());
+            if let Some(artifact_id) = requested_artifact {
+                retain_inference_result(artifact_id, &item.inference_schema, structured.clone());
+            }
             CallToolResult::ok(vec![ContentBlock::Text { text: format!("`{}` produced {} byte(s) (complete: true)", run.inference_schema, run.payload.as_ref().map_or(0,Vec::len)) }], Some(structured))
         }
         Err(error) => {

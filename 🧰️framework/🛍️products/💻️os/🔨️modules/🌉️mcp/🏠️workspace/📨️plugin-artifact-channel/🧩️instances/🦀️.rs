@@ -101,7 +101,7 @@ impl PluginArtifactChannel {
             capabilities: caps,
             quotas: self.descriptor.quotas.clone(),
         });
-        let deadline = std::time::Instant::now() + INSTANCE_OPEN_WALL_BUDGET;
+        let deadline = scope.clamp_before(std::time::Instant::now() + INSTANCE_OPEN_WALL_BUDGET, std::time::Duration::ZERO);
         let opened = open_poll(&mut guest, scope, deadline).and_then(|()| {
             let mut completed_turns = 0_u64;
             loop {

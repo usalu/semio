@@ -1214,7 +1214,7 @@ async fn ingress_command(shell: &mut ShellSide, runtime: &semio_plugin::plugin_r
     if turns > 40 { eprintln!("slow command seq {seq}: {turns} turns {census:?} {spans:?}") }
     Ok(turns)
 }
-/// ⚖️ LAW: the reactor's quiet-turn verdict of a retained command matches the language-agnostic cases in `🧫️cases/🔇️quiet-turns.json`: a silent turn costing nothing, or exactly what the previous silent turn of the same command cost, is quiet however much it spends; every other turn is progress.
+/// ⚖️ LAW: the reactor's quiet-turn verdict of a retained command matches the language-agnostic cases in `🧫️cases/🔇️quiet-turns.json`: a silent turn costing nothing is quiet; every other turn, however often it repeats the same price, is progress.
 #[test]
 fn the_quiet_turn_verdict_of_a_retained_command_matches_the_language_agnostic_cases() {
     let cases: serde_json::Value = serde_json::from_str(include_str!("🧫️cases/🔇️quiet-turns.json")).expect("the quiet turn cases are JSON");
@@ -1222,7 +1222,7 @@ fn the_quiet_turn_verdict_of_a_retained_command_matches_the_language_agnostic_ca
     for case in cases["cases"].as_array().expect("cases") {
         for (index, turn) in case["turns"].as_array().expect("turns").iter().enumerate() {
             let cost: Vec<u64> = turn["cost"].as_array().expect("cost").iter().map(number).collect();
-            let verdict = semio_plugin::reactor_turn_laws::command_turn_is_quiet(number(&turn["instance"]) as u32, number(&turn["seq"]), turn["silent"].as_bool().expect("silent"), cost.try_into().expect("five cost counters"));
+            let verdict = semio_plugin::reactor_turn_laws::command_turn_is_quiet(turn["silent"].as_bool().expect("silent"), cost.try_into().expect("five cost counters"));
             assert_eq!(verdict, turn["quiet"].as_bool().expect("quiet"), "{} (turn {index})", case["name"]);
         }
     }

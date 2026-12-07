@@ -1,0 +1,7 @@
+{
+  "name": "@semio-tech/agent-sessions-rs",
+  "tags": [
+    "scope:framework",
+    "language:rust"
+  ]
+}

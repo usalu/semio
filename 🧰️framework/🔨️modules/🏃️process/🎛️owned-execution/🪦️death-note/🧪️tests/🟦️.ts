@@ -4,7 +4,11 @@ import {expect,test} from "bun:test";
 import {mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {deathCauseV1,findCrashReportV1,ownedDeathNoteV1,recordStopRequestV1,stopRequestSenderV1,wardenKillSenderV1,windowsDeathStatusV1} from "../🟦️.ts";
+import {readFileSync} from "node:fs";
+import {spawnSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
+import {deathCauseV1,findCrashReportV1,killReasonKindV1,killRecordLineV1,killSenderV1,killSendersBetweenV1,ownedDeathNoteV1,recordKillV1,recordStopRequestV1,stopRequestSenderV1,wardenKillSenderV1,windowsDeathStatusV1} from "../🟦️.ts";
+import {ownedKillRecorderV1} from "../../../🪓️termination/🟦️.ts";
 import {runOwnedCommand} from "../../🟦️.ts";
 
 const report=(pid:number,type="EXC_BREAKPOINT")=>`{"app_name":"bun"}\n{"pid" : ${pid},"exception" : {"type":"${type}","signal":"SIGKILL"},"termination":{"namespace":"FOUNDATION","code":1}}`;
@@ -102,4 +106,40 @@ test("a death the host warden caused names the warden, the alarm id, the reason 
   expect(de).toContain("Host-Speicherwächter");expect(de).toContain("Auslöser compressed");expect(de).toContain("komprimierter Speicher");
   expect(wardenKillSenderV1(9,file,now)).toBeUndefined();expect(wardenKillSenderV1(10,file,now)).toBeUndefined();expect(wardenKillSenderV1(7,file,now+10*60_000)).toBeUndefined();expect(wardenKillSenderV1(7,join(directory,"none.jsonl"),now)).toBeUndefined();
  }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+const here=(name:string)=>fileURLToPath(new URL("./🧫️kill-record/"+name,import.meta.url));
+
+test("a kill record is the same JSON line in TypeScript, Rust and the Python oracle, byte for byte",()=>{
+ const cases=readFileSync(here("cases.tsv"),"utf8").split("\n").filter(Boolean),expected=readFileSync(here("expected.jsonl"),"utf8").split("\n").filter(Boolean);
+ const python=["python3","python"].find(name=>spawnSync(name,["-c","pass"]).status===0),oracle=python?spawnSync(python,["-I","-X","utf8",here("🐍️.py"),here("cases.tsv")],{encoding:"utf8"}).stdout.split("\n").filter(Boolean):expected;
+ expect(cases).toHaveLength(expected.length);expect(oracle).toEqual(expected);
+ cases.forEach((line,at)=>{
+  const [time,pid,ppid,target,signal,reason,command]=line.split("\t");
+  expect(killRecordLineV1({version:1,at:Number(time),pid:Number(pid),ppid:Number(ppid),command:command!.replaceAll("\\t","\t"),reason:reason!,...target?{target:Number(target)}:{},...signal?{signal}:{}}),line).toBe(expected[at]!);
+ });
+});
+
+test("the death note of a target names the sender, signal, reason, command and time of the record that targets its pid or its group, and nothing else",()=>{
+ const directory=mkdtempSync(join(tmpdir(),"kill-records-")),now=1_000_000_000_000;
+ try{
+  recordKillV1({reason:"deadline",target:-4711,signal:"SIGTERM"},directory,now-5_000);
+  recordKillV1({reason:"cancellation",target:99,signal:"SIGKILL"},directory,now-9_000);
+  recordStopRequestV1("repo service host stop",directory,now-1_000);
+  expect(killSenderV1(4711,directory,now)).toContain("deadline [deadline, SIGTERM] (pid "+process.pid);
+  expect(killSenderV1(4711,directory,now)).toContain("5 s earlier");expect(killSenderV1(99,directory,now)).toContain("cancellation [cancellation, SIGKILL]");
+  expect(killSenderV1(5,directory,now)).toBeUndefined();expect(killSenderV1(4711,directory,now+10*60_000)).toBeUndefined();
+  expect(stopRequestSenderV1(directory,now)).toContain("repo service host stop");
+  expect(killSendersBetweenV1(now-6_000,now,directory)).toEqual([expect.stringContaining("-> -4711")]);
+  expect(killSendersBetweenV1(now-10_000,now,directory)).toHaveLength(2);
+  const [en]=ownedDeathNoteV1({label:"cargo",pid:4711,signal:"SIGTERM",status:null,stderrTail:"x",sender:killSenderV1(4711,directory,now)!}).split("\n");
+  expect(en).toContain("by deadline [deadline, SIGTERM]");expect(en).not.toContain("nobody here stopped it");
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("every signal an owned command sends leaves one record through the recorder, and a free-text reason has a kind",()=>{
+ const rows:Parameters<typeof recordKillV1>[0][]=[];
+ ownedKillRecorderV1("cargo",()=>"timeout 5000ms",()=>undefined,input=>{rows.push(input);return undefined;})({pid:4711},"SIGTERM");
+ expect(rows).toEqual([{reason:"timeout 5000ms",target:4711,signal:"SIGTERM"}]);
+ for(const [reason,kind] of [["cancelled","cancellation"],["deadline","deadline"],["timeout 5 ms","timeout"],["SIGTERM","interrupt"],["host warden cancel","warden-cancel"],["lease revoked","lease-revoke"],["owner exited","parent-exit"],["whatever","other"]] as const)expect(killReasonKindV1(reason),reason).toBe(kind);
 });

@@ -4,12 +4,12 @@
 import { directorySessionAuthorityIsCurrentV1 } from "@semio-tech/framework/directory/session-refresh";
 import { CLEAR_SELECTION_ACTION_ID } from "@semio-tech/framework";
 import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
-import { spawnedGuestBodyKeyOfV1, spawnedGuestWindowInstancesV1, treeWindowViewFieldsOfProgramV1, spawnedProgramViewStateV1, guestActiveUtilityByWindowIdV1, guestWindowIdV1, spawnedIdOfWindowInstanceV1, windowProgramGoneV1 } from "../../../🪟️spawned-program/🟦️.ts";
+import { spawnedGuestBodyKeyOfV1, treeWindowViewFieldsOfProgramV1, spawnedProgramViewStateV1, guestActiveUtilityByWindowIdV1, guestWindowIdV1, spawnedWindowInstanceIdV1, spawnedIdOfWindowInstanceV1, windowProgramGoneV1 } from "../../../🪟️spawned-program/🟦️.ts";
 import { inputActionWindowV1, type InputCommitReceiptV1, type InputDiagnosticV1, type InputDraftDispositionV1, type InputOutcomeV1, type InputRefusalReasonV1, type ShellInputActionV1 } from "../../../🎯️input-ledger/🟦️.ts";
 import { type ActiveSession } from "../../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import type { ViewModel } from "../../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
-import { flattenPanelTabLeaves, frameworkLayoutDeclaredInstances } from "../../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
-import { sessionWindowInstances } from "../../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
+import { flattenPanelTabLeaves } from "../../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+import { mountedFocusWindowId, sessionWindowInstances } from "../../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { shellHistoryUndoRouteV1 } from "../../../🪪️host-bootstrap/🟦️.tsx";
 import { liveNoteTargetV1, type SealedInstanceLedgerV1 } from "../../../🔀️surface-switch/🟦️.ts";
 import type { ShellCoreAfterShellUriAndDocuments } from "../../../🗄️shell-uri-documents/🟦️.ts";
@@ -105,11 +105,13 @@ export function routeRemoteUndo({ inferenceHistoryByRuntimeKeyRef, openDocumentS
 }
 
 /** 🧮️ Builds the guest window id, the declared instances and the view state projection a dispatch carries. */
-export function buildDispatchViewState({ spawnedIdsRef, extraWindowInstancesRef, applyLeftoverInteractionView, uiLocale, uiTerminology, identityRef, activeUtilityByWindowIdRef, activeWindowIdRef, treeWindowSchedulerRef, hostWindowId, targetSpawnedId, targetSession, action }: Pick<ShellCoreAfterShellUriAndDocuments, "spawnedIdsRef" | "extraWindowInstancesRef" | "applyLeftoverInteractionView" | "uiLocale" | "uiTerminology" | "identityRef" | "activeUtilityByWindowIdRef" | "activeWindowIdRef" | "treeWindowSchedulerRef"> & {
+export function buildDispatchViewState({ spawnedIdsRef, extraWindowInstancesRef, applyLeftoverInteractionView, uiLocale, uiTerminology, identityRef, activeUtilityByWindowIdRef, activeWindowIdRef, treeWindowSchedulerRef, mountedWindowIds, hostWindowId, targetSpawnedId, targetSession, action, spawnedWindows }: Pick<ShellCoreAfterShellUriAndDocuments, "spawnedIdsRef" | "extraWindowInstancesRef" | "applyLeftoverInteractionView" | "uiLocale" | "uiTerminology" | "identityRef" | "activeUtilityByWindowIdRef" | "activeWindowIdRef" | "treeWindowSchedulerRef"> & {
+  readonly mountedWindowIds: ReadonlySet<string>;
   readonly hostWindowId: string | undefined;
   readonly targetSpawnedId: string | null;
   readonly targetSession: ActiveSession;
   readonly action: ShellInputActionV1;
+  readonly spawnedWindows: readonly { readonly id: string; readonly windowKindId: string; readonly bodyKey: string }[] | null;
 }) {
   /** 🔗️ The window id the GUEST knows. A spawned instance owns exactly one set of windows, so
    * its instance ids are its window KIND ids; the `${spawnedId}::` namespace is the shell's.
@@ -117,17 +119,19 @@ export function buildDispatchViewState({ spawnedIdsRef, extraWindowInstancesRef,
    * `undeclaredActionDiagnostic` drops the action — the shape that made every foreign-kind verb
    * unreachable inside `s` (`🪟️spawned-program`). */
   const dispatchWindowId = guestWindowIdV1(hostWindowId, spawnedIdsRef.current);
-  const dispatchExtraInstances = targetSpawnedId === null ? extraWindowInstancesRef.current : frameworkLayoutDeclaredInstances(targetSession.app.defaultLayout, targetSession.app.windowKinds);
+  const dispatchExtraInstances = targetSpawnedId === null ? extraWindowInstancesRef.current : (spawnedWindows ?? []).filter(instance => instance.id !== instance.windowKindId);
   if (action.action === CLEAR_SELECTION_ACTION_ID) applyLeftoverInteractionView({ interactionView: { selectedIds: [], selectionCleared: true } }, hostWindowId);
+  const liveInstances = (targetSpawnedId === null ? sessionWindowInstances(targetSession.app, dispatchExtraInstances) : spawnedWindows ?? [])
+    .filter((instance) => mountedWindowIds.has(targetSpawnedId === null ? instance.id : spawnedWindowInstanceIdV1(targetSpawnedId, instance.id)));
   const baseDispatchViewState: ViewModel = {
     ...targetSession.viewState,
     locale: uiLocale,
     terminology: uiTerminology,
     sessionIdentity: identityRef.current ? { userId: identityRef.current.userId, displayName: identityRef.current.displayName } : undefined,
-    windowInstances: sessionWindowInstances(targetSession.app, dispatchExtraInstances).map((instance) => ({ id: instance.id, windowKindId: instance.windowKindId })),
+    windowInstances: liveInstances.map((instance) => ({ id: instance.id, windowKindId: instance.windowKindId })),
     activeUtilityByWindowId: guestActiveUtilityByWindowIdV1(activeUtilityByWindowIdRef.current, targetSpawnedId, spawnedIdsRef.current),
-    focusedWindowId: guestWindowIdV1(activeWindowIdRef.current, spawnedIdsRef.current),
-    ...treeWindowViewFieldsOfProgramV1(treeWindowSchedulerRef.current!.viewStateFields(), targetSpawnedId, spawnedIdsRef.current, spawnedGuestBodyKeyOfV1(spawnedGuestWindowInstancesV1(targetSession.app.windowKinds, dispatchExtraInstances), flattenPanelTabLeaves(targetSession.app.panelTabs).flatMap((tab) => (tab.bodyKey ? [tab.bodyKey] : [])))),
+    focusedWindowId: mountedFocusWindowId(liveInstances, guestWindowIdV1(activeWindowIdRef.current, spawnedIdsRef.current)),
+    ...treeWindowViewFieldsOfProgramV1(treeWindowSchedulerRef.current!.viewStateFields(), targetSpawnedId, spawnedIdsRef.current, spawnedGuestBodyKeyOfV1(targetSpawnedId === null ? sessionWindowInstances(targetSession.app, dispatchExtraInstances) : spawnedWindows ?? [], flattenPanelTabLeaves(targetSession.app.panelTabs).flatMap((tab) => (tab.bodyKey ? [tab.bodyKey] : [])))),
   };
   return { baseDispatchViewState, dispatchWindowId, dispatchExtraInstances };
 }

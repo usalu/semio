@@ -1,0 +1,111 @@
+[
+  {
+    "name": "verified browser passes",
+    "server": {
+      "outcome": {
+        "phase": "journeys",
+        "code": 0
+      },
+      "started": true
+    },
+    "expected": {
+      "phase": "journeys",
+      "code": 0
+    },
+    "calls": [
+      "serve"
+    ]
+  },
+  {
+    "name": "product failure is preserved",
+    "server": {
+      "outcome": {
+        "phase": "journeys",
+        "code": 1
+      },
+      "started": true
+    },
+    "expected": {
+      "phase": "journeys",
+      "code": 1
+    },
+    "calls": [
+      "serve"
+    ]
+  },
+  {
+    "name": "listener exits before proof",
+    "server": {
+      "outcome": {
+        "phase": "server",
+        "code": 1
+      },
+      "started": false
+    },
+    "expected": {
+      "phase": "journeys",
+      "code": 0
+    },
+    "calls": [
+      "serve",
+      "repair"
+    ]
+  },
+  {
+    "name": "HTTP proof refused before browser start",
+    "server": {
+      "outcome": {
+        "phase": "journeys",
+        "code": 1
+      },
+      "started": false
+    },
+    "expected": {
+      "phase": "journeys",
+      "code": 0
+    },
+    "calls": [
+      "serve",
+      "repair"
+    ]
+  },
+  {
+    "name": "cancel skips repair",
+    "server": {
+      "outcome": {
+        "phase": "signal",
+        "code": 143
+      },
+      "started": false
+    },
+    "expected": {
+      "phase": "signal",
+      "code": 143
+    },
+    "calls": [
+      "serve"
+    ]
+  },
+  {
+    "name": "failed managed repair is preserved",
+    "server": {
+      "outcome": {
+        "phase": "server",
+        "code": 1
+      },
+      "started": false
+    },
+    "repair": {
+      "phase": "server",
+      "code": 1
+    },
+    "expected": {
+      "phase": "server",
+      "code": 1
+    },
+    "calls": [
+      "serve",
+      "repair"
+    ]
+  }
+]

@@ -103,11 +103,23 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
         for (const chord of effectiveChordsV1(binding.keys, binding.action.action, uiKeybindingOverrides)) {
           if (!keyboardEventMatchesChord(event, chord)) continue;
           if (reservedChords.has(chord)) continue;
-          const route = routeAppKeybindingV1({ kinds: scopeKinds, mounted, focusedWindowId, hoveredWindowId: hoveredWindowIdV1(scope.rootRef.current), actionId: binding.action.action, editableFocused: controlOwnsKeyboardEvent(event), isCommand: resolveProgramCommandAddressV1({ pluginId: session.pluginId, app: keyApp, activeModeId: session.viewState.activeModeId ?? keyApp.defaultModeId }, binding.action.action) !== null });
+          const commandAddress = resolveProgramCommandAddressV1({ pluginId: session.pluginId, app: keyApp, activeModeId: session.viewState.activeModeId ?? keyApp.defaultModeId }, binding.action.action);
+          const route = routeAppKeybindingV1({ kinds: scopeKinds, mounted, focusedWindowId, hoveredWindowId: hoveredWindowIdV1(scope.rootRef.current), actionId: binding.action.action, editableFocused: controlOwnsKeyboardEvent(event), isCommand: commandAddress !== null });
           if (route.kind === "suppressed") return;
           if (route.kind === "command") {
-            event.preventDefault();
-            void onAction({ ...binding.action });
+            if (!commandAddress || commandAddress.owner === "os" || !("app" in commandAddress.owner) || commandAddress.owner.app.pluginId !== session.pluginId || commandAddress.owner.app.appId !== keyApp.id || !["copy", "cut", "paste"].includes(commandAddress.commandId)) { event.preventDefault(); void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ ...binding.action }))); return; }
+            const windowId = focusedWindowId ?? activeWindowIdRef.current;
+            const args = { ...(typeof binding.action.args === "object" && binding.action.args !== null ? binding.action.args : {}), ...(windowId ? { windowId } : {}) };
+            if (binding.action.action === "paste") {
+              const readPaste = captureSystemPaste(document);
+              void chainKeyDispatch(() => runAfterGestureLanesV1(async () => {
+                const systemText = await readPaste();
+                return onAction({ ...binding.action, args: { ...args, ...(systemText === undefined ? {} : { systemText }) } });
+              }));
+            } else {
+              event.preventDefault();
+              void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ ...binding.action, args })));
+            }
             return;
           }
           const target = route.target;
@@ -152,7 +164,7 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
       const historyVerb = keyApp.role === "viewer" ? null : historyVerbForChordV1(event, uiKeybindingOverrides, keyboardEventMatchesChord);
       if (historyVerb !== null) {
         event.preventDefault();
-        onAction({ controllerId: keyApp.controllerId, action: historyVerb });
+        void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ controllerId: keyApp.controllerId, action: historyVerb })));
       }
     },
     [onAction, session, focusedApp, focusedSpawnedId, appLabelsOverlay, showTransientNotice, uiKeybindingOverrides, uiLocale, uiTerminology, utilityGenerationFor, toolGeneration],

@@ -29,7 +29,8 @@
         "sourceCutFlag": "--source-cut",
         "sourceCutGisFlag": "--source-cut=gis",
         "sourceCutGisDigestPrefix": "--source-cut=gis@",
-        "freshLaneFlag": "--fresh-lane"
+        "freshLaneFlag": "--fresh-lane",
+        "serveExistingFlag": "--serve-existing"
       }
     },
     "HubProtocol": {
@@ -112,12 +113,22 @@
         },
         "freshLane": {
           "const": true
+        },
+        "serveExisting": {
+          "const": true
         }
       },
       "allOf": [
         {
+          "if": {"required": ["serveExisting"], "properties": {"serveExisting": true}},
+          "then": {
+            "properties": {"renderer": {"enum": ["react", "native"]}},
+            "not": {"anyOf": [{"required": ["sourceCut"]}, {"required": ["publishedEmitter"]}, {"required": ["freshLane"]}]}
+          }
+        },
+        {
           "if": {"properties": {"sourceCutDigest": true}, "required": ["sourceCutDigest"]},
-          "then": {"required": ["sourceCut"], "properties": {"sourceCut": true, "variant": {"enum": ["generation3d", "raster", "gis2d", "s"]}}}
+          "then": {"required": ["sourceCut"], "properties": {"sourceCut": true, "variant": {"enum": ["generation3d", "raster", "gis2d", "s", "sourcing"]}}}
         },
         {
           "if": {"properties": {"sourceCutDigest": true, "variant": {"const": "s"}}, "required": ["sourceCutDigest", "variant"]},
@@ -159,7 +170,7 @@
             "type": "object",
             "properties": {
               "variant": {
-                "enum": ["s", "generation3d", "process3d", "layout", "raster", "gis2d"]
+                "enum": ["s", "generation3d", "process3d", "layout", "raster", "gis2d", "sourcing", "stdio-xlsx"]
               },
               "renderer": {
                 "enum": ["react", "wgpu"]
@@ -185,7 +196,7 @@
             "properties": {"sourceCut": true, "publishedEmitter": true}
           },
           "then": {
-            "properties": {"variant": {"enum": ["generation3d", "raster"]}}
+            "properties": {"variant": {"enum": ["generation3d", "raster", "stdio-xlsx"]}}
           }
         },
         {

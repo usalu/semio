@@ -37,6 +37,38 @@ pub fn with_raster_host_mut<R>(surface_id: &str, f: impl FnOnce(&mut RasterHost)
     })
 }
 
+/// 📐️ Publishes a changed Composite extent through the bounded surface action queue.
+pub fn report_paint2d_composite_viewport(scene: &UiComponentSceneNode, window_id: &str, bounds: Rect, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+    let Some(paint) = scene.paint_2d.as_ref() else { return Ok(false) };
+    ENGINE_SURFACES.with(|cell| {
+        let mut registry = cell.borrow_mut();
+        let Some(entry) = registry.get_mut(&scene.host_id) else { return Ok(false) };
+        if paint.view_mode != "composite" {
+            entry.raster_sync_cache.composite_viewport_report = None;
+            return Ok(false);
+        }
+        if !bounds.w.is_finite() || !bounds.h.is_finite() || bounds.w.round() < 1.0 || bounds.h.round() < 1.0 { return Ok(false); }
+        let width = bounds.w.round() as u32;
+        let height = bounds.h.round() as u32;
+        let window = semio_renderer_wgpu_engine_registry::engine_surface_registry::EngineSurfaceId::try_from_str(window_id).map_err(|_| semio_ui_action::BoundedActionFault::Structure)?;
+        let controller = semio_renderer_wgpu_engine_registry::engine_surface_registry::EngineSurfaceId::try_from_str(&scene.controller_id).map_err(|_| semio_ui_action::BoundedActionFault::Structure)?;
+        let report = (window, controller, width, height);
+        if entry.raster_sync_cache.composite_viewport_report == Some(report) { return Ok(false); }
+        let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "setCompositeViewport", "windowId", window_id, "width", "height"])?;
+        let mut batch = input.reserve_actions(1, bytes)?;
+        batch.action(&scene.controller_id, "setCompositeViewport", bytes, |builder| {
+            builder.begin_object(None)?;
+            builder.string(Some("windowId"), window_id)?;
+            builder.number(Some("width"), f64::from(width))?;
+            builder.number(Some("height"), f64::from(height))?;
+            builder.end_container()
+        })?;
+        batch.publish()?;
+        entry.raster_sync_cache.composite_viewport_report = Some(report);
+        Ok(true)
+    })
+}
+
 /// 🖱️ The topmost pixel layer under a surface-local point — the wgpu twin of
 /// `resolveTargetsAtClient`'s `pickTargetsAtScreenJson(...)` read, narrowed to the `layer`
 /// granularity that raster's interaction domain actually declares.
@@ -182,12 +214,15 @@ fn write_interaction_select(batch: &mut semio_ui_action::BoundedActionBatchReser
     })
 }
 
-fn write_surface_camera(batch: &mut semio_ui_action::BoundedActionBatchReservation<'_>, scene: &UiComponentSceneNode, camera: (f64, f64, f64)) -> Result<(), semio_ui_action::BoundedActionFault> {
+fn write_surface_camera(batch: &mut semio_ui_action::BoundedActionBatchReservation<'_>, scene: &UiComponentSceneNode, window_id: Option<&str>, camera: (f64, f64, f64)) -> Result<(), semio_ui_action::BoundedActionFault> {
     let controller_id = scene.controller_id.as_str();
-    let bytes = semio_ui_action::checked_action_string_bytes(&[controller_id, "setCamera", "surfaceId", &scene.surface_id, "camera", "x", "y", "zoom"])?;
+    let mut fields = vec![controller_id, "setCamera", "surfaceId", scene.surface_id.as_str(), "camera", "x", "y", "zoom"];
+    if let Some(window_id) = window_id { fields.extend(["windowId", window_id]); }
+    let bytes = semio_ui_action::checked_action_string_bytes(&fields)?;
     batch.action(controller_id, "setCamera", bytes, |builder| {
         builder.begin_object(None)?;
         builder.string(Some("surfaceId"), &scene.surface_id)?;
+        if let Some(window_id) = window_id { builder.string(Some("windowId"), window_id)?; }
         builder.begin_object(Some("camera"))?;
         builder.number(Some("x"), camera.0)?;
         builder.number(Some("y"), camera.1)?;
@@ -200,7 +235,7 @@ fn write_surface_camera(batch: &mut semio_ui_action::BoundedActionBatchReservati
 /// 🖌️ Whether this utility puts the surface in selection mode rather than paint mode — React's
 /// `isPaint2dSelectionUtility`.
 fn paint2d_selection_utility(active_utility: &str) -> bool {
-    matches!(active_utility, "selectMarquee" | "selectEllipse" | "selectLasso" | "selectWand")
+    matches!(active_utility, "selectLayers" | "selectMarquee" | "selectEllipse" | "selectLasso" | "selectWand")
 }
 
 /// 🕹️ The merge mode a modifier combination selects — the wgpu twin of `marqueeModeFromModifiers`.
@@ -213,6 +248,13 @@ fn paint2d_merge_mode(shift: bool, ctrl_or_meta: bool) -> &'static str {
         "subtract"
     } else {
         "replace"
+    }
+}
+
+/// 🎨️ Explicit selection modifiers override the window's pixel merge setting.
+fn paint2d_pixel_merge_mode(shift: bool, subtract: bool, fallback: Option<&str>) -> &str {
+    if shift || subtract { paint2d_merge_mode(shift, subtract) } else {
+        match fallback { Some("add") => "add", Some("subtract") => "subtract", Some("intersect") => "intersect", _ => "replace" }
     }
 }
 
@@ -250,6 +292,7 @@ struct Paint2dMarquee {
     /// 🧭️ The navigator's own middle-button pan anchor (`panRef`, `🖌️Paint2dHost/🟦️.tsx:430`). A
     /// navigator surface runs no marquee, so the two gestures share one per-surface slot.
     pan_last: Option<(f32, f32)>,
+    recenter_target: Option<String>,
 }
 
 /// 🧮️ Marquee gestures are per SURFACE and never outlive one press/release pair, so a plain map
@@ -311,7 +354,7 @@ fn paint2d_marquee_snapshot(surface_id: &str) -> Option<Paint2dMarquee> {
 /// (`🖌️Paint2dHost/🟦️.tsx:101`). `selectWand` is a selection utility with no marquee gesture.
 fn paint2d_selection_method(active_utility: &str) -> Option<&'static str> {
     match active_utility {
-        "selectMarquee" => Some("rectangle"),
+        "selectLayers" | "selectMarquee" => Some("rectangle"),
         "selectEllipse" => Some("ellipse"),
         "selectLasso" => Some("lasso"),
         _ => None,
@@ -338,7 +381,7 @@ pub fn paint2d_marquee_overlay(surface_id: &str, active_utility: &str) -> Option
 }
 
 /// 🧭️ The navigator's "you are here" rectangle in navigator-surface-local coordinates — the wgpu twin
-/// of `session.navigatorViewportOverlayJson(scene.cameraJson, scene.compositeViewportJson)` and the
+/// of `session.navigatorViewportOverlayJson(scene.compositeCameraJson, scene.compositeViewportJson)` and the
 /// `overlayRect` React draws from it (`🖌️Paint2dHost/🟦️.tsx:275`). `None` whenever the scene is not a
 /// navigator, carries no composite viewport, or the host refuses the query.
 pub fn paint2d_navigator_overlay_rect(scene: &UiComponentSceneNode) -> Option<[f32; 4]> {
@@ -347,13 +390,51 @@ pub fn paint2d_navigator_overlay_rect(scene: &UiComponentSceneNode) -> Option<[f
         return None;
     }
     let viewport_json = paint.composite_viewport_json.as_deref()?;
-    let json = with_raster_host_mut(&scene.host_id, |host| host.navigator_viewport_overlay_json(&paint.camera_json, viewport_json).ok()).flatten()?;
+    let camera_json = paint.composite_camera_json.as_deref()?;
+    let json = with_raster_host_mut(&scene.host_id, |host| host.navigator_viewport_overlay_json(camera_json, viewport_json).ok()).flatten()?;
     let value: Value = serde_json::from_str(&json).ok()?;
     let read = |key: &str| value.get(key).and_then(Value::as_f64).unwrap_or(0.0) as f32;
     let rect = [read("x"), read("y"), read("width"), read("height")];
     (rect[2] > 0.0 && rect[3] > 0.0).then_some(rect)
 }
 //#endregion Paint2dMarquee
+
+fn paint2d_recenter_composite(scene: &UiComponentSceneNode, origin_window_id: &str, target_window_id: &str, inner: Rect, x: f32, y: f32, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+    let Some((cx, cy, zoom)) = with_raster_host_mut(&scene.host_id, |host| engine_camera_from_json(&host.camera_json())).flatten() else { return Ok(false); };
+    let viewport = canvas::camera::Viewport { width: inner.w.max(1.0) as u32, height: inner.h.max(1.0) as u32, dpr: 1.0 };
+    let camera = canvas::camera::Camera { x: cx, y: cy, zoom };
+    let point = canvas::camera::screen_to_world(&camera, &viewport, canvas::Point::new(f64::from(x - inner.x), f64::from(y - inner.y)));
+    publish_recenter_composite(scene, origin_window_id, target_window_id, point.x, point.y, input)
+}
+
+fn publish_sample_color(scene: &UiComponentSceneNode, window_id: &str, color: [u8; 4], input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+    let value = format!("#{:02x}{:02x}{:02x}", color[0], color[1], color[2]);
+    let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "setBrushColor", "windowId", window_id, "value", &value])?;
+    let mut batch = input.reserve_actions(1, bytes)?;
+    batch.action(&scene.controller_id, "setBrushColor", bytes, |builder| {
+        builder.begin_object(None)?;
+        builder.string(Some("windowId"), window_id)?;
+        builder.string(Some("value"), &value)?;
+        builder.end_container()
+    })?;
+    batch.publish()?;
+    Ok(true)
+}
+
+fn publish_recenter_composite(scene: &UiComponentSceneNode, origin_window_id: &str, target_window_id: &str, x: f64, y: f64, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+    let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "recenterComposite", "targetWindowId", target_window_id, "windowId", origin_window_id, "x", "y"])?;
+    let mut batch = input.reserve_actions(1, bytes)?;
+    batch.action(&scene.controller_id, "recenterComposite", bytes, |builder| {
+        builder.begin_object(None)?;
+        builder.string(Some("targetWindowId"), target_window_id)?;
+        builder.string(Some("windowId"), origin_window_id)?;
+        builder.number(Some("x"), x)?;
+        builder.number(Some("y"), y)?;
+        builder.end_container()
+    })?;
+    batch.publish()?;
+    Ok(true)
+}
 
 fn paint2d_selection(scene: &UiComponentSceneNode) -> Vec<String> {
     scene.paint_2d.as_ref().and_then(|paint| serde_json::from_str::<Vec<String>>(&paint.selection_json).ok()).unwrap_or_default()
@@ -364,8 +445,7 @@ fn paint2d_selection(scene: &UiComponentSceneNode) -> Vec<String> {
  * whose resulting camera is republished as `setCamera` exactly as React's `onPointerUp` does.
  *
  * @see `🧱️elements/🖌️Paint2dHost/🟦️.tsx` — `onPointerDown`/`onPointerUp` */
-/// 🧭️ A navigator pans the CONTENT camera with the middle button and does nothing else —
-/// React's `onPointerDown`/`onPointerUp` navigator arms (`🖌️Paint2dHost/🟦️.tsx:430`, `:453`).
+/// 🧭️ Navigator panning moves its own camera; primary selection recenters the linked Composite.
 ///
 /// 🖱️ React arms `marqueeRef` on the press and only promotes it to a real marquee once the
 /// pointer travels (`🖌️Paint2dHost/🟦️.tsx:438`), so a press that never moves stays a pick.
@@ -378,6 +458,7 @@ fn paint2d_selection(scene: &UiComponentSceneNode) -> Vec<String> {
 /// release is a dismissed pick menu, never a selection clear.
 pub fn paint2d_pointer_button_into(
     scene: &UiComponentSceneNode,
+    window_id: &str,
     inner: Rect,
     x: f32,
     y: f32,
@@ -391,27 +472,71 @@ pub fn paint2d_pointer_button_into(
         return Ok(false);
     };
     if paint.view_mode == "navigator" {
-        if button == 1 {
-            with_paint2d_marquee(&scene.host_id, |marquee| marquee.pan_last = down.then_some((x, y)));
+        let pan = if down {
+            button == 1 || (button == 0 && paint.active_utility == "panCanvas")
+        } else {
+            matches!(button, 0 | 1) && with_paint2d_marquee(&scene.host_id, |gesture| gesture.pan_last.is_some())
+        };
+        if pan {
+            with_paint2d_marquee(&scene.host_id, |gesture| {
+                gesture.recenter_target = None;
+                gesture.pan_last = down.then_some((x, y));
+            });
+            let sx = f64::from(x - inner.x);
+            let sy = f64::from(y - inner.y);
+            if down {
+                let _ = with_raster_host_mut(&scene.host_id, |host| host.pointer_down_screen(sx, sy, 1));
+                return Ok(true);
+            }
+            let Some(camera) = with_raster_host_mut(&scene.host_id, |host| {
+                host.pointer_move_screen(sx, sy);
+                host.pointer_up_screen(sx, sy);
+                engine_camera_from_json(&host.camera_json())
+            }).flatten() else { return Ok(false); };
+            let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "setCamera", "surfaceId", &scene.surface_id, "windowId", window_id, "camera", "x", "y", "zoom"])?;
+            let mut batch = input.reserve_actions(1, bytes)?;
+            write_surface_camera(&mut batch, scene, Some(window_id), camera)?;
+            batch.publish()?;
+            return Ok(true);
+        }
+        if button == 0 {
+            if down {
+                let target = paint.composite_window_id.clone();
+                let armed = target.is_some();
+                with_paint2d_marquee(&scene.host_id, |gesture| gesture.recenter_target = target);
+                return Ok(armed);
+            }
+            if let Some(target) = with_paint2d_marquee(&scene.host_id, |gesture| gesture.recenter_target.take()) {
+                return paint2d_recenter_composite(scene, window_id, &target, inner, x, y, input);
+            }
         }
         return Ok(false);
     }
     let sx = f64::from(x - inner.x);
     let sy = f64::from(y - inner.y);
-    if paint2d_selection_utility(&paint.active_utility) {
+    if button == 0 && down && paint.active_utility == "sampleColor" {
+        let Some(color)=with_raster_host_mut(&scene.host_id,|host|host.sample_color_screen(sx,sy)).flatten() else{return Ok(false);};
+        return publish_sample_color(scene, window_id, color, input);
+    }
+    if button == 0 && !down && paint.active_utility == "sampleColor" {return Ok(false);}
+    if button == 1 {
+        with_paint2d_marquee(&scene.host_id, |marquee| marquee.pan_last = down.then_some((x, y)));
+    }
+    if button != 0 && button != 1 { return Ok(false); }
+    if button == 0 && paint2d_selection_utility(&paint.active_utility) {
         let method = paint2d_selection_method(&paint.active_utility);
         if down {
             cancel_paint2d_pixel_selection(&scene.host_id);
             if method.is_some() {
                 with_paint2d_marquee(&scene.host_id, |marquee| {
-                    *marquee = Paint2dMarquee { tracking: true, active: false, start: (x, y), points: vec![(x, y)], pan_last: None };
+                    *marquee = Paint2dMarquee { tracking: true, active: false, start: (x, y), points: vec![(x, y)], ..Default::default() };
                 });
             }
             return Ok(false);
         }
         if paint.active_utility=="selectWand"&&!paint2d_selection(scene).is_empty(){
             let intent=with_raster_host_mut(&scene.host_id,|host|host.pixel_selection_intent(&[[sx,sy]])).flatten();
-            if let Some(intent)=intent{PAINT2D_PIXEL_CANDIDATES.with(|cell|cell.borrow_mut().insert(scene.host_id.clone(),Paint2dPixelCandidate {utility:paint.active_utility.clone(),intent,method:"wand".into(),mode:paint2d_merge_mode(shift,ctrl_or_meta).into(),path:String::new(),cursor:0,submitted:None,progress:(0,0)}));}
+            if let Some(intent)=intent{PAINT2D_PIXEL_CANDIDATES.with(|cell|cell.borrow_mut().insert(scene.host_id.clone(),Paint2dPixelCandidate {utility:paint.active_utility.clone(),intent,method:"wand".into(),mode:paint2d_pixel_merge_mode(shift,ctrl_or_meta,paint.selection_merge.as_deref()).into(),path:String::new(),cursor:0,submitted:None,progress:(0,0)}));}
             return Ok(true);
         }
         let committed = method.and_then(|method| {
@@ -423,16 +548,22 @@ pub fn paint2d_pointer_button_into(
             marquee.active.then(|| paint2d_marquee_path(&marquee, method == "lasso", (x, y)))
         });
         if let Some((points, crossing)) = committed {
-            let merge = paint2d_merge_mode(shift, ctrl_or_meta);
+            let selected = paint2d_selection(scene);
+            let pixel_selection = paint.active_utility != "selectLayers" && !selected.is_empty();
+            let merge = if pixel_selection {
+                paint2d_pixel_merge_mode(shift, ctrl_or_meta, paint.selection_merge.as_deref())
+            } else {
+                paint2d_merge_mode(shift, ctrl_or_meta)
+            };
             let local: Vec<[f64; 2]> = points.iter().map(|point| [f64::from(point[0] - inner.x), f64::from(point[1] - inner.y)]).collect();
-            if !paint2d_selection(scene).is_empty(){
+            if pixel_selection {
                 let intent=with_raster_host_mut(&scene.host_id,|host|host.pixel_selection_intent(&local)).flatten();
                 if let Some(intent)=intent{PAINT2D_PIXEL_CANDIDATES.with(|cell|cell.borrow_mut().insert(scene.host_id.clone(),Paint2dPixelCandidate {utility:paint.active_utility.clone(),intent,method:method.unwrap_or("rectangle").into(),mode:merge.into(),path:String::new(),cursor:0,submitted:None,progress:(0,0)}));}
                 return Ok(true);
             }
             let query = json!({ "points": local.iter().map(|point| json!({ "x": point[0], "y": point[1] })).collect::<Vec<_>>(), "crossing": crossing }).to_string();
             let hits: Vec<String> = with_raster_host_mut(&scene.host_id, |host| host.marquee_hits_json(&query).ok()).flatten().and_then(|json| serde_json::from_str::<Vec<String>>(&json).ok()).unwrap_or_default();
-            let ids = paint2d_merge_ids(merge, &paint2d_selection(scene), &hits);
+            let ids = paint2d_merge_ids(merge, &selected, &hits);
             let targets = interaction_targets_json(PAINT2D_LAYER_GRANULARITY, &ids);
             let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "interactionSelect", "domainId", PAINT2D_INTERACTION_DOMAIN, "targets", &targets, "merge", merge, "method", "pick"])?;
             let mut batch = input.reserve_actions(1, bytes)?;
@@ -452,7 +583,7 @@ pub fn paint2d_pointer_button_into(
         batch.publish()?;
         return Ok(true);
     }
-    if PAINT2D_PIXEL_CANDIDATES.with(|cell|cell.borrow().contains_key(&scene.host_id)){return Ok(false);}
+    if button == 0 && PAINT2D_PIXEL_CANDIDATES.with(|cell|cell.borrow().contains_key(&scene.host_id)){return Ok(false);}
     let flushed = flush_paint2d_edit(scene, input)?;
     let Some(camera) = with_raster_host_mut(&scene.host_id, |host| {
         if down {
@@ -468,9 +599,9 @@ pub fn paint2d_pointer_button_into(
     if flush_paint2d_edit(scene, input)? || down {
         return Ok(true);
     }
-    let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "setCamera", "surfaceId", &scene.surface_id, "camera", "x", "y", "zoom"])?;
+    let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "setCamera", "surfaceId", &scene.surface_id, "windowId", window_id, "camera", "x", "y", "zoom"])?;
     let mut batch = input.reserve_actions(1, bytes)?;
-    write_surface_camera(&mut batch, scene, camera)?;
+    write_surface_camera(&mut batch, scene, Some(window_id), camera)?;
     batch.publish()?;
     Ok(true)
 }
@@ -538,39 +669,23 @@ fn write_paint2d_edit(scene: &UiComponentSceneNode, edit: &semio_framework_surfa
  * `setCamera` republish otherwise.
  *
  * @see `🧱️elements/🖌️Paint2dHost/🟦️.tsx` — `onPointerMove` */
-/// 🧭️ Navigator pan drives the CONTENT camera, in content-world units: React divides the
-/// screen delta by the CONTENT camera's zoom and dispatches `setCamera`
-/// (`🖌️Paint2dHost/🟦️.tsx:453-462`). The navigator's own camera stays fit to the document.
+/// 🧭️ Navigator pan publishes its own camera; a primary drag recenters the linked Composite.
 ///
 /// 🖱️ The armed gesture becomes a marquee once the pointer clears the threshold, and the lasso
 /// accumulates its path — `onPointerMove`'s marquee branch (`🖌️Paint2dHost/🟦️.tsx:466-475`).
-pub fn paint2d_pointer_move_into(scene: &UiComponentSceneNode, inner: Rect, x: f32, y: f32, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+pub fn paint2d_pointer_move_into(scene: &UiComponentSceneNode, window_id: &str, inner: Rect, x: f32, y: f32, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
     let Some(paint) = scene.paint_2d.as_ref() else {
         return Ok(false);
     };
     if paint.view_mode == "navigator" {
-        let Some((last_x, last_y)) = with_paint2d_marquee(&scene.host_id, |marquee| {
-            let last = marquee.pan_last;
-            if last.is_some() {
-                marquee.pan_last = Some((x, y));
-            }
-            last
-        }) else {
-            return Ok(false);
-        };
-        let Some((cx, cy, zoom)) = engine_camera_from_json(&paint.camera_json) else {
-            return Ok(false);
-        };
-        let camera = (cx - f64::from(x - last_x) / zoom, cy - f64::from(y - last_y) / zoom, zoom);
-        let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "setCamera", "surfaceId", &scene.surface_id, "camera", "x", "y", "zoom"])?;
-        let mut batch = input.reserve_actions(1, bytes)?;
-        write_surface_camera(&mut batch, scene, camera)?;
-        batch.publish()?;
-        return Ok(true);
+        let panning = with_paint2d_marquee(&scene.host_id, |marquee| marquee.pan_last.is_some());
+        if !panning { return Ok(false); }
+        return Ok(with_raster_host_mut(&scene.host_id, |host| host.pointer_move_screen(f64::from(x - inner.x), f64::from(y - inner.y))).is_some());
     }
     let sx = f64::from(x - inner.x);
     let sy = f64::from(y - inner.y);
-    if paint2d_selection_utility(&paint.active_utility) {
+    let panning = with_paint2d_marquee(&scene.host_id, |marquee| marquee.pan_last.is_some());
+    if !panning && paint2d_selection_utility(&paint.active_utility) {
         if let Some(method) = paint2d_selection_method(&paint.active_utility) {
             with_paint2d_marquee(&scene.host_id, |marquee| {
                 if !marquee.tracking {
@@ -607,9 +722,9 @@ pub fn paint2d_pointer_move_into(scene: &UiComponentSceneNode, inner: Rect, x: f
     if engine_camera_from_json(&paint.camera_json) == Some(camera) {
         return Ok(streamed);
     }
-    let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "setCamera", "surfaceId", &scene.surface_id, "camera", "x", "y", "zoom"])?;
+    let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "setCamera", "surfaceId", &scene.surface_id, "windowId", window_id, "camera", "x", "y", "zoom"])?;
     let mut batch = input.reserve_actions(1, bytes)?;
-    write_surface_camera(&mut batch, scene, camera)?;
+    write_surface_camera(&mut batch, scene, Some(window_id), camera)?;
     batch.publish()?;
     Ok(true)
 }
@@ -624,32 +739,20 @@ pub fn paint2d_pointer_cancel_into(surface_id: &str) -> bool {
  * republished, matching React's `onWheel`.
  *
  * @see `🧱️elements/🖌️Paint2dHost/🟦️.tsx` — `onWheel` */
-pub fn paint2d_wheel_into(scene: &UiComponentSceneNode, inner: Rect, x: f32, y: f32, delta: f32, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
-    let Some(paint) = scene.paint_2d.as_ref() else {
-        return Ok(false);
-    };
+pub fn paint2d_wheel_into(scene: &UiComponentSceneNode, window_id: &str, inner: Rect, x: f32, y: f32, delta: f32, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+    if scene.paint_2d.is_none() { return Ok(false); }
     let sx = f64::from(x - inner.x);
     let sy = f64::from(y - inner.y);
-    let camera = if paint.view_mode == "navigator" {
-        let Some((x, y, zoom)) = engine_camera_from_json(&paint.camera_json) else { return Ok(false) };
-        let size = paint.composite_viewport_json.as_deref().and_then(|value| serde_json::from_str::<Value>(value).ok());
-        let dimension = |key: &str, fallback: u32| size.as_ref().and_then(|value| value.get(key)).and_then(Value::as_f64).filter(|value| value.is_finite() && *value > 0.0).map(|value| value as u32).unwrap_or(fallback);
-        let viewport = canvas::camera::Viewport { width: dimension("width", 800), height: dimension("height", 600), dpr: 1.0 };
-        let mut camera = canvas::camera::Camera { x, y, zoom };
-        canvas::camera::wheel_screen(&mut camera, &viewport, sx, sy, f64::from(delta));
-        Some((camera.x, camera.y, camera.zoom))
-    } else {
-        with_raster_host_mut(&scene.host_id, |host| {
-            host.wheel_screen(sx, sy, f64::from(delta));
-            engine_camera_from_json(&host.camera_json())
-        }).flatten()
-    };
+    let camera = with_raster_host_mut(&scene.host_id, |host| {
+        host.wheel_screen(sx, sy, f64::from(delta));
+        engine_camera_from_json(&host.camera_json())
+    }).flatten();
     let Some(camera) = camera else {
         return Ok(false);
     };
-    let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "setCamera", "surfaceId", &scene.surface_id, "camera", "x", "y", "zoom"])?;
+    let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "setCamera", "surfaceId", &scene.surface_id, "windowId", window_id, "camera", "x", "y", "zoom"])?;
     let mut batch = input.reserve_actions(1, bytes)?;
-    write_surface_camera(&mut batch, scene, camera)?;
+    write_surface_camera(&mut batch, scene, Some(window_id), camera)?;
     batch.publish()?;
     Ok(true)
 }
@@ -657,9 +760,22 @@ pub fn paint2d_wheel_into(scene: &UiComponentSceneNode, inner: Rect, x: f32, y: 
 /** ⌨️ One key press on a focused paint-2d surface — the pixel cursor, stamp, keyboard marquee and camera keys of React's `keyboardPaint`. The cursor announcement is read back from the host's [`semio_framework_surface::paint::PixelKeyboard`]. Returns whether the surface took the key.
  *
  * @see `🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx` — `keyboardPaint` */
-pub fn paint2d_key_into(scene: &UiComponentSceneNode, key: PixelKeyInput<'_>, locale: &str, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
-    if scene.paint_2d.as_ref().is_none_or(|paint| paint.view_mode == "navigator") {
-        return Ok(false);
+pub fn paint2d_key_into(scene: &UiComponentSceneNode, window_id: &str, key: PixelKeyInput<'_>, locale: &str, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
+    let Some(paint) = scene.paint_2d.as_ref() else { return Ok(false) };
+    if paint.view_mode == "navigator" {
+        if key.ctrl || key.meta || key.alt { return Ok(false); }
+        let Some((x, y, zoom)) = with_raster_host_mut(&scene.host_id, |host| engine_camera_from_json(&host.camera_json())).flatten() else { return Ok(false); };
+        if key.key == "Enter" {
+            let Some(target) = paint.composite_window_id.as_deref() else { return Ok(false); };
+            return if key.repeat { Ok(true) } else { publish_recenter_composite(scene, window_id, target, x, y, input) };
+        }
+        let Some([x, y, zoom]) = semio_framework_surface::paint::keyboard_camera_step([x, y, zoom], key.key, 40.0) else { return Ok(false); };
+        with_raster_host_mut(&scene.host_id, |host| host.set_camera(x, y, zoom));
+        let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "setCamera", "surfaceId", &scene.surface_id, "windowId", window_id, "camera", "x", "y", "zoom"])?;
+        let mut batch = input.reserve_actions(1, bytes)?;
+        write_surface_camera(&mut batch, scene, Some(window_id), (x, y, zoom))?;
+        batch.publish()?;
+        return Ok(true);
     }
     let ready = !PAINT2D_PIXEL_CANDIDATES.with(|cell| cell.borrow().contains_key(&scene.host_id));
     let Some(outcome) = with_raster_host_mut(&scene.host_id, |host| host.pixel_key_down(&key, locale, ready)) else { return Ok(false) };
@@ -668,17 +784,18 @@ pub fn paint2d_key_into(scene: &UiComponentSceneNode, key: PixelKeyInput<'_>, lo
         PixelKeyOutcome::Ignored => Ok(false),
         PixelKeyOutcome::Consumed => Ok(true),
         PixelKeyOutcome::Camera(camera) => {
-            let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "setCamera", "surfaceId", &scene.surface_id, "camera", "x", "y", "zoom"])?;
+            let bytes = semio_ui_action::checked_action_string_bytes(&[&scene.controller_id, "setCamera", "surfaceId", &scene.surface_id, "windowId", window_id, "camera", "x", "y", "zoom"])?;
             let mut batch = input.reserve_actions(1, bytes)?;
-            write_surface_camera(&mut batch, scene, (camera[0], camera[1], camera[2]))?;
+            write_surface_camera(&mut batch, scene, Some(window_id), (camera[0], camera[1], camera[2]))?;
             batch.publish()?;
             Ok(true)
         }
         PixelKeyOutcome::Edit => flush_paint2d_edit(scene, input).map(|_| true),
+        PixelKeyOutcome::Sample(color) => publish_sample_color(scene, window_id, color, input),
         PixelKeyOutcome::Select { method, path } => {
             let intent = with_raster_host_mut(&scene.host_id, |host| host.pixel_selection_intent_local(&path)).flatten();
             if let (Some(intent), Some(paint)) = (intent, scene.paint_2d.as_ref()) {
-                PAINT2D_PIXEL_CANDIDATES.with(|cell| cell.borrow_mut().insert(scene.host_id.clone(), Paint2dPixelCandidate { utility: paint.active_utility.clone(), intent, method: method.into(), mode: "replace".into(), path: String::new(), cursor: 0, submitted: None, progress: (0, 0) }));
+                PAINT2D_PIXEL_CANDIDATES.with(|cell| cell.borrow_mut().insert(scene.host_id.clone(), Paint2dPixelCandidate { utility: paint.active_utility.clone(), intent, method: method.into(), mode: paint2d_pixel_merge_mode(false, false, paint.selection_merge.as_deref()).into(), path: String::new(), cursor: 0, submitted: None, progress: (0, 0) }));
             }
             Ok(true)
         }

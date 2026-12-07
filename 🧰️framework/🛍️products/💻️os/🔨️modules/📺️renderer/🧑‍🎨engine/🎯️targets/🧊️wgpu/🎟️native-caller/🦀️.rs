@@ -105,6 +105,7 @@ impl NativeFrameCaller{
  pub fn close_step(&mut self)->Result<OriginalActorCall<RetainedCloneStep,OriginalActorContextError>,ValueError>{let(mut input,budget)=self.issue(true)?;input.grant=self.remaining();if !self.permits_retirement(budget)&&!self.entry.terminal_is_empty(){return Ok(OriginalActorCall{input,receipt_spent:Default::default(),work_units_spent:0,result:Ok(RetainedCloneStep::Progress(Default::default()))})}let call=self.entry.close_step(input,budget);self.receive_raw(call.receipt_spent,call.work_units_spent)?;if matches!(&call.result,Ok(RetainedCloneStep::Complete(_)))&&self.entry.terminal_is_empty(){self.ready=false;self.closed=true}Ok(call)}
  pub fn terminal_is_empty(&self)->bool{self.entry.terminal_is_empty()}
  pub fn original_loans_are_returned(&self)->bool{self.entry.original_loans_are_returned()}
+ pub fn original_return_pinned(&self)->bool{self.entry.original_return_pinned()}
 }
 
 /// 🔔️ An actual initiating event creates a source only after the previous source physically closes.

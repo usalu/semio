@@ -4,6 +4,7 @@
   "title": "Rustc offload",
   "description": "A machine hands rustc units of the fleet's unit cache to any ready machine of the fleet (distribute), or to one named machine (pin): the policy (thresholds, timeouts, virtual paths, platform properties), the manifest of one offloaded action, the events and the bilingual texts.",
   "definitions": {
+    "UploadStage": {"type": "string", "enum": ["prepare", "missing", "write"]},
     "CacheHealthHttp": {
       "type": "object",
       "additionalProperties": false,

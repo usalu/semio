@@ -35,6 +35,21 @@ export function acquirePartitionGroupV1(root:string,doorEntry:string,kernelEntri
 }
 /** 📖️ Resolves a reader's exact pinned group, never an independently moving entry pointer. */
 export function readPartitionPinV1(root:string,token:string,policy:SealedPolicyV1=sealedPolicyV1):PartitionGroupV1|undefined{return withPartitionStoreV1(root,policy,db=>{const row=db.query<{value:string},[string]>("SELECT value FROM pins WHERE token=?").get(token);return row?parse(row.value):undefined;});}
+/** 🏷️ The environment variable that names the exact group a pin was taken from, so a command whose pin is gone can restore the same group instead of any moving one. */
+export const partitionDigestVariableV1="SEMIO_SEALED_PARTITION_DIGEST";
+/** 🔖️ The identity of a group: the digest of its ordered snapshot and loader roots, equal exactly when every snapshot and loader is the same. */
+export const partitionGroupDigestV1=(group:PartitionGroupV1):string=>sealedHashV1(JSON.stringify(partitionReferencesV1(group)));
+/** 🔁️ Pins again, for the caller, the exact group a lost pin named: only a group that is still current, previous or pinned and whose snapshots and loaders all still load here is restored, so the same-snapshot guarantee holds; otherwise nothing is pinned and the caller must fail.
+ * @see ../../📥️execution/🟦️.ts the command that restores its pin */
+export function repinPartitionGroupV1(root:string,digest:string,policy:SealedPolicyV1=sealedPolicyV1):Readonly<{token:string;group:PartitionGroupV1}>|undefined{
+ return withPartitionStoreV1(root,policy,db=>{
+  const live=livePins(db),groups:PartitionGroupV1[]=[];
+  for(const row of db.query<{current:string;previous:string},[]>("SELECT current,previous FROM groups").all()){const current=parse(row.current);if(current)groups.push(current);try{for(const value of JSON.parse(row.previous)){const group=parse(JSON.stringify(value));if(group)groups.push(group);}}catch{}}
+  const group=[...groups,...live].find(value=>partitionGroupDigestV1(value)===digest);
+  if(!group||live.length>=schema.$defs.limits.const.readers||!partitionUsableV1(root,group,policy))return undefined;
+  const token=randomUUID();db.run("INSERT INTO pins(token,pid,value) VALUES(?,?,?)",token,process.pid,JSON.stringify(group));return Object.freeze({token,group});
+ });
+}
 /** 🫴️ Registers the receiving process before the sender may release its own pin. */
 export function adoptPartitionPinV1(root:string,token:string,policy:SealedPolicyV1=sealedPolicyV1):string{return withPartitionStoreV1(root,policy,db=>{const row=db.query<{value:string},[string]>("SELECT value FROM pins WHERE token=?").get(token),group=row&&parse(row.value);if(!group)throw Error("Original sealed partition reader is unavailable");if(livePins(db).length>=schema.$defs.limits.const.readers)throw Error("Sealed partition reader capacity exceeded");const adopted=randomUUID();db.run("INSERT INTO pins(token,pid,value) VALUES(?,?,?)",adopted,process.pid,JSON.stringify(group));return adopted;});}
 /** 📤️ Releases the caller's reader pin after the sealed child exits. */

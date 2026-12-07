@@ -47,6 +47,7 @@ async fn neutral_sparse_blank_and_formula_cases_render_as_real_editable_grids() 
         semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node), |node| {
             let mut nodes = Vec::new();
             descendants(node, &mut nodes);
+            assert!(!nodes.iter().flat_map(|node| node.bindings.iter()).any(|binding| binding.action.name.as_str() == "create-array-formula"));
             let table = nodes.iter().find(|node| matches!(node.component, Component::Table(_))).expect("materialized sheet table");
             let Component::Table(props) = &table.component else { unreachable!() };
             assert_eq!(props.window.map(|window| window.total), Some(case["expectedEditorRows"].as_u64().unwrap() as u32), "{} row extent", case["id"]);
@@ -76,6 +77,26 @@ async fn neutral_sparse_blank_and_formula_cases_render_as_real_editable_grids() 
 }
 
 #[semio_framework_async_macros::async_test]
+async fn creation_action_targets_the_displayed_window_and_sheet() {
+    for (window, id, sheet) in [("left", "rId1", "First"), ("right", "rId2", "Second")] {
+        let engagement = array_engagement(window, id, sheet, Locale::En, BASE_CONTROLLER_ID);
+        let input = engagement.input.unwrap();
+        assert_eq!(input.id.as_deref(), Some(format!("xlsx-array/{window}/{id}").as_str()));
+        let action = input.on_submit.unwrap();
+        assert_eq!(action.action, "create-array-formula");
+        assert_eq!(action.controller_id, BASE_CONTROLLER_ID);
+        assert_eq!(action.args, Some(semio_plugin::DslValue::object([("sheetName".into(), semio_plugin::DslValue::String(sheet.into())), ("windowId".into(), semio_plugin::DslValue::String(window.into()))])));
+    }
+    let Some(semio_plugin::kernel::UiDirtyScope::Partial { engagements, window_bodies, .. }) = worksheet_interaction_scope(semio_plugin::InteractionVerb::Select, &[crate::worksheet_pin::SHEETS_DOMAIN]) else { panic!("selection scope") };
+    assert!(engagements && window_bodies.contains(&BODY_KEY.into()));
+    assert!(worksheet_interaction_scope(semio_plugin::InteractionVerb::Select, &["cells"]).is_none());
+    assert_eq!(
+        worksheet_interaction_scope(semio_plugin::InteractionVerb::ClearSelection, &[crate::worksheet_pin::SHEETS_DOMAIN, "cells"]),
+        Some(semio_plugin::kernel::UiDirtyScope::Full),
+    );
+}
+
+#[semio_framework_async_macros::async_test]
 async fn german_grid_localizes_axes_without_rewriting_column_coordinates() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::XlsxSheet;
@@ -97,12 +118,9 @@ fn grid_shape_under_requests(rows: u32, requested: &[(&str, u32)]) -> (usize, us
     use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxCellValue, XlsxWorkbook};
     let cells = (1..=rows).flat_map(|row| (0..3).map(move |col| XlsxCell { row, col, value: XlsxCellValue::InlineString(format!("v{row}-{col}")) })).collect();
     let document = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook { sheets: vec![XlsxSheet { name: "Big".into(), cells }], ..Default::default() });
-    let sep = semio_plugin::app::TREE_WINDOW_PATH_SEPARATOR;
     let key = |name: &str| match name {
-        "sheets" => "xlsx-sheets".to_owned(),
-        "item" => format!("xlsx-sheets{sep}xlsx-sheet-0"),
-        "grid" => format!("xlsx-sheets{sep}xlsx-sheet-0{sep}xlsx-sheet-0-grid"),
-        _ => format!("xlsx-sheets{sep}xlsx-sheet-0{sep}xlsx-sheet-0-grid.columns"),
+        "grid" => "xlsx-sheet-0-grid".to_owned(),
+        _ => "xlsx-sheet-0-grid.columns".to_owned(),
     };
     let view = ViewModel {
         tree_windows: requested.iter().map(|(name, rows)| TreeWindowRequest { body_key: BODY_KEY.into(), node_key: key(name), open: Some(true), offset: 0, rows: *rows }).collect(),
@@ -124,9 +142,9 @@ fn grid_shape_under_requests(rows: u32, requested: &[(&str, u32)]) -> (usize, us
 async fn deep_window_requests_never_starve_their_unrequested_ancestors_of_rows() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     for rows in [38, 40, 51, 200] {
-        for requested in [vec![], vec![("sheets", 1)], vec![("item", 1), ("grid", 90), ("cols", 8)], vec![("sheets", 1), ("item", 1), ("grid", 120), ("cols", 14)], vec![("grid", 128), ("cols", 16)]] {
+        for requested in [vec![], vec![("grid", 90), ("cols", 8)], vec![("grid", 120), ("cols", 14)], vec![("grid", 128), ("cols", 16)]] {
             let (sections, nodes, grid_rows) = grid_shape_under_requests(rows, &requested);
-            assert_eq!(sections, 1, "{rows} rows, {requested:?}: the worksheet item stays mounted");
+            assert!(sections > 0, "{rows} rows, {requested:?}: the grid stays mounted");
             assert!(grid_rows > 0 && nodes > 1 + grid_rows, "{rows} rows, {requested:?}: the grid keeps a bounded non-empty window");
         }
     }
@@ -134,8 +152,8 @@ async fn deep_window_requests_never_starve_their_unrequested_ancestors_of_rows()
 
 /// 🔎️ Mounted progress renders the registered cancellation action with lossless identity.
 #[semio_framework_async_macros::async_test]
-async fn worksheet_progress_renders_exact_cancellation_identity() {
-    use semio_plugin::Buildable;
+async fn activity_renders_exact_cancellation_identity() {
+    use crate::editor::xlsx::standards::v_ecma_376::subsets::base::activity;
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧪️tests/🧫️fixtures/📊️sheet-grid/🔣️.json")).unwrap();
     let fixture = &fixture["operationProgress"];
@@ -145,9 +163,8 @@ async fn worksheet_progress_renders_exact_cancellation_identity() {
         generation: fixture["generation"].as_u64().unwrap(), label: LocalizedLabel::native("Create array formula", "Matrixformel erstellen"),
         completed_units: 2, cancelling: false,
     };
-    let grid = ui::column().try_id("grid").unwrap_or_else(|_| panic!("grid ID admission")).try_build().unwrap();
-    let node = with_operation_progress(grid, &[operation], BASE_CONTROLLER_ID, Locale::De).unwrap();
-    semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node), |node| {
+    let tree = activity::render(&[operation], BASE_CONTROLLER_ID, Locale::De).unwrap();
+    semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(tree, |node| {
         let mut nodes = Vec::new();
         descendants(node, &mut nodes);
         let binding = nodes.iter().flat_map(|node| node.bindings.iter()).find(|binding| binding.action.name.as_str() == "cancelTypedOperation").unwrap();
@@ -159,4 +176,51 @@ async fn worksheet_progress_renders_exact_cancellation_identity() {
         }
         assert_eq!(arguments.iter().count(), 2);
     });
+}
+
+const SHEET_WINDOWS_FIXTURE: &str = include_str!("../../../../../../../🧪️tests/🧫️fixtures/🪟️sheet-windows/🔣️.json");
+
+#[semio_framework_async_macros::async_test]
+async fn neutral_sheet_windows_separate_navigation_from_the_selected_grid() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::snapshot::{XlsxSheet, XlsxWorkbook};
+    let fixture: serde_json::Value = serde_json::from_str(SHEET_WINDOWS_FIXTURE).unwrap();
+    let sheets = fixture["sheets"].as_array().unwrap().iter().map(|name| XlsxSheet { name: name.as_str().unwrap().into(), cells: Vec::new() }).collect();
+    let document = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook { sheets, ..Default::default() });
+    assert_eq!(crate::worksheet_pin::windows::navigator_definition().id, fixture["navigatorKind"].as_str().unwrap());
+    assert_eq!(definition().id, fixture["gridKind"].as_str().unwrap());
+    let navigator = crate::worksheet_pin::windows::render_navigator(&document, &TreeWindows::unhosted(), BASE_CONTROLLER_ID, "Sheets").unwrap();
+    semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(navigator), |node| {
+        let mut nodes = Vec::new();
+        descendants(node, &mut nodes);
+        assert!(!nodes.iter().any(|node| matches!(node.component, Component::Table(_))));
+        let index = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(&document).unwrap();
+        for (id, _) in &index { assert!(nodes.iter().any(|node| node.key.as_str() == id)); }
+        assert!(nodes.iter().flat_map(|node| &node.bindings).any(|binding| binding.action.name.as_str() == "interactionSelect"));
+    });
+    let index = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::project_worksheet_index(&document).unwrap();
+    let grid = render_indexed(&document, Locale::En, &TreeWindows::unhosted(), BASE_CONTROLLER_ID, semio_plugin::UiPublicationRevision(23), &index, Some(1)).unwrap();
+    semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(grid), |node| {
+        let mut nodes = Vec::new();
+        descendants(node, &mut nodes);
+        assert_eq!(nodes.iter().filter(|node| matches!(node.component, Component::Table(_))).count(), 1);
+        assert!(nodes.iter().flat_map(|node| &node.bindings).filter_map(|binding| match &binding.args { Some(UiValue::Map(args)) => Some(args), _ => None }).any(|args| args.iter().any(|(key, value)| key.as_str() == "sheetName" && matches!(value, UiValue::Text(name) if Some(name.as_str()) == fixture["selected"].as_str()))));
+    });
+}
+
+#[semio_framework_async_macros::async_test]
+async fn selected_sheet_projection_ignores_unrelated_worksheet_parts() {
+    use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::{inferences::workbook::{project_selected_worksheet, project_worksheet_index}, snapshot::{XlsxCell, XlsxCellValue, XlsxSheet, XlsxWorkbook}};
+    let fixture: serde_json::Value = serde_json::from_str(SHEET_WINDOWS_FIXTURE).unwrap();
+    let sheets = fixture["sheets"].as_array().unwrap().iter().map(|name| XlsxSheet { name: name.as_str().unwrap().into(), cells: vec![XlsxCell { row: 1, col: 0, value: XlsxCellValue::SharedString(0) }] }).collect();
+    let mut document = semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::construction::build_minimal_xlsx(XlsxWorkbook { sheets, shared_strings: vec![fixture["selected"].as_str().unwrap().into()] });
+    let index = project_worksheet_index(&document).unwrap();
+    let selected = project_selected_worksheet(&document, &index[1].0).unwrap();
+    assert_eq!(selected.0.name, fixture["selected"].as_str().unwrap());
+    assert_eq!(selected.0.cells[0].value, XlsxCellValue::SharedString(0));
+    assert_eq!(selected.1, vec![fixture["selected"].as_str().unwrap()]);
+    let unrelated = document.worksheet_part_paths()[0].clone();
+    document.xml_parts.retain(|part| part.path != unrelated);
+    assert!(document.project_workbook().is_err());
+    assert_eq!(project_selected_worksheet(&document, &index[1].0).unwrap(), selected);
 }

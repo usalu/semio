@@ -187,7 +187,8 @@ export function realDiskWritersV1(context:RealDiskContextV1,rows:readonly DiskWr
    }};
    case "leaked-staging":return{...base,measure:async signal=>{let bytes=0;for(const name of await readdir(temporaryRoot).catch(()=>[] as string[]))if(name.startsWith(bounds.temporaryDirectories.prefix))bytes+=(await boundedBytesV1(join(temporaryRoot,name),limit,signal)).bytes;return bytes;},collect:async({signal})=>{
     if(!dryRun)ownerPoolStagingSweepV1({parents:[temporaryRoot],own:"",io:ownerPoolStagingIoV1});
-    return (await applyBoundV1({directory:temporaryRoot,limit,dryRun,signal,select:entries=>selectTemporaryV1(entries,now(),bounds.temporaryDirectories,alive)})).freedBytes;
+    const idle=(entry:Parameters<typeof selectTemporaryV1>[0][number])=>selectTemporaryV1([entry],now(),bounds.temporaryDirectories,alive).length>0;
+    return (await applyBoundV1({directory:temporaryRoot,limit,dryRun,signal,candidate:idle,select:entries=>selectTemporaryV1(entries,now(),bounds.temporaryDirectories,alive)})).freedBytes;
    }};
    case "wasmtime-compiled-cache":{
     const cache=join(context.environment.SEMIO_HOME??context.home,".semio","cache","wasmtime");

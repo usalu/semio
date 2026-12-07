@@ -1,0 +1,31 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/flow/browser-types.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🧬️schema/📝️browser-types/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/framework/os/flow/cluster-tree-property.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/💡️inferences/🌳️cluster-tree/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/flow/artifacts/flow/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/flow/artifacts/flow/parameter/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🎚️parameter/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/flow/artifacts/flow/parameter/intent/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🎚️parameter/📨️intent/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/flow/artifacts/flow/retained/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧵️retained/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/flow/artifacts/flow/vcs/diff.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🧬️schema/🔺️diff/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/flow/artifacts/flow/vcs/mutation/add-synapse/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🧬️schema/🧬️mutations/🔗️add-synapse/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/flow/artifacts/flow/vcs/mutation/add-widget/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🧬️schema/🧬️mutations/➕️add-widget/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/flow/artifacts/flow/vcs/mutation/change-layout/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🧬️schema/🧬️mutations/📐️change-layout/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/flow/artifacts/flow/vcs/mutation/change-synapse/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🧬️schema/🧬️mutations/🔄change-synapse/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/flow/artifacts/flow/vcs/mutation/change-widget/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🧬️schema/🧬️mutations/🩹change-widget/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/flow/artifacts/flow/vcs/mutation/move-synapse/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🧬️schema/🧬️mutations/🔀️move-synapse/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/flow/artifacts/flow/vcs/mutation/move-widget/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🧬️schema/🧬️mutations/↔️move-widget/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/flow/artifacts/flow/vcs/mutation/remove-synapse/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🧬️schema/🧬️mutations/✂️remove-synapse/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/flow/artifacts/flow/vcs/mutation/remove-widget/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🧬️schema/🧬️mutations/🗑️remove-widget/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/flow/artifacts/flow/vcs/mutations.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🧬️schema/🧬️mutations/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/flow/artifacts/flow/vcs/snapshot.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/flow/extensions/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/flow/forms/producer/schema.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/📝️forms/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/os/flow/wasm/component.json": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🧬️schema/🔣️.json",
+    "https://semio.tech/schemas/flow/evaluation/reply/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📥️evaluation-source/🔎️read/📨️response/🧬️schema/🔣️.json",
+    "https://semio.tech/schemas/flow/preview-tessellation/complete/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧬️schema/📐️tessellation/📤️complete/🔣️.json",
+    "https://semio.tech/schemas/flow/preview-tessellation/progress/v1": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧬️schema/📐️tessellation/📈️progress/🔣️.json",
+    "semio:flow-extension-sdk:normal-step-receipt": "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧬️schema/🎟️normal/🔣️.json"
+  }
+}

@@ -56,7 +56,7 @@ fn hexagonal_mushroom_column_preview_payload_matches_the_scene_bridge_fixture() 
     transfer_evaluation_geometry(&host, &eval_json);
     let mut session = semio_os_flow::FlowEvalSession::new().with_geometry_port(geometry_session().port());
     resolve_preview_geometry(&eval_json, &host.host_snapshot, &cfg.lod_mode, &mut session);
-    let payload = semio_s_artifact_procedural_3d_mode_edit::windows::preview::preview_payload(&eval_json, &host.host_snapshot, &cfg, Some(&session), &Default::default());
+    let payload = semio_s_artifact_procedural_3d_mode_edit::windows::preview::preview_payload(&semio_s_artifact_procedural_3d_preview_eval::PreviewEvaluation::from_json(&eval_json), &host.host_snapshot, &cfg, Some(&session), &Default::default());
     let (meshes_json, instances_json) = (payload.meshes_json, payload.instances_json);
     retire_eval_session(session);
     let camera_json = semio_s_artifact_procedural_3d_mode_edit::windows::preview::preview_camera_json(&cfg);
@@ -89,7 +89,7 @@ fn mesh_workbench_delivers_the_authored_face_extrusion() {
     let mut host = FlowHost::from_host_snapshot(graph).with_history_store_factory(::semio_framework_artifact_flow_flow::FLOW_HISTORY_STORE_FACTORY).with_geometry_port(geometry_session().port());
     host.set_neuron_kind_info_map(flow_neuron_kind_info_map());
     let evaluated = host.evaluate().expect("mesh operators evaluate");
-    let payload = semio_s_artifact_procedural_3d_mode_edit::windows::preview::preview_payload(&evaluated, &host.host_snapshot, &Default::default(), None, &Default::default());
+    let payload = semio_s_artifact_procedural_3d_mode_edit::windows::preview::preview_payload(&semio_s_artifact_procedural_3d_preview_eval::PreviewEvaluation::from_json(&evaluated), &host.host_snapshot, &Default::default(), None, &Default::default());
     retire_host(host);
     let meshes: Vec<SceneBridgeMesh> = serde_json::from_str(&payload.meshes_json).unwrap();
     let instances: Vec<SceneBridgeInstance> = serde_json::from_str(&payload.instances_json).unwrap();

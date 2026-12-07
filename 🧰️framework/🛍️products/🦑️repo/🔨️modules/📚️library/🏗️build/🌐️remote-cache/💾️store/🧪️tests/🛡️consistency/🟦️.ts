@@ -1,3 +1,6 @@
+import {httpRemoteExecutionContentV1} from "../../../../🌐️remote-execution/🗄️content/🟦️.ts";
+import {checkoutContentRecoveryV1} from "../../../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🔌️client/🟦️.ts";
+import zeroBound from "./zero-bound.json" with {type:"json"};
 import {afterAll,expect,test} from "bun:test";
 import {createHash} from "node:crypto";
 import {mkdtempSync,rmSync} from "node:fs";
@@ -5,6 +8,7 @@ import {rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {CAS_POLICY_V1} from "../../../../🗄️cas/🧬️schema/🟦️.ts";
+import {createCasGuardV1} from "../../../../🗄️cas/🚦️guard/🟦️.ts";
 import {createCasStoreV1} from "../../../../🗄️cas/🗃️store/🟦️.ts";
 import {RemoteCacheStoreV1} from "../../🟦️.ts";
 import {createRemoteCacheHandlerV1} from "../../../🖥️server/🟦️.ts";
@@ -19,8 +23,10 @@ const named=(files:readonly {path:string;bytes:Uint8Array}[]):Uint8Array<ArrayBu
  return new Uint8Array(parts);
 };
 const retention=(minimumAgeMilliseconds:number)=>({minimumAgeMilliseconds,targetHours:48,consistencyBatch:100,dropLogBytes:1048576});
-const setup=async(minimumAgeMilliseconds:number,bound:number)=>{
- const host=createCasStoreV1({root:directory("cas"),policy:{...CAS_POLICY_V1,minAgeMs:0,partition:{lowUsedFraction:0.98,highUsedFraction:0.99,criticalUsedFraction:0.999}}}),store=await RemoteCacheStoreV1.open({directory:directory("store"),host,maximumBytes:2**30,maximumEntryBytes:2**22,maximumAgeMilliseconds:0,graceMilliseconds:50,blobBoundBytes:()=>bound,retention:retention(minimumAgeMilliseconds)});
+const setup=async(minimumAgeMilliseconds:number,bound:number|(()=>number))=>{
+ const root=directory("cas"),policy={...CAS_POLICY_V1,minAgeMs:0,partition:{lowUsedFraction:0.98,highUsedFraction:0.99,criticalUsedFraction:0.999}};
+ const guard=createCasGuardV1({root,policy,partition:()=>({partition:"consistency-fixture",totalBytes:2**40,freeBytes:2**39})});
+ const host=createCasStoreV1({root,policy,guard}),store=await RemoteCacheStoreV1.open({directory:directory("store"),host,maximumBytes:2**30,maximumEntryBytes:2**22,maximumAgeMilliseconds:0,graceMilliseconds:50,blobBoundBytes:typeof bound==="number"?()=>bound:bound,retention:retention(minimumAgeMilliseconds)});
  return {host,store};
 };
 const publish=async(store:RemoteCacheStoreV1,name:string,size:number)=>{
@@ -91,4 +97,50 @@ test("interleaved puts, collections and blob losses never leave a readable actio
  expect((await store.verifyConsistency(false)).dangling).toEqual([]);
  for(const {key,hash} of keys)if(await store.read("main","ac",key)!==undefined)expect(await host.has([hash])).toEqual([true]);
  await store.close();
+});
+
+test("zero CAS room preserves retry and a recovered bound accepts the same bytes",async()=>{
+ let bound=0;
+ const {store}=await setup(0,()=>bound);
+ const handler=createRemoteCacheHandlerV1({store,tokens:{},defaultInstance:"main"});
+ const put=(size:number)=>{
+  const bytes=new Uint8Array(size);
+  return handler(new Request("http://127.0.0.1/cas/"+sha(bytes),{method:"PUT",body:bytes,headers:{"content-length":String(size)}}),"127.0.0.1");
+ };
+ try{
+  await store.collect();
+  expect((await put(store.maximumEntryBytes+1)).status).toBe(zeroBound.oversizedStatus);
+  const closed=await put(zeroBound.requestBytes);
+  expect(closed.status).toBe(zeroBound.closed.status);
+  expect(closed.headers.get("retry-after")).toBe(zeroBound.closed.retryAfter);
+  bound=zeroBound.recoveredBytes;
+  await store.collect();
+  expect((await put(zeroBound.requestBytes)).status).toBe(zeroBound.recoveredStatus);
+ }finally{await store.close();}
+});
+
+test("checkout bytes cross the HTTP store boundary after one bounded relief wait",async()=>{
+ let bound=0,clock=0;
+ const {store}=await setup(0,()=>bound);
+ const handler=createRemoteCacheHandlerV1({store,tokens:{},defaultInstance:"main"});
+ const statuses:number[]=[];
+ const server=Bun.serve({hostname:"127.0.0.1",port:0,async fetch(request){
+  const response=await handler(request,"127.0.0.1");
+  if(request.method==="PUT")statuses.push(response.status);
+  return response;
+ }});
+ try{
+  await store.collect();
+  const http=httpRemoteExecutionContentV1({endpoint:server.url.origin,retries:0});
+  const client=checkoutContentRecoveryV1(http,()=>clock,async delay=>{
+   clock+=delay;
+   bound=zeroBound.recoveredBytes;
+   await store.collect();
+  },{retryStoreFull:true});
+  const bytes=new Uint8Array(zeroBound.requestBytes).fill(23),digest={hash:sha(bytes),size:bytes.length};
+  await client.write("",digest,bytes);
+  expect(statuses).toEqual([zeroBound.closed.status,zeroBound.recoveredStatus]);
+  expect(clock).toBeGreaterThan(0);
+  expect(await client.read("",digest)).toEqual(bytes);
+ }finally{await server.stop(true);await store.close();}
 });

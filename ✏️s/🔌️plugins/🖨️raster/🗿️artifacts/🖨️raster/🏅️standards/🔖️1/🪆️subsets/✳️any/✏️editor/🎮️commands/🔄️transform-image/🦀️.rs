@@ -12,6 +12,18 @@ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FaultCode, FaultOrigin};
 use semio_framework_value_derive::{FromValue, ToValue};
 
+/// 📐️ Adds one coverage span to exclusive pixel bounds without walking its pixels.
+pub fn accumulate_selection_bounds(bounds: &mut Option<(u32, u32, u32, u32)>, width: u32, start: u32, length: u32, coverage: u32) -> Result<(), &'static str> {
+    if width == 0 || length == 0 || coverage > 255 { return Err("Invalid selection span"); }
+    if coverage == 0 { return Ok(()); }
+    let last = start.checked_add(length - 1).ok_or("Selection span overflow")?;
+    let (first_y, last_y) = (start / width, last / width);
+    let (left, right) = if first_y == last_y { (start % width, last % width + 1) } else { (0, width) };
+    let bottom = last_y.checked_add(1).ok_or("Selection span overflow")?;
+    *bounds = Some(match *bounds { Some((x, y, r, b)) => (x.min(left), y.min(first_y), r.max(right), b.max(bottom)), None => (left, first_y, right, bottom) });
+    Ok(())
+}
+
 /// 🔄️ One grid change as both hosts dispatch it: the layer, the operation, the crop origin, the resize or crop extent
 /// and the resize sampling — zero and false where the operation has none.
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
@@ -26,6 +38,15 @@ pub struct TransformImage {
     pub bilinear: bool,
 }
 
+/// 📐️ Resolves an Inspector grid operation against its admitted configuration snapshot.
+pub fn resolve_configured_grid(payload: &mut TransformImage, config: &RasterConfig) {
+    match payload.operation.as_str() {
+        "resizeFromGrid" => { payload.operation.truncate(6); payload.x = 0; payload.y = 0; payload.width = config.image_grid.width; payload.height = config.image_grid.height; payload.bilinear = config.image_grid.bilinear; }
+        "cropFromGrid" => { payload.operation.truncate(4); payload.x = config.image_grid.x; payload.y = config.image_grid.y; payload.width = config.image_grid.width; payload.height = config.image_grid.height; payload.bilinear = false; }
+        _ => {}
+    }
+}
+
 /// 🧱️ The one leaf a grid change means on `document` under the session `config`, refused (zero trace) when the session
 /// paints the mask, when the layer cannot take it — no such layer, a hidden or locked one, a layer without pixels — or
 /// when the operation or its extent is not one the leaf admits.
@@ -34,7 +55,9 @@ pub fn transform_image_leaf(payload: &TransformImage, document: &RasterSnapshot,
         return Err(Fault::new(FaultOrigin::App, FaultCode::new("raster.transform.pixels-only"), "A rotation, resize or crop changes a layer's pixel grid; switch the edit target to pixels."));
     }
     paint_target_refusal(&payload.layer_id, document, config).map_or(Ok(()), Err)?;
-    let leaf = TransformImageLeaf { layer_id: payload.layer_id.clone(), operation: payload.operation.clone(), x: payload.x, y: payload.y, width: payload.width, height: payload.height, bilinear: payload.bilinear };
+    let mut resolved = payload.clone();
+    resolve_configured_grid(&mut resolved, config);
+    let leaf = TransformImageLeaf { layer_id: resolved.layer_id, operation: resolved.operation, x: resolved.x, y: resolved.y, width: resolved.width, height: resolved.height, bilinear: resolved.bilinear };
     invariant(&leaf).map_err(|(field, message)| Fault::new(FaultOrigin::App, FaultCode::new("raster.transform.invalid"), format!("{field}: {message}")))?;
     Ok(RasterMutation::TransformImage(leaf))
 }

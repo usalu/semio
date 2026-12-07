@@ -1,0 +1,23 @@
+{
+  "valid": [
+    [
+      0,
+      0
+    ],
+    [
+      12.5,
+      -8.25
+    ]
+  ],
+  "invalid": [
+    [
+      "NaN",
+      0
+    ]
+  ],
+  "invocation": {
+    "targetWindowId": "right",
+    "x": 13.25,
+    "y": 27.5
+  }
+}

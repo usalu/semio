@@ -24,7 +24,16 @@ for(const name of names){
  process.kill(row.pid,"SIGTERM");
  stopped.push(row);
 }
-const deadline=performance.now()+8000;
-while(stopped.some(alive)&&performance.now()<deadline)await Bun.sleep(50);
-if(stopped.some(alive))throw Error("Private Graph fixture host did not retire");
-console.log(JSON.stringify({retired:stopped.map(row=>row.pid)}));
+async function waitForExit(rows,milliseconds){
+ const deadline=performance.now()+milliseconds;
+ while(rows.some(alive)&&performance.now()<deadline)await Bun.sleep(100);
+ return rows.filter(alive);
+}
+const forced=[];
+for(const row of await waitForExit(stopped,8000)){
+ if(!alive(row))continue;
+ try{process.kill(row.pid,"SIGKILL");forced.push(row);}catch(error){if(error.code!=="ESRCH")throw error;}
+}
+const remaining=await waitForExit(forced,4000);
+if(remaining.length)throw Error("Private Graph fixture hosts still present after termination: "+remaining.map(row=>row.pid).join(", "));
+console.log(JSON.stringify({retired:stopped.map(row=>row.pid),forced:forced.map(row=>row.pid)}));

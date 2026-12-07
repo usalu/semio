@@ -35,3 +35,9 @@ export interface HostSliceReservationV1{readonly requested:number;readonly grant
 /** 🪪️ Renders the gate's reason in the connection's language without naming unobserved capacity. */
 export function renderSliceReservationV1(reservation: HostSliceReservationV1, seconds: number, languages?: readonly string[]): Partial<Record<"en"|"de",string>>;
 export function sameCheckoutV1(left:{root?:string;state?:string}|undefined,right:{root?:string;state?:string}|undefined):boolean;
+/** 🪑️ Names localized aggregate slot state without exposing any owner identities. */
+export const sliceProgressTextKeyV1:(decision:Readonly<{key:string;kind?:string}>)=>string;
+/** ⏱️ Tracks unobserved worker time after host admission. */
+export function sliceQuietSinceV1(previous:number|undefined,now:number,detail?:Readonly<{phase?:unknown;decision?:Readonly<{key?:unknown}>}>,observed?:boolean):number|undefined;
+/** 🌊️ Samples progress during socket backpressure and sends reliable frames once the socket can accept more data. */
+export function sendHostFrameV1(connection:{socket:{destroyed:boolean;writable:boolean;write(data:unknown):boolean;once(event:string,listener:()=>void):unknown;off(event:string,listener:()=>void):unknown};sentAt?:number;waitingForDrain?:Promise<void>},frame:object,now:()=>number):Promise<void>;

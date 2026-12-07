@@ -1,0 +1,7 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/💡️inference",
+  "documents": {
+    "semio.os.installed-service-operation/v1": "🧰️framework/🔨️modules/💡️inference/🔌️service/🧬️schema/🔣️.json"
+  }
+}

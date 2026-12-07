@@ -1,6 +1,7 @@
+import {repositoryCompilerDeadlinePolicyV1} from "./⏱️deadline/🟦️.ts";
 import {profilePhaseV1} from "../../../../🏗️build/⏱️profile/🟨️.mjs";
 import {CARGO_TOOL_IDS_V1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts";
-import {buildPreparationBudgetMs,progressDeadlinePolicyV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
+import {progressDeadlinePolicyV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
 import{readNativeArtifactCacheParentPolicyV1,readNativeArtifactCachePolicyV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/💾️cache/🟦️.ts";
 import{withRepositoryCachePartitionArtifactCacheV1,repositoryCachePartitionRootV1}from"../📦️budget/📥️opening/🟦️.ts";
 export {productLaneReporterV1} from "./🛤️lane/🟦️.ts";
@@ -78,10 +79,10 @@ async function withRepositoryCompilerStoreOwnedV1<T>(host:string,workspace:strin
 type RepositoryCargoToolchainScopeV1=Readonly<{host:string;original:ScriptInvocation;tools:RepositoryToolingStoreV1;generation:RepositoryRustToolchainV1;control:ResourceLeaseControl;environment:Readonly<Record<string,string|undefined>>}>;
 
 /** 🧷 Retains the Original-bound, physically rechecked pinned Cargo generation through its consumer. */
-export function withRepositoryCargoToolchainV1<T>(workspace:string,control:ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>,body:(scope:RepositoryCargoToolchainScopeV1)=>Promise<T>,releaseWorkUnits?:number):Promise<T>{
- const policy=releaseWorkUnits===undefined?progressDeadlinePolicyV1("native-child",0,environment,{maximumMilliseconds:buildPreparationBudgetMs()}):progressDeadlinePolicyV1("native-release",releaseWorkUnits,environment);
+export function withRepositoryCargoToolchainV1<T>(workspace:string,control:ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>,body:(scope:RepositoryCargoToolchainScopeV1)=>Promise<T>,releaseWorkUnits?:number,productionScope?:"production"):Promise<T>{
  return receiveScriptProcessInvocation(environment,original=>{
-  requireIssuedResourceControlInvocationV1(control,original);
+  requireIssuedResourceControlInvocationV1(control,original);if(productionScope&&releaseWorkUnits!==undefined)throw Error("Distinct compiler production deadline required");
+  const authority=readNativeCallerAuthorityV1(original.capabilities),policy=releaseWorkUnits===undefined?repositoryCompilerDeadlinePolicyV1(productionScope??"preparation",authority.child.maximumElapsedMilliseconds,environment):progressDeadlinePolicyV1("native-release",releaseWorkUnits,environment);
   const host=repositoryCompilerHostV1(resolve(readNativeCallerAuthorityV1(original.capabilities).repositoryRoot),resolve(workspace));
   return withRenewableIssuedResourceControlV1(control,policy,releaseWorkUnits??0,preparation=>
    withRepositoryToolingStoreV1(host,original,preparation,tools=>withRepositoryRustToolchainV1(host,tools,preparation,async(generation,toolchainControl)=>{
@@ -92,13 +93,13 @@ export function withRepositoryCargoToolchainV1<T>(workspace:string,control:Resou
 }
 
 /** 🛠️ Retains the exact Source compiler generation on tools8 beside Rust16 through every Original child settlement. */
-export function withRepositoryCompilerStoreV1<T>(workspace:string,mode:BuildMode,control:ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>,body:(store:RepositoryCompilerStoreV1,control:ResourceLeaseControl)=>Promise<T>,releaseWorkUnits?:number,producer=false):Promise<T>{checkResourceLeaseControl(control);
+export function withRepositoryCompilerStoreV1<T>(workspace:string,mode:BuildMode,control:ResourceLeaseControl,environment:Readonly<Record<string,string|undefined>>,body:(store:RepositoryCompilerStoreV1,control:ResourceLeaseControl)=>Promise<T>,releaseWorkUnits?:number,producer=false,productionScope?:"production"):Promise<T>{checkResourceLeaseControl(control);if(productionScope&&!producer)throw Error("Actual compiler producer required for production deadline");
  const retained=retainedCompilerStores.getStore()?.get(retainedCompilerKeyV1(workspace,mode));
  if(retained?.live){let reusable=true;try{requireIssuedResourceControlInvocationV1(control,retained.invocation);}catch{reusable=false;}
   if(reusable)return withRequestedIssuedResourceControlV1(retained.control,0,async actual=>{await retained.store.storage.recheck();const value=await body(retained.store,actual);await retained.store.storage.recheck();return value;},control.signal,control);}
  return withRepositoryCargoToolchainV1(workspace,control,environment,async({host,original,tools,generation,control:toolchainControl,environment:projected})=>{
   await ensureRepositoryWindowsCompilerV1(host,tools,toolchainControl,environment,null);return withRepositoryWindowsCompilerV1(host,tools,toolchainControl,environment,projected,null,scope=>withRepositoryCompilerStoreOwnedV1(host,workspace,mode,toolchainControl,scope?.environment??projected,async(store,actualControl)=>{await profilePhaseV1("cargo.compiler.generation-recheck",()=>generation.recheck());const complete=Object.freeze({...store,toolchain:generation}),owner=compilerStoreOwners.get(store);if(!owner?.live)throw refuseCachingV1("stale","compiler.retained-store-required");compilerStoreOwners.set(complete,owner);const result=await body(complete,actualControl);await profilePhaseV1("cargo.compiler.generation-recheck",()=>generation.recheck());return result;},original,producer));
- },releaseWorkUnits);
+ },releaseWorkUnits,productionScope);
 }
 
 /** 🛤️ Like `withRepositoryCompilerStoreV1`, but the build and target directories of the store the body sees are a lane taken from the pool for the crates in `request`, so the caller compiles in a directory of its own over the shared unit cache; a caller that compiles into the shared directory instead holds the whole-directory custody and serialises every other caller of it.

@@ -29,6 +29,46 @@ fn mounted(shell: &semio_renderer_wgpu_shell_state::ShellState) -> Vec<String> {
 }
 
 #[test]
+fn live_view_roster_tracks_only_open_windows_and_normalizes_stale_focus() {
+    let mut shell = focus_window_shell();
+    let view = |shell: &mut semio_renderer_wgpu_shell_state::ShellState| {
+        let session = shell.docs.session.as_ref().unwrap().clone();
+        SessionCtx::of(shell).live_view_state(&session)
+    };
+    let first = view(&mut shell);
+    assert_eq!(first.window_instances.iter().map(|instance| instance.id.as_str()).collect::<Vec<_>>(), ["a"]);
+    shell.windows.active_window_id = Some("b".into());
+    let stale = view(&mut shell);
+    assert_eq!(stale.focused_window_id.as_deref(), Some("a"));
+    shell.dock.focus_window_of_kind(&shell.docs, "b", &mut shell.windows, &mut shell.settle).unwrap();
+    let opened = view(&mut shell);
+    assert_eq!(opened.window_instances.iter().map(|instance| instance.id.as_str()).collect::<Vec<_>>(), ["a", "b"]);
+    assert_eq!(opened.focused_window_id.as_deref(), Some("b"));
+    assert!(SessionCtx::of(&mut shell).close_dock_window("b"));
+    let closed = view(&mut shell);
+    assert_eq!(closed.window_instances.iter().map(|instance| instance.id.as_str()).collect::<Vec<_>>(), ["a"]);
+    assert_eq!(closed.focused_window_id.as_deref(), Some("a"));
+    assert!(shell.windows.window_topology_refresh_owed);
+    assert!(shell.settle.owed_refresh_scope.wants_window_body("any-body"));
+}
+
+#[test]
+fn declared_command_context_preserves_the_origin_and_rejects_closed_windows() {
+    let mut shell = focus_window_shell();
+    shell.dock.focus_window_of_kind(&shell.docs, "b", &mut shell.windows, &mut shell.settle).unwrap();
+    let session = shell.docs.session.as_ref().unwrap().clone();
+    let action = ActionDescriptor { controller_id: session.app.controller_id.clone(), action: "recenterComposite".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "windowId": "a" }) };
+    let (view, arguments) = ActionsCtx::of(&mut shell).command_action_context(&session, &action).unwrap();
+    assert_eq!(view.window_id.as_deref(), Some("a"));
+    assert_eq!(view.active_window_kind_id.as_deref(), Some("a"));
+    assert_eq!(view.focused_window_id.as_deref(), Some("b"));
+    assert_eq!(view.window_instances.iter().map(|instance| instance.id.as_str()).collect::<Vec<_>>(), ["a", "b"]);
+    assert_eq!(arguments.get("windowId").and_then(|value| value.as_str()), Some("a"));
+    assert!(SessionCtx::of(&mut shell).close_dock_window("a"));
+    assert!(ActionsCtx::of(&mut shell).command_action_context(&session, &action).is_err());
+}
+
+#[test]
 fn focusing_a_closed_window_kind_opens_it_and_an_open_one_is_only_raised() {
     use semio_renderer_wgpu_shell_dock::WindowKindFocus;
     let mut shell = focus_window_shell();

@@ -10,7 +10,9 @@
       "frame-text-1",
       "frame-image-1"
     ],
-    "stockText": "Hello layout"
+    "stockText": "Hello layout",
+    "document": "Demo",
+    "stepFrame": "frame-1"
   },
   "frame": {
     "kind": "rect",

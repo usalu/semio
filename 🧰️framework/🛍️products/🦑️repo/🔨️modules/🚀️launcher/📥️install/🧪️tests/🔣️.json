@@ -4,5 +4,14 @@
     "output": "bin/épée",
     "argv": ["--edition=2024","--crate-type=bin","--crate-name","repo_seed","-Copt-level=2","-Cstrip=symbols","root with space/seed.rs","-o","bin/épée"]
   },
+  "publication": [
+    {"name":"absent","kind":"missing","replaceable":true},
+    {"name":"current","kind":"file","replaceable":true},
+    {"name":"owned-link","kind":"link","target":"artifacts/repo","replaceable":true},
+    {"name":"foreign-link","kind":"link","target":"../foreign","replaceable":false},
+    {"name":"dangling","kind":"link","target":"missing","replaceable":false},
+    {"name":"directory-link","kind":"directory-link","target":"artifacts","replaceable":false},
+    {"name":"folder","kind":"directory","replaceable":false}
+  ],
   "workspace": {"path":"member with space","name":"@seed/source","entry":"./entry.js","value":"fully local seed"}
 }

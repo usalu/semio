@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 /** 🪶️ Removes DWARF custom sections and optionally core names while preserving executable code and data. @see https://github.com/bytecodealliance/jco */
 export function stripWasmDebugSectionsV1(bytes: Uint8Array, stripNames = false): Uint8Array {
   const source = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -35,4 +37,12 @@ export function stripWasmDebugSectionsV1(bytes: Uint8Array, stripNames = false):
   };
   const result = walk(source);
   return result.changed ? Buffer.concat(result.parts, result.length) : bytes;
+}
+
+/** 🔐️ Identifies the linked component and the exact debug-stripped bytes handed to transpilation. */
+export function wasmTranspileInputIdentityV1(raw: Uint8Array): { rawBytes: number; rawSha256: string; strippedSha256: string } {
+  const stripped = stripWasmDebugSectionsV1(raw);
+  const rawSha256 = createHash("sha256").update(raw).digest("hex");
+  const strippedSha256 = stripped === raw ? rawSha256 : createHash("sha256").update(stripped).digest("hex");
+  return { rawBytes: raw.byteLength, rawSha256, strippedSha256 };
 }

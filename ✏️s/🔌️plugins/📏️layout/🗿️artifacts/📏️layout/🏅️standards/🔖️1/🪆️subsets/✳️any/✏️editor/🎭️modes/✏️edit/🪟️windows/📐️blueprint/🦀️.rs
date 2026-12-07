@@ -72,3 +72,11 @@ pub mod config;
 #[path = "🫧️transient/🦀️.rs"]
 pub mod transient;
 //#endregion 🪢️TaxonomyMounts
+
+/// 🪟 The addressed window is a mounted Blueprint instance.
+pub fn owns_addressed_window(view: Option<&semio_plugin::ViewModel>) -> bool {
+    view.is_some_and(|view| {
+        let Some(id) = view.window_id.as_deref() else { return false };
+        view.window_instances.iter().any(|window| window.id == id && window.window_kind_id == LAYOUT_PLAY_WINDOW_BLUEPRINT)
+    })
+}

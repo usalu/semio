@@ -52,7 +52,7 @@ impl<I:OriginalReturnOrigin> OriginalReturnSource<I>{
   match pay_close(effect,RETURN_SOURCE_CONTROL_WORK){Ok(true)=>{},Ok(false)=>return RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(P::default())),work:0},Err((error,work))=>return RetainedWorkOutcome{result:Err(error),work}}*budget=OriginalReturnBudget::<I>::empty(budget.birth);RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(P{copied_items:1,..Default::default()})),work:u128::from(RETURN_SOURCE_CONTROL_WORK)}
  }
 }
-impl<I:OriginalReturnOrigin> Drop for OriginalReturnSource<I>{fn drop(&mut self){let budget=self.budget.get_mut();assert!(std::thread::panicking()||budget.origin.is_none()&&budget.table.is_none()&&budget.table_birth.is_empty()&&budget.publisher.is_none()&&budget.publisher_birth.is_empty()&&budget.publication.is_none()&&!budget.publisher_placed&&!budget.publisher_fenced&&budget.held_items==0&&budget.held_copy_bytes==0&&budget.held_release_bytes==0&&budget.held_capacity_bytes==0&&budget.held_fuel==0&&budget.claims==0,"original return source retains its bound budget or live claims");}}
+impl<I:OriginalReturnOrigin> Drop for OriginalReturnSource<I>{fn drop(&mut self){let budget=self.budget.get_mut();semio_framework_trace::assert_terminal_or_failed(budget.origin.is_none()&&budget.table.is_none()&&budget.table_birth.is_empty()&&budget.publisher.is_none()&&budget.publisher_birth.is_empty()&&budget.publication.is_none()&&!budget.publisher_placed&&!budget.publisher_fenced&&budget.held_items==0&&budget.held_copy_bytes==0&&budget.held_release_bytes==0&&budget.held_capacity_bytes==0&&budget.held_fuel==0&&budget.claims==0,"original return source retains its bound budget or live claims");}}
 /// 🧵️ Borrows the actual Source and frame-issued construction action for one retained origin producer.
 pub struct OriginalReturnOriginContext<'turn,'source,I:OriginalReturnOrigin>{pub binding:&'turn semio_framework_value_native_receiving_frame::NativeReceivingConstructionBinding,pub budget:&'turn mut OriginalReturnBudgetReference<'source,I>}
 /// 🪑️ Retains the real origin reply across the same Source action until its paid outer publication.
@@ -102,7 +102,7 @@ impl<I:OriginalReturnOrigin+'static> semio_framework_value_control_contract::Ori
   let result=match error{Some(error)=>Err(semio_framework_value_native_outcome::OriginalReceivingPrimary::from_fields(Some(error),None,None,None,None,None,None,None,None,progress)),None=>Ok(if complete{RetainedCloneStep::Complete(progress)}else{RetainedCloneStep::Progress(progress)})};Ok(reply.complete(result))
  }
 }
-impl<I:OriginalReturnOrigin+'static> Drop for OriginalReturnOriginProducer<'_,I>{fn drop(&mut self){assert!(std::thread::panicking()||!self.recorded&&self.error.is_none(),"original return origin producer retains its original reply")}}
+impl<I:OriginalReturnOrigin+'static> Drop for OriginalReturnOriginProducer<'_,I>{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(!self.recorded&&self.error.is_none(),"original return origin producer retains its original reply")}}
 
 /// 🧵️ Lends the exact accepted origin proof and original budget guard to the paid commit producer.
 pub struct OriginalReturnOriginCommitContext<'turn,'source,I:OriginalReturnOrigin>{pub binding:&'turn semio_framework_value_native_receiving_frame::NativeReceivingConstructionBinding,pub accepted:&'turn semio_framework_value_native_outcome::OriginalConstructionAcceptedProof<'turn>,pub budget:&'turn mut OriginalReturnBudgetReference<'source,I>}
@@ -139,7 +139,7 @@ impl<I:OriginalReturnOrigin+'static> semio_framework_value_control_contract::Ori
   let progress=self.progress.checked_add(P{copied_items:1,copied_bytes:bytes,..Default::default()})?;let error=self.error.take();let complete=self.complete;self.progress=Default::default();self.complete=false;self.recorded=false;let result=match error{Some(error)=>Err(semio_framework_value_native_outcome::OriginalReceivingPrimary::from_fields(Some(error),None,None,None,None,None,None,None,None,progress)),None=>Ok(if complete{RetainedCloneStep::Complete(progress)}else{RetainedCloneStep::Progress(progress)})};Ok(reply.complete(result))
  }
 }
-impl<I:OriginalReturnOrigin+'static> Drop for OriginalReturnOriginCommitProducer<'_,I>{fn drop(&mut self){assert!(std::thread::panicking()||!self.recorded&&self.error.is_none(),"original Source commit producer retains its original reply")}}
+impl<I:OriginalReturnOrigin+'static> Drop for OriginalReturnOriginCommitProducer<'_,I>{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(!self.recorded&&self.error.is_none(),"original Source commit producer retains its original reply")}}
 
 pub enum OriginalReturnBudgetReference<'a,I:OriginalReturnOrigin>{Owned(RetainedOwnerGateGuard<'a,OriginalReturnBudget<I>>),Borrowed(&'a mut OriginalReturnBudget<I>)}
 impl<I:OriginalReturnOrigin> OriginalReturnBudgetReference<'_,I>{
@@ -161,7 +161,7 @@ fn bind_birth_action(slot:&mut Option<OriginalReturnBirthLock>,witness:&semio_fr
 fn birth_post_accepted(lock:&OriginalReturnBirthLock,proof:&semio_framework_value_native_outcome::OriginalConstructionAcceptedProof<'_>)->bool{proof.action_identity()==lock.action&&proof.work_binding()==lock.work&&proof.work_action()==lock.work_action}
 
 pub struct OriginalReturnBudget<I:OriginalReturnOrigin>{scope:stock::OriginalReturnScope<I>,pub birth:u64,pub delivery:OriginalReturnDelivery,pub birth_requested:bool,pub publisher_requested:bool,pub local_acknowledgement:bool,table:Option<Box<OriginalReturnEscrowTable>>,table_pending:Option<Box<OriginalReturnEscrowTable>>,table_action:Option<OriginalReturnBirthLock>,table_commit:Option<OriginalReturnBirthLock>,table_birth:OriginalReturnEscrowBirth,publisher:Option<Box<OriginalEscrowPublisher>>,publisher_pending:Option<Box<OriginalEscrowPublisher>>,publisher_action:Option<OriginalReturnBirthLock>,publisher_commit:Option<OriginalReturnBirthLock>,publisher_birth:OriginalEscrowPublisherBirth,pub publication:Option<OriginalEscrowPublication>,pub publisher_placed:bool,pub publisher_fenced:bool,origin:Option<I>,origin_prior:Option<I>,origin_pending:Option<I>,origin_action:Option<OriginalReturnBirthLock>,origin_commit:Option<OriginalReturnBirthLock>,pub spent:P,pub work:u128,pub held_items:usize,pub held_copy_bytes:usize,pub held_release_bytes:usize,pub held_capacity_bytes:usize,pub held_fuel:u64,pub claims:u8,pub serial:u64,pub failure:Option<(ValueRefusalKind,&'static str)>}
-impl<I:OriginalReturnOrigin> Drop for OriginalReturnBudget<I>{fn drop(&mut self){assert!(std::thread::panicking()||self.origin_prior.is_none()&&self.origin_pending.is_none()&&self.origin_action.is_none()&&self.origin_commit.is_none()&&self.table_pending.is_none()&&self.table_action.is_none()&&self.table_commit.is_none()&&self.publisher_pending.is_none()&&self.publisher_action.is_none()&&self.publisher_commit.is_none(),"original return budget retains unposted birth owners")}}
+impl<I:OriginalReturnOrigin> Drop for OriginalReturnBudget<I>{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.origin_prior.is_none()&&self.origin_pending.is_none()&&self.origin_action.is_none()&&self.origin_commit.is_none()&&self.table_pending.is_none()&&self.table_action.is_none()&&self.table_commit.is_none()&&self.publisher_pending.is_none()&&self.publisher_action.is_none()&&self.publisher_commit.is_none(),"original return budget retains unposted birth owners")}}
 impl<I:OriginalReturnOrigin> OriginalReturnBudget<I>{
  pub const fn empty(birth:u64)->Self{Self{scope:stock::OriginalReturnScope::empty(),birth,delivery:OriginalReturnDelivery::LocalWitness,birth_requested:false,publisher_requested:false,local_acknowledgement:false,table:None,table_pending:None,table_action:None,table_commit:None,table_birth:OriginalReturnEscrowBirth::new(),publisher:None,publisher_pending:None,publisher_action:None,publisher_commit:None,publisher_birth:OriginalEscrowPublisherBirth::new(),publication:None,publisher_placed:false,publisher_fenced:false,origin:None,origin_prior:None,origin_pending:None,origin_action:None,origin_commit:None,spent:P{copied_items:0,copied_bytes:0,retained_capacity_bytes:0,released_bytes:0},work:0,held_items:0,held_copy_bytes:0,held_release_bytes:0,held_capacity_bytes:0,held_fuel:0,claims:0,serial:0,failure:None}}
  /// 📏️ Selects the genuine next physical table-birth action.
@@ -351,7 +351,7 @@ impl<I:OriginalReturnOrigin> OriginalReturnClaimCredit<I>{
  pub fn cancel_preissued(&mut self,w:&mut OriginalReturnWitness<I>)->Result<(),ValueError>{self.data.cancel_preissued(&mut w.data)}
  pub fn issue_success_return(&mut self,copy_bytes:usize)->Result<OriginalReturnWitness<I>,ValueError>{self.data.issue_success_return(copy_bytes).map(|data|OriginalReturnWitness{data,_origin:std::marker::PhantomData})}
 }
-impl<I:OriginalReturnOrigin> Drop for OriginalReturnClaimCredit<I>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original return claim retains unspent original currencies");}}
+impl<I:OriginalReturnOrigin> Drop for OriginalReturnClaimCredit<I>{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"original return claim retains unspent original currencies");}}
 /// 🧾️ Only a genuine typed claim can mint this held physical-effect witness.
 #[repr(transparent)]
 pub struct OriginalReturnWitness<I:OriginalReturnOrigin>{data:OriginalReturnWitnessState,_origin:std::marker::PhantomData<fn()->I>}
@@ -361,7 +361,7 @@ impl<I:OriginalReturnOrigin> OriginalReturnWitness<I>{
  pub fn releases_unused_capture(&self)->bool{self.release_capture}
  pub fn mark_received(&mut self)->Result<(),ValueError>{if !self.redeemed||self.received{return Err(refused("original held return witness has not been redeemed exactly once"))}self.data.received=true;Ok(())}
 }
-impl<I:OriginalReturnOrigin> Drop for OriginalReturnWitness<I>{fn drop(&mut self){assert!(std::thread::panicking()||self.received,"original held return witness requires its actual receiving caller");}}
+impl<I:OriginalReturnOrigin> Drop for OriginalReturnWitness<I>{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.received,"original held return witness requires its actual receiving caller");}}
 pub fn original_return_claim_copy_bytes<I:OriginalReturnOrigin>()->usize{std::mem::size_of::<OriginalReturnEscrowRow>()+std::mem::size_of::<Option<OriginalReturnClaimCredit<I>>>()+3*std::mem::size_of::<u64>()+2*std::mem::size_of::<u8>()+2*std::mem::size_of::<usize>()}
 
 impl<I:OriginalReturnOrigin> OriginalReturnBudget<I>{

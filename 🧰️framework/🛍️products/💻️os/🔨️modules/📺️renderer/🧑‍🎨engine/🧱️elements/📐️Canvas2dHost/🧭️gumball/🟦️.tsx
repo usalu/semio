@@ -35,6 +35,7 @@ export type Canvas2dGumballModelToLayer = {
 export type Canvas2dGumballMeta = {
   readonly active: boolean;
   readonly liveDispatch?: boolean;
+  readonly gestureActions?: { readonly translate: string; readonly rotate: string; readonly scale: string; readonly abort: string };
   readonly pivotLayer: readonly [number, number];
   readonly modelToLayer?: Canvas2dGumballModelToLayer;
   readonly selectionIds: readonly string[];
@@ -67,6 +68,7 @@ export type Canvas2dGumballGesture = {
   readonly modelToLayer: Canvas2dGumballModelToLayer;
   readonly ids: readonly string[];
   readonly live: boolean;
+  readonly gestureActions?: Canvas2dGumballMeta["gestureActions"];
   readonly total: Canvas2dGumballTransformPayload | null;
   readonly streamed: boolean;
 };
@@ -146,7 +148,7 @@ export function canvas2dGumballVerb(kind: Canvas2dGumballHandleKind): "translate
 
 /** ✊️ The gesture a press of `kind` at screen `(x, y)` opens, pinning the meta's selection ids and liveness. */
 export function canvas2dGumballBegin(meta: Canvas2dGumballMeta, kind: Canvas2dGumballHandleKind, x: number, y: number): Canvas2dGumballGesture {
-  return { kind, start: { x, y }, pivotLayer: meta.pivotLayer, modelToLayer: meta.modelToLayer ?? IDENTITY_MAP, ids: [...meta.selectionIds], live: meta.liveDispatch ?? false, total: null, streamed: false };
+  return { kind, start: { x, y }, pivotLayer: meta.pivotLayer, modelToLayer: meta.modelToLayer ?? IDENTITY_MAP, ids: [...meta.selectionIds], live: meta.liveDispatch ?? false, ...(meta.gestureActions === undefined ? {} : { gestureActions: meta.gestureActions }), total: null, streamed: false };
 }
 
 function layerToModel(map: Canvas2dGumballModelToLayer, x: number, y: number): { readonly x: number; readonly y: number } {
@@ -198,8 +200,9 @@ export function canvas2dGumballIdentity(kind: Canvas2dGumballHandleKind, ids: re
 }
 
 /** 🧾️ `payload` stamped with its tool-transaction `phase`. */
-function phased(payload: Canvas2dGumballTransformPayload, phase: "stream" | "commit"): Canvas2dGumballTransformPayload {
-  return { action: payload.action, args: { ...payload.args, phase } };
+function phased(payload: Canvas2dGumballTransformPayload, phase: "stream" | "commit", actions?: Canvas2dGumballMeta["gestureActions"]): Canvas2dGumballTransformPayload {
+  const action = phase === "stream" && actions ? payload.action === "translateSelection" ? actions.translate : payload.action === "rotateSelection" ? actions.rotate : actions.scale : payload.action;
+  return { action, args: { ...payload.args, phase } };
 }
 
 /** 🌊️ A pointer move: a live gesture streams its CUMULATIVE pose delta from the press (`phase: stream`) — every tick is
@@ -210,7 +213,7 @@ export function canvas2dGumballDrag(gesture: Canvas2dGumballGesture, view: Canva
   if (!gesture.live) return { gesture: total ? { ...gesture, total } : gesture, dispatch: null };
   if (!total && !gesture.total) return { gesture, dispatch: null };
   if (total && gesture.total && gesture.total.action === total.action && JSON.stringify(gesture.total.args) === JSON.stringify(total.args)) return { gesture, dispatch: null };
-  return { gesture: { ...gesture, total, streamed: true }, dispatch: phased(total ?? canvas2dGumballIdentity(gesture.kind, gesture.ids), "stream") };
+  return { gesture: { ...gesture, total, streamed: true }, dispatch: phased(total ?? canvas2dGumballIdentity(gesture.kind, gesture.ids), "stream", gesture.gestureActions) };
 }
 
 /** 💾️ The release at screen `(x, y)`: a live gesture commits its ONE transaction with the whole cumulative pose delta (the
@@ -219,6 +222,7 @@ export function canvas2dGumballDrag(gesture: Canvas2dGumballGesture, view: Canva
 export function canvas2dGumballRelease(gesture: Canvas2dGumballGesture, view: Canvas2dGumballView, x: number, y: number): Canvas2dGumballTransformPayload | null {
   const total = canvas2dGumballTotal(gesture, view, x, y);
   if (!gesture.live) return total;
+  if (!gesture.streamed && gesture.gestureActions) return total;
   if (!gesture.streamed && !total) return null;
   return phased(total ?? canvas2dGumballIdentity(gesture.kind, gesture.ids), "commit");
 }
@@ -227,7 +231,7 @@ export function canvas2dGumballRelease(gesture: Canvas2dGumballGesture, view: Ca
  * else dispatches nothing. */
 export function canvas2dGumballCancel(gesture: Canvas2dGumballGesture, reason: Canvas2dGumballCancelReason): Canvas2dGumballTransformPayload | null {
   if (!gesture.live || !gesture.streamed) return null;
-  return { action: canvas2dGumballVerb(gesture.kind), args: { ids: [...gesture.ids], phase: "abort", reason } };
+  return { action: gesture.gestureActions?.abort ?? canvas2dGumballVerb(gesture.kind), args: { ids: [...gesture.ids], phase: "abort", reason } };
 }
 
 type Canvas2dGumballOverlayProps = {

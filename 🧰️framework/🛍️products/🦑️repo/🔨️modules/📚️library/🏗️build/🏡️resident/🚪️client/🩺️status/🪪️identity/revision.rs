@@ -1,6 +1,5 @@
 //! 🔖️ Hashes the graph host source and its reachable policy files in wire order.
 
-use super::machine_state;
 use semio_framework_hash::{hex_lower, Sha256};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};

@@ -100,41 +100,40 @@ async fn cancel_unregisters_the_instance_and_no_further_step_job_happens() {
     mock.script_job_step(actor, JobStep::Running { progress: None }).await;
 
     let (transport, probe) = LoopbackTransport::paired().await;
-    probe.push_inbound(encode_event_envelope(actor, 1, &fixture_instance_close_event()).await).await;
+    let mut kernel = KernelDriver::new(probe);
+    kernel.event(actor, 1, &fixture_instance_close_event()).await;
     let mut shard = ShardLoop::new(Arc::new(GuestRuntimes::Mock(mock.clone())), ShardTransports::Loopback(transport),semio_plugin_host_shard::test_identity_issuer()).await;
     shard.register(actor, instance);
 
-    let driven1 = pump(&mut shard).await.expect("pump 1");
-    assert_eq!(driven1, 1, "the spawning turn owns the first opportunity");
+    let spawn = kernel.pump(&mut shard).await.expect("pump 1");
+    assert!(spawn.calls() >= 2 && spawn.driven == spawn.calls() + 1, "the continued spawning turn owns the first opportunities");
     let authority = retain_replay_seed(&mut shard, actor, job_id).await;
-    probe.push_inbound(encode_payload_envelope(actor, 2, Payload::JobStep { turn: authority }).await).await;
-    assert_eq!(pump(&mut shard).await.expect("first retained step"), 1);
+    kernel.push(encode_payload_envelope(actor, 2, Payload::JobStep { turn: authority }).await).await;
+    assert_eq!(kernel.pump(&mut shard).await.expect("first retained step").driven, 1);
     assert_eq!(mock.step_admissions(), 1);
-    probe.take_outbound().await;
+    kernel.take_terminals().await;
 
-    probe.push_inbound(encode_payload_envelope(actor, 3, Payload::Cancel { seq: 0 }).await).await;
-    assert_eq!(pump(&mut shard).await.expect("first bounded cancel opportunity"), 1);
+    kernel.push(encode_payload_envelope(actor, 3, Payload::Cancel { seq: 0 }).await).await;
+    assert_eq!(kernel.pump(&mut shard).await.expect("first bounded cancel opportunity").driven, 1);
     assert!(shard.is_registered(actor).await, "the actor remains owned until its bounded cancel cursor reaches terminal");
     let seed = shard.replay_seeds.iter().flatten().find(|seed| seed.actor == actor.0 && seed.job == job_id).expect("cancelled replay seed");
     assert_eq!(seed.phase, ReplaySeedPhase::Closing);
     assert_eq!(seed.close_reason, Some(ReplaySeedCloseReason::Cancelled));
-    let driven2 = pump(&mut shard).await.expect("terminal cancel opportunity");
-    assert_eq!(driven2, 1, "the re-armed cursor unregisters only after every job is cancelled");
+    let terminal = kernel.pump(&mut shard).await.expect("terminal cancel opportunity");
+    assert_eq!(terminal.driven, 1, "the re-armed cursor unregisters only after every job is cancelled");
     assert!(!shard.is_registered(actor).await, "Cancel must unregister the actor's instance");
     assert_eq!(shard.actor_count().await, 0);
     assert_eq!(mock.cancel_admissions(), 1);
 
-    let outbound2 = probe.take_outbound().await;
-    assert_eq!(outbound2.len(), 1);
-    let outcome = decode_outcome(&outbound2[0]).await;
-    assert!(matches!(outcome, ShardOutcome::Cancelled { actor: reported } if reported == 41));
+    assert!(matches!(terminal.terminal(), ShardOutcome::Cancelled { actor: reported } if *reported == 41));
+    assert_eq!(terminal.outcomes.len(), 1);
 
     drain_replay_lifecycle(&mut shard, actor.0).await;
-    assert!(probe.take_outbound().await.is_empty(), "retiring the cancelled seed publishes nothing");
+    assert!(kernel.take_terminals().await.is_empty(), "retiring the cancelled seed publishes nothing");
     assert_eq!(mock.step_admissions(), 1);
-    let driven3 = pump(&mut shard).await.expect("pump 3");
-    assert_eq!(driven3, 0, "nothing left to drive: no envelopes, no running_jobs, no registered instance");
-    assert!(probe.take_outbound().await.is_empty(), "no further outcome of any kind for the cancelled job");
+    let idle = kernel.pump(&mut shard).await.expect("pump 3");
+    assert_eq!(idle.driven, 0, "nothing left to drive: no envelopes, no running_jobs, no registered instance");
+    assert!(idle.outcomes.is_empty(), "no further outcome of any kind for the cancelled job");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -152,24 +151,25 @@ async fn actor_cancel_failure_retires_the_instance_and_reports_fault_instead_of_
     mock.script_job_step(actor, JobStep::Running { progress: None }).await;
 
     let (transport, probe) = LoopbackTransport::paired().await;
-    probe.push_inbound(encode_event_envelope(actor, 1, &fixture_instance_close_event()).await).await;
+    let mut kernel = KernelDriver::new(probe);
+    kernel.event(actor, 1, &fixture_instance_close_event()).await;
     let mut shard = ShardLoop::new(Arc::new(GuestRuntimes::Mock(mock.clone())), ShardTransports::Loopback(transport),semio_plugin_host_shard::test_identity_issuer()).await;
     shard.register(actor, instance);
-    assert_eq!(pump(&mut shard).await.expect("spawn turn"), 1);
+    assert!(kernel.pump(&mut shard).await.expect("spawn turn").calls() >= 2);
     let authority = retain_replay_seed(&mut shard, actor, job_id).await;
-    probe.push_inbound(encode_payload_envelope(actor, 2, Payload::JobStep { turn: authority }).await).await;
-    assert_eq!(pump(&mut shard).await.expect("first retained step"), 1);
-    probe.take_outbound().await;
+    kernel.push(encode_payload_envelope(actor, 2, Payload::JobStep { turn: authority }).await).await;
+    assert_eq!(kernel.pump(&mut shard).await.expect("first retained step").driven, 1);
+    kernel.take_terminals().await;
 
     mock.fail_next_cancel();
-    probe.push_inbound(encode_payload_envelope(actor, 3, Payload::Cancel { seq: 0 }).await).await;
-    assert_eq!(pump(&mut shard).await.expect("pump failed actor cancel"), 1);
+    kernel.push(encode_payload_envelope(actor, 3, Payload::Cancel { seq: 0 }).await).await;
+    assert_eq!(kernel.pump(&mut shard).await.expect("pump failed actor cancel").driven, 1);
     assert!(!shard.is_registered(actor).await);
     assert_eq!(mock.cancel_admissions(), 1);
     assert_eq!(mock.step_admissions(), 1, "retirement must prevent any later guest step");
     assert!(matches!(shard.replay_seeds.iter().flatten().find(|seed| seed.actor == actor.0 && seed.job == job_id).and_then(|seed| seed.close_reason.as_ref()), Some(ReplaySeedCloseReason::ActorLost)));
     drain_replay_lifecycle(&mut shard, actor.0).await;
-    let outcomes = decode_outcomes(&probe.take_outbound().await).await;
+    let outcomes = kernel.take_terminals().await;
     assert!(matches!(
         outcomes.as_slice(),
         [ShardOutcome::Fault { actor: reported, message }]
@@ -207,26 +207,23 @@ async fn exclusive_placement_is_stepped_before_inline_placement_admitted_the_sam
     mock.script_job_step(actor, JobStep::Running { progress: None }).await;
 
     let (transport, probe) = LoopbackTransport::paired().await;
-    probe.push_inbound(encode_event_envelope(actor, 1, &fixture_instance_close_event()).await).await;
+    let mut kernel = KernelDriver::new(probe);
+    kernel.event(actor, 1, &fixture_instance_close_event()).await;
     let mut shard = ShardLoop::new(Arc::new(GuestRuntimes::Mock(mock)), ShardTransports::Loopback(transport),semio_plugin_host_shard::test_identity_issuer()).await;
     shard.register(actor, instance);
 
-    let driven = pump(&mut shard).await.expect("pump");
-    assert_eq!(driven, 1, "the spawning turn owns one bounded opportunity");
+    let spawn = kernel.pump(&mut shard).await.expect("pump");
+    assert!(spawn.calls() >= 2 && spawn.driven == spawn.calls() + 1, "the continued spawning turn owns the bounded opportunities");
     let inline_authority = retain_replay_seed(&mut shard, actor, inline_job).await;
     let exclusive_authority = retain_replay_seed(&mut shard, actor, exclusive_job).await;
-    let envelopes = vec![
-        Envelope { to: actor, from: semio_framework_actor::Origin::Kernel, lane: semio_framework_actor::Lane::Maintenance, seq: 2, deadline_ms: None, coalesce: None, cancel_of: None, payload: Payload::JobStep { turn: inline_authority } },
-        Envelope { to: actor, from: semio_framework_actor::Origin::Kernel, lane: semio_framework_actor::Lane::Maintenance, seq: 3, deadline_ms: None, coalesce: None, cancel_of: None, payload: Payload::JobStep { turn: exclusive_authority } },
-    ];
-    let mut grant = Vec::new();
-    ShardFrame::Grant { retained: original_retained_turn(), retained_policy: original_retained_turn().grant, work_fuel: original_retained_turn().work.fuel, deadline_us: original_retained_turn().work.absolute_deadline_us, actor, budget: semio_framework_actor::lane_defaults::budget_for(semio_framework_actor::Lane::Maintenance), envelopes }.pack_encode(&mut grant).await.expect("declared original frame authority");
-    probe.push_inbound(grant).await;
-    assert_eq!(pump(&mut shard).await.expect("first placement-selected step"), 1);
-    assert_eq!(pump(&mut shard).await.expect("second pump"), 1, "the second job steps on the next actor turn");
+    kernel.take_terminals().await;
+    for turn in [inline_authority, exclusive_authority] {
+        shard.enqueue_authority(semio_framework_actor::Lane::Maintenance, DeferredAuthority::JobStep { actor: actor.0, turn }, 1).expect("both job steps wait in the shard's maintenance ring");
+    }
+    assert_eq!(kernel.pump(&mut shard).await.expect("first placement-selected step").driven, 1);
+    assert_eq!(kernel.pump(&mut shard).await.expect("second pump").driven, 1, "the second job steps on the next actor turn");
 
-    let outbound = probe.take_outbound().await;
-    let outcomes = decode_outcomes(&outbound).await;
+    let outcomes = kernel.take_terminals().await;
     let job_order: Vec<u64> = outcomes
         .iter()
         .filter_map(|outcome| match outcome {

@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "owned",
+      "name": ".a1234567890",
+      "target": "member",
+      "sibling": "member",
+      "manifest": true,
+      "link": true,
+      "omit": true
+    },
+    {
+      "id": "root-slot",
+      "name": ".0123456789a",
+      "target": "root",
+      "sibling": "member",
+      "manifest": true,
+      "link": true,
+      "omit": true
+    },
+    {
+      "id": "wrong-name",
+      "name": ".a123456789",
+      "target": "member",
+      "sibling": "member",
+      "manifest": true,
+      "link": true,
+      "omit": false
+    },
+    {
+      "id": "uppercase",
+      "name": ".A1234567890",
+      "target": "member",
+      "sibling": "member",
+      "manifest": true,
+      "link": true,
+      "omit": false
+    },
+    {
+      "id": "foreign-target",
+      "name": ".b1234567890",
+      "target": "foreign",
+      "sibling": "member",
+      "manifest": true,
+      "link": true,
+      "omit": false
+    },
+    {
+      "id": "bad-slot",
+      "name": ".c1234567890",
+      "target": "badslot",
+      "sibling": "member",
+      "manifest": true,
+      "link": true,
+      "omit": false
+    },
+    {
+      "id": "missing-sibling",
+      "name": ".d1234567890",
+      "target": "member",
+      "sibling": "missing",
+      "manifest": true,
+      "link": true,
+      "omit": false
+    },
+    {
+      "id": "foreign-sibling",
+      "name": ".e1234567890",
+      "target": "member",
+      "sibling": "foreign",
+      "manifest": true,
+      "link": true,
+      "omit": false
+    },
+    {
+      "id": "no-package",
+      "name": ".f1234567890",
+      "target": "member",
+      "sibling": "member",
+      "manifest": false,
+      "link": true,
+      "omit": false
+    },
+    {
+      "id": "regular",
+      "name": ".11234567890",
+      "target": "member",
+      "sibling": "member",
+      "manifest": true,
+      "link": false,
+      "omit": false
+    }
+  ]
+}

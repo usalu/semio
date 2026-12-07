@@ -51,5 +51,5 @@ impl StepContextOwner {
 }
 
 impl Drop for StepContextOwner {
-    fn drop(&mut self) { assert!(std::thread::panicking() || self.terminal_is_empty(), "step context owner dropped before its original ledger was returned"); }
+    fn drop(&mut self) { semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"step context owner dropped before its original ledger was returned"); }
 }

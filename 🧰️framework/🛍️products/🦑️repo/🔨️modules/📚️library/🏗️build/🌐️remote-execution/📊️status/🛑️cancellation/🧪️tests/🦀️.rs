@@ -33,3 +33,28 @@ fn reports_a_validated_result_or_cancellation_without_partial_receipt() {
     assert!(matches!(response(&request,br#"{"cancelled":[{"id":"bad"}]}"#,"en",&||false),Err(Failure::Refused(_))));
     assert!(matches!(response(&request,br#"{"cancelled":[]}"#,"en",&||true),Err(Failure::Cancelled)));
 }
+
+#[test]
+fn signed_transport_frames_are_closed_and_rendered_in_both_languages() {
+    let fixture=parse(include_str!("🔣️.json")).unwrap();
+    let request=Request::parse(&[], &["abcd1234".into()]).unwrap();
+    for row in fixture["bridge"].as_array().unwrap() {
+        let wire=json::to_string(&row["input"]);
+        for language in ["en","de"] {
+            let got=bridge_response(&request,wire.as_bytes(),language,&||false);
+            match row["expected"].as_str().unwrap() {
+                "success"=>assert!(matches!(got, Ok(text) if text.contains(&super::text(language,"cancel.none",&[])) && text.contains("abcd1234"))),
+                kind=>{
+                    let expected=match kind {
+                        "http"=>both("error.cancel", &[("status","403")]),
+                        "no-endpoint"=>both("error.join", &[("variable",environment_name("scheduler"))]),
+                        "transport"=>both("cancel.transport", &[]),
+                        _=>both("cancel.invalid", &[]),
+                    };
+                    assert!(matches!(got,Err(Failure::Refused(text)) if text==expected), "{}",row["id"]);
+                }
+            }
+        }
+        assert!(matches!(bridge_response(&request,wire.as_bytes(),"en",&||true),Err(Failure::Cancelled)));
+    }
+}

@@ -7,7 +7,7 @@ import {emptyHostEstimateStoreV1,estimateHostPhaseV1,evaluateHostCapacityV1,host
 import library from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 
-const{interactiveReserveBasisPoints:_a,interactiveReserveMinimumMegabytes:_b,interactiveReserveMaximumMegabytes:_c,sessionCapBasisPoints:_d,...plainMemory}=library.hostCapacity.memory as Record<string,number>;
+const{interactiveReserveBasisPoints:_a,interactiveReserveMinimumMegabytes:_b,interactiveReserveMaximumMegabytes:_c,sessionCapBasisPoints:_d,...plainMemory}=library.hostCapacity.memory;
 const plain={...library.hostCapacity,memory:plainMemory},policy=readHostCapacityPolicyV1(plain),now=1_800_000_000_000;
 const sample=(totalMegabytes:number,availableMegabytes:number,pressure:"normal"|"critical"="normal"):HostSampleV1=>({version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes,availableMegabytes,pressure,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:10});
 const learned=(total:number):HostRequestV1=>{

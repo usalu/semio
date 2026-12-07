@@ -143,7 +143,7 @@ impl TypedJsonCursor {
     /// 🗒 Expands the `Link` node into its output fragments.
     pub(super) fn expand_link(&mut self, index: usize, snapshot: &LayoutSnapshot) -> Result<(), String> {
         let value = snapshot.links.get(index).ok_or("layout-export-json-index")?;
-        self.push_sequence(vec![
+        let fields = [
             Self::static_node(b"{\"id\":"),
             Self::string(StringSource::LinkId(index)),
             Self::static_node(b",\"path\":"),
@@ -162,8 +162,17 @@ impl TypedJsonCursor {
             Self::optional_string(value.state.is_some(), StringSource::LinkState(index)),
             Self::static_node(b",\"proxyDataUrl\":"),
             Self::optional_string(value.proxy_data_url.is_some(), StringSource::LinkProxy(index)),
-            Self::static_node(b"}"),
-        ]);
+        ];
+        let mut nodes = Vec::with_capacity(fields.len() + 5);
+        nodes.extend(fields);
+        if !value.artifact_kind.is_empty() {
+            nodes.extend([Self::static_node(b",\"artifactKind\":"), Self::string(StringSource::LinkArtifactKind(index))]);
+        }
+        if !value.artifact_ref.is_empty() {
+            nodes.extend([Self::static_node(b",\"artifactRef\":"), Self::string(StringSource::LinkArtifactRef(index))]);
+        }
+        nodes.push(Self::static_node(b"}"));
+        self.push_sequence(nodes);
         Ok(())
     }
 

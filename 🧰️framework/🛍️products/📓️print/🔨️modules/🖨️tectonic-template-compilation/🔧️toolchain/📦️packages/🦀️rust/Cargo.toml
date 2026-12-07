@@ -1,0 +1,22 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-framework-print-tectonic-custody"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Native process custody for the Print Tectonic toolchain"
+
+[package.metadata.semio]
+role = "tool"
+id = "print-tectonic-custody"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../custody.rs"
+
+[dependencies]
+semio-framework-hash = { workspace = true }
+semio-framework-process-owned-child = { path = "../../../../../../../🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

@@ -1,7 +1,7 @@
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import cases from "./warden-retry.json" with {type:"json"};
-import {cargoCleanupSupersedesV1,cargoWardenCancelsV1,cargoPlanningWardenCancelsV1,componentPassWardenCancelV1,componentPassReplayStagesV1,retryCargoArtifactAttemptV1,retryComponentPassWardenV1,runContainedComponentPassV1} from "../🧯️warden-retry/🟦️.ts";
+import {componentStageReplayV1,componentStageWardenCancelV1,stageKilledBySignalV1,cargoCleanupSupersedesV1,cargoWardenCancelsV1,cargoPlanningWardenCancelsV1,componentPassWardenCancelV1,componentPassReplayStagesV1,retryCargoArtifactAttemptV1,retryComponentPassWardenV1,runContainedComponentPassV1} from "../🧯️warden-retry/🟦️.ts";
 import {HostWardenCancelledErrorV1} from "../../../🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
 import {join} from "node:path";
 import {createScriptProcessEnvelope,withScriptProcessEnvelope,createIssuedResourceControlV1,withIssuedResourceOperationV1} from "../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
@@ -90,4 +90,23 @@ test("a warden retry rechecks the held plan and publishes only the new capture",
  const controller=new AbortController();let cancelledAttempts=0;await expect(retryCargoArtifactAttemptV1(async()=>{},async()=>{cancelledAttempts++;controller.abort(Error("cancelled"));throw new HostWardenCancelledErrorV1([cancel])},{...options,signal:controller.signal})).rejects.toThrow("cancelled");expect(cancelledAttempts).toBe(1);
  expect(cargoCleanupSupersedesV1(true,new HostWardenCancelledErrorV1([cancel]))).toBe(true);expect(cargoCleanupSupersedesV1(true,Error("compiler"))).toBe(false);expect(cargoCleanupSupersedesV1(false,undefined)).toBe(true);
  let cleanupAttempts=0;await expect(retryCargoArtifactAttemptV1(async()=>{},async()=>{cleanupAttempts++;let failure:unknown=new HostWardenCancelledErrorV1([cancel]);const cleanup=Error("capture cleanup failed");if(cargoCleanupSupersedesV1(true,failure))failure=cleanup;throw failure;},options)).rejects.toThrow("capture cleanup failed");expect(cleanupAttempts).toBe(1);
+});
+
+test("a post-link stage killed by the warden is requeued with its stage failure retained, any other stage failure is not",async()=>{
+ const cancel={version:1 as const,pid:88248,start:"exact",kind:"wasm-tool",owner:"test",command:"wasm-opt core.wasm",megabytes:4123,atMs:1000,reason:"danger" as const,ancestors:[150,139],grantMegabytes:3072};
+ const killed=new Error("wasm-opt failed for core.wasm",{cause:new Error("wasm-opt core.wasm exited with status null signal SIGKILL [sent from outside this process]")});
+ expect(stageKilledBySignalV1(killed)).toBe(true);expect(stageKilledBySignalV1(new Error("wasm-opt exited with status 1 signal null"))).toBe(false);
+ const typed=componentStageWardenCancelV1(killed,150,500,false,[cancel])!;
+ expect(typed).toBeInstanceOf(HostWardenCancelledErrorV1);expect(typed.cause).toBe(killed);expect(typed.cancels).toEqual([cancel]);
+ expect(componentStageWardenCancelV1(killed,150,500,true,[cancel])).toBeUndefined();
+ expect(componentStageWardenCancelV1(killed,151,500,false,[cancel])).toBeUndefined();
+ expect(componentStageWardenCancelV1(killed,150,2000,false,[cancel])).toBeUndefined();
+ expect(componentStageWardenCancelV1(new Error("wasm-opt exited with status 1 signal null"),150,500,false,[cancel])).toBeUndefined();
+ expect(componentStageWardenCancelV1(typed,150,500,false,[cancel])).toBeUndefined();
+ expect(componentStageReplayV1([{stage:"optimize",ok:false},{stage:"transpile",ok:true},{stage:"model",ok:true}])).toBe(true);
+ expect(componentStageReplayV1([{stage:"optimize",ok:false},{stage:"browser",ok:true}])).toBe(false);
+ expect(componentStageReplayV1([{stage:"browser",ok:false}])).toBe(true);
+ let attempts=0;const lines:string[]=[];
+ expect(await retryComponentPassWardenV1(async()=>{if(++attempts===1)throw typed;return attempts;},{directory:join(import.meta.dir,"absent-warden-test"),report:line=>lines.push(line)})).toBe(2);
+ expect(lines.length).toBeGreaterThan(0);
 });

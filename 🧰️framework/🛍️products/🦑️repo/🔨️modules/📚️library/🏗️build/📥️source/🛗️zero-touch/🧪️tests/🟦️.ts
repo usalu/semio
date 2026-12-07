@@ -159,7 +159,7 @@ test("no command of the root registry reaches an import its declared requirement
 }, 120_000);
 
 test("the front door and the schema source closure load from a copy of their relative closure that has no node_modules anywhere", () => {
-  const tree = diskZeroTouchTreeV1(repoRoot), door = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts", schema = "🧰️framework/🔨️modules/🧬️schema/📄️source/🔗️closure/🟦️.ts", files = new Set<string>(), pending = [door, schema];
+  const tree = diskZeroTouchTreeV1(repoRoot), door = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts", main = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🏃️main/🟦️.ts", schema = "🧰️framework/🔨️modules/🧬️schema/📄️source/🔗️closure/🟦️.ts", files = new Set<string>(), pending = [door, main, schema];
   while (pending.length) {
     const file = pending.pop()!;
     if (files.has(file)) continue;
@@ -181,10 +181,10 @@ test("the front door and the schema source closure load from a copy of their rel
       copyFileSync(join(repoRoot, file), join(copy, file));
     }
     expect(existsSync(join(copy, "node_modules"))).toBe(false);
-    const environment = { ...process.env, SEMIO_LANGUAGE: "en", SEMIO_REPO_SEAL: "live" };
+    const environment = { ...process.env, SEMIO_LANGUAGE: "en" };
     const imported = spawnSync(process.execPath, ["-e", "const m = await import(process.argv[1]); process.stdout.write(typeof m.schemaReferenceClosure);", join(copy, schema)], { cwd: copy, env: environment, encoding: "utf8" });
     expect([imported.status, imported.stdout, imported.stderr.slice(0, 300)]).toEqual([0, "function", ""]);
-    const help = spawnSync(process.execPath, [join(copy, door), "repo", "--help"], { cwd: copy, env: environment, encoding: "utf8" });
+    const help = spawnSync(process.execPath, ["-e", "const m = await import(process.argv[1]); await m.runBuildDoorMainV1(process.argv[2], ['repo', '--help'], process.env);", join(copy, main), copy], { cwd: copy, env: environment, encoding: "utf8" });
     expect([help.status, help.stdout.includes("Usage:")]).toEqual([0, true]);
   } finally { rmSync(copy, { recursive: true, force: true }); }
 }, 120_000);

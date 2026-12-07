@@ -75,7 +75,7 @@ export function parseRasterPresence(value: unknown, at = "$"): RasterPresence {
   return {
     brushSize: rasterRasterPresenceGuardNumber(row["brushSize"], `${at}.brushSize`),
     brushOpacity: rasterRasterPresenceGuardNumber(row["brushOpacity"], `${at}.brushOpacity`),
-    camera: parseRasterCamera(row["camera"], `${at}.camera`),
+    camera: parseRasterPresenceCamera(row["camera"], `${at}.camera`),
     activeUtilityId: rasterRasterPresenceGuardString(row["activeUtilityId"], `${at}.activeUtilityId`),
   };
 }
@@ -86,7 +86,7 @@ export interface RasterCamera {
   readonly zoom: number;
 }
 
-export function parseRasterCamera(value: unknown, at = "$"): RasterCamera {
+export function parseRasterPresenceCamera(value: unknown, at = "$"): RasterPresenceCamera {
   const row = rasterRasterPresenceGuardClosed(rasterRasterPresenceGuardObject(value, at), at, ["x", "y", "zoom"]);
   return {
     x: rasterRasterPresenceGuardNumber(row["x"], `${at}.x`),

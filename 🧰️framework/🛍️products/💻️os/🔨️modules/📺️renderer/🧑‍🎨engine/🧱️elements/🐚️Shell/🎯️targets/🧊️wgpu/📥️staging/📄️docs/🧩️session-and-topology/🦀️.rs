@@ -114,6 +114,29 @@ impl DocumentState {
         std::mem::replace(&mut self.app_labels_overlay, next) != self.app_labels_overlay
     }
 
+    /// 🛠️ Writes the active tool on the addressed app instance.
+    pub fn write_active_tool(&mut self, owns: impl Fn(&ActiveSession) -> bool, tool_id: Option<&str>) -> Option<UiDirtyScope> {
+        let session = self.session.iter_mut().chain(self.spawned_session.iter_mut()).find(|session| owns(session))?;
+        if session.view_state.active_tool_id.as_deref() == tool_id {
+            return None;
+        }
+        session.view_state.active_tool_id = tool_id.map(str::to_owned);
+        Some(Self::activation_refresh_scope(session, None))
+    }
+
+    /// 🪟️ Refreshes the bodies and chrome that read a changed activation.
+    pub fn activation_refresh_scope(session: &ActiveSession, window_kind_id: Option<&str>) -> UiDirtyScope {
+        UiDirtyScope::Partial {
+            window_bodies: session.app.window_kinds.iter().filter(|kind| window_kind_id.is_none_or(|id| kind.id == id)).map(|kind| kind.body_key.clone()).collect(),
+            panel_bodies: Vec::new(),
+            utilities: true,
+            tools: true,
+            engagements: false,
+            measures: true,
+            labels: false,
+        }
+    }
+
     /// 🧰️ The scope a host-effect pass owes ON TOP of what its dispatch declared — the Rust twin of
     /// `🛠️ShellHelpers/🟦️.tsx`'s `hostEffectRefreshScopeV1`, and unioned with the guest's own scope,
     /// never substituted for it.
@@ -129,11 +152,11 @@ impl DocumentState {
         if effects.iter().any(|effect| matches!(effect, Effect::LoadDocument { .. } | Effect::LoadOperationDocument { .. })) {
             return UiDirtyScope::Full;
         }
-        if !effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { .. })) {
+        if !effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { .. } | Effect::SetActiveTool { .. })) {
             return UiDirtyScope::None;
         }
         let Some(session) = self.session.as_ref() else { return UiDirtyScope::Full };
-        UiDirtyScope::Partial { window_bodies: session.app.window_kinds.iter().map(|kind| kind.body_key.clone()).collect(), panel_bodies: Vec::new(), utilities: true, tools: true, engagements: false, measures: true, labels: false }
+        Self::activation_refresh_scope(session, None)
     }
 }
 

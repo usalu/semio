@@ -134,6 +134,21 @@ pub fn guest_job(job_id: &str) -> Option<GuestInferenceJob> {
     guest_jobs().lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(job_id).cloned()
 }
 
+fn retained_inference_results() -> &'static Mutex<HashMap<(String, String), serde_json::Value>> {
+    static RESULTS: OnceLock<Mutex<HashMap<(String, String), serde_json::Value>>> = OnceLock::new();
+    RESULTS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// 🗃️ Keeps the latest succeeded result of one inference on one artifact, shaped like the `inference_run` output, for `inference_get`.
+pub fn retain_inference_result(artifact_id: &str, inference_schema: &str, result: serde_json::Value) {
+    retained_inference_results().lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert((artifact_id.to_string(), inference_schema.to_string()), result);
+}
+
+/// 📖️ The retained result `inference_get` answers, if the inference ever succeeded on the artifact.
+pub fn retained_inference_result(artifact_id: &str, inference_schema: &str) -> Option<serde_json::Value> {
+    retained_inference_results().lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(&(artifact_id.to_string(), inference_schema.to_string())).cloned()
+}
+
 pub fn update_guest_job(job_id: &str, update: impl FnOnce(&mut GuestInferenceJob)) {
     if let Some(job) = guest_jobs().lock().unwrap_or_else(std::sync::PoisonError::into_inner).get_mut(job_id) {
         update(job);

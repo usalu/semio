@@ -1,0 +1,7 @@
+{
+  "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+  "root": "🧰️framework/🔨️modules/⏪️time-travel",
+  "documents": {
+    "https://json.schemas.assets.semio-tech.com/framework/time-travel/schema.json": "🧰️framework/🔨️modules/⏪️time-travel/🧬️schema/🔣️.json"
+  }
+}

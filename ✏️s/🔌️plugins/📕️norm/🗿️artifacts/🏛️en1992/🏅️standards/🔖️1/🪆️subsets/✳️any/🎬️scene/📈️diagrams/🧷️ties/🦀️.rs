@@ -110,7 +110,8 @@ pub fn diagram(input: &SceneInput, row: &CaseRow) -> Option<Diagram2d> {
         g.series.push(Series::Limit { id: "capacity".into(), label: loc(&format!("Capacity of the provided steel, {capacity:.0} kN"), &format!("Tragfähigkeit des vorhandenen Stahls, {capacity:.0} kN")), axis: AxisRef::Y, value: capacity, style: stroke(1.0, Dash::Dashed, Tone::Warning) });
     }
     let binding = (active(row) == "peripheral").then(|| FieldBinding { path: super::norm::design_case::input_path(&row.id, "li", true), map: Affine { base: 0.0, k: 1.0 }, unit: "m".into(), quantise: Some(Quantise::Round { step: 0.1 }) });
-    g.markers.push(Marker { id: "design".into(), at: Vec2::new(li, current * 1.0e-3), shape: MarkerShape::Diamond, tone, label: loc(&format!("{} tie: {:.0} kN, A_s,req = {required:.0} mm²", active(row), current * 1.0e-3), &format!("Zuganker {}: {:.0} kN, A_s,erf = {required:.0} mm²", active(row), current * 1.0e-3)), utilisation: check.map(|c| c.utilization).filter(|u| u.is_finite() && *u > 0.0), bound_check: check.map(|c| c.id.clone()), binding });
+    let bound_check = check.map(|c| c.id.clone());
+    g.markers.push(Marker { id: super::marker_id("design", &bound_check), at: Vec2::new(li, current * 1.0e-3), shape: MarkerShape::Diamond, tone, label: loc(&format!("{} tie: {:.0} kN, A_s,req = {required:.0} mm²", active(row), current * 1.0e-3), &format!("Zuganker {}: {:.0} kN, A_s,erf = {required:.0} mm²", active(row), current * 1.0e-3)), utilisation: check.map(|c| c.utilization).filter(|u| u.is_finite() && *u > 0.0), bound_check, binding });
     g.table_twin = DataTable { columns: vec![
         column("Span l_i", "Spannweite l_i", "m", sweep.iter().map(|p| p[0]).collect()),
         column("Peripheral tie", "Randzuganker", "kN", sweep.iter().map(|p| p[1]).collect()),

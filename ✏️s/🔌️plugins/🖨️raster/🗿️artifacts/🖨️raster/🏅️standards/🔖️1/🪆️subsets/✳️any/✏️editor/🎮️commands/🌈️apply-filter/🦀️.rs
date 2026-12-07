@@ -21,6 +21,17 @@ pub struct ApplyFilter {
     pub amount: f64,
 }
 
+/// 🎛️ Resolves an Inspector filter against its admitted configuration without reallocating its owned string.
+pub fn resolve_configured_filter(payload: &mut ApplyFilter, config: &RasterConfig) -> Result<(), &'static str> {
+    if payload.filter == "currentFilterConfiguration" {
+        if config.filter_kind.len() > payload.filter.capacity() { return Err("raster.filter.invalid"); }
+        payload.filter.clear();
+        payload.filter.push_str(&config.filter_kind);
+        payload.amount = config.filter_amount;
+    }
+    Ok(())
+}
+
 /// 🧱️ The one leaf a menu filter means on `document` under the session `config`, refused (zero trace) when the session
 /// paints the mask, when the layer cannot take it — no such layer, a hidden or locked one, a layer without pixels — or when
 /// the filter or its amount is not one the leaf admits.
@@ -29,8 +40,11 @@ pub fn apply_filter_leaf(payload: &ApplyFilter, document: &RasterSnapshot, confi
         return Err(Fault::new(FaultOrigin::App, FaultCode::new("raster.filter.pixels-only"), "A filter changes the colours of a layer's pixels; switch the edit target to pixels."));
     }
     paint_target_refusal(&payload.layer_id, document, config).map_or(Ok(()), Err)?;
-    let whole = matches!(payload.filter.as_str(), "flipHorizontal" | "flipVertical");
-    let leaf = ApplyFilterLeaf { layer_id: payload.layer_id.clone(), filter: payload.filter.clone(), amount: payload.amount, selection: if whole { None } else { selection(config, &payload.layer_id)? } };
+    let mut resolved = payload.clone();
+    resolve_configured_filter(&mut resolved, config).map_err(|message| Fault::new(FaultOrigin::App, FaultCode::new("raster.filter.invalid"), message))?;
+    let whole = matches!(resolved.filter.as_str(), "flipHorizontal" | "flipVertical");
+    let selected = if whole { None } else { selection(config, &resolved.layer_id)? };
+    let leaf = ApplyFilterLeaf { layer_id: resolved.layer_id, filter: resolved.filter, amount: resolved.amount, selection: selected };
     invariant(&leaf).map_err(|(field, message)| Fault::new(FaultOrigin::App, FaultCode::new("raster.filter.invalid"), format!("{field}: {message}")))?;
     Ok(RasterMutation::ApplyFilter(leaf))
 }

@@ -8,11 +8,11 @@ impl<I:OriginalReturnOrigin> OriginalReturnStockClaim<I>{
  pub fn serial(&self)->u64{self.credit.serial}
  pub fn source(&self)->usize{self.credit.source}
 }
-impl<I:OriginalReturnOrigin> Drop for OriginalReturnStockClaim<I>{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original stock claim retains its Source effects")}}
+impl<I:OriginalReturnOrigin> Drop for OriginalReturnStockClaim<I>{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.terminal_is_empty(),"original stock claim retains its Source effects")}}
 /// 🧾️ Applied stock remains unobserved until its actual receiving Source accepts this original witness.
 pub struct OriginalReturnStockWitness<I:OriginalReturnOrigin>{source:usize,serial:u64,budget:usize,progress:P,work:u64,done:bool,received:bool,_origin:std::marker::PhantomData<fn()->I>}
 impl<I:OriginalReturnOrigin> OriginalReturnStockWitness<I>{pub fn progress(&self)->P{self.progress}pub fn work(&self)->u64{self.work}pub fn terminal_is_empty(&self)->bool{self.received}}
-impl<I:OriginalReturnOrigin> Drop for OriginalReturnStockWitness<I>{fn drop(&mut self){assert!(std::thread::panicking()||self.received,"original stock witness requires its actual Source observer")}}
+impl<I:OriginalReturnOrigin> Drop for OriginalReturnStockWitness<I>{fn drop(&mut self){semio_framework_trace::assert_terminal_or_failed(self.received,"original stock witness requires its actual Source observer")}}
 fn add(a:A,b:A)->Result<A,ValueError>{Ok(A{items:a.items.checked_add(b.items).ok_or_else(bad)?,copy_bytes:a.copy_bytes.checked_add(b.copy_bytes).ok_or_else(bad)?,work:a.work.checked_add(b.work).ok_or_else(bad)?,release_bytes:a.release_bytes.checked_add(b.release_bytes).ok_or_else(bad)?,capacity_bytes:a.capacity_bytes.checked_add(b.capacity_bytes).ok_or_else(bad)?})}
 fn sub(a:A,b:A)->Result<A,ValueError>{Ok(A{items:a.items.checked_sub(b.items).ok_or_else(bad)?,copy_bytes:a.copy_bytes.checked_sub(b.copy_bytes).ok_or_else(bad)?,work:a.work.checked_sub(b.work).ok_or_else(bad)?,release_bytes:a.release_bytes.checked_sub(b.release_bytes).ok_or_else(bad)?,capacity_bytes:a.capacity_bytes.checked_sub(b.capacity_bytes).ok_or_else(bad)?})}
 fn bad()->ValueError{refused("original stock claim changed Source, order or held currencies")}

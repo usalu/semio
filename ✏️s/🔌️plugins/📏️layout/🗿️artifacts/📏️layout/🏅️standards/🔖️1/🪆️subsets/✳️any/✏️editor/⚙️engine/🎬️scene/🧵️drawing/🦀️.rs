@@ -16,6 +16,7 @@ fn reserve<T,const N:usize>(list:&mut PagedList<T,N>,effect:&mut RetainedAllocat
 }
 fn scene_grant(g:RetainedCloneGrant)->VectorSceneGrant{VectorSceneGrant{maximum_source_items:g.maximum_items,maximum_copy_bytes:g.maximum_copy_bytes,maximum_capacity_bytes:g.maximum_capacity_bytes,maximum_release_bytes:g.maximum_release_bytes,maximum_depth:g.maximum_depth}}
 
+#[path="📖️source/🦀️.rs"]pub mod source;
 #[path="📐️geometry/🦀️.rs"]pub mod geometry;
 pub use geometry::{DrawingAffine,DrawingBounds};
 use geometry::DrawingPathBounds;

@@ -1,0 +1,27 @@
+[
+  {
+    "reason": "memory",
+    "en": "Waiting for host capacity (not enough free memory).",
+    "de": "Warte auf Hostkapazität (nicht genug freier Speicher)."
+  },
+  {
+    "reason": "queue-order",
+    "en": "Waiting for host capacity (an earlier request has priority for the next reservation).",
+    "de": "Warte auf Hostkapazität (eine frühere Anfrage hat Vorrang bei der nächsten Reservierung)."
+  },
+  {
+    "reason": "session-cap",
+    "en": "Waiting for host capacity (this agent session already holds its share of the memory reservations).",
+    "de": "Warte auf Hostkapazität (diese Agentensitzung hält schon ihren Anteil an Speicherreservierungen)."
+  },
+  {
+    "reason": "load",
+    "en": "Waiting for host capacity (the cores are fully booked by our own running jobs).",
+    "de": "Warte auf Hostkapazität (die Kerne sind von unseren laufenden Jobs voll belegt)."
+  },
+  {
+    "reason": "unknown",
+    "en": "Waiting for host capacity.",
+    "de": "Warte auf Hostkapazität."
+  }
+]

@@ -1,0 +1,79 @@
+[
+  {
+    "name": "download",
+    "events": [
+      {
+        "name": "download",
+        "payload": "layout.svg"
+      }
+    ],
+    "expect": "layout.svg"
+  },
+  {
+    "name": "ignore warning and unrelated error",
+    "events": [
+      {
+        "name": "console",
+        "type": "warning",
+        "payload": "layout.export.pending"
+      },
+      {
+        "name": "console",
+        "type": "error",
+        "payload": "unrelated browser asset"
+      },
+      {
+        "name": "download",
+        "payload": "layout.svg"
+      }
+    ],
+    "expect": "layout.svg"
+  },
+  {
+    "name": "actor refusal",
+    "events": [
+      {
+        "name": "console",
+        "type": "error",
+        "payload": "original work loan callback spent 2 of 1 issued work units (stage layout.export.original)"
+      }
+    ],
+    "fault": "spent 2 of 1"
+  },
+  {
+    "name": "interchange refusal",
+    "events": [
+      {
+        "name": "console",
+        "type": "error",
+        "payload": "undeclared refusal app.message: layout.idml.text-wrap-mode []"
+      }
+    ],
+    "fault": "layout.idml.text-wrap-mode"
+  },
+  {
+    "name": "page failure",
+    "events": [
+      {
+        "name": "pageerror",
+        "payload": "unexpected js exception"
+      }
+    ],
+    "fault": "unexpected js exception"
+  },
+  {
+    "name": "download deadline",
+    "events": [],
+    "fault": "did not start a download"
+  },
+  {
+    "name": "invocation failure",
+    "events": [
+      {
+        "name": "invoke",
+        "payload": "palette control disabled"
+      }
+    ],
+    "fault": "palette control disabled"
+  }
+]

@@ -1,0 +1,53 @@
+{
+  "type": "object",
+  "required": [
+    "viewport",
+    "selectionMerge",
+    "viewportWidth",
+    "viewportHeight",
+    "cameraInitialized"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "viewport": {
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "zoom"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "zoom": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "selectionMerge": {
+      "enum": [
+        "replace",
+        "add",
+        "subtract",
+        "intersect"
+      ]
+    },
+    "viewportWidth": {
+      "type": "number",
+      "minimum": 0
+    },
+    "viewportHeight": {
+      "type": "number",
+      "minimum": 0
+    },
+    "cameraInitialized": {
+      "type": "boolean"
+    }
+  }
+}

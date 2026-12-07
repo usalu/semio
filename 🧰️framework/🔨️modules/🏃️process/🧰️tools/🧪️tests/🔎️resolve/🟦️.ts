@@ -5,6 +5,7 @@ import _ from "lodash";
 import ts from "typescript";
 import {readFileSync} from "node:fs";
 import {runInNewContext} from "node:vm";
+import runtimeNames from "./runtime-filenames.json" with {type:"json"};
 import cppTools from "./cpp-tools.json" with {type:"json"};
 import packageRootCases from "./package-roots.json" with {type:"json"};
 import wasmTools from "./wasm-tools.json" with {type:"json"};
@@ -220,4 +221,16 @@ test("ordinary library discovery imports the real owned-command suite",()=>{
 for(const row of invocationCases.projections)test(`bare-command suffix projection ${row.id}`,()=>{
  const base=findToolV1(row.commands[0])!,entry={...base,commands:row.commands,invocations:row.invocations},name=row.requested.replace(/\.(?:exe|cmd|bat)$/iu,""),declared=_.find(row.invocations,{command:name}),oracle={selected:declared?row.commands[0]:name,prefix:declared?.prefix??[]},actual=resolveToolV1(entry,host({platform:"win32",environment:{PATH:"/bin",PATHEXT:".EXE;.CMD;.BAT"},present:[`/bin/${row.selected}.exe`]}),undefined,0,row.requested);
  expect(oracle).toEqual({selected:row.selected,prefix:row.prefix});expect(actual.command).toBe(`/bin/${row.selected}.exe`);expect(actual.prefix).toEqual(row.prefix);
+});
+
+test("runtime filenames use a case-insensitive executable suffix",()=>{
+ const tool={...findToolV1("bun")!,locate:[{kind:"runtime" as const}]},db=new Database(":memory:");
+ try{
+  for(const row of runtimeNames){
+   const oracle=db.query("select ?1='bun' or (substr(?1,1,length(?1)-4)='bun' and lower(substr(?1,-4))='.exe') as matched").get(row.filename) as {matched:number};
+   expect(Boolean(oracle.matched)).toBe(row.matched);
+   const execPath="/fixture/"+row.filename;
+   expect(resolveToolV1(tool,host({platform:"win32",architecture:"x64",execPath,runtimeCommand:"other"})).command).toBe(row.matched?execPath:null);
+  }
+ }finally{db.close();}
 });

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Local remote execution cancellation",
+  "title": "Remote execution cancellation",
   "definitions": {
     "Protocol": {
       "const": {
@@ -8,12 +8,61 @@
         "pathPrefix": "/v1/operations/",
         "pathSuffix": "/cancel",
         "maximumBodyBytes": 2097152,
-        "maximumDurationMilliseconds": 30000
+        "maximumDurationMilliseconds": 30000,
+        "maximumFrameBytes": 2097216
       }
     },
     "Target": {
       "type": "string",
       "pattern": "^(?:all-stuck|[A-Za-z0-9-]{8,64})$"
+    },
+    "Frame": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "kind"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "kind": {
+              "enum": [
+                "no-endpoint",
+                "transport",
+                "invalid"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "kind",
+            "status",
+            "body"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "kind": {
+              "const": "reply"
+            },
+            "status": {
+              "type": "integer",
+              "minimum": 200,
+              "maximum": 599
+            },
+            "body": {}
+          }
+        }
+      ]
     }
   }
 }

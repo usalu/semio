@@ -430,6 +430,23 @@ async fn inference_run_is_scope_gated() {
     assert!(channel.frame_log().is_empty());
 }
 
+/// 📖️ `inference_get` answers the result `inference_run` retained, in the run's own output shape, and names the missing run before any run happened.
+#[tokio::test]
+async fn inference_get_reads_the_retained_run_result() {
+    let (mut registry, _channel, workspace) = inference_run_harness(neutral_only_catalog());
+    workspace.ensure_probe_artifact("probe-retained", serde_json::json!({ "n": 1 }).into()).await.expect("seed");
+    register_inference_tools(&mut registry, Some(workspace));
+    let read = || registry.call("inference_get", serde_json::json!({ "artifactId": "probe-retained", "inferenceSchema": "test.neutral.wfc3d.solve" })).expect("registered tool");
+    assert_eq!(read().structured_content.expect("structured error payload")["code"], "NOT_FOUND");
+    let run = call_inference_run(&registry, serde_json::json!({ "documentGeneration":3,"retainedPolicy":{"maximumItems":1,"maximumCopyBytes":3,"maximumCapacityBytes":524288,"maximumReleaseBytes":1048576,"maximumDepth":128},"revision":7,"workUnits":11,"maximumElapsedMilliseconds":13, "artifactKind": "test.neutral.wfc3d", "artifactId": "probe-retained", "inferenceSchema": "test.neutral.wfc3d.solve", "cancellationId":"retained wfc cancellation","payload": { "seed": 7 } }));
+    assert!(!run.is_error, "{run:?}");
+    let read = read();
+    assert!(!read.is_error, "{read:?}");
+    let structured = read.structured_content.expect("structured result");
+    assert_eq!(structured, run.structured_content.expect("run result"));
+    assert_eq!(structured["payload"], serde_json::json!({ "seed": 7 }));
+}
+
 //#endregion 🧪️Execution
 
 //#region 🧪️PayloadContract

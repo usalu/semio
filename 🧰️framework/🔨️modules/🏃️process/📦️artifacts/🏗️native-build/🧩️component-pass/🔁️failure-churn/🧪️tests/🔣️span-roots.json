@@ -1,0 +1,11 @@
+[
+  {"name":"checkout relative","span":"framework/lib.rs","present":["framework","framework/lib.rs"],"expected":"framework/lib.rs"},
+  {"name":"checkout source vanished","span":"framework/missing.rs","present":["framework"],"expected":"framework/missing.rs","vanished":true},
+  {"name":"root-scoped Unicode plugin source","span":"✏️s/🔌️plugins/📏️layout/✏️editor/🕹️layout-play-app/🦀️.rs","present":["✏️s","✏️s/🔌️plugins/📏️layout/✏️editor/🕹️layout-play-app/🦀️.rs"],"expected":"✏️s/🔌️plugins/📏️layout/✏️editor/🕹️layout-play-app/🦀️.rs"},
+  {"name":"root-scoped Unicode plugin source vanished","span":"✏️s/🔌️plugins/📏️layout/✏️editor/🕹️layout-play-app/🦀️.rs","present":["✏️s"],"expected":"✏️s/🔌️plugins/📏️layout/✏️editor/🕹️layout-play-app/🦀️.rs","vanished":true},
+  {"name":"sealed Layout Editor diagnostic","span":"✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️layout-play-app/🦀️.rs","present":["✏️s","✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️layout-play-app/🦀️.rs"],"expected":"✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️layout-play-app/🦀️.rs"},
+  {"name":"workspace relative","span":"components/lib.rs","present":["hub/components","hub/components/lib.rs"],"expected":"hub/components/lib.rs"},
+  {"name":"workspace source vanished","span":"components/missing.rs","present":["hub/components"],"expected":"hub/components/missing.rs","vanished":true},
+  {"name":"remapped package","span":"pkg-1.0/src/lib.rs","present":["hub/pkg/src/lib.rs"],"expected":"hub/pkg/src/lib.rs"},
+  {"name":"workspace wins ambiguous","span":"shared/lib.rs","present":["shared/lib.rs","hub/shared/lib.rs"],"expected":"hub/shared/lib.rs"}
+]

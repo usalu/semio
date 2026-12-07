@@ -43,108 +43,132 @@ fn current(root:&std::path::Path, args:&[String], registry:&Value,
     query:Option<semio_framework_repo_library_build_graph::public_catalogue::Query<'_>>, file:Option<&str>, project:Option<&str>) -> Option<i32> {
     use semio_framework_repo_library_build_graph::{projection,public_catalogue};
     use semio_framework_process_stdio::WorkerOutput;
-    use super::{machine_state, script_runtime::{namespace::bounded_file, observe_cancellation}, version};
+    use super::{script_runtime::{namespace::bounded_file, observe_cancellation}, version};
     const LIVE: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/📡️worker/🔣️.json";
     record.as_ref()?;
-    let interrupt = observe_cancellation()?;
-    let finish = |record: &mut Option<super::run_record::Run>, code| {
-        if let Some(run) = record.take() { run.finish(code); }
+    let signal = observe_cancellation()?;
+    let capacity = public_catalogue::CapacityContext::from_environment(env)?;
+    let mut served_marker=None;
+    let mut read = |interrupt:&dyn Fn()->bool, authority:&dyn Fn()->bool| {
+        let contract = || bounded_file(&root.join(LIVE), public_catalogue::CONTRACT.len() as u64)
+            .is_some_and(|bytes| bytes==public_catalogue::CONTRACT.as_bytes());
+        let admission = (|| {
+            if !authority() || !contract() { return None; }
+            let protocol = version::language_protocol(root, registry).ok()?;
+            let language = version::language(&protocol, registry["languages"].as_array()?, args, env, version::system_languages).ok()?;
+            let backend = public_catalogue::storage_backend(root, env, interrupt)?;
+            Some((language, backend))
+        })();
+        if interrupt() { return Some(130); }
+        let (language, backend) = admission?;
+        let budget = machine_state::path(root, [".cache/b"], env);
+        let deadline = std::time::Instant::now() + public_catalogue::Query::duration();
+        let (phase,resource,served) = if project.is_some() {
+            ("graph.native-current-project.ingress","graph.native-current-project.resource","graph.native-current-project.ingress-served")
+        } else if query.is_some() {
+            ("graph.native-current-catalogue.ingress","graph.native-current-catalogue.resource","graph.native-current-catalogue.ingress-served")
+        } else { ("graph.native-current.ingress","graph.native-current.resource","graph.native-current.ingress-served") };
+        let spans = std::cell::RefCell::new(Vec::new());
+        let observe = |detail:&str| {
+            if let Some(name) = detail.strip_prefix("profile:begin:") {
+                spans.borrow_mut().push(semio_framework_repo_profile::enter(&format!("graph.custody.{name}"), None));
+            } else if detail.starts_with("profile:end:") {
+                spans.borrow_mut().pop();
+            } else { semio_framework_repo_profile::mark(resource, Some(detail)); }
+        };
+        let changed=std::cell::Cell::new(false);
+        let current=|| authority() && contract() && public_catalogue::storage_backend(root, env, interrupt)==Some(backend);
+        #[cfg(unix)]
+        let publish=|name:&str,mut answer:public_catalogue::Catalogue,held:&dyn Fn()->bool| {
+                use projection::current::HeadError;
+                if answer.notices(language, super::session_store::now()).is_none() { return Err(HeadError::Corrupt); }
+                if !answer.document.ends_with('\n') { answer.document.push('\n'); }
+                let progress=|detail:&str| {
+                    observe(detail);
+                    if let Some(message)=projection::current::report_wait_notice(detail,language) {
+                        let _=WorkerOutput::stderr(interrupt).and_then(|mut output|writeln!(output,"{message}"));
+                    }
+                };
+                let path=projection::current::publish_existing_report_guarded(root,&budget,backend,name,answer.document.as_bytes(),
+                    deadline,interrupt,&progress,&|| current()&&held()).map_err(|error| {
+                        changed.set(error.changed);
+                        HeadError::Changed
+                    })?;
+                changed.set(true);
+                answer.document=path.into_os_string().into_string().map_err(|_|HeadError::Unsupported)?;
+                Ok(answer)
+        };
+        #[cfg(unix)]
+        let publication=file.map(|name| {
+            let publish=&publish;
+            Box::new(move |answer,held:&dyn Fn()->bool|publish(name,answer,held)) as public_catalogue::ReportConsumer<'_>
+        });
+        #[cfg(not(unix))]
+        let publication=None;
+        let projected = semio_framework_repo_profile::phase(phase,None,|| match (query,project) {
+            (Some(query),_) => public_catalogue::read(root, &budget, backend, query.subject, query.json, deadline, interrupt, &observe,publication),
+            (None,Some(name)) => projection::current::read_project(root,&budget,backend,name,file.is_some(),deadline,interrupt,&observe,publication),
+            (None,None) => projection::current::read(root, &budget, backend, file.is_some(), deadline, interrupt, &observe,publication),
+        });
+        let result = if interrupt() { Err(130) } else {
+            let answer=match projected { Ok(answer)=>answer, Err(_) if changed.get()=>return Some(1), Err(_)=>return None };
+            let still_current=current();
+            if interrupt() { return Some(130); }
+            if !still_current { return if changed.get(){Some(1)}else{None}; }
+            let notices = answer.notices(language, super::session_store::now());
+            if interrupt() { return Some(130); }
+            let Some(notices)=notices else { return if changed.get(){Some(1)}else{None}; };
+            let mut bytes=answer.document.into_bytes();
+            if !bytes.ends_with(b"\n") { bytes.push(b'\n'); }
+            let mut diagnostic = if notices.is_empty() { None } else { WorkerOutput::stderr(interrupt).ok() };
+            for notice in notices {
+                if interrupt() { break; }
+                let notice = notice + "\n";
+                if let Some(output) = &mut diagnostic {
+                    if output.write_all(notice.as_bytes()).is_err() && interrupt() { break; }
+                }
+                if let Some(record) = record { record.copy(notice.as_bytes()); }
+            }
+            if interrupt() { Err(130) } else {
+                let written = WorkerOutput::stdout(interrupt).and_then(|mut output| {
+                    for chunk in bytes.chunks(32 * 1024) {
+                        if interrupt() { return Err(io::ErrorKind::Interrupted.into()); }
+                        output.write_all(chunk)?;
+                        if let Some(record) = record { record.copy(chunk); }
+                    }
+                    Ok(())
+                });
+                match written { Ok(()) => Ok(()), Err(_) if interrupt() => Err(130), Err(_) => Err(1) }
+            }
+        };
+        let code = result.err().unwrap_or(0);
+        served_marker=Some(served);
         Some(code)
     };
-    let contract = || bounded_file(&root.join(LIVE), public_catalogue::CONTRACT.len() as u64)
-        .is_some_and(|bytes| bytes==public_catalogue::CONTRACT.as_bytes());
-    let admission = (|| {
-        if !contract() { return None; }
-        let protocol = version::language_protocol(root, registry).ok()?;
-        let language = version::language(&protocol, registry["languages"].as_array()?, args, env, version::system_languages).ok()?;
-        let backend = public_catalogue::storage_backend(root, env, &interrupt)?;
-        Some((language, backend))
-    })();
-    if interrupt() { return finish(record, 130); }
-    let (language, backend) = admission?;
-    let budget = machine_state::path(root, [".cache/b"], env);
-    let deadline = std::time::Instant::now() + public_catalogue::Query::duration();
-    let (phase,resource,served) = if project.is_some() {
-        ("graph.native-current-project.ingress","graph.native-current-project.resource","graph.native-current-project.ingress-served")
-    } else if query.is_some() {
-        ("graph.native-current-catalogue.ingress","graph.native-current-catalogue.resource","graph.native-current-catalogue.ingress-served")
-    } else { ("graph.native-current.ingress","graph.native-current.resource","graph.native-current.ingress-served") };
-    let spans = std::cell::RefCell::new(Vec::new());
-    let observe = |detail:&str| {
-        if let Some(name) = detail.strip_prefix("profile:begin:") {
-            spans.borrow_mut().push(semio_framework_repo_profile::enter(&format!("graph.custody.{name}"), None));
-        } else if detail.starts_with("profile:end:") {
-            spans.borrow_mut().pop();
-        } else { semio_framework_repo_profile::mark(resource, Some(detail)); }
-    };
-    let changed=std::cell::Cell::new(false);
-    let current=|| contract() && public_catalogue::storage_backend(root, env, &interrupt)==Some(backend);
-    #[cfg(unix)]
-    let publish=|name:&str,mut answer:public_catalogue::Catalogue,held:&dyn Fn()->bool| {
-            use projection::current::HeadError;
-            if answer.notices(language, super::session_store::now()).is_none() { return Err(HeadError::Corrupt); }
-            if !answer.document.ends_with('\n') { answer.document.push('\n'); }
-            let progress=|detail:&str| {
-                observe(detail);
-                if let Some(message)=projection::current::report_wait_notice(detail,language) {
-                    let _=WorkerOutput::stderr(&interrupt).and_then(|mut output|writeln!(output,"{message}"));
-                }
-            };
-            let path=projection::current::publish_existing_report_guarded(root,&budget,backend,name,answer.document.as_bytes(),
-                deadline,&interrupt,&progress,&|| current()&&held()).map_err(|error| {
-                    changed.set(error.changed);
-                    HeadError::Changed
-                })?;
-            changed.set(true);
-            answer.document=path.into_os_string().into_string().map_err(|_|HeadError::Unsupported)?;
-            Ok(answer)
-    };
-    #[cfg(unix)]
-    let publication=file.map(|name| {
-        let publish=&publish;
-        Box::new(move |answer,held:&dyn Fn()->bool|publish(name,answer,held)) as public_catalogue::ReportConsumer<'_>
-    });
-    #[cfg(not(unix))]
-    let publication=None;
-    let projected = semio_framework_repo_profile::phase(phase,None,|| match (query,project) {
-        (Some(query),_) => public_catalogue::read(root, &budget, backend, query.subject, query.json, deadline, &interrupt, &observe,publication),
-        (None,Some(name)) => projection::current::read_project(root,&budget,backend,name,file.is_some(),deadline,&interrupt,&observe,publication),
-        (None,None) => projection::current::read(root, &budget, backend, file.is_some(), deadline, &interrupt, &observe,publication),
-    });
-    let result = if interrupt() { Err(130) } else {
-        let answer=match projected { Ok(answer)=>answer, Err(_) if changed.get()=>return finish(record,1), Err(_)=>return None };
-        let still_current=current();
-        if interrupt() { return finish(record, 130); }
-        if !still_current { return if changed.get(){finish(record,1)}else{None}; }
-        let notices = answer.notices(language, super::session_store::now());
-        if interrupt() { return finish(record, 130); }
-        let Some(notices)=notices else { return if changed.get(){finish(record,1)}else{None}; };
-        let mut bytes=answer.document.into_bytes();
-        if !bytes.ends_with(b"\n") { bytes.push(b'\n'); }
-        let mut diagnostic = if notices.is_empty() { None } else { WorkerOutput::stderr(&interrupt).ok() };
-        for notice in notices {
-            if interrupt() { break; }
-            let notice = notice + "\n";
-            if let Some(output) = &mut diagnostic {
-                if output.write_all(notice.as_bytes()).is_err() && interrupt() { break; }
-            }
-            if let Some(record) = record { record.copy(notice.as_bytes()); }
-        }
-        if interrupt() { Err(130) } else {
-            let written = WorkerOutput::stdout(&interrupt).and_then(|mut output| {
-                for chunk in bytes.chunks(32 * 1024) {
-                    if interrupt() { return Err(io::ErrorKind::Interrupted.into()); }
-                    output.write_all(chunk)?;
-                    if let Some(record) = record { record.copy(chunk); }
-                }
-                Ok(())
+    let code=match capacity {
+        public_catalogue::CapacityContext::Direct=>read(&signal,&||true)?,
+        public_catalogue::CapacityContext::Borrowed{grant,plan}=>{
+            use semio_framework_capacity_run_admission::ScopedOutcome;
+            let entered=std::cell::Cell::new(false);
+            let held=super::capacity_observation::inherited_graph_read(root,env,&grant,&plan,&signal,|stop,current|{
+                entered.set(true);
+                semio_framework_repo_profile::mark("graph.native-current.borrowed",None);
+                read(stop,current)
             });
-            match written { Ok(()) => Ok(()), Err(_) if interrupt() => Err(130), Err(_) => Err(1) }
+            match held {
+                Some(Ok(ScopedOutcome::Completed(code)))=>code?,
+                Some(Ok(ScopedOutcome::Stopped(code)))=>code,
+                _ if signal()=>130,
+                _ if entered.get()=>1,
+                _=>return None,
+            }
         }
     };
-    let code = result.err().unwrap_or(0);
-    if code == 0 { semio_framework_repo_profile::mark(served,None); }
-    finish(record, code)
+    if code==0 {
+        if let Some(marker)=served_marker { semio_framework_repo_profile::mark(marker,None); }
+    }
+    if let Some(run)=record.take(){run.finish(code);}
+    Some(code)
 }
 
 include!(concat!(env!("OUT_DIR"), "/scenario-options.rs"));

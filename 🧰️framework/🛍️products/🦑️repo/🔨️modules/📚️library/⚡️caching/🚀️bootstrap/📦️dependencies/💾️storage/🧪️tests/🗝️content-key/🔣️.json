@@ -1,0 +1,144 @@
+{
+ "cases": [
+  {
+   "name": "the same link root and bytes reach one key",
+   "linkRoot": "/work/live",
+   "scope": ".",
+   "members": [
+    "packages/a"
+   ],
+   "mode": "sync",
+   "material": [
+    {
+     "path": "package.json",
+     "text": "{\"workspaces\":[\"packages/a\"]}"
+    },
+    {
+     "path": "packages/a/package.json",
+     "text": "{\"name\":\"a\"}"
+    },
+    {
+     "path": "bun.lock",
+     "text": "lock-1"
+    }
+   ],
+   "same": true
+  },
+  {
+   "name": "another link root moves the key",
+   "linkRoot": "/work/lane",
+   "scope": ".",
+   "members": [
+    "packages/a"
+   ],
+   "mode": "sync",
+   "material": [
+    {
+     "path": "package.json",
+     "text": "{\"workspaces\":[\"packages/a\"]}"
+    },
+    {
+     "path": "packages/a/package.json",
+     "text": "{\"name\":\"a\"}"
+    },
+    {
+     "path": "bun.lock",
+     "text": "lock-1"
+    }
+   ],
+   "same": false
+  },
+  {
+   "name": "another lock byte moves the key",
+   "linkRoot": "/work/live",
+   "scope": ".",
+   "members": [
+    "packages/a"
+   ],
+   "mode": "sync",
+   "material": [
+    {
+     "path": "package.json",
+     "text": "{\"workspaces\":[\"packages/a\"]}"
+    },
+    {
+     "path": "packages/a/package.json",
+     "text": "{\"name\":\"a\"}"
+    },
+    {
+     "path": "bun.lock",
+     "text": "lock-2"
+    }
+   ],
+   "same": false
+  },
+  {
+   "name": "a nested scope keys by its relative path",
+   "linkRoot": "/work/live",
+   "scope": "hub",
+   "members": [],
+   "mode": "lock",
+   "material": [
+    {
+     "path": "hub/package.json",
+     "text": "{}"
+    },
+    {
+     "path": "hub/bun.lock",
+     "text": "x"
+    }
+   ],
+   "same": true
+  }
+ ],
+ "links": [
+  {
+   "name": "every workspace link lies under the link root",
+   "linkRoot": "/work/live",
+   "links": [
+    {
+     "link": "/cache/j/a/node_modules/pkg",
+     "target": "/work/live/src/pkg"
+    },
+    {
+     "link": "/cache/j/a/node_modules/other",
+     "target": "/work/live"
+    }
+   ],
+   "confined": true
+  },
+  {
+   "name": "a link into another checkout is refused",
+   "linkRoot": "/work/lane",
+   "links": [
+    {
+     "link": "/cache/j/a/node_modules/pkg",
+     "target": "/work/live/src/pkg"
+    }
+   ],
+   "confined": false
+  },
+  {
+   "name": "a relative escape is refused",
+   "linkRoot": "/work/live",
+   "links": [
+    {
+     "link": "/work/live/n/pkg",
+     "target": "../../elsewhere"
+    }
+   ],
+   "confined": false
+  },
+  {
+   "name": "a sibling sharing the prefix is refused",
+   "linkRoot": "/work/live",
+   "links": [
+    {
+     "link": "/cache/x",
+     "target": "/work/live2/pkg"
+    }
+   ],
+   "confined": false
+  }
+ ]
+}

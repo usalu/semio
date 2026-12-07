@@ -10,6 +10,20 @@ with sqlite3.connect(":memory:") as database:
         for row, in database.execute("SELECT value FROM json_each(?) ORDER BY key", (json.dumps(case["rows"]),)):
             yield json.loads(row)
     assert json.dumps(list(rows()), ensure_ascii=False, sort_keys=True, indent=2) + "\n" == case["pretty"]
+    projection = case["projection"]
+    for present in (True, False):
+        resolved = dict(projection["resolution"])
+        if not present:
+            resolved.update(command=None, prefix=[], suffix=[])
+        entries = [*projection["entry"].items(), *resolved.items()]
+        independent = database.execute(
+            """WITH fields AS (
+                 SELECT json_extract(value,'$[0]') AS key,json_extract(value,'$[1]') AS encoded FROM json_each(?)
+               ) SELECT json_group_object(key,json(encoded)) FROM (SELECT * FROM fields ORDER BY key)""",
+            (json.dumps([(key,json.dumps(value, ensure_ascii=False)) for key,value in entries]),),
+        ).fetchone()[0]
+        expected = json.dumps(dict(entries), ensure_ascii=False, sort_keys=True, indent=2)
+        assert json.dumps(json.loads(independent), ensure_ascii=False, indent=2) == expected
     read_fd, write_fd = os.pipe()
     os.close(read_fd)
     visited = 0

@@ -1,0 +1,14 @@
+[
+  {
+    "label": "entry count",
+    "policy": {"seconds": 2, "maximumEntries": 2, "maximumBytes": 65536},
+    "stdoutBytes": [1, 2, 3],
+    "retained": [1, 2]
+  },
+  {
+    "label": "retained bytes",
+    "policy": {"seconds": 2, "maximumEntries": 8, "maximumBytes": 2200},
+    "stdoutBytes": [1200, 1200, 3000],
+    "retained": [1]
+  }
+]

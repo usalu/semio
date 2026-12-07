@@ -7,7 +7,7 @@ use pack::snapshot::ArtifactPack;
 use semio_plugin_decl_emission::Emit;
 use semio_framework::{Fault, FaultCode, FaultFrom, FaultOrigin};
 use std::future::Future;
-use semio_plugin_job::{INTERACTIVE_TURN_WORKER_PUMPS, INTERACTIVE_TURN_WORKER_WALL_US};
+use semio_plugin_job::{INTERACTIVE_TURN_WORKER_PUMPS, interactive_turn_worker_wall_reached};
 use semio_plugin_instance_extension::InstanceExtension;
 use store::{MemberFactory, Mutation, ReferenceSpaceMember};
 use semio_plugin_retained_command_operation::typed_operation::MountedTypedCommandFullOperation;
@@ -94,7 +94,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
 
     /// ♻️ Drives ONE retiring typed operation for a bounded slice of this turn, the exact twin of the
     /// slice [`Self::drive_typed_operation_worker`] gives a Worker-stage operation — same ladder, same
-    /// owner, same `INTERACTIVE_TURN_WORKER_PUMPS`/`INTERACTIVE_TURN_WORKER_WALL_US` bound. Without it a
+    /// owner, same `INTERACTIVE_TURN_WORKER_PUMPS`/`interactive_turn_worker_wall_reached` bound. Without it a
     /// `Retiring` operation answered `has_runnable_typed_operations` forever while the turn driver advanced nothing
     /// for it: the slot was released only by `maintenance_step` stage 0 of [`MAINTENANCE_STAGES`], one
     /// unit per rotation on the shared live-cleanup job, so a sustained action rate filled all
@@ -152,7 +152,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 if let Some(owner)=self.tools.tool_operations.get(operation_id){owner.clear_retire_exit();owner.note_retire_exit("outer retirement yielded",Some(demand),Some(grant),[("lease",u64::from(lease)),("fuel",cx.fuel_remaining())]);}
                 return Ok(());
             }
-            if started_us.is_some_and(|started_us|cx.now_us().is_some_and(|now_us|now_us.saturating_sub(started_us)>=INTERACTIVE_TURN_WORKER_WALL_US)) {
+            if started_us.is_some_and(|started_us|cx.now_us().is_some_and(|now_us|interactive_turn_worker_wall_reached(cx.deadline_us(),started_us,now_us))) {
                 if let Some(owner)=self.tools.tool_operations.get(operation_id){owner.clear_retire_exit();owner.note_retire_exit("outer retirement wall limit",Some(demand),Some(grant),[("lease",u64::from(lease)),("fuel",cx.fuel_remaining())]);}
                 return Ok(());
             }
@@ -196,7 +196,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 }
                 spent = spent.checked_add(progress)?;
                 if progress == RetainedCloneProgress::default() || cx.should_yield()
-                    || started_us.is_some_and(|started| cx.now_us().is_some_and(|now| now.saturating_sub(started) >= INTERACTIVE_TURN_WORKER_WALL_US))
+                    || started_us.is_some_and(|started| cx.now_us().is_some_and(|now| interactive_turn_worker_wall_reached(cx.deadline_us(), started, now)))
                 {
                     break;
                 }

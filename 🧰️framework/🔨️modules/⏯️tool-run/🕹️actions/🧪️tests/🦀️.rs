@@ -5,7 +5,7 @@
 
 use super::*;
 use semio_framework_manifest_app_surface::testkit::app_with;
-use semio_framework_manifest_actions::{CLEAR_SELECTION_ACTION_ID, InteractiveJobClassification, SELECT_ALL_ACTION_ID, ToolDefinition, UtilityDefinition, clipboard_action_definitions, history_action_definitions};
+use semio_framework_manifest_actions::{CLEAR_SELECTION_ACTION_ID, InteractiveJobClassification, SELECT_ALL_ACTION_ID, ToolDefinition, UtilityDefinition, clipboard_command_definitions, history_action_definitions};
 use semio_framework_manifest_app_surface::{interaction_action_definitions, reserved_window_actions};
 use semio_framework_interaction::InteractionDefinition;
 use semio_ui_locale::{Locale, Terminology};
@@ -137,7 +137,8 @@ async fn tool_run_chords_obey_the_framework_chord_law() {
     distinct.sort();
     distinct.dedup();
     assert_eq!(distinct.len(), 5, "only the pause/resume toggle shares a chord: {global:?}");
-    let mut framework_chords: Vec<String> = history_action_definitions().into_iter().chain(clipboard_action_definitions()).filter_map(|action| action.keys).collect();
+    let mut framework_chords: Vec<String> = history_action_definitions().into_iter().filter_map(|action| action.keys).collect();
+    framework_chords.extend(semio_framework_manifest_actions::history_command_definitions().into_iter().chain(clipboard_command_definitions()).flat_map(|command| command.keybindings.into_iter().map(|binding| binding.chord)));
     framework_chords.extend([CLEAR_SELECTION_ACTION_ID, SELECT_ALL_ACTION_ID].map(|id| {
         let mut interactive = app.clone();
         interactive.interactions = vec![InteractionDefinition { id: "d".into(), label: LocalizedLabel::data("D"), granularities: vec![], hierarchy: replication::HierarchyProvider::Flat, hover: replication::HoverSpec::default(), selection: replication::SelectionSpec { modes: vec![], methods: vec![], merges: vec![], transitive: false, broadcast: false } }];

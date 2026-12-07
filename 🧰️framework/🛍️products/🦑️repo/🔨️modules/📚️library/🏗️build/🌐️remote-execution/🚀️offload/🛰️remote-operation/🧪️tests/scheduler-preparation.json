@@ -1,0 +1,18 @@
+{
+  "worker": "g1-m15",
+  "operation": "leases status",
+  "httpStatus": 503,
+  "rpcCode": 14,
+  "phase": "scheduler-preparation",
+  "stages": ["CACHE_CHECK", "COMPLETED"],
+  "languages": {
+    "en": {
+      "progress": "Scheduler action preparation failed.",
+      "fault": "The scheduler could not prepare the action."
+    },
+    "de": {
+      "progress": "Die Aktionsvorbereitung im Scheduler ist fehlgeschlagen.",
+      "fault": "Der Scheduler konnte die Aktion nicht vorbereiten."
+    }
+  }
+}

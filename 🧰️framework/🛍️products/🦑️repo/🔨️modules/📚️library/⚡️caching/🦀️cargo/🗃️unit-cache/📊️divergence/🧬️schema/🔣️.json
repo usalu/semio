@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.unit-cache.divergence/v1",
+  "title": "Why one crate was compiled under more than one key: the named key components that differ, grouped into the classes the canonical request shape removes or leaves open",
+  "definitions": {
+    "Policy": {
+      "description": "EN: A crate, target and feature set that missed under several keys is one unit compiled more than once. Its variants are the distinct sets of key components other than the dependencies (`extern:*`, which follow whichever variant the dependency has), the package metadata and the real roots of the machine. A class names the components that make variants differ for one reason; `collapsed` is how many variants disappear when exactly that class is made equal, `rules` the canonical request rules (see `semio.unit-cache.canon/v1`) that make it equal, and an empty list marks a class that is still open. DE: Ein Crate mit Ziel und Feature-Menge, der unter mehreren Schluesseln fehlte, ist eine mehrfach uebersetzte Einheit. Seine Varianten sind die verschiedenen Mengen von Schluesselkomponenten ausser den Abhaengigkeiten (`extern:*`, die der Variante der Abhaengigkeit folgen), den Paketmetadaten und den echten Wurzeln der Maschine. Eine Klasse nennt die Komponenten, die Varianten aus einem Grund trennen; `collapsed` ist die Zahl der Varianten, die verschwinden, wenn genau diese Klasse gleich wird, `rules` die Regeln der kanonischen Anfrage, die sie gleich machen, eine leere Liste kennzeichnet eine noch offene Klasse.",
+      "const": {
+        "targetValue": "args.target",
+        "hostTarget": "host",
+        "ignoredPrefixes": ["extern:", "env:CARGO_PKG"],
+        "ignoredNames": ["roots", "env:CARGO_MANIFEST_DIR"],
+        "classes": [
+          {"name": "frame", "components": ["args.remap", "args.source", "env:⟨recorded-name⟩", "env:⟨snapshot-frame⟩"], "rules": ["frame-name", "source-spelling"]},
+          {"name": "profile", "components": ["args.codegen"], "rules": ["lto-unoptimized", "strip-unlinked"]},
+          {"name": "emit", "components": ["args.kind", "args.unstable"], "rules": []},
+          {"name": "features", "components": ["args.features", "args.cfg"], "rules": []},
+          {"name": "source", "components": ["source"], "rules": []}
+        ]
+      }
+    },
+    "Messages": {
+      "description": "EN: One line for the totals and one per class. DE: Eine Zeile fuer die Summen und eine je Klasse.",
+      "const": {
+        "en": {
+          "total": "{variants} compiled variants of {crates} crates (units of one crate, target and features): {extra} are the same unit compiled again under another key",
+          "classes": {"frame": "workspace frame (recorded name, source spelling)", "profile": "profile (lto, strip)", "emit": "request kind (check against build, metadata embedding)", "features": "features and cfg", "source": "edited source"},
+          "closedClass": "{name}: {collapsed} variants collapse; closed by the canonical rules {rules}",
+          "open": "{name}: {collapsed} variants would collapse; still open",
+          "closed": "with the canonical rules in force {closed} variants remain ({closedShare} % fewer)",
+          "floor": "with every class equal {floor} variants remain ({share} % fewer)"
+        },
+        "de": {
+          "total": "{variants} uebersetzte Varianten von {crates} Crates (Einheiten aus Crate, Ziel und Features): {extra} sind dieselbe Einheit, unter einem anderen Schluessel erneut uebersetzt",
+          "classes": {"frame": "Workspace-Rahmen (aufgezeichneter Name, Schreibweise der Quelle)", "profile": "Profil (lto, strip)", "emit": "Art der Anfrage (check gegen build, Metadaten-Einbettung)", "features": "Features und cfg", "source": "bearbeitete Quelle"},
+          "closedClass": "{name}: {collapsed} Varianten fallen zusammen; geschlossen durch die kanonischen Regeln {rules}",
+          "open": "{name}: {collapsed} Varianten fielen zusammen; noch offen",
+          "closed": "mit den kanonischen Regeln in Kraft bleiben {closed} Varianten ({closedShare} % weniger)",
+          "floor": "bei gleicher Klasse jeder Art blieben {floor} Varianten ({share} % weniger)"
+        }
+      }
+    }
+  }
+}

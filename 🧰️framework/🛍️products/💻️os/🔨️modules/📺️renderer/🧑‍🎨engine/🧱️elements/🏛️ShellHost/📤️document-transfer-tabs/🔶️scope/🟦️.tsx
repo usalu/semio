@@ -17,8 +17,7 @@ import { spacePanelOwnerLeafIdV1 } from "../../🧱️built-node-stores/🟦️.
 import type { ShellCoreAfterThemeDriverSettings } from "../../🎨️theme-driver-settings/🟦️.tsx";
 import { admitLocalDocument, retireLocalDocument, type LocalDocument } from "@semio-tech/framework/config/mutations";
 import { keepArtifactOpeningV1 } from "../../🗂️local-catalog/📥️artifact/💾️opening/🟦️.ts";
-import { programHistoryKeyV1, programHistoryProjectionV1, programTimeTravelActiveV1, spawnedProgramViewStateV1, spawnedProgramWindowInstancesV1 } from "../../🪟️spawned-program/🟦️.ts";
-import { frameworkLayoutDeclaredInstances } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+import { programHistoryKeyV1, programHistoryProjectionV1, programTimeTravelActiveV1, spawnedProgramViewStateV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { shellUncommittedEditCountV1 } from "../../🏁️operation-settle/🟦️.ts";
 import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { openedProgramPublicationV1 } from "../../📂️opened-program/🟦️.ts";
@@ -429,7 +428,7 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
         const primary = host?.pluginId === owned.target.pluginId && host.instanceId === owned.target.instanceId && host.app.id === owned.target.app.id;
         const scheduler = core.treeWindowSchedulerRef.current;
         const resourceBodies = primary ? owned.target.app.windowKinds.map(kind => kind.bodyKey) : spawned === undefined ? [] :
-          spawnedProgramWindowInstancesV1(spawned.id, owned.target.app.windowKinds, frameworkLayoutDeclaredInstances(owned.target.app.defaultLayout, owned.target.app.windowKinds)).map(window => window.id);
+          (core.spawnedWorkspacesRef.current.read(spawned)?.windows ?? []).map(window => spawnedWindowInstanceIdV1(spawned.id, window.id));
         const releaseResources = scheduler?.deferResourceContinuations(resourceBodies);
         try {
           await deliverNaturalMediaFileV1(declaration === null ? null : () =>

@@ -18,6 +18,9 @@ use semio_framework_job::{InteractiveJob, InteractiveJobCloseStep, JobOutcomeBor
 use semio_plugin::app::{ArtifactDownloadOutput, ArtifactMediaExportCompletion, ArtifactMediaExportCredit, ArtifactMediaExportResult, ArtifactOutputChunks, ArtifactReservedToolJob, ArtifactSnapshotCloseLease, ArtifactToolCompletion};
 use semio_plugin::{ArtifactReservedJob, ArtifactToolPublicationContract, ArtifactToolPublicationLane, EditorApp, EphemeralEmit, Fault, MediaClass, MediaForm, MediaType};
 use crate::dictionary::DictionaryJsonCursor;
+use semio_s_artifact_layout_layout_engine_export_primitives::zip::AssetEntry;
+
+pub const PACKAGE_ORIGINAL_SOURCE_UNAVAILABLE: &str = "layout.export.package.original-source-unavailable";
 
 #[path = "🧾️limits-and-string-sources/🦀️.rs"]
 mod limits_and_string_sources;

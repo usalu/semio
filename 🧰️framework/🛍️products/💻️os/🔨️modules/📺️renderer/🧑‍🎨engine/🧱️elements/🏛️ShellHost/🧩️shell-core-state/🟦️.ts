@@ -43,6 +43,7 @@ import {
   sealedInstanceDropTextV1,
   sealedInstanceDropV1
 } from "../🔀️surface-switch/🟦️.ts";
+import { SpawnedWorkspaceStoreV1 } from "../🪟️spawned-program/🗂️workspace/🟦️.ts";
 import { programHistoryKeyV1, programHistoryProjectionsAfterPatchV1, createProgramHistoryStoreV1, spawnedIdOfWindowInstanceV1, spawnedPanelBodyKeyV1, createSpawnedRefreshLedgerV1 } from "../🪟️spawned-program/🟦️.ts";
 import { type InputOutcomeV1, type ShellInputActionV1 } from "../🎯️input-ledger/🟦️.ts";
 import { type UiPreferencesConfigMutation } from "@semio-tech/framework/config/mutations";
@@ -103,7 +104,8 @@ import type { InstalledServicePresentationV1 } from "@semio-tech/framework/infer
 import type { ReactNode } from "../../⚛️react-port/🟦️.ts";
 import type { ShellHostPortsV1 } from "../🪝️host-ports/🟦️.ts";
 import { OPERATION_SETTLE_RING_SLOTS, OPERATION_SETTLE_WAITER_SLOTS, OPERATION_SETTLE_WATCHDOG_MS, createOperationDocumentLoadsV1, operationSettleKeyV1 } from "../🏁️operation-settle/🟦️.ts";
-import { createBuiltNodeStoreCacheV1, logUnlessRetiredV1, requiredHostPanelLeafId, type SpawnedRefreshSlotV1 } from "../🧱️built-node-stores/🟦️.ts";
+import type { SpawnedRefreshSlotV1 } from "../🛫️spawned-session/🔶️document-services/🧵️refresh-coalescing/🟦️.ts";
+import { createBuiltNodeStoreCacheV1, logUnlessRetiredV1, requiredHostPanelLeafId } from "../🧱️built-node-stores/🟦️.ts";
 import type { Dispatch, RefObject, SetStateAction } from "../../⚛️react-port/🟦️.ts";
 import type { ShellState } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import type { SpaceArtifactCreationCatalogAuthorityV1 } from "../🧾️space-artifact-creation/🟦️.ts";
@@ -469,6 +471,7 @@ export function useShellCoreState({
   const [clipboardQueue] = useState(() => new ClipboardActionQueue());
   const appRegistrationsJsonRef = useRef<string | null>(null);
   const spawnedRefreshSlotsRef = useRef(new Map<string, SpawnedRefreshSlotV1>());
+  const spawnedWorkspacesRef = useRef(new SpawnedWorkspaceStoreV1());
   const contributorInstancesRef = useRef<Map<string, ContributorInstance>>(new Map());
   const contributorPassesRef = useRef<Map<string, symbol>>(new Map());
   const externalSlotNodesRef = useRef<Map<string, BuiltNode>>(new Map());
@@ -715,7 +718,7 @@ export function useShellCoreState({
     tutorialDeviated, uiNamedLayouts, commitUiPreferenceRef, syncBackboneUri, syncCardKind, syncDraftPath,
     syncStatusByDocumentId, mergePolicy, selectedConflictId, inferencePortRuntimeKey, inferencePort,
     refreshGenerationRef, replaceBodiesGenerationRef, clipboardFragmentRef, clipboardQueue, appRegistrationsJsonRef,
-    spawnedRefreshSlotsRef, contributorInstancesRef, contributorPassesRef, externalSlotNodesRef, layoutSeedKeyRef,
+    spawnedRefreshSlotsRef, spawnedWorkspacesRef, contributorInstancesRef, contributorPassesRef, externalSlotNodesRef, layoutSeedKeyRef,
     extraWindowCounterRef, shellContextMenu, setShellContextMenu, extraWindowInstancesRef, settleOperation,
     awaitOperationSettle, sessionWorkRef, documentLoadGateRef, operationDocumentLoads, sealedInstancesRef, sessionSwitchGateRef, surfaceSwitchBusy,
     setSurfaceSwitchBusy, dropForSealedInstance, dropForRetiredInstance, setWindowTitle, setWindowIcon,

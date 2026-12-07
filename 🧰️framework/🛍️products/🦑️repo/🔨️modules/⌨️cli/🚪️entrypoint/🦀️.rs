@@ -58,6 +58,13 @@ fn main() {
         if let Some(language) = language { std::env::set_var("SEMIO_LANGUAGE", language); }
         plan.arguments = arguments;
     }
+    let language_prefix = if matches!(plan.kind, "workspace" | "script") {
+        let (width, language) = entrypoint::workspace_language_prefix(&plan.arguments).unwrap_or_else(|error| refusal(&error));
+        if let Some(language) = language { std::env::set_var("SEMIO_LANGUAGE", language); }
+        if width > unicode_prefix { refusal("Invalid language encoding / Ungültige Sprachkodierung"); }
+        plan.arguments.drain(..width);
+        width
+    } else { 0 };
     if plan.kind == "build" && arguments.iter().take_while(|word| *word != "--").any(|word| {
         word == "--service" || word.as_encoded_bytes().starts_with(b"--service=")
     }) {
@@ -69,23 +76,25 @@ fn main() {
             finish(code);
         }
     }
-    let normalized = rewritten_build.then(|| {
-        original[..original.len() - arguments.len()].iter().cloned()
-            .chain(plan.arguments.iter().map(OsString::from)).collect::<Vec<_>>()
-    });
+    let repository = &original[..original.len() - arguments.len()];
+    let normalized = if rewritten_build {
+        Some(repository.iter().cloned().chain(plan.arguments.iter().map(OsString::from)).collect::<Vec<_>>())
+    } else if language_prefix > 0 {
+        Some(repository.iter().chain(&arguments[language_prefix..]).cloned().collect())
+    } else { None };
     let handoff_args = normalized.as_deref().unwrap_or(&original);
-    let runtime_args = unicode_root.then(|| plan.runtime_arguments(arguments, unicode_prefix)).flatten();
+    let runtime_args = unicode_root.then(|| plan.runtime_arguments(&arguments[language_prefix..], unicode_prefix - language_prefix)).flatten();
     let code = match (plan.kind, runtime_args) {
         ("build" | "script" | "workspace", Some(runtime)) => {
             let mut binding = None;
             repo_cli::script_runtime::try_run(plan.kind, runtime, &mut binding)
-                .unwrap_or_else(|| handoff(backend().or_else(bootstrap_launcher), handoff_args, binding.as_deref()))
+                .unwrap_or_else(|| handoff(backend().or_else(bootstrap_launcher), handoff_args, binding.as_ref()))
         }
         ("build" | "script" | "workspace", None) => {
             let binding = if unicode_root {
                 repo_cli::script_runtime::verify_handoff().unwrap_or_else(|error| refusal(&error))
             } else { None };
-            handoff(backend().or_else(bootstrap_launcher), handoff_args, binding.as_deref())
+            handoff(backend().or_else(bootstrap_launcher), handoff_args, binding.as_ref())
         }
         _ if !unicode => {
             eprintln!("This command needs Unicode arguments. / Dieser Befehl benötigt Unicode-Argumente.");
@@ -143,6 +152,7 @@ fn dispatch_private_worker(original: &[OsString]) {
     if let Some(code) = repo_cli::typecheck::compiler::try_run(original) { std::process::exit(code); }
     if let Some(code) = repo_cli::typecheck::local::try_run(original) { std::process::exit(code); }
     if let Some(code) = repo_cli::test_file_go::try_run(original) { std::process::exit(code); }
+    if let Some(code) = repo_cli::run_test_file_cargo(original) { std::process::exit(code); }
     if let Some(code) = repo_cli::unit_plan::try_run(original) { std::process::exit(code); }
     if let Some(code) = repo_cli::capacity_observation::try_worker(original) { finish(code); }
     if original.len() == 1 && original[0] == "--verify-graph-members-v1" {
@@ -203,16 +213,28 @@ fn bootstrap_launcher() -> Option<PathBuf> {
     Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("semio/launcher/bin/repo.exe"))
 }
 
-fn handoff(program: Option<PathBuf>, argv: &[OsString], binding: Option<&std::ffi::OsStr>) -> i32 {
+fn handoff(program: Option<PathBuf>, argv: &[OsString], binding: Option<&repo_cli::script_runtime::RegistryHandoff>) -> i32 {
     let current = std::env::current_exe().ok().and_then(|path| path.canonicalize().ok());
     let Some(program) = program.filter(|path| path.is_absolute())
         .filter(|path| path.canonicalize().is_ok_and(|target| Some(target) != current))
     else {
-        eprintln!("Repository build backend unavailable. Run the repository bootstrap. / Repository-Build-Backend fehlt. Führe die Repository-Einrichtung aus.");
+        let install = if cfg!(windows) { "powershell -NoProfile -ExecutionPolicy Bypass -File \"🧰️framework\\🛍️products\\🦑️repo\\🔨️modules\\🚀️launcher\\📥️install\\🔵️.ps1\"" }
+            else { "bash \"🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📥️install/🐚️.sh\"" };
+        eprintln!("Repository build backend unavailable. Prepare the retained launcher with: {install} / Repository-Build-Backend fehlt. Bereite den Starter vor mit: {install}");
         return 2;
     };
     let mut command = Command::new(&program);
-    command.args(binding).args(argv);
+    if let Some(frontend) = current.as_deref().filter(|_| binding.is_some()) {
+        let filename = if cfg!(windows) { "repo.exe" } else { "repo" };
+        if frontend.file_name().is_some_and(|name| name.eq_ignore_ascii_case(filename)) {
+            let path = std::env::var_os("PATH").unwrap_or_default();
+            if let Some(paths) = frontend.parent().and_then(|dir| std::env::join_paths(
+                std::iter::once(dir.to_path_buf()).chain(std::env::split_paths(&path).filter(|entry| entry != dir))
+            ).ok()) { command.env("PATH", paths); }
+        }
+    }
+    if let Some(binding)=binding{binding.apply(&mut command);}
+    command.args(argv);
     match entrypoint::execute_handoff(command) {
         Ok(code) => code,
         Err(error) => {

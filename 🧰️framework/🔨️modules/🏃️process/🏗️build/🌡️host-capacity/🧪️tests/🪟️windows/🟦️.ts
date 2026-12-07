@@ -30,13 +30,11 @@ test("the Windows process table is parsed through the shared parser and equals t
 });
 
 test("a Windows host that cannot walk its processes says so once in every language and observes nothing", async () => {
- const lines:string[]=[];
- expect(await observeTreeMegabytesV1(100,undefined,"win32",undefined,line=>{lines.push(line);},"resident",blindPort)).toBeNull();
+ const lines:string[]=[],sink=(line:string):void=>{lines.push(line);};
+ expect(await observeTreeMegabytesV1(100,undefined,"win32",undefined,sink,"resident",blindPort)).toBeNull();
  expect(lines.length).toBe(2);expect(lines[0]).toContain("cannot be observed on win32");expect(lines[0]).toContain("CreateToolhelp32Snapshot failed (error 5)");expect(lines[1]).toContain("kann unter win32 nicht beobachtet werden");
- const written:string[]=[],original=process.stderr.write.bind(process.stderr);
- (process.stderr as {write:unknown}).write=(chunk:string)=>{written.push(String(chunk));return true;};
- try{for(let round=0;round<3;round++)await observeTreeMegabytesV1(100,undefined,"win32",undefined,undefined,"resident",blindPort);}finally{(process.stderr as {write:unknown}).write=original;}
- expect(written.length,"announced once per process, not per heartbeat").toBe(2);
+ for(let round=0;round<3;round++)await observeTreeMegabytesV1(100,undefined,"win32",undefined,sink,"resident",blindPort);
+ expect(lines.length,"announced once per sink, not per heartbeat").toBe(2);
 });
 
 test("the gate learns the peak of a Windows tree through the process table, and a blind host keeps the declared sizes after saying so", async () => {

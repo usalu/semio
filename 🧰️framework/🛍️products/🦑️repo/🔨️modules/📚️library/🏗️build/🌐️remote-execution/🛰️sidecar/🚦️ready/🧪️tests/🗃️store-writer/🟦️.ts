@@ -9,6 +9,7 @@ import {createReadyMemoryMirrorV1,createReadyStatusV1,createReadyStoreWriterV1,r
 import {withProvisionedPythonV1} from "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts";
 import {storeGateV1} from "../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import latePublications from "./🔣️.json";
+import blockedPreparations from "./blocked-preparations.json";
 
 /** 🗃️ Contract: the store writers of the readiness service never block the event loop; per file only the newest pending text is written, in order, through a temporary file renamed over the target; a write that fails leaves the same outcome as the synchronous writer (nothing thrown, no temporary file left). The final contents agree with an independent model in Python. */
 const scratch=():string=>mkdtempSync(join(tmpdir(),"ready-store-writer-"));
@@ -171,4 +172,52 @@ test("a late store rename or refusal cannot replace a newer readiness record",as
   }
   expect(readdirSync(root).sort()).toEqual(latePublications.map(row=>row.publication+".json").sort());
  }finally{db.close();rmSync(root,{recursive:true,force:true});}
+});
+
+test("repeated private write timeouts keep bounded custody across deadlines and publish the latest record when a slot reopens",async()=>{
+ const root=scratch(),file=join(root,"ready.json"),other=join(root,"memory.json"),db=new Database(":memory:");
+ const started=blockedPreparations.blocked.map(gate),release=blockedPreparations.blocked.map(gate),settled=blockedPreparations.blocked.map(gate);
+ const deadline=45,attempted:string[]=[],privatePaths:string[]=[];
+ const writer=createReadyStoreWriterV1({deadlineMilliseconds:deadline,write:async(path,text)=>{
+  const index=blockedPreparations.blocked.indexOf(text);
+  if(index!==-1){
+   privatePaths[index]=path;
+   started[index]!.open();
+   await release[index]!.opened;
+  }
+  writeFileSync(path,text);
+  if(path.startsWith(file))attempted.push(text);
+ },remove:async path=>{
+  rmSync(path,{force:true});
+  const index=privatePaths.indexOf(path);
+  if(index!==-1)settled[index]!.open();
+ }});
+ try{
+  db.run("CREATE TABLE edits (sequence INTEGER, text TEXT)");
+  for(const [index,text] of [...blockedPreparations.blocked,...blockedPreparations.pending].entries())db.query("INSERT INTO edits VALUES (?,?)").run(index,text);
+  const expected=db.query("SELECT text FROM edits ORDER BY sequence DESC LIMIT 1").values()[0]?.[0];
+  for(const [index,text] of blockedPreparations.blocked.entries()){
+   writer.write(file,text);
+   await started[index]!.opened;
+  }
+  await writer.flush();
+  expect(writer.pending()).toBe(0);
+  writer.write(other,blockedPreparations.unrelated);
+  for(const text of blockedPreparations.pending){
+   writer.write(file,text);
+   await Bun.sleep(2*deadline);
+  }
+  expect(attempted).toEqual([]);
+  expect(readFileSync(other,"utf8")).toBe(blockedPreparations.unrelated);
+  expect(writer.pending()).toBe(1);
+  release[0]!.open();
+  await writer.flush();
+  expect(readFileSync(file,"utf8")).toBe(expected);
+  expect(expected).toBe(blockedPreparations.expected);
+  expect(writer.pending()).toBe(0);
+  release[1]!.open();
+  await Promise.all(settled.map(row=>row.opened));
+  expect(readdirSync(root).sort()).toEqual(["memory.json","ready.json"]);
+  expect(readFileSync(file,"utf8")).toBe(expected);
+ }finally{for(const unblock of release)unblock.open();db.close();rmSync(root,{recursive:true,force:true});}
 });

@@ -11,8 +11,8 @@ import (
 
 func TestWorkspaceManaged(t *testing.T) {
 	var rows []struct {
-		ID, Mutation string
-		Accepted     bool
+		ID, Mutation, Outcome string
+		Accepted              bool
 	}
 	readFixture(t, workspaceLinksBase+"🧫️fixtures/🏷️managed.json", &rows)
 	for _, row := range rows {
@@ -25,6 +25,23 @@ func TestWorkspaceManaged(t *testing.T) {
 			workspaceLinksFixture(t, root, "p/one", "@example/one")
 			if err := os.WriteFile(filepath.Join(root, "package.json"), []byte(`{"workspaces":["p/one"]}`), 0o644); err != nil {
 				t.Fatal(err)
+			}
+			linked := row.Mutation == "neutral-linked" || row.Mutation == "neutral-linked-wrong"
+			storeRoot, physical := filepath.Dir(contract.generationRoot), filepath.Dir(contract.generationRoot)
+			if linked {
+				physical = filepath.Join(root, "physical-store")
+				if err := os.MkdirAll(physical, 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.MkdirAll(filepath.Dir(storeRoot), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := createWorkspaceDirectoryLink(physical, storeRoot); err != nil {
+					t.Fatal(err)
+				}
+				if physical, err = filepath.EvalSymlinks(physical); err != nil {
+					t.Fatal(err)
+				}
 			}
 			generation := strings.Repeat("a", 64)
 			generationRoot := filepath.Join(contract.generationRoot, generation[:contract.prefixUnits])
@@ -49,6 +66,28 @@ func TestWorkspaceManaged(t *testing.T) {
 			binding := map[string]any{"sourceDirectory": endpoint, "targetDirectory": target}
 			ready := map[string]any{"version": contract.readyVersion, "purpose": contract.readyPurpose, "scope": contract.rootScope, "generation": generation, "ownerRelationSha256": strings.Repeat("b", 64), "groupSha256": strings.Repeat("c", 64), "recipeSha256": strings.Repeat("d", 64), "members": []any{}, "bindings": []any{binding}, "ownerReferences": []any{}, "singletons": []any{}}
 			switch row.Mutation {
+			case "neutral", "neutral-wrong", "neutral-target", "neutral-duplicate":
+				neutral := filepath.Join(filepath.Dir(contract.generationRoot), "consumer", "neutral")
+				if row.Mutation == "neutral-wrong" {
+					neutral = filepath.Join(filepath.Dir(contract.generationRoot), "foreign", "neutral")
+				}
+				binding["sourceDirectory"] = filepath.Join(neutral, policy.Directory)
+				if row.Mutation == "neutral-target" {
+					binding["targetDirectory"] = provider
+				}
+				if row.Mutation == "neutral-duplicate" {
+					ready["bindings"] = []any{binding, binding}
+				}
+			case "neutral-linked", "neutral-linked-wrong":
+				base := physical
+				if row.Mutation == "neutral-linked-wrong" {
+					base = filepath.Join(root, "foreign-store")
+				}
+				relative, err := filepath.Rel(storeRoot, contract.neutralRoot)
+				if err != nil {
+					t.Fatal(err)
+				}
+				binding["sourceDirectory"] = filepath.Join(base, relative, policy.Directory)
 			case "generation":
 				ready["generation"] = strings.Repeat("e", 64)
 			case "binding-source":
@@ -78,8 +117,16 @@ func TestWorkspaceManaged(t *testing.T) {
 				t.Fatal(err)
 			}
 			classification, err := ClassifyWorkspaceNamespace(root, policy)
-			if (err == nil) != row.Accepted {
-				t.Fatalf("accepted=%v error=%v", row.Accepted, err)
+			if (err == nil) != (row.Accepted || row.Outcome != "refused") {
+				t.Fatalf("accepted=%v outcome=%q error=%v", row.Accepted, row.Outcome, err)
+			}
+			if !row.Accepted && err == nil {
+				if classification.Kind != "drifted" || classification.Authority || classification.Readiness || classification.ContentObserved {
+					t.Fatalf("unprovable binding was not handed over: %+v", classification)
+				}
+				if err := PrepareWorkspacePackageLinks(context.Background(), root, policy); err != nil {
+					t.Fatal(err)
+				}
 			}
 			if row.Accepted {
 				if classification.Kind != "managed" || classification.Authority || classification.Readiness || classification.ContentObserved {
@@ -201,5 +248,30 @@ func TestWorkspaceDetachedHandsOverToTheImplementation(t *testing.T) {
 	setup.host.HandOff = func(string, []string, []string) error { handedOff = true; return nil }
 	if code := setup.host.Execute(context.Background(), setup.root, "build", []string{"--help"}); code != 0 || !handedOff {
 		t.Fatalf("detached store blocked the implementation: code=%d notices=%q", code, setup.log.err)
+	}
+}
+
+func TestWorkspaceDriftedHandsOverToTheImplementation(t *testing.T) {
+	setup, sandbox, policy := seededHost(t, map[string]string{"SEMIO_LANGUAGE": "en"}, true), launcherSandbox(t), workspaceLinksPolicy(t)
+	contract, err := readWorkspaceManagedContract(sandbox, policy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	generation := filepath.Join(contract.generationRoot, strings.Repeat("b", contract.prefixUnits))
+	target := filepath.Join(generation, contract.rootEndpoint)
+	if err := os.MkdirAll(target, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(generation, contract.receiptName), []byte(`{"version":9999,"bindings":[{"unforeseen":true}]}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := createWorkspaceDirectoryLink(target, filepath.Join(sandbox, policy.Directory)); err != nil {
+		t.Fatal(err)
+	}
+	setup.host.Prepare = func(ctx context.Context, _ string) error { return PrepareWorkspacePackageLinks(ctx, sandbox, policy) }
+	handedOff := false
+	setup.host.HandOff = func(string, []string, []string) error { handedOff = true; return nil }
+	if code := setup.host.Execute(context.Background(), setup.root, "build", []string{"--help"}); code != 0 || !handedOff {
+		t.Fatalf("a receipt of a future format blocked the implementation: code=%d notices=%q", code, setup.log.err)
 	}
 }

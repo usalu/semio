@@ -1,6 +1,6 @@
 import {capturedLoaderArgumentsV1} from "../../📥️source/🔏️closure/🍞️bun/🚚️launch/🟨️.mjs";
 import{SqliteDatabaseV1}from"../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
-import{withPartitionRootsV1}from"../🔀️partition/📌️retention/🟦️.ts";
+import{partitionDigestVariableV1,withPartitionRootsV1}from"../🔀️partition/📌️retention/🟦️.ts";
 import{sealedEntryOfV1}from"../🟦️.ts";
 import{TranspilerV1}from"../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🔬️source/🟦️.ts";
 import{spawn}from"node:child_process";
@@ -75,10 +75,12 @@ export async function loadCheckOfSnapshotV1(workspace:string,text:string,digest:
  }
  return{ok:false,rows:[{path:"(load)",line:0,column:0,message:sealedTextV1(sealedLanguagesV1(environment,policy),"candidateNotLoaded",{},policy)}]};
 }
+/** 🧼️ The environment of a candidate's canary and self-check children: a promotion runs without an invocation envelope, so the partition pin and door digest of the process that promotes name a reader of some other store (a captured run root has none) and would make the candidate door adopt a pin that cannot exist. */
+export const promotionChildEnvironmentV1=(environment:Readonly<Record<string,string|undefined>>):Readonly<Record<string,string|undefined>>=>Object.fromEntries(Object.entries(environment).filter(([name])=>name!=="SEMIO_SEALED_PARTITION_PIN"&&name!==partitionDigestVariableV1&&name!=="SEMIO_SEALED_DOOR_DIGEST"));
 /** 🩺️ Runs one declared command line through the candidate's own front door (a light command: it needs no capacity and no graph) and answers the place that failed when it did not end with status 0: the candidate must be able to do something real, not only to load. */
 function runSelfCheckV1(workspace:string,text:string,digest:string,loader:string,command:readonly string[],environment:Readonly<Record<string,string|undefined>>,policy:SealedPolicyV1,signal:AbortSignal):Promise<SealedRowV1|undefined>{
  return new Promise(accept=>{
-  const child=spawn(process.execPath,capturedLoaderArgumentsV1(loader,[digest,"--semio-role=door",...command]),{cwd:workspace,env:{...environment,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0",SEMIO_LANGUAGE:"en"} as NodeJS.ProcessEnv,stdio:["ignore","pipe","pipe","pipe","pipe"],windowsHide:true});
+  const child=spawn(process.execPath,capturedLoaderArgumentsV1(loader,[digest,"--semio-role=door",...command]),{cwd:workspace,env:{...promotionChildEnvironmentV1(environment),BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0",SEMIO_LANGUAGE:"en"} as NodeJS.ProcessEnv,stdio:["ignore","pipe","pipe","pipe","pipe"],windowsHide:true});
   let err="",settled=false;
   const finish=(row:SealedRowV1|undefined)=>{if(settled)return;settled=true;clearTimeout(timer);signal.removeEventListener("abort",stop);accept(row);},stop=()=>{try{child.kill("SIGKILL");}catch{}finish({path:"(self-check)",line:0,column:0,message:"cancelled"});};
   const label=command.join(" "),timer=setTimeout(()=>{try{child.kill("SIGKILL");}catch{}finish({path:"(self-check)",line:0,column:0,message:sealedTextV1(sealedLanguagesV1(environment,policy),"selfCheckNotEnded",{command:label,milliseconds:policy.check.commandMilliseconds},policy)});},policy.check.commandMilliseconds);
@@ -94,7 +96,7 @@ function runSelfCheckV1(workspace:string,text:string,digest:string,loader:string
 const lastJsonV1=(output:string):unknown=>{for(const line of output.trim().split("\n").reverse()){try{return JSON.parse(line);}catch{}}return undefined;};
 function runCanaryV1(workspace:string,text:string,digest:string,loader:string,environment:Readonly<Record<string,string|undefined>>,policy:SealedPolicyV1,signal:AbortSignal):Promise<Readonly<{ok:boolean;output:string}>>{
  return new Promise(accept=>{
-  const child=spawn(process.execPath,capturedLoaderArgumentsV1(loader,[digest,policy.check.argument+digest]),{cwd:workspace,env:{...environment,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"} as NodeJS.ProcessEnv,stdio:["ignore","pipe","pipe","pipe"],windowsHide:true});
+  const child=spawn(process.execPath,capturedLoaderArgumentsV1(loader,[digest,policy.check.argument+digest]),{cwd:workspace,env:{...promotionChildEnvironmentV1(environment),BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"} as NodeJS.ProcessEnv,stdio:["ignore","pipe","pipe","pipe"],windowsHide:true});
   let out="",err="",settled=false;
   const finish=(ok:boolean,output:string)=>{if(settled)return;settled=true;clearTimeout(timer);signal.removeEventListener("abort",stop);accept({ok,output});},stop=()=>{try{child.kill("SIGKILL");}catch{}finish(false,"cancelled");};
   const timer=setTimeout(()=>{try{child.kill("SIGKILL");}catch{}finish(false,sealedTextV1(sealedLanguagesV1(environment,policy),"candidateNotLoadedWithin",{milliseconds:policy.check.maximumMilliseconds},policy));},policy.check.maximumMilliseconds);
@@ -165,6 +167,9 @@ function mismatchedV1(workspace:string,tree:SealedTreeV1,candidate:SealedCandida
  }
  return moved;
 }
+/** 🧬️ Tells whether a stored snapshot still holds the bytes its name promises, so a snapshot that was damaged after its promotion is written again by the next promotion instead of being trusted for ever. */
+function snapshotIntactV1(path:string,digest:string):boolean{try{return sealedHashV1(readFileSync(path,"utf8"))===digest;}catch{return false;}}
+
 /** 🏛️ Resolves the snapshot one command runs from. A fresh stored snapshot is used as it is (a stat fingerprint, no file read). A drifted tree is promoted under the entry lock: re-check after the lock (a peer may have promoted it), refuse a tree already known to be blocked, capture until the tree holds still, parse every file, boot the candidate, publish snapshot, receipt and pointer in that order, collect. Anything that fails keeps the current pointer, prints in both languages which place blocks the promotion and runs the last good snapshot; without one, the failure is the refusal. */
 export async function resolveSealedImplementationV1(workspace:string,entry:SealedEntryV1,dependencies:SealedDepsV1):Promise<SealedResolutionV1>{
  const policy=dependencies.policy??sealedPolicyV1,environment=dependencies.environment??process.env,languages=sealedLanguagesV1(environment,policy),signal=dependencies.signal??never,now=dependencies.now??Date.now,sleep=dependencies.sleep??naps,step=dependencies.step??(()=>{}),notices:string[]=[];
@@ -210,7 +215,7 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
    await sleep(moving.length===0?policy.settleMilliseconds-quietFor:policy.settleMilliseconds,signal);
   }
   if(!stable||!candidate){const files=moving.slice(0,policy.shownBlockedRows).join(", ")||"-";if(!current)return block([{path:moving[0]??"(capture)",line:0,column:0,message:"the tree kept changing while it was captured"}],null);say("unstable",{files,digest:shortDigest(current.pointer.digest)});return result("unstable",current,[],captures);}
-  const same=current?.pointer.digest===digest,receiptOfDigest=readSealedReceiptV1(entry,digest),stored=existsSync(entry.snapshot(digest))&&receiptOfDigest!==undefined&&existsSync(entry.loader(receiptOfDigest.loader));
+  const same=current?.pointer.digest===digest,receiptOfDigest=readSealedReceiptV1(entry,digest),stored=receiptOfDigest!==undefined&&existsSync(entry.loader(receiptOfDigest.loader))&&snapshotIntactV1(entry.snapshot(digest),digest);
   let loaderText=dependencies.loader??"";
   let syntaxMilliseconds=receiptOfDigest?.validation.syntaxMilliseconds??0,syntaxFiles=receiptOfDigest?.validation.syntaxFiles??0,loadMilliseconds:number|null=receiptOfDigest?.validation.loadMilliseconds??null;
   if(!same&&!stored){

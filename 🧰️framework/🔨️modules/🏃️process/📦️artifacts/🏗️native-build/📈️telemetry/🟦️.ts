@@ -9,7 +9,7 @@ import {startTelemetrySamplerV1} from "./⏱️sampling/🟦️.ts";
 export {startTelemetrySamplerV1} from "./⏱️sampling/🟦️.ts";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { cpus, totalmem } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { validateJsonSchemaSubset } from "../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import type { UnitRecordV1 } from "../🎟️admission/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
@@ -28,10 +28,10 @@ export type BuildScriptRunV1 = Readonly<{ pass: string; package: string; outDir:
 export type StageRecordV1 = Readonly<{ component: string; stage: string; readyMs: number; startMs: number; endMs: number; ok: boolean }>;
 
 /** 🧗️ One segment of the critical path (`CriticalSegmentV1`): the unit, what unblocked it, when it was ready and when it ran. */
-export type CriticalSegmentV1 = Readonly<{ id: string; label: string; edge: "root" | "rmeta" | "full" | "run"; readyMs: number; startMs: number; endMs: number }>;
+export type CriticalSegmentV1 = Readonly<{ id: string; label: string; edge: "root" | "unknown" | "rmeta" | "full" | "run"; evidence: "root" | "missing" | "exact" | "owner-inferred" | "run"; readyMs: number; startMs: number; endMs: number }>;
 
 /** 🔨️ A build's critical path and every unit's remaining path to the end of the build. */
-export type CriticalPathV1 = Readonly<{ segments: readonly CriticalSegmentV1[]; remainingMs: ReadonlyMap<string, number> }>;
+export type CriticalPathV1 = Readonly<{ segments: readonly CriticalSegmentV1[]; remainingMs: ReadonlyMap<string, number>; coverage: Readonly<{exact:number;inferred:number;missing:number;missingRuns:number}> }>;
 
 /** 🛂️ Validates one value against a named telemetry definition. */
 export function admitTelemetryV1<T>(name: keyof typeof schema.definitions, value: unknown): T {
@@ -113,54 +113,50 @@ export function startTimelineV1(options:Readonly<{control:ResourceLeaseControl;p
  return Object.freeze({rows:()=>Object.freeze([...rows]),stop:async()=>{await sampler.stop();return Object.freeze([...rows]);}});
 }
 
-/** 📂️ The critical path recomputed from the observed unit graph: every unit's dependencies are the artifacts its `--extern`s name (metadata edges pipeline on rmeta,
+/** 📂️ The critical path recomputed from observed externs: exact artifacts are preferred; a unique same-pass output directory and crate match with compatible timing is explicitly inferred (metadata edges pipeline on rmeta,
  * library edges wait for the full unit) plus the build-script run whose `OUT_DIR` it compiles against. A unit's unblocker is the dependency available last;
  * the path walks unblockers back from the unit that finished last. `remainingMs` is each unit's longest duration path to a sink, the admission priority.
  * Build-script runs are timed by Cargo's message; their start is the end of their compiled script. */
 export function criticalPathV1(units: readonly UnitRecordV1[], runs: readonly BuildScriptRunV1[]): CriticalPathV1 {
-  type Node = { id: string; label: string; startMs: number; endMs: number; rmetaMs: number | null; predecessors: { node: Node; edge: "rmeta" | "full" | "run" }[]; successors: Node[] };
-  const nodes = new Map<string, Node>();
-  for (const unit of units) if (unit.exit === 0) nodes.set(unit.artifact, { id: unit.artifact, label: `${unit.package}@${unit.crate} (${unit.crateTypes.join(",")}, ${unit.target}, ${unit.profile})`, startMs: unit.startMs, endMs: unit.endMs, rmetaMs: unit.rmetaMs, predecessors: [], successors: [] });
-  const runNodes = new Map<string, Node>();
-  for (const run of runs) {
-    const script = units.filter((unit) => unit.exit === 0 && unit.pass === run.pass && unit.package === run.package && unit.crate === "build_script_build" && unit.endMs <= run.endMs).sort((left, right) => right.endMs - left.endMs)[0];
-    const node: Node = { id: `run:${run.outDir}`, label: `${run.package} build script (run)`, startMs: Math.min(script?.endMs ?? run.endMs, run.endMs), endMs: run.endMs, rmetaMs: null, predecessors: [], successors: [] };
-    const scriptNode = script ? nodes.get(script.artifact) : undefined;
-    if (scriptNode) { node.predecessors.push({ node: scriptNode, edge: "full" }); scriptNode.successors.push(node); }
-    runNodes.set(run.outDir, node);
-    nodes.set(node.id, node);
+  type Evidence = "exact" | "owner-inferred" | "run";
+  type Node = { id:string; pass:string; crate:string; label:string; startMs:number; endMs:number; rmetaMs:number|null; missing:number; predecessors:{node:Node;edge:"rmeta"|"full"|"run";evidence:Evidence}[]; successors:Node[] };
+  const nodes=new Map<string,Node>(),owners=new Map<string,Node[]>(),coverage={exact:0,inferred:0,missing:0,missingRuns:0};
+  for(const unit of units)if(unit.exit===0){const node:Node={id:unit.artifact,pass:unit.pass,crate:unit.crate,label:`${unit.package}@${unit.crate} (${unit.crateTypes.join(",")}, ${unit.target}, ${unit.profile})`,startMs:unit.startMs,endMs:unit.endMs,rmetaMs:unit.rmetaMs,missing:0,predecessors:[],successors:[]};nodes.set(JSON.stringify([unit.pass,unit.artifact]),node);const key=JSON.stringify([unit.pass,dirname(unit.artifact)]),list=owners.get(key)??[];list.push(node);owners.set(key,list);}
+  const runNodes=new Map<string,Node>(),scripts=new Map<string,UnitRecordV1[]>();
+  for(const unit of units)if(unit.exit===0&&unit.crate==="build_script_build"){const key=JSON.stringify([unit.pass,unit.package]),list=scripts.get(key)??[];list.push(unit);scripts.set(key,list);}
+  for(const list of scripts.values())list.sort((a,b)=>b.endMs-a.endMs);
+  for(const run of runs){
+    const list=scripts.get(JSON.stringify([run.pass,run.package]))??[];let low=0,high=list.length;while(low<high){const middle=(low+high)>>>1;if(list[middle]!.endMs>run.endMs)low=middle+1;else high=middle;}const script=list[low];
+    const node:Node={id:`run:${run.outDir}`,pass:run.pass,crate:"",label:`${run.package} build script (run)`,startMs:Math.min(script?.endMs??run.endMs,run.endMs),endMs:run.endMs,rmetaMs:null,missing:0,predecessors:[],successors:[]},scriptNode=script?nodes.get(JSON.stringify([script.pass,script.artifact])):undefined;
+    if(scriptNode){node.predecessors.push({node:scriptNode,edge:"full",evidence:"exact"});scriptNode.successors.push(node);}else{node.missing++;coverage.missingRuns++;}runNodes.set(JSON.stringify([run.pass,run.outDir]),node);nodes.set(JSON.stringify([run.pass,node.id]),node);
   }
-  for (const unit of units) {
-    const node = nodes.get(unit.artifact);
-    if (!node || unit.exit !== 0) continue;
-    for (const dependency of unit.dependencies) {
-      const producer = dependency.artifacts.map((artifact) => nodes.get(artifact)).find(Boolean);
-      if (producer) { node.predecessors.push({ node: producer, edge: dependency.edge }); producer.successors.push(node); }
+  for(const unit of units){
+    const node=nodes.get(JSON.stringify([unit.pass,unit.artifact]));if(!node||unit.exit!==0)continue;
+    for(const dependency of unit.dependencies){
+      const exact=[...new Set(dependency.artifacts.map(artifact=>nodes.get(JSON.stringify([unit.pass,artifact]))).filter((item):item is Node=>!!item&&item.pass===unit.pass&&item!==node))];
+      const candidates=[...new Set(dependency.artifacts.flatMap(artifact=>(owners.get(JSON.stringify([unit.pass,dirname(artifact)]))??[]).filter(item=>{const name=basename(artifact);return item!==node&&(name===item.crate||name.startsWith(item.crate+"-")||name==="lib"+item.crate||name.startsWith("lib"+item.crate+"-"));})))];
+      const evidence:Evidence=exact.length?"exact":"owner-inferred",choices=exact.length?exact:candidates,producer=choices.length===1?choices[0]:undefined,ready=producer?(dependency.edge==="rmeta"?producer.rmetaMs??producer.endMs:producer.endMs):Infinity;
+      if(producer&&ready<=unit.startMs){node.predecessors.push({node:producer,edge:dependency.edge,evidence});producer.successors.push(node);if(evidence==="exact")coverage.exact++;else coverage.inferred++;}else{node.missing++;coverage.missing++;}
     }
-    const run = unit.buildScriptOutDir === null ? undefined : runNodes.get(unit.buildScriptOutDir);
-    if (run) { node.predecessors.push({ node: run, edge: "run" }); run.successors.push(node); }
+    const run=unit.buildScriptOutDir===null?undefined:runNodes.get(JSON.stringify([unit.pass,unit.buildScriptOutDir]));if(run){node.predecessors.push({node:run,edge:"run",evidence:"run"});run.successors.push(node);}else if(unit.buildScriptOutDir!==null){node.missing++;coverage.missingRuns++;}
   }
-  const available = (predecessor: { node: Node; edge: "rmeta" | "full" | "run" }): number => predecessor.edge === "rmeta" ? predecessor.node.rmetaMs ?? predecessor.node.endMs : predecessor.node.endMs;
-  const unblocker = (node: Node): { node: Node; edge: "rmeta" | "full" | "run" } | undefined => node.predecessors.reduce<{ node: Node; edge: "rmeta" | "full" | "run" } | undefined>((best, candidate) => !best || available(candidate) > available(best) ? candidate : best, undefined);
-  const segments: CriticalSegmentV1[] = [];
-  for (let current: Node | undefined = [...nodes.values()].sort((left, right) => right.endMs - left.endMs)[0]; current; ) {
-    const cause = unblocker(current);
-    segments.unshift({ id: current.id, label: current.label, edge: cause?.edge ?? "root", readyMs: cause ? available(cause) : current.startMs, startMs: current.startMs, endMs: current.endMs });
-    current = cause?.node;
-  }
-  const remainingMs = new Map<string, number>(), visiting = new Set<Node>();
+  const available=(predecessor:Node["predecessors"][number]):number=>predecessor.edge==="rmeta"?predecessor.node.rmetaMs??predecessor.node.endMs:predecessor.node.endMs;
+  const unblocker=(node:Node):Node["predecessors"][number]|undefined=>node.predecessors.reduce<Node["predecessors"][number]|undefined>((best,candidate)=>!best||available(candidate)>available(best)?candidate:best,undefined);
+  const segments:CriticalSegmentV1[]=[],walked=new Set<Node>();
+  for(let current:Node|undefined=[...nodes.values()].sort((a,b)=>b.endMs-a.endMs)[0];current&&!walked.has(current);){walked.add(current);const cause=unblocker(current);segments.unshift({id:current.id,label:current.label,edge:cause?.edge??(current.missing?"unknown":"root"),evidence:cause?.evidence??(current.missing?"missing":"root"),readyMs:cause?available(cause):current.startMs,startMs:current.startMs,endMs:current.endMs});current=cause?.node;}
+  const remainingMs = new Map<string, number>(), computed = new Map<Node,number>(), visiting = new Set<Node>();
   const remaining = (node: Node): number => {
-    const known = remainingMs.get(node.id);
+    const known = computed.get(node);
     if (known !== undefined) return known;
     if (visiting.has(node)) return 0;
     visiting.add(node);
     const value = Math.max(0, node.endMs - node.startMs) + Math.max(0, ...node.successors.map(remaining));
     visiting.delete(node);
-    remainingMs.set(node.id, value);
+    computed.set(node,value);remainingMs.set(node.id,Math.max(value,remainingMs.get(node.id)??0));
     return value;
   };
   for (const node of nodes.values()) remaining(node);
-  return { segments, remainingMs };
+  return { segments, remainingMs, coverage };
 }
 
 /** 💤️ Idle windows: stretches of at least `idleWindowMs` below `idleCpuPercent`, each with its dominant cause. */
@@ -240,7 +236,8 @@ export function renderBuildReportV1(input: BuildReportInputV1): string {
     "",
     "## Critical path",
     "",
-    table(["Unit", "Unblocked by", "Ready s", "Start s", "Wait s", "Duration s"], input.critical.segments.map((segment) => [segment.label, segment.edge, offset(segment.readyMs), offset(segment.startMs), seconds(Math.max(0, segment.startMs - segment.readyMs)), seconds(segment.endMs - segment.startMs)])),
+    table(["Unit", "Unblocked by", "Evidence", "Ready s", "Start s", "Wait s", "Duration s"], input.critical.segments.map((segment) => [segment.label, segment.edge, segment.evidence, offset(segment.readyMs), offset(segment.startMs), seconds(Math.max(0, segment.startMs - segment.readyMs)), seconds(segment.endMs - segment.startMs)])),
+    `Dependency evidence: ${input.critical.coverage.exact} exact, ${input.critical.coverage.inferred} owner-inferred, ${input.critical.coverage.missing} missing or ambiguous extern edges, ${input.critical.coverage.missingRuns} missing build-script links. Owner-inferred links match a unique same-pass output directory and crate name with compatible timing; missing evidence can shorten the path.`,
     "",
     `Critical path length: ${seconds((input.critical.segments.at(-1)?.endMs ?? input.startedMs) - (input.critical.segments[0]?.startMs ?? input.startedMs))} s.`,
     "",
@@ -272,7 +269,7 @@ export function renderBuildReportV1(input: BuildReportInputV1): string {
 export function writeBuildReportV1(directory: string, input: BuildReportInputV1): string {
   mkdirSync(directory, { recursive: true });
   const report = join(directory, TELEMETRY_POLICY_V1.reportFile);
-  writeFileSync(join(directory, TELEMETRY_POLICY_V1.unitsFile), `${JSON.stringify({ units: input.units, runs: input.runs, stages: input.stages, criticalPath: input.critical.segments }, null, 1)}\n`);
+  writeFileSync(join(directory, TELEMETRY_POLICY_V1.unitsFile), `${JSON.stringify({ units: input.units, runs: input.runs, stages: input.stages, criticalPath: input.critical.segments, criticalCoverage: input.critical.coverage }, null, 1)}\n`);
   writeFileSync(report, renderBuildReportV1(input));
   return report;
 }

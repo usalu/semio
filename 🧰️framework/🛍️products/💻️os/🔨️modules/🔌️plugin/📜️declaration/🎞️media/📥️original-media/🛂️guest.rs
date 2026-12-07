@@ -9,6 +9,8 @@ use semio_framework_value::{
     RetainedAllocationEffect, RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind,
     retained_clone::retained_clone_grant_admits,
 };
+#[path="📖️picker-read.rs"]mod picker_read;
+pub use picker_read::PickerPagedRead;
 
 /// 🎟️ A guest picker action's one-shot target and live revision, held before the host reads.
 pub struct OriginalMediaPickerIntent<T> {

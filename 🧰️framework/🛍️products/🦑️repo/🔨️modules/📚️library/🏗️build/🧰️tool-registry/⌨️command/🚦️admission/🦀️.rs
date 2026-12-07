@@ -23,41 +23,82 @@ pub struct Arguments<'a> {
     pub expected: Option<(&'a str, bool)>,
 }
 
-/// 🚪️ Selects only the supported tool exec grammar and leaves child operands literal.
+/// 📋️ Identifies command ownership, local usage errors, or a runnable tool invocation.
+pub enum Invocation<'a> {
+    Unclaimed,
+    Invalid(Option<&'a str>),
+    Ready(Arguments<'a>),
+}
+
+/// 🚪️ Projects global selections and parses tool exec without interpreting child operands.
 pub fn arguments<'a>(args:&'a [String],env:&dyn Fn(&str)->Option<String>,
     valid_build_options:impl FnOnce(Option<String>,Option<String>)->bool,
-) -> Option<Arguments<'a>> {
+) -> Invocation<'a> {
     let split = args.iter().position(|arg| arg == "--").unwrap_or(args.len());
-    let mut head = args[..split].iter().map(String::as_str);
+    let mut head = args[..split].iter().map(String::as_str).peekable();
     let mut words = Vec::new();
-    let mut light = false;
-    let mut capture = false;
-    let mut expected = None;
-    let mut cwd = None;
     let mut tool = env("SEMIO_BUILD_TOOL");
     let mut workers = env("SEMIO_BUILD_WORKERS");
     while let Some(argument) = head.next() {
-        let (flag, value) = argument.split_once('=').map_or((argument, None), |(key, value)| (key, Some(value)));
+        let (flag, value) = option(argument);
         match flag {
-            "--capture-tool-v1" if words.starts_with(&["tools", "exec"]) && value.is_none() => capture = true,
-            "--expect-tool-probe" | "--expect-tool-probe-line" if words.starts_with(&["tools", "exec"]) && expected.is_none() => {
-                let probe = value.or_else(|| (words.len() == 3).then(|| head.next()).flatten())?;
-                expected = Some((probe, flag == "--expect-tool-probe-line"));
+            "--help" | "-h" if value.is_none() => return Invocation::Unclaimed,
+            "--service" => return Invocation::Unclaimed,
+            "--tool" | "--workers" | "--lang" => {
+                let Some(value) = value.or_else(|| head.next_if(|word| !word.starts_with('-'))) else {
+                    return Invocation::Unclaimed;
+                };
+                match flag {
+                    "--tool" => tool = Some(value.into()),
+                    "--workers" => workers = Some(value.into()),
+                    _ => {}
+                }
             }
-            "--light" if words.starts_with(&["tools", "exec"]) && value.is_none() => light = true,
-            "--cwd" if words.starts_with(&["tools", "exec"]) && cwd.is_none() => cwd = Some(value.or_else(|| head.next())?),
-            "--tool" => tool = Some(value.or_else(|| head.next())?.into()),
-            "--workers" => workers = Some(value.or_else(|| head.next())?.into()),
-            "--lang" => { value.or_else(|| head.next())?; }
-            word if !word.starts_with('-') => words.push(argument),
-            _ => return None,
+            _ => words.push(argument),
         }
     }
-    let ["tools", "exec", name] = words.as_slice() else { return None };
-    if !valid_build_options(tool, workers) || capture && light
-        || expected.is_some_and(|(probe, _)| !capture || !crate::tool_capture::valid_probe(probe)) { return None; }
-    Some(Arguments { tool: name, cwd, tail: args.get(split + 1..).unwrap_or_default(), light, capture, expected })
+    let ["tools", "exec", operands @ ..] = words.as_slice() else { return Invocation::Unclaimed; };
+    if !valid_build_options(tool, workers) { return Invocation::Unclaimed; }
+    match exec_options(operands, args.get(split + 1..).unwrap_or_default()) {
+        Err(tool) => Invocation::Invalid(tool),
+        Ok(parsed) => Invocation::Ready(parsed),
+    }
 }
+
+fn option(argument: &str) -> (&str, Option<&str>) {
+    argument.split_once('=').map_or((argument, None), |(key, value)| (key, Some(value)))
+}
+
+fn exec_options<'a>(head: &[&'a str], tail: &'a [String]) -> Result<Arguments<'a>, Option<&'a str>> {
+    let mut words = head.iter().copied();
+    let (mut tool, mut cwd, mut probe, mut probe_line) = (None, None, None, None);
+    let (mut capture, mut light) = (false, false);
+    while let Some(word) = words.next() {
+        let (flag, value) = option(word);
+        let slot = match flag {
+            "--capture-tool-v1" if value.is_none() => { capture = true; continue; }
+            "--light" if value.is_none() => { light = true; continue; }
+            "--cwd" => &mut cwd,
+            "--expect-tool-probe" => &mut probe,
+            "--expect-tool-probe-line" => &mut probe_line,
+            _ if !word.starts_with('-') && tool.is_none() => { tool = Some(word); continue; }
+            _ => return Err(None),
+        };
+        if slot.is_some() { return Err(None); }
+        *slot = Some(value.or_else(|| words.next()).ok_or(None)?);
+    }
+    let tool = tool.ok_or(None)?;
+    let expected = probe.map(|value| (value, false)).or_else(|| probe_line.map(|value| (value, true)));
+    if capture && light || probe.is_some() && probe_line.is_some()
+        || expected.is_some_and(|(value, _)| !capture || !crate::tool_capture::valid_probe(value)) {
+        return Err(Some(tool));
+    }
+    Ok(Arguments { tool, cwd, tail, light, capture, expected })
+}
+
+#[cfg(test)]
+#[path = "🧪️tests/arguments.rs"]
+mod tests;
 
 /// 🥟️ Checks that Bun's direct invocation cannot escape its registered script or build scope.
 pub fn direct_bun_command(command:&str,arguments:&[String],script_index:impl FnOnce(&[String])->Option<usize>)->bool{

@@ -1,11 +1,13 @@
 //! 🖼️ Layout retains its original page command and genuine child read throughout every asynchronous turn.
 use super::*;
 use semio_framework_value::{ValueError,RetirementDemand,RetainedCloneProgress,retained_clone::{RetainedCloneSource,StagedSourceAdmission},retirement::{RetireOwned,controlled::ControlledRetirement}};
-use semio_s_artifact_layout_layout_editor_commands::patch_page::{PatchPage,drawing::source::OriginalPageDrawingSource};
+use semio_s_artifact_layout_layout_editor_commands::patch_page::PatchPage;
+use semio_s_artifact_layout_layout_engine::scene::drawing_planning::source::OriginalPageDrawingSource;
 
 use semio_plugin::app::{ChildEmitPreparation,MemberKeyRef,child_editor::read::ChildEditorRead,child_read::OriginalChildMemberLookup};
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
-use semio_s_artifact_draw_drawing_editor::child_editor::{DRAWING_CHILD_VECTOR_READ,DRAWING_CHILD_SET_ARTBOARD};
+use semio_s_artifact_draw_drawing_model::vector_source::DRAWING_CHILD_VECTOR_READ;
+use semio_s_artifact_draw_drawing_editor::child_editor::DRAWING_CHILD_SET_ARTBOARD;
 use semio_s_artifact_draw_drawing_mutations::DrawingMutation;
 use semio_plugin::app::child_read::command::{OriginalChildEditorCommandCursor,OriginalChildEditorCommandAuthority};
 fn advance_source(
